@@ -28,14 +28,14 @@ export const hostEsBO = {
   },
   location: {
     mark: "Marcar en el mapa", change: "Cambiar el punto", remove: "Quitar el punto", marked: "Punto marcado en el mapa. Tus invitados verán el mapa y «Cómo llegar».",
-    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes buscarlo o marcarlo en el mapa.",
+    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes buscarlo o marcarlo en el mapa.", unmarkedNoSearch: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes marcarlo en el mapa.",
     needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)", referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».", referencePlaceholder: "Portón verde, segundo piso",
     privacy: "Quien tenga el enlace de la invitación verá el punto exacto. Si es una casa, deja solo la zona o una referencia y no marques el punto.",
     pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Salón Las Palmas, Santa Cruz", searchButton: "Buscar", searchPrivacy: "La búsqueda envía lo que escribes a OpenStreetMap. No escribas datos personales.",
     results: "Resultados de la búsqueda", noResults: "No encontramos ese lugar. Prueba con la calle o la zona, o márcalo en el mapa.", searchError: "No pudimos buscar ahora. Inténtalo de nuevo o márcalo en el mapa.",
     searchBusy: "Hay muchas búsquedas ahora. Espera unos segundos e inténtalo de nuevo.", searchOff: "La búsqueda no está disponible ahora. Marca el punto en el mapa o escribe el lugar como texto.", searching: "Buscando lugares…",
     resultsCount_one: "Encontramos un lugar", resultsCount_other: "Encontramos {{count}} lugares", attribution: "© OpenStreetMap", locationError: "No pudimos obtener tu ubicación. Revisa el permiso del navegador o busca el lugar por su nombre.",
-    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", hint: "Mueve el mapa hasta que el pin quede justo sobre el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
+    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta que el pin quede justo sobre el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
   },
   limits: {
     requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.",
