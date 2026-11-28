@@ -11,6 +11,7 @@ import { LocationView, locationLabels } from "@rsvp/celebration-theme";
 import { guestApiBase } from "../lib/guest-client";
 import { categoryNamesOf, PROVIDER_CATEGORIES } from "../lib/providers";
 import { Breadcrumbs } from "./provider-directory";
+import { BackToInvitation } from "./marketplace/back-to-invitation";
 import { OriginLinks } from "./marketplace/origin-links";
 
 const MINOR_UNIT_DIGITS = 2;
@@ -44,6 +45,7 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <header className="top partner-top">
         <div className="top__inner">
+          <BackToInvitation label={t("partner.backToInvitation")} lang={locale} />
           <Breadcrumbs t={t} items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} />
           <div className="partner-hero">
             <div className="partner-hero__media">{partner.imageUrl ? <img src={partner.imageUrl} alt={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} width={960} height={540} decoding="async" fetchPriority="high" /> : <Monogram name={partner.name} />}</div>

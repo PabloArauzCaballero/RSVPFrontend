@@ -25,6 +25,7 @@ export const partnerEsBO = {
   noContact: "Este proveedor todavía no tiene medios de contacto habilitados.",
   destination: { WHATSAPP: "Escribir por WhatsApp", PHONE: "Llamar", EMAIL: "Enviar correo", INSTAGRAM: "Ver Instagram", OFFICIAL_SITE: "Visitar su sitio web" },
   backToDirectory: "Volver a proveedores",
+  backToInvitation: "Volver a la invitación",
   notFound: { title: "No encontramos a este proveedor", body: "La página no existe o el proveedor ya no está disponible. Mira otros proveedores verificados." },
   unavailable: { title: "No pudimos cargar al proveedor", body: "El catálogo no respondió. Prueba otra vez en unos minutos." },
   redirect: {

@@ -9,7 +9,9 @@ import { MARKETPLACE_ORIGIN_KEY, MARKETPLACE_THUMBS, MARKETPLACE_THUMB_SIZES, ma
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GuestMarketplace, marketplaceHref } from "../components/marketplace/guest-marketplace";
 import { OriginLinks } from "../components/marketplace/origin-links";
+import { PartnerMicrosite } from "../components/partner-microsite";
 import { PublicCelebration } from "../components/public-celebration";
+import { partnerFromListings } from "../lib/partner";
 import { forgetMarketplaceProviders, guestMarketplaceEnabled, loadMarketplace, marketplaceHasProviders, showMarketplaceEntry, type MarketplaceData } from "../lib/marketplace";
 import { TEMPLATES, VIEW } from "./celebration-fixtures";
 
@@ -231,6 +233,61 @@ describe("guest marketplace · attribution on the partner's page", () => {
       expect(document.getElementById("wa")!.getAttribute("href")).toBe(`/r/${IDS}?destination=WHATSAPP&surface=PUBLIC_SITE`);
       cleanup();
     }
+  });
+});
+
+describe("guest marketplace · the way back to the invitation on the partner's page", () => {
+  const ORIGIN = { celebrationId: CELEBRATION.celebrationId, slug: "ana-y-luis" };
+  const partner = (): NonNullable<ReturnType<typeof partnerFromListings>> => {
+    const found = partnerFromListings("eventos-andinos", [{ listingId: "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11", providerSlug: "eventos-andinos", name: "Eventos Andinos", category: "CATERING", city: "Cochabamba", department: "Cochabamba", verified: true, destinations: ["WHATSAPP"], coverage: [], hours: [] } as never]);
+    if (!found) throw new Error("expected partner");
+    return found;
+  };
+  const open = (lang: "es-BO" | "en-US", origin: unknown) => {
+    if (origin !== undefined) window.sessionStorage.setItem(MARKETPLACE_ORIGIN_KEY, typeof origin === "string" ? origin : JSON.stringify(origin));
+    return render(<PartnerMicrosite partner={partner()} t={createTranslator(lang)} locale={lang} />);
+  };
+  const back = () => document.querySelector<HTMLAnchorElement>('[data-testid="partner-back-to-invitation"]');
+
+  it("the tab remembers the celebration's public address together with its id", () => {
+    render(<GuestMarketplace data={ready()} t={createTranslator("es-BO")} locale="es-BO" lang="es-BO" />);
+    expect(JSON.parse(window.sessionStorage.getItem(MARKETPLACE_ORIGIN_KEY) ?? "{}")).toMatchObject({ celebrationId: CELEBRATION.celebrationId, slug: "ana-y-luis" });
+  });
+
+  it("a guest who came from the tab gets a link back to that invitation, in the language of the page; the server markup of the page has none", () => {
+    expect(dom(renderToStaticMarkup(<PartnerMicrosite partner={partner()} t={createTranslator("es-BO")} locale="es-BO" />)).querySelector('[data-testid="partner-back-to-invitation"]')).toBeNull();
+    open("es-BO", { ...ORIGIN, at: Date.now() });
+    expect(back()?.getAttribute("href")).toBe("/c/ana-y-luis?lang=es-BO");
+    expect(back()?.textContent).toBe("Volver a la invitación");
+    cleanup();
+    open("en-US", { ...ORIGIN, at: Date.now() });
+    expect(back()?.getAttribute("href")).toBe("/c/ana-y-luis?lang=en-US");
+    expect(back()?.textContent).toBe("Back to the invitation");
+  });
+
+  it("nothing appears without an origin, with an expired one, a malformed one or one that names no valid address", () => {
+    open("es-BO", undefined);
+    expect(back()).toBeNull();
+    for (const origin of [
+      { ...ORIGIN, at: Date.now() - 3 * 60 * 60 * 1000 },
+      "{not json",
+      { celebrationId: "x", slug: "ana-y-luis", at: Date.now() },
+      { celebrationId: CELEBRATION.celebrationId, at: Date.now() },
+      { ...ORIGIN, slug: "javascript:alert(1)", at: Date.now() },
+      { ...ORIGIN, slug: "../../admin", at: Date.now() },
+      { ...ORIGIN, slug: "Ana Y Luis", at: Date.now() }
+    ]) {
+      cleanup(); window.sessionStorage.clear();
+      open("es-BO", origin);
+      expect(back()).toBeNull();
+    }
+  });
+
+  it("the link carries only the language: no id, token or guest", () => {
+    open("es-BO", { ...ORIGIN, at: Date.now(), guestId: "g-1", token: "secret" });
+    const href = back()?.getAttribute("href") ?? "";
+    expect(href).toBe("/c/ana-y-luis?lang=es-BO");
+    expect(href).not.toMatch(/token|guest|secret|celebrationId/i);
   });
 });
 
