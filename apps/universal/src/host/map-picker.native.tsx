@@ -7,6 +7,7 @@ import { MAP_BRIDGE, mapEmbedUrl, parseMapToNative, startFromQuery } from "@rsvp
 import { Button, overlayAnimation, useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { siteOrigin } from "../platform/site-origin";
+import { useMapConfig } from "../platform/map-config";
 import { useT } from "../platform/providers";
 import type { MapPickerProps } from "./map-picker";
 import { PlaceSearch } from "./place-search";
@@ -30,6 +31,7 @@ const SAME_PLACE = 0.001;
 
 export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): ReactNode {
   const t = useT();
+  const { searchEnabled } = useMapConfig();
   const styles = useStyles();
   const palette = useColors();
   const { height } = useWindowDimensions();
@@ -76,7 +78,7 @@ export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): 
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
             <PlaceSearch label={t("host.location.search")} placeholder={t("host.location.searchPlaceholder")} value={text} onChange={setText}
               onPick={show} onFirstResult={show} testID="map-search" buttonTestID="map-search-go" />
-            {phase === "failed" ? <Notice kind="error">{t("host.location.mapUnavailable")}</Notice> : null}
+            {phase === "failed" ? <Notice kind="error">{t(searchEnabled ? "host.location.mapUnavailable" : "host.location.mapUnavailableNoSearch")}</Notice> : null}
             <View style={{ height: mapHeight, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: palette.border }}>
               <WebView
                 ref={web} testID="map-webview" accessible accessibilityLabel={t("host.location.mapLabel")} source={{ uri: url }} originWhitelist={[origin]}

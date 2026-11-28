@@ -19,6 +19,7 @@ services:
         EXPO_PUBLIC_MAP_TILE_URL: ${EXPO_PUBLIC_MAP_TILE_URL:-}
         # Regalos R4 (PF-5): "true" o "1" enciende cantidad y «entre varios» en el asistente; vacia los deja apagados hasta desplegar R5.
         EXPO_PUBLIC_GIFT_QUANTITY: ${EXPO_PUBLIC_GIFT_QUANTITY:-}
+        EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: ${EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-}
     mem_limit: 128m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]

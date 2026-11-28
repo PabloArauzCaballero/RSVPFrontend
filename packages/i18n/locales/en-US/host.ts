@@ -31,14 +31,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   location: {
     mark: "Mark on the map", change: "Change the point", remove: "Remove the point", marked: "Point marked on the map. Your guests will see the map and “Get directions”.",
-    markedNear: "Point marked near “{{address}}”.", unmarked: "No point on the map: your guests will see only the name and address. You can search for it or mark it on the map.",
+    markedNear: "Point marked near “{{address}}”.", unmarked: "No point on the map: your guests will see only the name and address. You can search for it or mark it on the map.", unmarkedNoSearch: "No point on the map: your guests will see only the name and address. You can mark it on the map.",
     needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)", referenceHelp: "A hint for getting there: “green gate”, “across from the square”.", referencePlaceholder: "Green gate, second floor",
     privacy: "Anyone with the invitation link will see the exact point. If it is a home, keep just the area or a reference and do not mark the point.",
     pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Las Palmas Hall, Santa Cruz", searchButton: "Search", searchPrivacy: "The search sends what you type to OpenStreetMap. Do not type personal data.",
     results: "Search results", noResults: "We could not find that place. Try the street or area, or mark it on the map.", searchError: "We could not search right now. Try again or mark it on the map.",
     searchBusy: "There are a lot of searches right now. Wait a few seconds and try again.", searchOff: "Search is not available right now. Mark the point on the map or write the place as text.", searching: "Searching for places…",
     resultsCount_one: "We found one place", resultsCount_other: "We found {{count}} places", attribution: "© OpenStreetMap", locationError: "We could not get your location. Check the browser permission or search for the place by name.",
-    mapLabel: "Map: move it until the pin sits on the place", mapUnavailable: "We could not load the map. You can search for the place by name.", hint: "Move the map until the pin sits right on the place.", myLocation: "Use my location", use: "Done", cancel: "Cancel"
+    mapLabel: "Map: move it until the pin sits on the place", mapUnavailable: "We could not load the map. You can search for the place by name.", mapUnavailableNoSearch: "We could not load the map. Write the place as text.", hint: "Move the map until the pin sits right on the place.", myLocation: "Use my location", use: "Done", cancel: "Cancel"
   },
   limits: {
     requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.",

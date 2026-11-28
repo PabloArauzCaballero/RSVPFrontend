@@ -5,6 +5,7 @@ import type { MapPlace } from "@rsvp/api-client";
 import { placeSearchFailure, usePlaceSearch } from "@rsvp/query-hooks";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { NavIcon, PressFeedback, useColors } from "@rsvp/ui";
+import { useMapConfig } from "../platform/map-config";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, Field, useStyles } from "./ui";
 
@@ -22,7 +23,11 @@ interface PlaceSearchProps {
 
 const STICKY_SAVE_BELOW = 768;
 
-/** Shared by the inline venue field and the map. Typing only edits the query. */
+/**
+ * Shared by the inline venue field and the map. Typing only edits the query. When the backend has the search off (`searchEnabled: false` in
+ * `GET /providers/geo/map-config`) there is no «Buscar» button, Enter does nothing and `GET /providers/geo/search` is never called (it would answer
+ * 503 and leave an error in the console): the venue field stays a plain text field and the map picker, whose only job here was the search, hides it.
+ */
 export function PlaceSearch({ label, value, onChange, onPick, onFirstResult, error, placeholder, testID, buttonTestID }: PlaceSearchProps) {
   const t = useT();
   const locale = useLocale();
@@ -32,8 +37,9 @@ export function PlaceSearch({ label, value, onChange, onPick, onFirstResult, err
   const input = useRef<TextInput>(null);
   const firstResult = useRef<View>(null);
   const [submitted, setSubmitted] = useState("");
+  const { searchEnabled } = useMapConfig();
   const wanted = value.trim();
-  const query = submitted === wanted ? submitted : "";
+  const query = searchEnabled && submitted === wanted ? submitted : "";
   const client = useApiClient();
   const { data: found, isFetching, isError, error: searchError, refetch } = usePlaceSearch(client, query, locale);
   const places = found?.places;
@@ -54,7 +60,7 @@ export function PlaceSearch({ label, value, onChange, onPick, onFirstResult, err
   }, [query, places, onFirstResult, width]);
 
   const search = (): void => {
-    if (!wanted || isFetching) return;
+    if (!searchEnabled || !wanted || isFetching) return;
     if (query === wanted) { if (isError) void refetch(); return; }
     setSubmitted(wanted);
   };
@@ -66,14 +72,15 @@ export function PlaceSearch({ label, value, onChange, onPick, onFirstResult, err
     }
   };
 
+  if (!searchEnabled && onFirstResult) return null;
   return (
     <View style={{ gap: spacing[2] }}>
       <Field label={label} value={value} onChange={(text) => { setSubmitted(""); onChange(text); }} inputRef={input}
-        onSubmit={search} testID={testID} {...(placeholder ? { placeholder } : {})} {...(error ? { error } : {})}
-        trailing={<ActionButton variant="secondary" icon="search" label={t("host.location.searchButton")} disabled={!wanted || isFetching} onPress={search} testID={buttonTestID} />} />
+        testID={testID} {...(placeholder ? { placeholder } : {})} {...(error ? { error } : {})}
+        {...(searchEnabled ? { onSubmit: search, trailing: <ActionButton variant="secondary" icon="search" label={t("host.location.searchButton")} disabled={!wanted || isFetching} onPress={search} testID={buttonTestID} /> } : {})} />
       {query && isFetching ? <Text role="status" style={styles.muted}>{t("host.location.searching")}</Text> : null}
       {query && failure ? <Text role="alert" style={styles.muted}>{t(failure === "busy" ? "host.location.searchBusy" : failure === "off" ? "host.location.searchOff" : "host.location.searchError")}</Text> : null}
-      {!query ? <Text style={styles.muted}>{t("host.location.searchPrivacy")}</Text> : null}
+      {searchEnabled && !query ? <Text style={styles.muted}>{t("host.location.searchPrivacy")}</Text> : null}
       {query && !isFetching && places?.length === 0 ? <Text role="status" style={styles.muted}>{t("host.location.noResults")}</Text> : null}
       {query && places?.length ? (
         <View style={{ gap: spacing[1] }}>
