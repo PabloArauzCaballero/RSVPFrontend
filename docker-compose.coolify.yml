@@ -38,7 +38,7 @@ services:
         # Lista explicita (separada por comas, sin comodines) de origenes ADICIONALES que pueden embeber /vista-previa, p. ej. el segundo
         # dominio de la app (https://dev.doneapp.events). Opcional; vacio = solo NEXT_PUBLIC_APP_URL.
         NEXT_PUBLIC_PREVIEW_EXTRA_ORIGINS: ${NEXT_PUBLIC_PREVIEW_EXTRA_ORIGINS:-}
-        # «Proveedores para tu evento»: tambien en build (next build ve el mismo interruptor que el runtime); `on` lo enciende, cualquier otro valor lo apaga.
+        # «Proveedores para mi evento»: tambien en build (next build ve el mismo interruptor que el runtime); `on` lo enciende, cualquier otro valor lo apaga.
         GUEST_MARKETPLACE: ${GUEST_MARKETPLACE:-off}
     environment:
       # Server-side calls (/r) go to the gateway. RSVP_API_INTERNAL_URL (optional) points them at Kong over a shared Docker
@@ -53,7 +53,7 @@ services:
       RSVP_APPLE_APP_ID: ${RSVP_APPLE_APP_ID:-}
       RSVP_ANDROID_PACKAGE: ${RSVP_ANDROID_PACKAGE:-}
       RSVP_ANDROID_SHA256_FINGERPRINTS: ${RSVP_ANDROID_SHA256_FINGERPRINTS:-}
-      # «Proveedores para tu evento» (/c/{slug}/proveedores y sus entradas): runtime, apagado por defecto. Solo el valor `on` lo enciende; sin el
+      # «Proveedores para mi evento» (/c/{slug}/proveedores y sus entradas): runtime, apagado por defecto. Solo el valor `on` lo enciende; sin el
       # backend provider-catalog 3.15.0+ la pagina muestra su estado de error. Ver docs/progress/marketplace-invitado-fe.md.
       GUEST_MARKETPLACE: ${GUEST_MARKETPLACE:-off}
     mem_limit: 768m
