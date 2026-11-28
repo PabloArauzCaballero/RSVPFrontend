@@ -17,7 +17,7 @@ Verificación del 28 de noviembre de 2026. El frontend parte de `5c402f85` en `c
 | `yarn lint` | 19 tareas exitosas |
 | `yarn typecheck` | 19 tareas exitosas |
 | `yarn build --env-mode=loose` | 19 tareas exitosas, incluye la exportación web |
-| `yarn workspace @rsvp/universal test test/host.test.tsx test/invitation-preview.test.tsx` | 57 pruebas aprobadas |
+| `yarn workspace @rsvp/universal test test/host.test.tsx test/host-requirements.test.tsx test/invitation-preview.test.tsx --maxWorkers=2 --minWorkers=1` | 77 pruebas aprobadas |
 | `yarn workspace @rsvp/contracts check:generated` y `check:source` con el backend indicado | 8 contratos verificados |
 | `yarn harness:validate` | Validación exitosa |
 
