@@ -137,8 +137,8 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
           <View />
         </View>
       ) : null}
-      <ActionDock inset={spacing[6]} style={wide ? authStyles.panelWide : undefined}>
-      <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow, wide && Platform.OS === "web" && authStyles.panelWide]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled">
+      <ActionDock fixed inset={spacing[6]} style={wide ? authStyles.panelWide : undefined}>
+      <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled">
         {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><Illustration name={illustration} tone="auto" size="sm" pastel={authPastel(illustration)} /></View>}
         <View style={authStyles.column}>
           {progress}

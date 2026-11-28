@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ACTIONS_IN_HEADER_MIN_WIDTH, ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
@@ -24,7 +24,7 @@ const fontDisplay = fonts.display;
 const WIDE = 960;
 /** From this width the primary action sits in the header; below it, in the sticky bottom bar. */
 // Below the desktop shell the header scrolls away with the page, so the primary action lives in the sticky bar.
-const ACTIONS_IN_HEADER = WIDE;
+const ACTIONS_IN_HEADER = ACTIONS_IN_HEADER_MIN_WIDTH;
 const SIDEBAR = 248;
 const MAX_CONTENT = 960;
 const MIN_TOUCH = 44;

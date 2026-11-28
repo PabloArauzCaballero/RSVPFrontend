@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { Platform, View, type ViewStyle } from 'react-native';
+import { Platform, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { spacing } from '@rsvp/design-tokens';
-import { ActionDockContext } from './action-dock-shared';
+import { ACTIONS_IN_HEADER_MIN_WIDTH, ActionDockContext } from './action-dock-shared';
 import { ButtonAlignContext } from './press-visual';
 import { useTheme } from './theme';
 
@@ -33,6 +33,8 @@ export interface StickyActionsProps {
 
 /** Widest a docked bar's content grows (a tablet): the buttons keep a phone-like width instead of spanning the screen. */
 const DOCKED_MAX_WIDTH = 560;
+/** Web docked bar: 12 px of air, more where a home indicator needs it (native keeps it clear in the root `SafeFrame`). */
+const WEB_SAFE_BOTTOM = 'max(12px, env(safe-area-inset-bottom))' as unknown as number;
 
 /**
  * Bottom action bar for long forms on a phone (decision MV-D1: the action is always fixed at the bottom, the content scrolls).
@@ -41,7 +43,7 @@ const DOCKED_MAX_WIDTH = 560;
  *   (`env(safe-area-inset-bottom)`) and never covers the field being typed in, because it takes its own space in the flow.
  * - Native, under an `ActionDock` (the screen shells): the bar is drawn by the dock under the scroll area, fixed at the bottom
  *   edge above the safe area, and this component renders nothing where it sits. The keyboard lifts it (see `ActionDock`).
- * - Native without a dock: renders in the flow after the form, as before.
+ * - Native without a dock, or on a wide tablet (`ACTIONS_IN_HEADER_MIN_WIDTH`, where the screen's action is in its header): renders in the flow after the form.
  *
  * It has a top border and an opaque surface colour so content never shows through; reduced motion is irrelevant (it does not move).
  * The docked bar is rebuilt from this component's props on every render, so state used by its buttons stays current; React
@@ -49,15 +51,19 @@ const DOCKED_MAX_WIDTH = 560;
  */
 export function StickyActions({ children, summary, testID, label, bleed = spacing[4], priority = 1, ground = 'canvas' }: StickyActionsProps) {
   const { palette } = useTheme();
-  const dock = useContext(ActionDockContext);
-  const [slot] = useState(() => dock?.claim() ?? 0);
+  const published = useContext(ActionDockContext);
+  // A wide native tablet keeps the primary action in the screen's header: a form's bar stays in the flow, never fixed at the bottom.
+  // The dock stays in the tree (so a rotation never remounts the screen); this bar just stops publishing to it.
+  const wideNative = useWindowDimensions().width >= ACTIONS_IN_HEADER_MIN_WIDTH && Platform.OS !== 'web';
+  const dock = wideNative ? null : published;
+  const [slot] = useState(() => published?.claim() ?? 0);
   const buttons = (
     <ButtonAlignContext.Provider value="center">
       <View style={{ gap: spacing[2], flexDirection: 'column' }}>{children}</View>
     </ButtonAlignContext.Provider>
   );
   const docked = dock ? (
-    <View role="group" aria-label={label} testID={testID} style={{ backgroundColor: palette.canvas, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[3], paddingBottom: spacing[3], paddingHorizontal: dock.inset }}>
+    <View role="group" aria-label={label} testID={testID} style={{ backgroundColor: palette.canvas, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[3], paddingBottom: Platform.OS === 'web' ? WEB_SAFE_BOTTOM : spacing[3], paddingHorizontal: dock.inset }}>
       <View style={{ width: '100%', maxWidth: DOCKED_MAX_WIDTH, alignSelf: 'center', gap: spacing[2] }}>
         {summary}
         {buttons}

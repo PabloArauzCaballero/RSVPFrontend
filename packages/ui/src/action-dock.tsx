@@ -1,11 +1,47 @@
-import type { PropsWithChildren } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActionDockContext, createDockStore, keyboardOverlap, type DockStore } from './action-dock-shared';
 
 /**
- * Web: nothing to dock. `StickyActions` sticks to the bottom of the scrolling area with `position: sticky` and clears the home
- * indicator with `env(safe-area-inset-bottom)`, so the dock is a transparent pass-through here. The native variant
- * (`action-dock.native.tsx`) lays the bar out under the scroll area.
+ * Web. By default nothing to dock: `StickyActions` sticks to the bottom of its parent with `position: sticky` and clears the home
+ * indicator with `env(safe-area-inset-bottom)`, so the dock is a transparent pass-through.
+ *
+ * `fixed` is for screens whose form can be shorter than the screen (sign in, recover): a sticky bar is bounded by the box that
+ * holds it, so under a short form it would float in the middle of the page. With `fixed` the dock behaves like the native one:
+ * the bar published by a `StickyActions` below it is drawn under the scroll area, full width, so it sits on the bottom edge at any
+ * form length and the scroll area simply ends where it begins. The on-screen keyboard (which on mobile browsers overlays the layout
+ * viewport) lifts the box by the part of the window that the visual viewport no longer covers.
  */
-export function ActionDock({ children }: PropsWithChildren<{ /** Layout of the dock's box (native only). */ style?: StyleProp<ViewStyle>; /** Horizontal padding of the docked bar (native only). Default 16. */ inset?: number }>) {
-  return <>{children}</>;
+function DockedBar({ store }: { readonly store: DockStore }) {
+  const entry = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+  return entry ? <>{entry.node}</> : null;
+}
+
+/** How far the keyboard reaches over the bottom of the window, from the visual viewport; zero where the API is missing. */
+function useKeyboardLift(enabled: boolean): number {
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const viewport = enabled && typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!viewport) return undefined;
+    const measure = (): void => setLift(keyboardOverlap(window.innerHeight, viewport.height + viewport.offsetTop));
+    measure();
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => { viewport.removeEventListener('resize', measure); viewport.removeEventListener('scroll', measure); setLift(0); };
+  }, [enabled]);
+  return lift;
+}
+
+export function ActionDock({ children, style, inset, fixed = false }: PropsWithChildren<{ /** Layout of the dock's box (fixed only). */ style?: StyleProp<ViewStyle>; /** Horizontal padding of the docked bar (fixed only). Default 16. */ inset?: number; /** Draw the bar under the scroll area instead of sticking it inside the flow. Decided once per mount. */ fixed?: boolean }>) {
+  const [store] = useState(() => createDockStore(inset));
+  const lift = useKeyboardLift(fixed);
+  if (!fixed) return <>{children}</>;
+  return (
+    <ActionDockContext.Provider value={store}>
+      <View style={[{ flex: 1, paddingBottom: lift }, style]}>
+        {children}
+        <DockedBar store={store} />
+      </View>
+    </ActionDockContext.Provider>
+  );
 }
