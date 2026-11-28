@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { LOCATION_TEXT_MAX, LocationSource, type CelebrationLocation, type MapPoint } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import type { MapPlace } from "@rsvp/api-client";
+import { useMapConfig } from "../platform/map-config";
 import { useT } from "../platform/providers";
 import { LIMITS, overLimit } from "./limits";
 import { MapPicker } from "./map-picker";
@@ -46,6 +47,7 @@ export function pointedLocation(point: MapPoint, options: { readonly name: strin
 export function LocationField({ name, onName, location, onLocation, nameLabel, nameError, placeholder, testID = "location" }: LocationFieldProps): ReactNode {
   const t = useT();
   const styles = useStyles();
+  const { searchEnabled } = useMapConfig();
   const [picking, setPicking] = useState(false);
   const stale = Boolean(location && ((location.forName && location.forName.trim().toLowerCase() !== name.trim().toLowerCase()) || location.source === LocationSource.LegacyLink));
   const label = nameLabel ?? t("host.editor.general.venueName");
@@ -62,7 +64,7 @@ export function LocationField({ name, onName, location, onLocation, nameLabel, n
         <ActionButton variant="secondary" icon="pin" label={t(location ? "host.location.change" : "host.location.mark")} onPress={() => setPicking(true)} testID={`${testID}-map`} />
         {location ? <ActionButton variant="secondary" icon="close" label={t("host.location.remove")} onPress={() => onLocation(null)} testID={`${testID}-remove`} /> : null}
       </View>
-      {location ? <Text role="status" style={styles.muted}>{location.address ? t("host.location.markedNear", { address: location.address }) : t("host.location.marked")}</Text> : <Text style={styles.muted}>{t("host.location.unmarked")}</Text>}
+      {location ? <Text role="status" style={styles.muted}>{location.address ? t("host.location.markedNear", { address: location.address }) : t("host.location.marked")}</Text> : <Text style={styles.muted}>{t(searchEnabled ? "host.location.unmarked" : "host.location.unmarkedNoSearch")}</Text>}
       {stale ? <Notice kind="info">{t("host.location.needsReview")}</Notice> : null}
       {location ? (
         <Field label={t("host.location.reference")} help={t("host.location.referenceHelp")} placeholder={t("host.location.referencePlaceholder")} value={location.reference ?? ""} testID={`${testID}-reference`}
