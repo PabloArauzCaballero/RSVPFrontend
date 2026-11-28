@@ -1,7 +1,7 @@
 import type { Translate } from "@rsvp/i18n/server";
 import { CheckMark } from "./brand/check-mark";
 import { EmptyArt, OfflineArt } from "./brand/illustrations";
-import { Monogram } from "./brand/monogram";
+import { ProviderImage } from "./brand/provider-image";
 import { ImpressionTracker } from "./impression-tracker";
 import { NearMeButton } from "./near-me";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "../lib/json-ld";
@@ -93,7 +93,7 @@ export function ProviderResults({ page, t, locale, path, query = "", summary, ca
       <ul className="directory-results">
         {page.items.map((card) => (
           <li key={card.listingId} data-listing-id={card.listingId}>
-            <div className="result__thumb">{card.imageUrl ? <img src={card.imageUrl} alt="" width={320} height={240} loading="lazy" decoding="async" /> : <Monogram name={card.name} />}</div>
+            <div className="result__thumb"><ProviderImage src={card.imageUrl} alt="" name={card.name} width={320} height={240} loading="lazy" /></div>
             <div className="result__body">
               <h2><a href={providerHref(card)}>{card.name}</a></h2>
               <p className="result__meta">{categoryLabel(card.category, t, categoryNames)} · {card.city}</p>

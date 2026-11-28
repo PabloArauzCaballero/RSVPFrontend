@@ -3,7 +3,7 @@ import { MARKETPLACE_PAGE_SIZE, marketplacePath, type MarketplaceCard, type Mark
 import { ImpressionTracker } from "../impression-tracker";
 import { CheckMark } from "../brand/check-mark";
 import { EmptyArt, OfflineArt } from "../brand/illustrations";
-import { Monogram } from "../brand/monogram";
+import { ProviderImage } from "../brand/provider-image";
 import type { MarketplaceData } from "../../lib/marketplace";
 import { AllThumb, CategoryThumb } from "./category-thumb";
 import { OriginRemember } from "./origin-remember";
@@ -87,7 +87,7 @@ function ProviderCard({ card, categoryName, t, locale, celebrationId }: { readon
   return (
     <li className="mkt-card" data-listing-id={card.listingId} data-celebration={celebrationId}>
       <div className="mkt-card__media">
-        {card.imageUrl ? <img src={card.imageUrl} alt="" width={480} height={360} loading="lazy" decoding="async" /> : <Monogram name={business} />}
+        <ProviderImage src={card.imageUrl} alt="" name={business} width={480} height={360} loading="lazy" />
       </div>
       <div className="mkt-card__body">
         <h2><a href={`/p/${encodeURIComponent(card.providerSlug)}`} data-link-kind="internal">{business}</a></h2>

@@ -5,13 +5,13 @@ import { PartnerLink, type PartnerDestination } from "@rsvp/ui-web";
 import type { Partner } from "../lib/partner";
 import { CheckMark } from "./brand/check-mark";
 import { OfflineArt } from "./brand/illustrations";
-import { Monogram } from "./brand/monogram";
 import { categoryLabel, FACT_LEAD_KEY, offerKind, zoneName, type OfferCategory } from "@rsvp/query-hooks";
 import { LocationView, locationLabels } from "@rsvp/celebration-theme";
 import { guestApiBase } from "../lib/guest-client";
 import { categoryNamesOf, PROVIDER_CATEGORIES } from "../lib/providers";
 import { Breadcrumbs } from "./provider-directory";
 import { OriginLinks } from "./marketplace/origin-links";
+import { ProviderGallery, ProviderImage } from "./brand/provider-image";
 
 const MINOR_UNIT_DIGITS = 2;
 
@@ -46,9 +46,9 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
         <div className="top__inner">
           <Breadcrumbs t={t} items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} />
           <div className="partner-hero">
-            <div className="partner-hero__media">{partner.imageUrl ? <img src={partner.imageUrl} alt={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} width={960} height={540} decoding="async" fetchPriority="high" /> : <Monogram name={partner.name} />}</div>
+            <div className="partner-hero__media"><ProviderImage src={partner.imageUrl} alt={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} name={partner.name} width={960} height={540} fetchPriority="high" /></div>
             <div className="partner-hero__text">
-              {partner.logoUrl ? <img className="partner-logo" src={partner.logoUrl} alt={t("partner.logoAlt", { name: partner.name })} width={96} height={96} decoding="async" /> : null}
+              {partner.logoUrl ? <ProviderImage className="partner-logo" placeholderClassName="partner-logo partner-logo--initial" src={partner.logoUrl} alt={t("partner.logoAlt", { name: partner.name })} name={partner.name} width={96} height={96} /> : null}
               <h1>{partner.name}</h1>
               <p className="partner-eyebrow">{category} · {partner.city}</p>
               <p className="directory-verified" title={t("partner.verifiedHint")}><CheckMark size={16} />{t("directory.verified")}</p>
@@ -108,14 +108,7 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
           </section>
         </div>
 
-        {partner.gallery?.length ? (
-          <section aria-labelledby="partner-gallery" className="partner-section">
-            <h2 id="partner-gallery">{t("partner.gallery")}</h2>
-            <ul className="partner-gallery">
-              {partner.gallery.map((picture) => <li key={picture.url}><img src={picture.url} alt={picture.alt} width={480} height={360} loading="lazy" decoding="async" /></li>)}
-            </ul>
-          </section>
-        ) : null}
+        {partner.gallery?.length ? <ProviderGallery pictures={partner.gallery} name={partner.name} heading={t("partner.gallery")} headingId="partner-gallery" /> : null}
 
         <section aria-labelledby="partner-contact" className="partner-section partner-contact" data-origin-links="">
           <h2 id="partner-contact">{t("partner.contact")}</h2>
