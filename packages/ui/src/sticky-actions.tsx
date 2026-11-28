@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { Platform, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 import { spacing } from '@rsvp/design-tokens';
-import { ACTIONS_IN_HEADER_MIN_WIDTH, ActionDockContext } from './action-dock-shared';
+import { ActionDockContext } from './action-dock-shared';
 import { ButtonAlignContext } from './press-visual';
 import { useTheme } from './theme';
 
@@ -43,7 +43,7 @@ const WEB_SAFE_BOTTOM = 'max(12px, env(safe-area-inset-bottom))' as unknown as n
  *   (`env(safe-area-inset-bottom)`) and never covers the field being typed in, because it takes its own space in the flow.
  * - Native, under an `ActionDock` (the screen shells): the bar is drawn by the dock under the scroll area, fixed at the bottom
  *   edge above the safe area, and this component renders nothing where it sits. The keyboard lifts it (see `ActionDock`).
- * - Native without a dock, or on a wide tablet (`ACTIONS_IN_HEADER_MIN_WIDTH`, where the screen's action is in its header): renders in the flow after the form.
+ * - Native without a dock: renders in the flow after the form, as before.
  *
  * It has a top border and an opaque surface colour so content never shows through; reduced motion is irrelevant (it does not move).
  * The docked bar is rebuilt from this component's props on every render, so state used by its buttons stays current; React
@@ -51,12 +51,8 @@ const WEB_SAFE_BOTTOM = 'max(12px, env(safe-area-inset-bottom))' as unknown as n
  */
 export function StickyActions({ children, summary, testID, label, bleed = spacing[4], priority = 1, ground = 'canvas' }: StickyActionsProps) {
   const { palette } = useTheme();
-  const published = useContext(ActionDockContext);
-  // A wide native tablet keeps the primary action in the screen's header: a form's bar stays in the flow, never fixed at the bottom.
-  // The dock stays in the tree (so a rotation never remounts the screen); this bar just stops publishing to it.
-  const wideNative = useWindowDimensions().width >= ACTIONS_IN_HEADER_MIN_WIDTH && Platform.OS !== 'web';
-  const dock = wideNative ? null : published;
-  const [slot] = useState(() => published?.claim() ?? 0);
+  const dock = useContext(ActionDockContext);
+  const [slot] = useState(() => dock?.claim() ?? 0);
   const buttons = (
     <ButtonAlignContext.Provider value="center">
       <View style={{ gap: spacing[2], flexDirection: 'column' }}>{children}</View>
