@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ACTIONS_IN_HEADER_MIN_WIDTH, ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
@@ -24,7 +24,7 @@ const fontDisplay = fonts.display;
 const WIDE = 960;
 /** From this width the primary action sits in the header; below it, in the sticky bottom bar. */
 // Below the desktop shell the header scrolls away with the page, so the primary action lives in the sticky bar.
-const ACTIONS_IN_HEADER = ACTIONS_IN_HEADER_MIN_WIDTH;
+const ACTIONS_IN_HEADER = WIDE;
 const SIDEBAR = 248;
 const MAX_CONTENT = 960;
 const MIN_TOUCH = 44;
@@ -398,15 +398,37 @@ export function PersistentShell({ store, children }: PropsWithChildren<{ readonl
   );
 }
 
+interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (node: ReactNode) => void }
+const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
+
+/**
+ * The primary action of a form that lives below `Screen` (the form owns the state the buttons need, so it cannot be passed as `actions`).
+ * From `ACTIONS_IN_HEADER` the buttons are published to the enclosing `Screen` and drawn in its header (nothing is drawn where this sits);
+ * below it they are the `StickyActions` bar (fixed at the bottom edge, as everywhere). Outside a `Screen` it is the plain bar.
+ */
+export function ScreenActions({ children, label, summary, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
+  const slot = useContext(ScreenActionsContext);
+  const inHeader = slot?.inHeader ?? false;
+  // Every render republishes (like the dock does), so busy/disabled never lag behind the form.
+  useLayoutEffect(() => { if (slot && inHeader) slot.publish(children); });
+  // Withdraw only on unmount: a width change replaces `slot`, and a cleanup keyed on it would run after the new publish and erase it.
+  const latest = useRef(slot);
+  latest.current = slot;
+  useEffect(() => () => { latest.current?.publish(null); }, []);
+  if (inHeader) return null;
+  return <StickyActions label={label} {...(testID ? { testID } : {})} {...(summary ? { summary } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
+}
+
 /**
  * `intro` is the optional warm line under the title (`PageIntro`). The tab bar of the active destination appears
  * under the title when `nav` has one with two or more tabs; a screen never builds its own.
  * `actions` is the screen's single primary action (one button) and `menu` its secondary actions (`OverflowMenu`).
- * From 768 px both sit at the right of the header, aligned with the title (`menu` then `actions`). Below 768 px
+ * From 960 px (`ACTIONS_IN_HEADER`, a wide tablet or desktop, on every platform) both sit at the right of the header, aligned with the title (`menu` then `actions`). Below 960 px
  * `menu` stays at the top right and `actions` moves to a `StickyActions` bar fixed at the bottom edge (docked under the scroll area on native, sticky on web).
+ * A form that keeps its own state states its primary action with `ScreenActions` instead of `StickyActions`: it lands in the header from 960 px and in the bar below it.
  * `status` is the one line that says where the work stands (see the prop).
  */
-export function Screen({ title, intro, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 768 px and at the top of the content from 768 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -423,10 +445,12 @@ export function Screen({ title, intro, nav, current, onNavigate, actions, menu, 
   // A change of destination fades in with a short rise, sibling tabs only fade; scroll returns to the top (docs/design/motion.md). Focus is
   // decided above, by the navigator's focus: this transition only sees mounts, and going back mounts nothing.
   const actionsInHeader = width >= ACTIONS_IN_HEADER;
+  const [formActions, setFormActions] = useState<ReactNode>(null);
+  const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: setFormActions }), [actionsInHeader]);
   // The transition wraps the children in its own box, so the column's gap would stop at it: the stack re-applies it, and a screen's blocks (a notice, then a card) never touch.
   const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{status && actionsInHeader ? status : null}{children}</View>;
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
-  const headerActions = menu || (actions && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? actions : null}</View> : null;
+  const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
   const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
   const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : s.mTitle}>{title}</Text>;
@@ -456,6 +480,7 @@ export function Screen({ title, intro, nav, current, onNavigate, actions, menu, 
       </ActionDock>
     </View>
   );
-  if (shell) return <>{publisher}{main}</>;
-  return <ShellChrome nav={items} current={current} onNavigate={onNavigate}>{main}</ShellChrome>;
+  const framed = <ScreenActionsContext.Provider value={slot}>{main}</ScreenActionsContext.Provider>;
+  if (shell) return <>{publisher}{framed}</>;
+  return <ShellChrome nav={items} current={current} onNavigate={onNavigate}>{framed}</ShellChrome>;
 }

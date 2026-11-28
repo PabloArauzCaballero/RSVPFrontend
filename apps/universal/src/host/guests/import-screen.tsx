@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { Enter, StickyActions, fonts } from "@rsvp/ui";
+import { Enter, fonts } from "@rsvp/ui";
 import { useImportGuests, type CsvReport } from "@rsvp/query-hooks";
 import { canPickTextFile, pickTextFile } from "../../platform/files";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, Celebrate, Field, useStyles } from "../ui";
+import { ActionButton, Celebrate, Field, ScreenActions, useStyles } from "../ui";
 import { FailureNotice, TextAction } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { csvLimitProblem, MAX_CSV_BYTES } from "./csv-limits";
@@ -82,10 +82,10 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
         </View>
       )}
       {run.data ? null : (
-        <StickyActions label={t("common.actions")}>
+        <ScreenActions label={t("common.actions")}>
           <ActionButton label={run.isPending ? t("guests.import.running") : t("guests.import.run")} busy={run.isPending} onPress={submit} testID="run-import" />
           <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
-        </StickyActions>
+        </ScreenActions>
       )}
     </View>
   );

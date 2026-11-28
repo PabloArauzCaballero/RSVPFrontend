@@ -2,11 +2,11 @@ import { useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { Chip, Enter, Stagger, StickyActions, fonts, useColors } from "@rsvp/ui";
+import { Chip, Enter, Stagger, fonts, useColors } from "@rsvp/ui";
 import { useRouter, type Href } from "expo-router";
 import { newIdempotencyKey, useCreateOwnListing, useDuplicateListing, useListingSheet, useOfferCategories, useOwnListings, usePatchListing, useProviderGeo, usePublishListing, type CreateListingInput, type OwnListing, type Provider, type ProviderGeoCity } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ActionButton, ChoiceGroup, EmptyState, Field, FilterSelect, Illustration, Notice, OverflowMenu, PageIntro, Section, SuccessNote, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, EmptyState, Field, FilterSelect, Illustration, Notice, OverflowMenu, PageIntro, ScreenActions, Section, SuccessNote, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice, PortalErrorState } from "./errors";
 import { parseMinor } from "../host/gifts/money";
 import { PortalScreen, usePortalHeader, type PortalRoute } from "./frame";
@@ -178,10 +178,10 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
     <Section title={t("portal.services.new.title")}>
       {kindChoice}
       <Text style={styles.body}>{t("portal.product.newOffer.productHint")}</Text>
-      <StickyActions label={t("common.actions")} ground="surface">
+      <ScreenActions label={t("common.actions")} ground="surface">
         <ActionButton icon="arrow" label={t("portal.product.newOffer.productStart")} onPress={() => router.push(PRODUCT_NEW_ROUTE as Href)} testID="product-start" />
         <ActionButton icon="close" variant="secondary" label={t("portal.services.new.cancel")} onPress={onClose} testID="offer-new-close" />
-      </StickyActions>
+      </ScreenActions>
     </Section>
   );
   return (
@@ -220,10 +220,10 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
       {errors.length ? <Notice kind="error">{errors.map((message) => <Text key={message} style={styles.body}>{message}</Text>)}</Notice> : null}
       <ErrorNotice error={create.error} onRetry={submit} />
     </Section>
-    <StickyActions label={t("common.actions")}>
+    <ScreenActions label={t("common.actions")}>
       <ActionButton icon="plus" label={create.isPending ? t("portal.services.new.creating") : t("portal.services.new.submit")} busy={create.isPending} disabled={create.isPending || !category} onPress={submit} testID="listing-submit" />
       <ActionButton icon="close" variant="secondary" label={t("portal.services.new.cancel")} disabled={create.isPending} onPress={onClose} testID="offer-new-close" />
-    </StickyActions>
+    </ScreenActions>
     </>
   );
 }

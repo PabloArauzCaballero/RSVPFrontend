@@ -77,10 +77,3 @@ export function keyboardOverlap(boxBottom: number, keyboardTop: number): number 
   if (!Number.isFinite(boxBottom) || !Number.isFinite(keyboardTop)) return 0;
   return Math.max(0, Math.round(boxBottom - keyboardTop));
 }
-
-/**
- * From this window width (a wide tablet, the desktop shell) the primary action of a screen sits in its header and a form's bar
- * stays in the flow: the fixed bottom bar is for phones and narrow tablets. It is the width where `Screen` moves its action to the
- * header (`ACTIONS_IN_HEADER` in `apps/universal/src/host/shell.tsx` takes it from here), so the two rules cannot drift apart.
- */
-export const ACTIONS_IN_HEADER_MIN_WIDTH = 960;
