@@ -50,8 +50,8 @@ export const directoryEsBO = {
   notFound: { title: "Esta página del directorio no existe", body: "Puede que la categoría o la ciudad del enlace esté mal escrita. Desde el directorio puedes buscar por las dos." },
   breadcrumb: { label: "Ruta de navegación", home: "Inicio", directory: "Proveedores" },
   guestMarketplace: {
-    entry: "Proveedores para tu evento", entryBody: "Salones, catering, foto y más, verificados por DOne.", entryCta: "Ver proveedores",
-    title: "Proveedores para tu evento", metaTitle: "Proveedores para tu evento · {{name}}", metaDescription: "Proveedores verificados para organizar tu propia celebración.",
+    entry: "Proveedores para mi evento", entryBody: "Salones, catering, foto y más, verificados por DOne.", entryCta: "Ver proveedores",
+    title: "Proveedores para mi evento", metaTitle: "Proveedores para mi evento · {{name}}", metaDescription: "Proveedores verificados para organizar tu propia celebración.",
     lead: "Para tu propia celebración, a la medida de lo que necesites.",
     // REVISIÓN LEGAL PENDIENTE (decisión 10, 2026-11-28): se publica en TEST; no encender GUEST_MARKETPLACE en producción sin revisión.
     trust: "DOne verifica a los proveedores; no presta el servicio. El proveedor puede pagar a DOne por tu contacto.",

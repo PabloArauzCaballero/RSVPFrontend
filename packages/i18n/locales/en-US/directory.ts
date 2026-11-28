@@ -53,8 +53,8 @@ export const directoryEnUS: DeepStrings<typeof directoryEsBO> = {
   notFound: { title: "This directory page does not exist", body: "The category or the city in the link may be misspelled. From the directory you can search by both." },
   breadcrumb: { label: "Breadcrumb", home: "Home", directory: "Vendors" },
   guestMarketplace: {
-    entry: "Vendors for your event", entryBody: "Venues, catering, photo and more, verified by DOne.", entryCta: "See vendors",
-    title: "Vendors for your event", metaTitle: "Vendors for your event · {{name}}", metaDescription: "Verified vendors to organize your own celebration.",
+    entry: "Vendors for my event", entryBody: "Venues, catering, photo and more, verified by DOne.", entryCta: "See vendors",
+    title: "Vendors for my event", metaTitle: "Vendors for my event · {{name}}", metaDescription: "Verified vendors to organize your own celebration.",
     lead: "For your own celebration, whatever you need.",
     trust: "DOne verifies vendors; it does not provide the service. A vendor may pay DOne for your contact.",
     back: "Back to the invitation", categoriesLabel: "Vendor categories", all: "All", cityLabel: "City", allBolivia: "All of Bolivia", apply: "Show vendors",

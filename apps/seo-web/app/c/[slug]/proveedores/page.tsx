@@ -6,7 +6,7 @@ import { loadMarketplace } from "../../../../lib/marketplace";
 import { guestPageLocale } from "../../../../lib/request-locale";
 
 /**
- * «Proveedores para tu evento»: the guest's tab of a celebration. Private by construction, like the personal RSVP page: noindex, no-referrer (also in next.config.js,
+ * «Proveedores para mi evento»: the guest's tab of a celebration. Private by construction, like the personal RSVP page: noindex, no-referrer (also in next.config.js,
  * for the response header), never cached, and it reads nothing of the guest: no link credential, no guest id. The address carries only the language, the category,
  * the city and the page. Off unless the deployment sets GUEST_MARKETPLACE=on (then it is a plain 404, like an unpublished celebration).
  */
