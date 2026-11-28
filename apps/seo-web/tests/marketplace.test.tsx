@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createApiClient, type ApiClient } from "@rsvp/api-client";
 import { createTranslator } from "@rsvp/i18n/server";
@@ -231,6 +231,21 @@ describe("guest marketplace · attribution on the partner's page", () => {
       expect(document.getElementById("wa")!.getAttribute("href")).toBe(`/r/${IDS}?destination=WHATSAPP&surface=PUBLIC_SITE`);
       cleanup();
     }
+  });
+});
+
+describe("guest marketplace · a card whose photo does not load", () => {
+  it("shows the provider's initial (decorative, the name stays written) instead of a broken image; a card without photo already did", () => {
+    render(<GuestMarketplace data={ready()} t={createTranslator("es-BO")} locale="es-BO" lang="es-BO" />);
+    const media = document.querySelectorAll(".mkt-card__media");
+    const photo = media[1]?.querySelector<HTMLImageElement>("img");
+    expect(photo?.getAttribute("src")).toBe("https://media.example/sol.webp");
+    expect(media[0]?.querySelector("img")).toBeNull();
+    act(() => { fireEvent.error(photo!); });
+    expect(media[1]?.querySelector("img")).toBeNull();
+    expect(media[1]?.querySelector(".monogram")?.getAttribute("aria-hidden")).toBe("true");
+    expect(media[1]?.querySelector(".monogram")?.textContent).toBe("S");
+    expect(document.querySelectorAll(".mkt-card h2 a")[1]?.textContent).toBe("Sonido Sol");
   });
 });
 
