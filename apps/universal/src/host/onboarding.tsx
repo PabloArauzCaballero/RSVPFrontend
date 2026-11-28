@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
-import { MAIN_LOCATION, LOCATIONS_KEY, legacyLink, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
+import { MAIN_LOCATION, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { Enter, PressFeedback, Skeleton, SkeletonList, StepTransition, useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useCelebration, useCreateCelebration, useEventTypes, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { canUseHostWorkspace } from "./gate";
-import { isCalendarDate, slugify, toWallClock } from "./content-draft";
+import { isCalendarDate, prunedLocations, slugify, toWallClock, withPlaceLocation } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
 import { editorPath, HOST_ROUTES, withCelebration } from "./routes";
 import { useSingleFlight } from "../platform/single-flight";
@@ -135,7 +135,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
   };
   const filledDetails = Object.fromEntries(["venueName", ...ownFields].map((key) => [key, detail(key).trim()] as const).filter(([, value]) => value));
   /** The point is saved as `locations.main` and mirrored as an OpenStreetMap link in `venueMapUrl` for apps that do not know `locations` yet. */
-  const locationContent = location && detail("venueName").trim() ? { [LOCATIONS_KEY]: { [MAIN_LOCATION]: location }, venueMapUrl: legacyLink(location) } : {};
+  const locationContent = location && detail("venueName").trim() ? prunedLocations(withPlaceLocation({}, MAIN_LOCATION, location)) : {};
   // Everything the event type needs to publish is asked for here and is mandatory: the step does not let an empty field through.
   const requiredRoles = (type?.requiredFieldsForPublish ?? []).filter((field) => field.startsWith(HOST_PREFIX)).map((field) => field.slice(HOST_PREFIX.length));
   const missing = (value: string): { error: string } | Record<string, never> => (tried && !value.trim() ? { error: t("host.onboarding.required") } : {});

@@ -1,7 +1,7 @@
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentEditorScreen } from "../src/host/content-editor";
-import { contentPatch, scheduleContent, slugify, toWallClock } from "../src/host/content-draft";
+import { contentPatch, scheduleContent, scheduleDraft, slugify, toWallClock } from "../src/host/content-draft";
 import { CelebrationsScreen, forgetAutoOpen } from "../src/host/celebrations";
 import { GalleryEditorScreen } from "../src/host/gallery-editor";
 import { ModesScreen } from "../src/host/modes-screen";
@@ -12,7 +12,8 @@ import { TemplatesScreen } from "../src/host/templates-screen";
 import { TranslationEditorScreen } from "../src/host/translation-editor";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { createTranslator } from "@rsvp/i18n";
-import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { toApiError } from "@rsvp/api-client";
+import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
 import { previewSeenBy } from "./preview-frame";
 
 const navigate = vi.fn();
@@ -22,16 +23,45 @@ const type = (label: string, value: string): void => { fireEvent.change(field(la
 const fillWhenWhere = (): void => { pickOnboardingDate("2027-01-10"); pickTime("Hora", "20:00"); type("Ubicación", "Salón Las Palmas"); };
 
 describe("editing helpers", () => {
-  it("wall clocks, patches, schedule and slugs", () => {
+  it("wall clocks, patches and slugs", () => {
     expect(toWallClock({ date: "2026-12-19", time: "19:00" })).toEqual({ ok: true, value: "2026-12-19T19:00" });
     expect(toWallClock({ date: "", time: "" })).toEqual({ ok: true, value: null });
     expect(toWallClock({ date: "19/12/2026", time: "7pm" })).toEqual({ ok: false });
     expect(contentPatch({ title: "A", story: "x" }, { title: "B", story: "" })).toEqual({ title: "B", story: null });
     // The API returns object keys sorted; the same rows typed in another order are not a change.
     expect(contentPatch({ faq: [{ answer: "Sí", question: "¿Niños?" }] }, { faq: [{ question: "¿Niños?", answer: "Sí" }] })).toEqual({});
-    expect(scheduleContent([{ id: "s", title: "Fiesta", description: "", date: "2026-12-19", time: "23:30" }])).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T23:30" }] });
-    expect(scheduleContent([{ id: "s", title: "Fiesta", description: "", date: "", time: "" }])).toEqual({ ok: false, index: 0 });
     expect(slugify("Ana & Luis Quinceañera 2026")).toBe("ana-luis-quinceanera-2026");
+  });
+
+  const activity = { id: "s", title: "Fiesta", description: "", venueKey: "", date: "2026-12-19", time: "20:00" };
+  const now = Date.parse("2026-12-20T00:00:00Z");
+
+  it.each([
+    { date: "2026-12-18", time: "20:00" },
+    { date: "2026-12-19", time: "19:59" },
+    { date: "2026-12-19", time: "20:00" }
+  ])("rejects a new $date $time at or before now in the celebration time zone", (clock) => {
+    expect(scheduleContent([{ ...activity, ...clock }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "past" });
+  });
+
+  it("sends a future start as wall time and rejects an incomplete start", () => {
+    expect(scheduleContent([{ ...activity, time: "20:01" }], CELEBRATION, now)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
+    expect(scheduleContent([{ ...activity, time: "" }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "format" });
+  });
+
+  it("keeps seconds and original legacy IDs when renaming, reordering and omitting blank rows", () => {
+    const first = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T22:00:15.123Z" };
+    const legacy = { title: "Recepción", startsAt: "2026-12-19T23:00:42.456Z", venueKey: "reception" };
+    const saved = { ...CELEBRATION, content: { schedule: [first, null, legacy] }, localTimes: {
+      "schedule.0.startsAt": { date: "2026-12-19", time: "18:00" },
+      "schedule.2.startsAt": { date: "2026-12-19", time: "19:00" }
+    } };
+    const [ceremony, reception] = scheduleDraft(saved) as [typeof activity, typeof activity];
+    expect(reception).toMatchObject({ id: "item-2", time: "19:00" });
+    expect(scheduleContent([reception, { ...activity, title: "", time: "" }, { ...ceremony, title: "Ceremonia civil" }], saved, now)).toEqual({
+      ok: true, value: [{ ...legacy, id: "item-2" }, { ...first, title: "Ceremonia civil" }]
+    });
+    expect(scheduleContent([{ ...reception, time: "19:01" }], saved, now)).toEqual({ ok: false, id: "item-2", reason: "past" });
   });
 });
 
@@ -269,6 +299,60 @@ describe("guided sign-up defaults", () => {
 });
 
 describe("C7–C11 · content editor", () => {
+  it.each([
+    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "No se admite esta fecha" },
+    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "This date is not allowed" }
+  ] as const)("places a 422 from the submitted schedule after an in-flight reorder or removal ($locale)", async ({ remove, locale, activityLabel, move, expected }) => {
+    let rejectSave!: (error: Error) => void;
+    const pending = new Promise<never>((_resolve, reject) => { rejectSave = reject; });
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, schedule: [
+      { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:25.500Z" },
+      { id: "blank", title: "" },
+      { title: "Recepción", startsAt: "2026-12-19T23:30:14.250Z" }
+    ] } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => pending });
+    renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client, HOST, locale);
+    const title = within(await screen.findByLabelText(`${activityLabel} 3`)).getByLabelText(activityLabel);
+    fireEvent.change(title, { target: { value: "Recepción principal" } });
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { schedule: [
+      { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:25.500Z" },
+      { id: "item-2", title: "Recepción principal", startsAt: "2026-12-19T23:30:14.250Z" }
+    ] } }));
+    fireEvent.click(within(screen.getByLabelText(`${activityLabel} 3`)).getByRole("button", { name: new RegExp(`${activityLabel} 3`) }));
+    fireEvent.click(await screen.findByText(move));
+    await act(async () => rejectSave(toApiError(422, "schedule", { title: "The activity start date and time must be in the future", status: 422, code: "SCHEDULE_START_NOT_IN_FUTURE", field: "content.schedule.1.startsAt" })));
+    expect(await screen.findByText(expected)).toBeTruthy();
+    expect(screen.queryByText(/The activity start date and time must be in the future/)).toBeNull();
+    if (remove) {
+      expect(screen.getByRole("alert").textContent).toBe(expected);
+      expect(screen.queryByDisplayValue("Recepción principal")).toBeNull();
+    } else {
+      const row = within(screen.getByLabelText("Actividad 2"));
+      expect(row.getByText(expected)).toBeTruthy();
+      expect(row.getByDisplayValue("Recepción principal")).toBeTruthy();
+      expect(within(screen.getByLabelText("Actividad 1")).queryByText(expected)).toBeNull();
+    }
+  });
+
+  it.each([
+    { section: "general", key: "main", testID: "field-venue-reference" },
+    { section: "lugares", key: "sala", testID: "field-venue-sala-reference" }
+  ] as const)("preserves a typed reference in $section and trims only the saved value", async ({ section, key, testID }) => {
+    const point = { lat: -16.5, lng: -68.1, source: "pin" };
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, venues: [{ key: "sala", name: "Sala", address: "Calle B" }], locations: { [key]: point } } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => ({ ...stored, version: 4 }) });
+    renderApp(<ContentEditorScreen section={section} celebrationId="c-1" onNavigate={navigate} />, client);
+    const reference = await screen.findByTestId(testID) as HTMLInputElement;
+    expect(reference.maxLength).toBe(200);
+    const phrase = "  Portón verde ";
+    for (const char of phrase) fireEvent.change(reference, { target: { value: reference.value + char } });
+    expect(reference.value).toBe(phrase);
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ content: { locations: { [key]: { ...point, reference: "Portón verde" } } } }));
+    expect(calls.find((call) => call.method === "PATCH")?.body).not.toHaveProperty("content.schedule");
+  });
+
   it("saves only what changed, with the edited version as If-Match, the time as the event's wall clock", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
     renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
