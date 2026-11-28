@@ -10,7 +10,7 @@ describe("B6 · legal texts inside the app", () => {
     const navigate = vi.fn();
     render(<AppProviders locale="es-BO" claims={{ userId: null, roles: [], organizationIds: [] }}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
     expect(screen.getByText(/Borrador pendiente de revisión legal/)).toBeTruthy();
-    expect(screen.getByText("Versión 2026-11-21-borrador")).toBeTruthy();
+    expect(screen.getByText("Versión 2026-11-28")).toBeTruthy();
     for (const heading of ["Quién es responsable", "Qué datos tratamos", "Para qué los usamos", "Con qué base", "Cuánto tiempo los guardamos", "Tus derechos"]) expect(screen.getByText(heading)).toBeTruthy();
     expect(screen.getByText(/Notas de alimentación o de salud/)).toBeTruthy();
     expect(screen.getByText(/12 meses después de la fecha del evento/)).toBeTruthy();
