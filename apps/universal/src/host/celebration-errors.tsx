@@ -39,6 +39,13 @@ export function eventDateErrorKey(error: unknown): "host.onboarding.dateRejected
   return null;
 }
 
+export function scheduleStartError(error: unknown): { readonly index: number | null } | null {
+  if (!(error instanceof ApiError) || error.status !== STATUS_VALIDATION || error.problem?.code !== "SCHEDULE_START_NOT_IN_FUTURE") return null;
+  const field = error.problem.field;
+  const match = typeof field === "string" ? /^content\.schedule\.(\d+)\.startsAt$/.exec(field) : null;
+  return { index: match ? Number(match[1]) : null };
+}
+
 export function CelebrationErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const kind = errorKind(error);

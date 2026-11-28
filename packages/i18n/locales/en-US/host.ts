@@ -80,7 +80,12 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     story: { label: "Your story", help: "Separate paragraphs with a blank line." },
-    schedule: { title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}", zoneHelp: "Write the event's local time ({{timeZone}}).", venue: "Venue (optional)", noVenue: "No venue" },
+    schedule: {
+      title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}",
+      zoneHelp: "Write the event's local time ({{timeZone}}).", venue: "Venue (optional)", noVenue: "No venue",
+      startInvalid: "Choose a valid date and time for this activity.",
+      startNotFuture: "This date is not allowed"
+    },
     extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "Partner code (optional)", listingHelp: "If it's a partner, its link goes through our redirector.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
   },
   gallery: {

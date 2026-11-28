@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { LOCATIONS_KEY, MAIN_LOCATION, readLocations, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
+import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import type { Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
-import { asRecord, asRecords, asText, contentPatch, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
+import { asRecord, asRecords, asText, contentPatch, draftLocations, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
-import { eventDateErrorKey } from "./celebration-errors";
+import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { EDITOR_SECTIONS, editorPath, editorSectionLabel, withCelebration, type EditorSection } from "./routes";
 import { LocationField } from "./location-field";
 import { useSaveHeader } from "./save-bar";
@@ -19,7 +19,7 @@ import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
 import { contentOverLimit, LIMITS, overLimit, slugProblem } from "./limits";
 import { Enter } from "@rsvp/ui";
-import { ActionButton, ChoiceGroup, DateInput, Field, OverflowMenu, TimeInput, useStyles } from "./ui";
+import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
 
 /** C7–C11 · Hosts, venues, story, schedule and other sections. Saving never loses what was typed. */
 
@@ -55,7 +55,7 @@ function limitError(t: Translate, value: string, max: number | undefined): { rea
   return excess === null || max === undefined ? {} : { error: t("host.limits.tooLong", { count: excess, max }) };
 }
 
-function ListEditor({ items, onChange, fields, itemLabel, addLabel, t }: { readonly items: readonly Row[]; readonly onChange: (items: Row[]) => void; readonly fields: readonly { readonly key: string; readonly label: string; readonly multiline?: boolean; readonly max?: number; /** A calendar day or a time of day, picked instead of typed. */ readonly picker?: "date" | "time"; readonly choices?: readonly { readonly value: string; readonly label: string }[]; /** A field drawn by the caller (it receives the row and how to change one of its values). */ readonly render?: (item: Row, update: (key: string, value: string) => void, index: number) => ReactNode }[]; readonly itemLabel: (n: number) => string; readonly addLabel: string; readonly t: Translate }): ReactNode {
+function ListEditor({ items, onChange, fields, itemLabel, addLabel, t }: { readonly items: readonly Row[]; readonly onChange: (items: Row[]) => void; readonly fields: readonly { readonly key: string; readonly label: string; readonly multiline?: boolean; readonly max?: number; readonly choices?: readonly { readonly value: string; readonly label: string }[]; /** A field drawn by the caller (it receives the row and how to change one of its values). */ readonly render?: (item: Row, update: (key: string, value: string) => void, index: number) => ReactNode }[]; readonly itemLabel: (n: number) => string; readonly addLabel: string; readonly t: Translate }): ReactNode {
   const styles = useStyles();
   const update = (index: number, key: string, value: string): void => onChange(items.map((item, position) => (position === index ? { ...item, [key]: value } : item)));
   const move = (index: number, delta: number): void => {
@@ -69,7 +69,7 @@ function ListEditor({ items, onChange, fields, itemLabel, addLabel, t }: { reado
   return (
     <View style={{ gap: 12 }}>
       {items.map((item, index) => (
-        <View key={`${index}-${fields[0]?.key}`} style={styles.card} accessibilityLabel={itemLabel(index + 1)}>
+        <View key={item["id"] ?? `${index}-${fields[0]?.key}`} style={styles.card} accessibilityLabel={itemLabel(index + 1)}>
           <View style={[styles.row, { justifyContent: "space-between", flexWrap: "nowrap" }]}>
             <Text style={styles.label}>{itemLabel(index + 1)}</Text>
             <OverflowMenu label={`${t("ui.moreOptions")}: ${itemLabel(index + 1)}`} items={[
@@ -81,8 +81,6 @@ function ListEditor({ items, onChange, fields, itemLabel, addLabel, t }: { reado
           {fields.map((field) => field.render ? <View key={field.key}>{field.render(item, (key, value) => update(index, key, value), index)}</View>
             : field.choices
             ? <ChoiceGroup key={field.key} label={field.label} choices={field.choices} value={item[field.key] ?? null} onChange={(value) => update(index, field.key, value)} />
-            : field.picker === "date" ? <DateInput key={field.key} label={field.label} value={item[field.key] ?? ""} onChange={(value) => update(index, field.key, value)} />
-            : field.picker === "time" ? <TimeInput key={field.key} label={field.label} value={item[field.key] ?? ""} onChange={(value) => update(index, field.key, value)} />
             : <Field key={field.key} label={field.label} value={item[field.key] ?? ""} multiline={field.multiline} {...limitError(t, item[field.key] ?? "", field.max)} onChange={(value) => update(index, field.key, value)} />)}
         </View>
       ))}
@@ -91,7 +89,7 @@ function ListEditor({ items, onChange, fields, itemLabel, addLabel, t }: { reado
   );
 }
 
-type Plan = { readonly ok: false; readonly message: string } | { readonly ok: true; readonly patch: Record<string, unknown>; readonly slugChanged: boolean; readonly content: Draft };
+type Plan = { readonly ok: false; readonly message: string; readonly scheduleId?: string } | { readonly ok: true; readonly patch: Record<string, unknown>; readonly slugChanged: boolean; readonly content: Draft };
 
 const WIDE = 960;
 const LIST_WIDTH = 232;
@@ -162,6 +160,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const [draft, setDraft] = useState<Draft>(() => ({ ...celebration.content }));
   const [eventDate, setEventDate] = useState(() => wallClockAt(celebration, "eventDate"));
   const [schedule, setSchedule] = useState<ScheduleDraft[]>(() => scheduleDraft(celebration));
+  const [showScheduleValidation, setShowScheduleValidation] = useState(false);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [slug, setSlug] = useState(celebration.slug);
   const [previewing, setPreviewing] = useState(false);
@@ -171,7 +170,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const text = (key: string): string => asText(draft[key]);
   const set = (key: string, value: unknown): void => setDraft((current) => ({ ...current, [key]: value }));
   const hosts = asRecord(draft["hosts"]);
-  const locations = readLocations(draft[LOCATIONS_KEY]);
+  const locations = draftLocations(draft[LOCATIONS_KEY]);
   /** The point shown for the main venue: the saved one, or the one an old link carried (marked unverified) so the host can confirm it. */
   const mainLocation: CelebrationLocation | null = resolveLocation({ saved: locations[MAIN_LOCATION], name: text("venueName"), legacy: pointOf(text("venueMapUrl")) }) ?? (locations[MAIN_LOCATION] ?? null);
   const wide = width >= WIDE;
@@ -194,18 +193,28 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     if (invalid === t("host.onboarding.dateRejected")) setInvalid(null);
     setEventDate((current) => ({ ...current, [part]: value }));
   };
+  const serverScheduleError = scheduleStartError(mutation.error);
+  const submittedSchedule = mutation.variables?.patch.content?.["schedule"];
+  const submittedScheduleIndex = serverScheduleError?.index ?? null;
+  const rejectedScheduleId = submittedScheduleIndex !== null && Array.isArray(submittedSchedule)
+    ? asText(asRecord(submittedSchedule[submittedScheduleIndex])["id"])
+    : "";
+  const changeScheduleTime = (item: Row, update: (key: string, value: string) => void, part: "date" | "time", value: string): void => {
+    if (rejectedScheduleId && item["id"] === rejectedScheduleId && item[part] !== value) mutation.reset();
+    update(part, value);
+  };
 
   /** What saving would send, or why it cannot be sent. Also tells whether there is anything unsaved. */
   const plan = (hasPassed: boolean): Plan => {
-    const items = scheduleContent(schedule);
     if (slugIssue) return { ok: false, message: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) };
     if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLong") };
     if (!date.ok) return { ok: false, message: t(isCalendarDate(eventDate.date.trim()) ? "host.onboarding.timeInvalid" : "host.onboarding.dateInvalid") };
     if (hasPassed) return { ok: false, message: t("host.onboarding.dateRejected") };
-    if (!items.ok) return { ok: false, message: t("host.common.invalid", { detail: t("host.editor.schedule.item", { n: items.index + 1 }) }) };
     const unchangedSchedule = JSON.stringify(scheduleDraft(celebration)) === JSON.stringify(schedule);
+    const items = unchangedSchedule ? null : scheduleContent(schedule, celebration);
+    if (items && !items.ok) return { ok: false, scheduleId: items.id, message: t(items.reason === "past" ? "host.editor.schedule.startNotFuture" : "host.editor.schedule.startInvalid") };
     const compacted = Object.fromEntries(Object.entries(REQUIRED_ROW_FIELD).filter(([key]) => Array.isArray(draft[key])).map(([key, required]) => [key, compact(rows(draft[key], ROW_KEYS[key] ?? []), required)]));
-    const next: Draft = { ...prunedLocations({ ...draft, ...compacted }), ...(unchangedDate ? {} : { eventDate: date.value }), ...(unchangedSchedule ? {} : { schedule: items.value }) };
+    const next: Draft = { ...prunedLocations({ ...draft, ...compacted }), ...(unchangedDate ? {} : { eventDate: date.value }), ...(items ? { schedule: items.value } : {}) };
     return { ok: true, patch: contentPatch(celebration.content, next), slugChanged: slugEditable && slug !== celebration.slug, content: next };
   };
   /**
@@ -227,6 +236,10 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const dateFieldError = dateErrorKey ? t(dateErrorKey) : lacking.includes("eventDate") && !eventDate.date.trim() ? t("host.onboarding.dateInvalid") : undefined;
   const need = (field: string): { readonly error?: string } => (lacking.includes(field) ? { error: t("host.onboarding.required") } : {});
   const current = plan(pastDate);
+  const scheduleIssue = showScheduleValidation && !current.ok && current.scheduleId
+    ? { id: current.scheduleId, message: current.message }
+    : serverScheduleError ? { id: rejectedScheduleId, message: t("host.editor.schedule.startNotFuture") } : null;
+  const scheduleRowVisible = scheduleIssue && schedule.some((item) => item.id === scheduleIssue.id);
   const dirty = !current.ok || Object.keys(current.patch).length > 0 || current.slugChanged;
   const previewContent = current.ok && !currentDateError
     ? { ...current.content, ...(instant !== null ? { eventDate: new Date(instant).toISOString() } : {}) }
@@ -235,7 +248,8 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const save = (): void => {
     setInvalid(null);
     const result = plan(datePassed());
-    if (!result.ok) { setInvalid(result.message); return; }
+    setShowScheduleValidation(!result.ok && Boolean(result.scheduleId));
+    if (!result.ok) { if (!result.scheduleId) setInvalid(result.message); return; }
     const absent = requiredMissing();
     setAttempted(absent.length > 0);
     if (absent.length) { setInvalid(t("host.limits.requiredMissing", { fields: absent.map(requiredLabel).join(", ") })); return; }
@@ -293,9 +307,22 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     itinerario: () => (
       <Part section="itinerario">
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
-        <ListEditor t={t} items={schedule.map(({ id: _id, ...item }) => item)} onChange={(items) => setSchedule(items.map((item, index) => ({ id: schedule[index]?.id ?? newItemId("s"), title: item["title"] ?? "", description: item["description"] ?? "", date: item["date"] ?? "", time: item["time"] ?? "", venueKey: item["venueKey"] ?? "" })))}
+        {scheduleIssue && !scheduleRowVisible ? <Notice kind="error">{scheduleIssue.message}</Notice> : null}
+        <ListEditor t={t} items={schedule.map((item) => ({ ...item }))} onChange={(items) => setSchedule(items.map((item) => ({ id: item["id"] || newItemId("s"), title: item["title"] ?? "", description: item["description"] ?? "", venueKey: item["venueKey"] ?? "", date: item["date"] ?? "", time: item["time"] ?? "" })))}
           itemLabel={(n) => t("host.editor.schedule.item", { n })} addLabel={t("host.editor.schedule.add")}
-          fields={[{ key: "title", label: t("host.editor.schedule.title"), max: LIMITS.scheduleTitle }, { key: "date", label: t("host.onboarding.dateLabel"), picker: "date" }, { key: "time", label: t("host.onboarding.timeLabel"), picker: "time" }, { key: "description", label: t("host.editor.schedule.description"), multiline: true, max: LIMITS.scheduleDescription }, ...(venueChoices.length > 1 ? [{ key: "venueKey", label: t("host.editor.schedule.venue"), choices: venueChoices }] : [])]} />
+          fields={[
+            { key: "title", label: t("host.editor.schedule.title"), max: LIMITS.scheduleTitle },
+            { key: "date", label: t("host.onboarding.dateLabel"), render: (item, update) => (
+              <DateInput label={t("host.onboarding.dateLabel")} value={item["date"] ?? ""} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={today}
+                onChange={(value) => changeScheduleTime(item, update, "date", value)} />
+            ) },
+            { key: "time", label: t("host.onboarding.timeLabel"), render: (item, update) => (
+              <TimeInput label={t("host.onboarding.timeLabel")} value={item["time"] ?? ""} onChange={(value) => changeScheduleTime(item, update, "time", value)}
+                {...(scheduleIssue && scheduleIssue.id === item["id"] ? { error: scheduleIssue.message } : {})} />
+            ) },
+            { key: "description", label: t("host.editor.schedule.description"), multiline: true, max: LIMITS.scheduleDescription },
+            ...(venueChoices.length > 1 ? [{ key: "venueKey", label: t("host.editor.schedule.venue"), choices: venueChoices }] : [])
+          ]} />
       </Part>
     ),
     secciones: () => (
@@ -314,8 +341,8 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   };
 
   useSaveHeader({ dirty, saved, busy: mutation.isPending,
-    invalid: section === "general" && invalid === dateFieldError ? null : invalid,
-    error: serverDateError && (section === "general" || !currentDateError) ? null : mutation.error,
+    invalid: (section === "general" && invalid === dateFieldError ? null : invalid) ?? (section !== "itinerario" ? scheduleIssue?.message ?? null : null),
+    error: serverScheduleError || (serverDateError && (section === "general" || !currentDateError)) ? null : mutation.error,
     onReload: loaded.refetch, onSave: save, saveTestID: "save-content",
     menu: <OverflowMenu items={[{ key: "preview", label: t("host.editor.viewPreview"), onPress: () => setPreviewing(true), testID: "view-preview" }]} /> });
   const list = (

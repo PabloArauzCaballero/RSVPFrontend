@@ -67,9 +67,9 @@ export function LocationField({ name, onName, location, onLocation, nameLabel, n
       {location ? <Text role="status" style={styles.muted}>{location.address ? t("host.location.markedNear", { address: location.address }) : t("host.location.marked")}</Text> : <Text style={styles.muted}>{t(searchEnabled ? "host.location.unmarked" : "host.location.unmarkedNoSearch")}</Text>}
       {stale ? <Notice kind="info">{t("host.location.needsReview")}</Notice> : null}
       {location ? (
-        <Field label={t("host.location.reference")} help={t("host.location.referenceHelp")} placeholder={t("host.location.referencePlaceholder")} value={location.reference ?? ""} testID={`${testID}-reference`}
+        <Field label={t("host.location.reference")} help={t("host.location.referenceHelp")} placeholder={t("host.location.referencePlaceholder")} value={location.reference ?? ""} maxLength={LOCATION_TEXT_MAX.reference} testID={`${testID}-reference`}
           {...(overLimit(location.reference ?? "", LOCATION_TEXT_MAX.reference) !== null ? { error: t("host.limits.tooLong", { count: overLimit(location.reference ?? "", LOCATION_TEXT_MAX.reference) ?? 0, max: LOCATION_TEXT_MAX.reference }) } : {})}
-          onChange={(value) => { const { reference: _drop, ...rest } = location; onLocation(value.trim() ? { ...rest, reference: value } : rest); }} />
+          onChange={(value) => { const { reference: _drop, ...rest } = location; onLocation(value ? { ...rest, reference: value } : rest); }} />
       ) : null}
       <Text style={styles.muted}>{t("host.location.privacy")}</Text>
       {picking ? <MapPicker initial={location} query={name.trim()} onClose={() => setPicking(false)}

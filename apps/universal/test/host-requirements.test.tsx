@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { canUseHostWorkspace } from "../src/host/gate";
@@ -14,6 +14,7 @@ const navigate = vi.fn();
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 const type = (label: string, value: string): void => { fireEvent.change(field(label), { target: { value } }); };
 afterEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.useRealTimers());
 
 describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
   it("sends only one PATCH with languages, default language, zone and currency, with the loaded version as If-Match", async () => {
@@ -71,7 +72,11 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
   });
 
   it("C10 schedule: rows in the celebration's wall clock, reorder, and an activity with a day but no time is refused before any request", async () => {
-    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
+    const historical = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:27.145Z" };
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, schedule: [historical] } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => ({ ...stored, version: 4 }) });
     renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByLabelText("Actividad 1");
     expect(field("Actividad").value).toBe("Ceremonia");
@@ -80,19 +85,22 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     const titles = screen.getAllByLabelText("Actividad");
     expect(titles).toHaveLength(2);
     fireEvent.change(titles[1] as HTMLElement, { target: { value: "Fiesta" } });
-    fireEvent.change(screen.getAllByLabelText("Fecha")[1] as HTMLElement, { target: { value: "2026-12-19" } });
-    // the clock control cannot hold "7pm": an activity with a day and no time is what is left to refuse
+    const newActivity = within(screen.getByLabelText("Actividad 2"));
+    fireEvent.click(newActivity.getByRole("button", { name: /^Fecha:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-19"));
     expect(timeField("Hora", 1).getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.click(screen.getByTestId("save-content"));
-    expect(screen.getByRole("alert").textContent).toContain("Actividad 2");
+    expect(newActivity.getByRole("alert").textContent).toBe("Elige una fecha y una hora válidas para esta actividad.");
     expect(calls.some((call) => call.method === "PATCH")).toBe(false);
     pickTime("Hora", "23:30", 1);
     fireEvent.click(screen.getAllByRole("button", { name: /^Más opciones: Actividad/ })[1] as HTMLElement);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Subir" }));
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
-    const schedule = (calls.find((call) => call.method === "PATCH")?.body as { content: { schedule: { title: string; startsAt: string }[] } }).content.schedule;
-    expect(schedule.map((item) => [item.title, item.startsAt])).toEqual([["Fiesta", "2026-12-19T23:30"], ["Ceremonia", "2026-12-19T19:00"]]);
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { schedule: [
+      { id: expect.stringMatching(/^s-/), title: "Fiesta", startsAt: "2026-12-19T23:30" },
+      historical
+    ] } });
   });
 
   it("C11 sections: dress code, FAQ and recommendations (with partner code) are saved together", async () => {
