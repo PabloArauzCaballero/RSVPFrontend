@@ -76,7 +76,7 @@ function FocusGroup({ stage, label, children }: { readonly stage: string; readon
   return <View ref={node} role="group" aria-label={label} style={{ gap: spacing[8] }}>{children}</View>;
 }
 
-export function RegisterScreen({ onNavigate, returnTo = null }: AuthScreenProps): ReactNode {
+export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenProps): ReactNode {
   const authStyles = useAuthStyles();
   const t = useT();
   const locale = useLocale();

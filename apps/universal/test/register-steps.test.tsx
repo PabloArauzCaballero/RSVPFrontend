@@ -57,8 +57,8 @@ async function toStep4(email = EMAIL): Promise<void> {
 /** What the app sends to Identity besides the credentials (the test renders es-BO). */
 const PROFILE = { termsVersion: "2026-11-21-borrador", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
 
-beforeEach(() => { resetSecureStore(); localStorage.clear(); sessionStorage.clear(); clearRegistrationDraft(); clearLoginEmail(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF", "true"); resetSecureStore(); localStorage.clear(); sessionStorage.clear(); clearRegistrationDraft(); clearLoginEmail(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 describe("MV-D2 · step 1: e-mail, then the 6-digit code", () => {
   it("starts on step 1 of 4 with only the e-mail asked, a progress bar on top and the action to send the code", () => {

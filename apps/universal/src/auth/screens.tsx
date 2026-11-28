@@ -10,13 +10,20 @@ import { fieldMessages, FailureBanner, type AuthScreenProps, type FieldErrors, t
 import { clearLoginEmail, readLoginEmail } from "./registration-draft";
 
 export type { AuthScreenProps } from "./auth-shared";
-export { RegisterScreen } from "./register-screen";
+import { registrationEmailProofEnabled } from "../platform/registration-flags";
+import { LegacyRegisterScreen } from "./legacy-register-screen";
+import { StepsRegisterScreen } from "./register-screen";
 
 /**
  * Sign-in, sign-up and recovery against the real Identity service (REQ-F05-01). Navigation after
  * a successful sign-in is the route's job (it redirects once the session exists), so the screens
  * only submit, show state and link to each other.
  */
+
+/** The four-step sign-up with the e-mail code only when the build switch is on; otherwise the single form, as before. */
+export function RegisterScreen(props: AuthScreenProps): ReactNode {
+  return registrationEmailProofEnabled() ? <StepsRegisterScreen {...props} /> : <LegacyRegisterScreen {...props} />;
+}
 
 export function LoginScreen({ onNavigate, returnTo = null }: AuthScreenProps): ReactNode {
   const authStyles = useAuthStyles();

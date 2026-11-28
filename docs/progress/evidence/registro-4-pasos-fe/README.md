@@ -4,6 +4,10 @@ Base: `origin/chore/deploy-contabo-coolify` @ `1045ff8a`, más FE #177 (`fix/mov
 
 Nivel alcanzado: **TESTED** (Vitest) y **VERIFIED en Chromium web a 360 y 1280 px contra Identity y Notification reales** (Postgres 16 no superusuario, Redis, RabbitMQ; solo `api.resend.com` es un simulador local que guarda los correos). **iOS y Android: NO verificados.** Nada es `DONE`.
 
+## Apagado por defecto (2026-11-28, rehecho sobre `chore/deploy-contabo-coolify` @ `73cacba2`)
+
+El flujo de 4 pasos solo se muestra si se compila con `EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF=true` (o `1`). Sin la variable sigue el formulario único anterior. Se apaga quitando la variable y recompilando. El arnés `live/registro-4-pasos.mjs` y los scripts vivos que usan `live/register-steps.mjs` exigen una app compilada con la variable en `true`. Comprobado en Chromium (360 y 1280) con `expo export`: sin variable, contraseña y repetición en una pantalla y botón «Crear mi cuenta»; con `true`, barra de progreso y «Enviar código», sin campo de contraseña. Pruebas: `apps/universal/test/registration-flag.test.tsx` y `auth.test.tsx` (formulario anterior, sin la variable).
+
 ## Diferencias entre este entorno y CI/producción
 
 - Sin Docker: no hay Kong. Un proxy (`apps/universal/scripts/live/registro-backend-local.mjs`) hace `/identity/*` → Identity y CORS. El límite por IP de Kong (10/min, 100/h) **no se probó**; el 429 de L11 está **INJECTED** con `page.route`.
