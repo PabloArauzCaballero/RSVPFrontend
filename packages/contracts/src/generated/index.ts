@@ -9,12 +9,12 @@ export type { paths as ProviderCatalogPaths, components as ProviderCatalogCompon
 export type { paths as TemplateMediaPaths, components as TemplateMediaComponents, operations as TemplateMediaOperations } from './template-media.js';
 
 export const contractVersions = {
-  "celebration": "8aff38a63a262ce2",
+  "celebration": "53d04b840fc8340b",
   "gateway": "1307c08dc3ff407e",
-  "gift-list": "ec0079b3eb9455d5",
+  "gift-list": "cdcea42e9c508ca7",
   "guest-rsvp": "532ec48dcd10e0c5",
-  "identity": "5f2ae92b0403aee8",
+  "identity": "83e9f6b690751386",
   "notification": "670dd80c6c1e7fd0",
-  "provider-catalog": "ecd9bebd61627b88",
-  "template-media": "07320b88e37172ef"
+  "provider-catalog": "7d4f70f92a640675",
+  "template-media": "9af3032f538b537c"
 } as const;

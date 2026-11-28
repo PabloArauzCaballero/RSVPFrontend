@@ -55,6 +55,7 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
     photos: {
       title: "Photos", loading: "Loading your photos…", failed: "We could not load your photos. Check your connection and try again.", empty: "You have not uploaded any photos yet.",
       cover: "Cover photo", placeholder: "Choose a photo", remove: "Remove the cover photo",
+      upload: "Upload a photo", uploaded: "Done: \"{{name}}\" is now the cover photo.",
       unavailable: "Choosing and removing the cover photo will be here once photo upload is ready. It is not available yet.",
       gallery: "The gallery photos are your celebration's own and change with its details."
     },
@@ -62,6 +63,23 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
       title: "Drawings", loading: "Loading the drawings…", failed: "We could not load the drawings. Check your connection and try again.", cover: "Cover drawing", none: "No drawing",
       hint: "Drawings use your template's accent colour.",
       unavailable: "Choosing drawings will be here once the drawing library is published. It is not available yet."
+    },
+    look: {
+      title: "Cover and animations",
+      variant: "Cover style",
+      variants: { classic: "Classic", minimal: "Minimal", editorial: "Editorial", festive: "Festive", corporate: "Corporate", arch: "Arch with double frame", hanging: "Hanging from a cord", deco: "Art deco doors", poster: "Full-bleed poster" },
+      animation: "Animation of {{page}}",
+      animations: { none: "None", aparecer: "Fade in", "revelar-telon": "Curtain reveal", "abrir-puertas": "Open doors" },
+      animationHint: "Plays once and is skipped when the person asked for less motion. The design sets the duration.",
+      veil: "Photo veil",
+      veilGraded: "Graded: strong only behind the text",
+      veilHint: "Turn it off for one even veil over the whole photo. The text stays readable on any photo.",
+      veilNeedsPhoto: "The veil shows up once the cover has a photo.",
+      poster: "Video cover photo",
+      posterProvider: "Use the provider thumbnail",
+      posterMissing: "A photo that is no longer in your list",
+      posterHint: "The provider thumbnail is only requested when someone taps the video.",
+      posterUnavailable: "Choosing the video cover photo will be here once photo upload is ready."
     }
   },
   contrast: {
@@ -108,6 +126,8 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
     restoreInvalid: "That version no longer meets the design rules, so it can't be restored. Your draft didn't change."
   },
   customCode: {
+    insertImage: "Insert an image", insertHelp: "Upload or choose a photo: there is no address to type.", insertHtml: "Insert into the HTML", insertCss: "Insert as a background in the CSS",
+    inserted: { html: "Image inserted at the end of the HTML with an empty alt (decorative). If it says something, write its description inside alt=\"\".", css: "Rule \".{{name}}\" added to the CSS: use it as the class of an element." },
     title: "Custom code",
     html: "HTML",
     css: "CSS",
@@ -137,6 +157,19 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
       MEDIA_REJECTED: "We removed an @media query that isn't allowed ({{detail}})."
     }
   },
+  photoPicker: {
+    audio: { loading: "Loading your music…", failed: "We could not load your music. Check your connection and try again.", empty: "You have no music uploaded yet. Upload your MP3 file above.", choose: "Your music", help: "Choose a song with the keyboard (arrow keys) or by tapping it.", selected: "You chose “{{name}}”." },
+    loading: "Loading your photos…", failed: "We could not load your photos. Check your connection and try again.", empty: "You have not uploaded any photos yet. Upload the first one above.",
+    choose: "Your photos", help: "Choose a photo with the keyboard (arrow keys) or by tapping it.", selected: "You chose \"{{name}}\"."
+  },
+  images: {
+    music: { title: "Music", help: "Upload your own MP3 (up to 15 MB). By uploading it you confirm you have the right to use it.", add: "Add as the page's music", added: "the music" },
+    use: { title: "What is the photo for?", image: "An image inside the page", background: "The background of the page" },
+    title: "Invitation images", page: "On the page", alt: "Image description (for someone who cannot see it)", altHelp: "A short sentence. Leave it empty if it is only decoration.",
+    defaultText: "Write your message here.", added: "You added: {{what}}.", note: "Backgrounds and images are added at the end of the page; move them on the canvas.",
+    kind: { image: "Add as an image", imageText: "Add an image with text", monogram: "Add as a monogram", background: "Use as the background of \"{{page}}\"" },
+    removeBackground: "Remove the background of \"{{page}}\"", backgroundRemoved: "You removed the background of \"{{page}}\"."
+  },
   canvasEditor: {
     stage: "Canvas",
     pickPrompt: "Tap an element to select it; drag it, resize it or rotate it.",
@@ -154,6 +187,17 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
     rotate: "Rotate {{block}}",
     element: "{{block}}",
     inspector: { close: "Close", title: "Element", none: "Choose an element on the canvas.", x: "Column", y: "Row", w: "Width (columns)", h: "Height (rows)", rotation: "Rotation (degrees)", z: "Layer", padding: "Padding", margin: "Margin", top: "Top", right: "Right", bottom: "Bottom", left: "Left", front: "Bring to front", back: "Send to back", visible: "Visible on this canvas", remove: "Remove", invalid: "Enter a whole number between {{min}} and {{max}}.", locked: "This element is mandatory: you can move and resize it, but not remove, hide or rotate it." },
+    fx: {
+      title: "Animation, mask and frame",
+      animation: "Element animation", animations: { none: "None", aparecer: "Fade in", mecerse: "Sway", "revelar-telon": "Curtain reveal" },
+      animationHint: "Plays once. The design sets the duration and it cannot be changed.",
+      protectedNote: "This button takes no mask, frame or animation: it stays still and in view.",
+      mask: "Mask", masks: { none: "None", arch: "Arch", "deco-doors": "Art deco doors", chamfer: "Cut corners", circle: "Circle", rounded: "Rounded", stamp: "Stamp" },
+      maskHint: "Only offered on images, galleries, drawings, monograms, ornaments, videos and maps.",
+      frame: "Frame", frames: { none: "No frame", double: "Double", deco: "Art deco", hairline: "Hairline" },
+      frameColour: "Frame colour",
+      colours: { canvas: "Background", surface: "Card", text: "Text", muted: "Secondary text", accent: "Accent", accentFill: "Accent fill", onAccent: "Text on accent", line: "Line" }
+    },
     palette: { title: "Add", page: "On page", heading: "Heading", text: "Text", quote: "Quote", button: "Button", countdown: "Countdown", ornament: "Ornament", spacer: "Spacer", html: "Custom HTML", default: { heading: "Heading", text: "Write your message here.", quote: "A phrase that represents you.", button: "Learn more" } },
     block: { cover: "Cover", giftsCta: "Gifts button", rsvpCta: "RSVP", heading: "Heading", text: "Text", story: "Story", image: "Image", imageText: "Image and text", gallery: "Gallery", schedule: "Schedule", venues: "Venues", countdown: "Countdown", dressCode: "Dress code", faq: "FAQ", recommendations: "Recommendations", illustration: "Drawing", monogram: "Monogram", ornament: "Ornament", spacer: "Spacer", button: "Button", quote: "Quote", weddingParty: "Wedding party", video: "Video", music: "Music", map: "Map", html: "HTML" },
     announce: {

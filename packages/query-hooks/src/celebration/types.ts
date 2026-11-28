@@ -81,7 +81,7 @@ export interface PublishCheck { readonly ready: boolean; readonly missingFields:
  * GET /celebrations/{id}/public-page (A18): whether the public page agrees with the publication
  * decision. Only LIVE means a guest opening the link sees the invitation.
  */
-/** HIDDEN (F7): published, but moderation hides the whole page (guests get 404). */
+/** HIDDEN (F7, Celebration 1.8.0): published, but moderation hides the whole page (guests get 404); `moderation` says why. */
 export type PublicPageState = "LIVE" | "PUBLISHING" | "UNPUBLISHING" | "OFFLINE" | "HIDDEN";
 export interface PublicPageStatus {
   readonly celebrationId: string;
@@ -89,6 +89,8 @@ export interface PublicPageStatus {
   readonly state: PublicPageState;
   readonly version: number;
   readonly publicVersion: number | null;
+  /** The active decision that hides the whole page; it stays reported while unpublished, because republishing does not lift it. */
+  readonly moderation?: { readonly takedownId: string; readonly reason: string; readonly guidance: string | null; readonly hiddenAt: string } | null;
 }
 
 export interface AuditEntry { readonly id: string; readonly action: string; readonly actorId: string | null; readonly at: string; readonly details: Readonly<Record<string, unknown>> }
@@ -178,6 +180,8 @@ export interface MediaAsset {
   readonly durationMs?: number | null;
   readonly rightsNoticeVersion?: string | null;
   readonly rightsAcknowledgedAt?: string | null;
+  /** Template/Media 1.5.0: hidden by moderation. The listing still returns it, without variant URLs, so the host can delete it. */
+  readonly hidden?: boolean;
   readonly variants: Readonly<Partial<Record<MediaVariantName, string>>>;
 }
 

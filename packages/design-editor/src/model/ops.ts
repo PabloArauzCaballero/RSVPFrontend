@@ -262,6 +262,21 @@ export const setCoverPhoto = (mediaId: string | null): DocumentOp => (doc) => {
   return mapPages(doc, (page) => {
     if (page.kind !== "cover") return page;
     if (mediaId === null) { const { background: _removed, ...rest } = page; return rest; }
-    return { ...page, background: { kind: "media", mediaId, fit: "cover", scrim: 0.35 } };
+    // Changing the photo keeps the host's choice of veil (graded or even): it belongs to the cover, not to one photo. A first photo takes the graded veil of the templates, written explicitly.
+    const veil = page.background?.kind === "media" ? (page.background as { veil?: unknown }).veil : undefined;
+    return { ...page, background: { kind: "media", mediaId, fit: "cover", scrim: 0.35, veil: veil === "even" ? "even" : "graded" } };
+  });
+};
+
+/** A photo as the background of any page (the cover has `setCoverPhoto`), or none; a scrim keeps the text on top readable. */
+export const setPageBackgroundPhoto = (pageId: string, mediaId: string | null): DocumentOp => (doc) => {
+  const page = doc.pages.find((candidate) => candidate.id === pageId);
+  if (!page) return doc;
+  const current = page.background?.kind === "media" ? page.background.mediaId : null;
+  if (current === mediaId) return doc;
+  return mapPages(doc, (candidate) => {
+    if (candidate.id !== pageId) return candidate;
+    if (mediaId === null) { const { background: _removed, ...rest } = candidate; return rest; }
+    return { ...candidate, background: { kind: "media", mediaId, fit: "cover", scrim: 0.35 } };
   });
 };
