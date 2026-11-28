@@ -10,6 +10,7 @@ import { LocationView, locationLabels } from "@rsvp/celebration-theme";
 import { guestApiBase } from "../lib/guest-client";
 import { categoryNamesOf, PROVIDER_CATEGORIES } from "../lib/providers";
 import { Breadcrumbs } from "./provider-directory";
+import { BackToInvitation } from "./marketplace/back-to-invitation";
 import { OriginLinks } from "./marketplace/origin-links";
 import { ProviderGallery, ProviderImage } from "./brand/provider-image";
 
@@ -44,6 +45,7 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <header className="top partner-top">
         <div className="top__inner">
+          <BackToInvitation label={t("partner.backToInvitation")} lang={locale} />
           <Breadcrumbs t={t} items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} />
           <div className="partner-hero">
             <div className="partner-hero__media"><ProviderImage src={partner.imageUrl} alt={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} name={partner.name} width={960} height={540} fetchPriority="high" /></div>

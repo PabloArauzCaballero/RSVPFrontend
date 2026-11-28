@@ -28,6 +28,7 @@ export const partnerEnUS: DeepStrings<typeof partnerEsBO> = {
   noContact: "This vendor has no contact methods enabled yet.",
   destination: { WHATSAPP: "Message on WhatsApp", PHONE: "Call", EMAIL: "Send an email", INSTAGRAM: "View Instagram", OFFICIAL_SITE: "Visit their website" },
   backToDirectory: "Back to vendors",
+  backToInvitation: "Back to the invitation",
   notFound: { title: "We could not find this vendor", body: "The page does not exist or the vendor is no longer available. Browse other verified vendors." },
   unavailable: { title: "We could not load this vendor", body: "The catalog did not respond. Try again in a few minutes." },
   redirect: {

@@ -62,6 +62,7 @@ export interface MarketplacePage { readonly items: readonly MarketplaceCard[]; r
 export const MARKETPLACE_PAGE_SIZE = 12;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SLUG_MAX = 120;
 
 export interface MarketplaceQuery {
   /** Category code or slug; absent = all. */
@@ -115,7 +116,11 @@ export const marketplacePath = (celebrationSlug: string): string => `/c/${encode
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The origin of a click the guest made on the marketplace, kept for the tab only (sessionStorage) so the partner page can attribute it. */
-export interface MarketplaceOrigin { readonly celebrationId: string; readonly at: number; /** Type code of the celebration of origin (statistics). */ readonly eventType?: string }
+export interface MarketplaceOrigin {
+  readonly celebrationId: string; readonly at: number; /** Type code of the celebration of origin (statistics). */ readonly eventType?: string;
+  /** Public address of the celebration (`/c/{slug}`), so the partner's page can offer the way back to the invitation. Never a guest id, a link or a token. */
+  readonly slug?: string;
+}
 export const MARKETPLACE_ORIGIN_KEY = "rsvp.marketplace.origin";
 export const MARKETPLACE_ORIGIN_TTL_MS = 2 * 60 * 60 * 1000;
 export function parseMarketplaceOrigin(raw: string | null, now: number): MarketplaceOrigin | undefined {
@@ -125,7 +130,8 @@ export function parseMarketplaceOrigin(raw: string | null, now: number): Marketp
     if (typeof value.celebrationId !== "string" || !UUID.test(value.celebrationId) || typeof value.at !== "number") return undefined;
     if (!(now >= value.at && now - value.at <= MARKETPLACE_ORIGIN_TTL_MS)) return undefined;
     const eventType = typeof value.eventType === "string" && EVENT_TYPE.test(value.eventType) ? value.eventType : undefined;
-    return { celebrationId: value.celebrationId.toLowerCase(), at: value.at, ...(eventType ? { eventType } : {}) };
+    const slug = typeof value.slug === "string" && value.slug.length <= SLUG_MAX && SLUG.test(value.slug) ? value.slug : undefined;
+    return { celebrationId: value.celebrationId.toLowerCase(), at: value.at, ...(eventType ? { eventType } : {}), ...(slug ? { slug } : {}) };
   } catch { return undefined; }
 }
 
