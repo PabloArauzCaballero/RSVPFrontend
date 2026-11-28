@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActionDock } from './action-dock.native';
-import { createDockStore, keyboardOverlap, pickEntry } from './action-dock-shared';
+import { ACTIONS_IN_HEADER_MIN_WIDTH, createDockStore, keyboardOverlap, pickEntry } from './action-dock-shared';
 import { Button, Modal, UiProvider } from './index';
 import { StickyActions } from './sticky-actions';
 
@@ -176,5 +176,41 @@ describe('StickyActions ground (bar inside a card)', () => {
     const surface = colorOf('surface');
     expect(colorOf('canvas')).toBe(canvas);
     expect(surface).not.toBe(canvas);
+  });
+});
+
+describe('wide native tablet: no fixed bottom bar, the action lives in the header', () => {
+  const setWidth = (width: number): void => { Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width }); act(() => { window.dispatchEvent(new Event('resize')); }); };
+  afterEach(() => { setWidth(0); });
+  const mountOn = (os: 'ios' | 'android' | 'web', width: number) => {
+    const original = Platform.OS;
+    Platform.OS = os;
+    setWidth(width);
+    try { render(<UiProvider scheme="light"><ActionDock><Form /></ActionDock></UiProvider>); } finally { Platform.OS = original; }
+    return { scroll: screen.getByTestId('scroll'), bar: screen.getByTestId('bar') };
+  };
+
+  it('the threshold is the one where the screens move their action to the header', () => {
+    expect(ACTIONS_IN_HEADER_MIN_WIDTH).toBe(960);
+  });
+
+  it.each(['ios', 'android'] as const)('%s at 1024 px: the form bar stays in the flow, not docked under the scroll area', (os) => {
+    const { scroll, bar } = mountOn(os, ACTIONS_IN_HEADER_MIN_WIDTH + 64);
+    expect(scroll.contains(bar)).toBe(true);
+  });
+
+  it('native at 820 px (narrow tablet): the bar is still docked under the scroll area', () => {
+    const { scroll, bar } = mountOn('ios', ACTIONS_IN_HEADER_MIN_WIDTH - 140);
+    expect(scroll.contains(bar)).toBe(false);
+  });
+
+  it('rotating a tablet keeps the form mounted and moves the bar between docked and in the flow', () => {
+    const { scroll, bar } = mountOn('ios', 820);
+    expect(scroll.contains(bar)).toBe(false);
+    const original = Platform.OS;
+    Platform.OS = 'ios';
+    try { setWidth(1180); } finally { Platform.OS = original; }
+    expect(screen.getByTestId('scroll')).toBe(scroll);
+    expect(scroll.contains(screen.getByTestId('bar'))).toBe(true);
   });
 });

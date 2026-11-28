@@ -16,6 +16,10 @@ describe("short auth forms on a phone", () => {
     mount(screenUnderTest);
     const bar = screen.getByRole("group", { name: /./ });
     expect(bar.contains(screen.getByTestId(testID))).toBe(true);
+    // Fixed at the bottom edge, not inside the scroll area: a sticky bar inside a short form would float in the middle of the page.
+    const scroll = document.querySelector("[role=main]") as HTMLElement;
+    expect(scroll.contains(bar)).toBe(false);
+    expect(scroll.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("from the wide layout the action follows the fields, with no bar", () => {
