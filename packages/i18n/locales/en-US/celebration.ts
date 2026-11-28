@@ -6,6 +6,7 @@ export const celebrationEnUS: DeepStrings<typeof celebrationEsBO> = {
   sections: { story: "Our story", schedule: "Schedule", venues: "Venues", gallery: "Gallery", dressCode: "Dress code", faq: "FAQ", recommendations: "Recommendations", gifts: "Gifts", rsvp: "RSVP" },
   hero: { countdown_one: "{{count}} day to go", countdown_other: "{{count}} days to go", today: "It's today" },
   dock: { label: "Invitation actions" },
+  actions: { title: "Reply and choose a gift", label: "Reply and gifts" },
   nav: { label: "Celebration sections", home: "Home" },
   schedule: { zoneNote: "Times are in the event's local time ({{zone}}).", at: "At {{place}}" },
   venues: { howToGetThere: "Get directions", showMap: "Show map", hideMap: "Hide map", copyAddress: "Copy address", copied: "Address copied.", copyFailed: "We could not copy the address. You can select it and copy it.", mapOfPlace: "Map of the place", mapLabel: "Map of {{name}}", mapPrivacy: "When you open the map, your browser connects to OpenStreetMap, which may receive data about your visit.", mapLoading: "Loading the map…", mapUnavailable: "We could not load the map.", openInOsm: "Open in OpenStreetMap", searchNote: "Opens a search for this address in OpenStreetMap; it is not a confirmed point.", unverified: "The map point is not verified; please check with the hosts.", kind: { ceremony: "Ceremony", reception: "Reception", other: "Venue" } },
