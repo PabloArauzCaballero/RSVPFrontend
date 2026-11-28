@@ -37,7 +37,7 @@ const fillSignUp = (email = "ana@example.com", password = "correct-horse-battery
   type("Correo", email); type("Contraseña", password); type("Repite la contraseña", password); acceptTerms();
 };
 /** What the app sends to Identity 2.1.0 besides the credentials (the test renders es-BO). */
-const PROFILE = { termsVersion: "2026-11-21-borrador", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
+const PROFILE = { termsVersion: "2026-11-28", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
 
 beforeEach(() => { resetSecureStore(); localStorage.clear(); });
 
