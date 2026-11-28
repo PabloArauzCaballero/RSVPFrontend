@@ -9,6 +9,8 @@ export const partnerEsBO = {
   factLeadOffer_one: "{{name}} es un proveedor de {{category}} en {{city}}, verificado por DOne. Publica {{count}} oferta.",
   factLeadOffer_other: "{{name}} es un proveedor de {{category}} en {{city}}, verificado por DOne. Publica {{count}} ofertas.",
   factLeadNone: "{{name}} es un proveedor de {{category}} en {{city}}, verificado por DOne.",
+  logoAlt: "Logo de {{name}}",
+  gallery: "Fotos",
   imageAlt: "{{name}}, {{category}} en {{city}}",
   noSummary: "Este proveedor todavía no ha agregado una descripción.",
   coverage: "Zona de cobertura",
@@ -23,6 +25,7 @@ export const partnerEsBO = {
   noContact: "Este proveedor todavía no tiene medios de contacto habilitados.",
   destination: { WHATSAPP: "Escribir por WhatsApp", PHONE: "Llamar", EMAIL: "Enviar correo", INSTAGRAM: "Ver Instagram", OFFICIAL_SITE: "Visitar su sitio web" },
   backToDirectory: "Volver a proveedores",
+  backToInvitation: "Volver a la invitación",
   notFound: { title: "No encontramos a este proveedor", body: "La página no existe o el proveedor ya no está disponible. Mira otros proveedores verificados." },
   unavailable: { title: "No pudimos cargar al proveedor", body: "El catálogo no respondió. Prueba otra vez en unos minutos." },
   redirect: {

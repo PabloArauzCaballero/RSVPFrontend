@@ -42,7 +42,7 @@ describe("data loading (contract responses)", () => {
     const loaded = await loadPublicPage(VIEW.slug, "en-US", client);
     expect(loaded?.template?.id).toBe("t-classic");
     expect(loaded?.gallery).toHaveLength(1);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
   });
 
   it("A21 · a 404 from the read model is a controlled not-found, revealing nothing", async () => {
@@ -95,10 +95,16 @@ describe("rendered public page", () => {
     const view = { ...VIEW, enabledSections: VIEW.enabledSections.filter((section) => section !== "gifts") };
     const template = { ...(TEMPLATES[4] as NonNullable<typeof page.template>) };
     const document = dom(renderToStaticMarkup(<PublicCelebration page={{ ...page, view, template }} />));
-    const button = document.querySelector('section[data-section="gifts"] a[data-action="gifts"]');
+    // Decision 8: the gifts button is in the same block as the reply, not in a section of its own.
+    const button = document.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action="gifts"]');
     expect(button?.getAttribute("href")).toBe("/c/ana-y-luis/regalos");
     expect(button?.textContent).toBe("Ver regalos");
-    expect(document.querySelector('section[data-section="gifts"] h2')?.textContent).toBe("Regalos");
+    // The corporate layout draws the gifts section's drawing, so the section stays (PL-139-01) without a button.
+    expect(document.querySelector('section[data-section="gifts"] svg[data-art="regalo"]')).toBeTruthy();
+    expect(document.querySelector('section[data-section="gifts"] a')).toBeNull();
+    expect(document.querySelectorAll('main a[data-action="gifts"]')).toHaveLength(1);
+    expect(document.querySelector('section[data-section="rsvp"] h2')?.textContent).toBe("Confirma y elige tu regalo");
+    expect(document.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action^="rsvp"]')).toBeTruthy();
     expect(document.querySelector('.celebration-nav a[href="/c/ana-y-luis/regalos"]')?.textContent).toBe("Regalos");
     expect(document.documentElement.innerHTML).not.toMatch(/token|rsvp\/[A-Za-z0-9_-]{16,}/);
   });
@@ -179,6 +185,14 @@ describe("metadata and crawling", () => {
     expect(celebrationMetadata({ ...VIEW, indexable: false }, GALLERY, t).robots).toEqual({ index: false, follow: false });
     expect(celebrationMetadata({ ...VIEW, indexable: true }, GALLERY, t).robots).toEqual({ index: true, follow: true });
     expect(celebrationMetadata({ ...VIEW, indexable: true }, GALLERY, t, { id: "faq", path: "faq" }).robots).toEqual({ index: true, follow: true });
+  });
+
+  it("MAP · the event's JSON-LD names the same place the page leads with and adds its coordinates only when the hosts marked a point", () => {
+    const marked = eventJsonLd({ ...VIEW, content: { ...VIEW.content, venueName: "Hacienda El Carmen", venues: [], locations: { main: { lat: -17.7833, lng: -63.1821, source: "pin", address: "Camino al Urubó 5" } } } }, [], "u");
+    expect(marked?.location).toEqual({ "@type": "Place", name: "Hacienda El Carmen", address: "Camino al Urubó 5", geo: { "@type": "GeoCoordinates", latitude: -17.7833, longitude: -63.1821 } });
+    const textOnly = eventJsonLd({ ...VIEW, content: { ...VIEW.content, venueName: "Hacienda El Carmen", venues: [] } }, [], "u");
+    expect(textOnly?.location).toEqual({ "@type": "Place", name: "Hacienda El Carmen" });
+    expect(JSON.stringify(marked)).not.toContain("google");
   });
 
   it("REQ-F08-05 · robots keeps private surfaces and magic links out", () => {

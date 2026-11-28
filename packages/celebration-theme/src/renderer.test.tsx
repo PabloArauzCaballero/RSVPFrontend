@@ -25,6 +25,15 @@ describe("CelebrationRenderer", () => {
     expect(document.querySelector(".celebration-hero")?.getAttribute("data-has-image")).toBe("true");
   });
 
+  it("a background, logo or illustration of the design is never drawn as a photo of the v1 gallery or cover", () => {
+    const background = { id: "bg", width: 100, height: 100, isCover: false, purpose: "background", variants: { thumb: "https://media.test/bg-thumb.webp", medium: "https://media.test/bg-medium.webp", full: "https://media.test/bg-full.webp" } };
+    const html = renderWith(TEMPLATES[0], { gallery: [background] });
+    expect(html).not.toContain("media.test/bg-");
+    const withPhotos = renderWith(TEMPLATES[0], { gallery: [background, ...GALLERY] });
+    expect(withPhotos).not.toContain("media.test/bg-");
+    expect(withPhotos).toBe(renderWith(TEMPLATES[0]));
+  });
+
   it("REQ-F09-05 · a brand-new template row changes the site without touching code", () => {
     const before = renderWith(TEMPLATES[0]);
     const inserted: TemplateDocument = { ...TEMPLATES[0], id: "t-new", name: "Nuevo", layout: "festive", theme: { palette: { canvas: "#000000", surface: "#111111", text: "#FAFAFA", accent: "#FFD700", muted: "#AAAAAA" }, typography: { heading: "Georgia, serif", body: "Arial, sans-serif" }, sectionStyle: "cards" }, sectionOrder: ["faq", "story"] };
@@ -39,7 +48,7 @@ describe("CelebrationRenderer", () => {
   it("sections in the template's order, and empty ones leave no hole", () => {
     const html = renderWith(TEMPLATES[1]);
     const order = [...html.matchAll(/data-section="(\w+)"/g)].map((match) => match[1]);
-    expect(order).toEqual(["schedule", "venues", "story", "gallery", "faq", "gifts", "rsvp"]);
+    expect(order).toEqual(["schedule", "venues", "story", "gallery", "faq", "rsvp"]);
     const noDressCode = renderToStaticMarkup(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, content: { ...VIEW.content, dressCode: "", faq: [] } }} t={t} now={NOW} />);
     expect(noDressCode).not.toContain('data-section="dressCode"');
     expect(noDressCode).not.toContain('data-section="faq"');
@@ -91,8 +100,13 @@ describe("P22 · PL-A10 · the gifts button on every invitation", () => {
     const view = { ...VIEW, enabledSections: withoutGifts(WEDDING_SECTIONS) };
     for (const colorScheme of ["light", "dark"] as const) {
       const document = parse(renderToStaticMarkup(<CelebrationRenderer theme={themeFromTemplate(omitted, view.enabledSections)} view={view} gallery={GALLERY} t={t} now={NOW} basePath={BASE} colorScheme={colorScheme} />));
-      const section = document.querySelector('section[data-section="gifts"]');
-      expect(section?.querySelector("h2")?.textContent).toBe("celebration.sections.gifts");
+      // Decision 8: the gifts button is in the reply's block, not in a section of its own. The layouts that draw a section's art keep the gifts section (its drawing, PL-139-01) without a button.
+      const apart = document.querySelector('section[data-section="gifts"]');
+      expect(apart !== null).toBe(["classic", "festive", "corporate"].includes(template.layout));
+      expect(apart ? apart.querySelector("a") : null).toBeNull();
+      if (apart) expect(apart.querySelector('svg[data-art="regalo"]')).toBeTruthy();
+      const section = document.querySelector('section[data-section="rsvp"]');
+      expect(section?.querySelector("h2")?.textContent).toBe("celebration.actions.title");
       const button = section?.querySelector<HTMLAnchorElement>('a[data-action="gifts"]');
       expect(button?.getAttribute("href")).toBe(`${BASE}/regalos`);
       expect(button?.className).toBe("celebration-cta");
@@ -104,11 +118,13 @@ describe("P22 · PL-A10 · the gifts button on every invitation", () => {
     }
   });
 
-  it("goes where the template places it, otherwise right before the reply", () => {
+  it("the button goes in the reply's block; the gifts section stays where the template places it (when it has a drawing) without the button", () => {
     const placed = parse(renderWith(TEMPLATES[0]));
     expect([...placed.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"))).toEqual(["story", "schedule", "venues", "gallery", "dressCode", "gifts", "faq", "recommendations", "rsvp"]);
+    expect(placed.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action="gifts"]')).toBeTruthy();
     const corporate = parse(renderWith(TEMPLATES[4]));
     expect([...corporate.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"))).toEqual(["schedule", "venues", "faq", "recommendations", "gifts", "rsvp"]);
+    expect(corporate.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action="gifts"]')).toBeTruthy();
   });
 
   it("never carries the guest's personal link, even when the page knows it", () => {
@@ -182,12 +198,14 @@ describe("PL-A11 · the reply always leads somewhere", () => {
     const own = parse(renderWith(TEMPLATES[0], { rsvpHref: `${BASE}/rsvp/token-abcdefghijklmnop`, rsvpHelpHref: `${BASE}/rsvp`, rsvpAdaptive: true })).querySelector('section[data-section="rsvp"]');
     expect(own?.querySelector("[data-face]")).toBeNull();
     expect(own?.querySelector('a[data-action="rsvp"]')?.textContent).toBe("celebration.rsvp.cta");
-    expect(parse(renderWith(TEMPLATES[0], { rsvpAdaptive: true })).querySelector('section[data-section="rsvp"] a')).toBeNull();
+    expect(parse(renderWith(TEMPLATES[0], { rsvpAdaptive: true })).querySelector('section[data-section="rsvp"] a[data-action^="rsvp"]')).toBeNull();
   });
 
   it("negative: with no destination at all (a still preview) the section stays text, no dead link", () => {
     const section = parse(renderWith(TEMPLATES[0])).querySelector('section[data-section="rsvp"]');
-    expect(section?.querySelector("a")).toBeNull();
+    // The reply has nowhere to go, so it is not drawn; the gifts button is still there (it never depends on the guest).
+    expect(section?.querySelector('a[data-action^="rsvp"]')).toBeNull();
+    expect([...(section?.querySelectorAll("a") ?? [])].map((anchor) => anchor.getAttribute("data-action"))).toEqual(["gifts"]);
   });
 });
 
@@ -253,7 +271,8 @@ describe("content helpers", () => {
     expect(sectionForPath("itinerario")).toBe("schedule");
     expect(sectionForPath("admin")).toBeUndefined();
     expect(partnerHref("a b")).toBe("/r/a%20b");
-    expect(navigationHref({ name: "Iglesia", address: "Plaza" })).toBe("https://www.google.com/maps/search/?api=1&query=Iglesia%2C%20Plaza");
+    expect(navigationHref({ location: { lat: -16.5, lng: -68.15, source: "pin" } })).toBe("https://www.openstreetmap.org/directions?route=%3B-16.500000%2C-68.150000");
+    expect(navigationHref({})).toBeUndefined();
     expect(daysUntil(null, NOW)).toBeNull();
     expect(daysUntil("not a date", NOW)).toBeNull();
     expect(daysUntil("2026-10-01T00:00:00Z", NOW)).toBe(0);

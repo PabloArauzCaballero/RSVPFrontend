@@ -218,7 +218,7 @@ describe("the six extra templates as documents v2", () => {
       const template = extraTemplate(name);
       expect(markup({ ...template, theme: withHeading(template.theme, "great-vibes") }), `${name} with Great Vibes`).toContain('data-heading-face="script"');
     }
-  });
+  }, 30_000); // 24 documents x 7 script faces, rendered twice: ~3 s alone, over the 5 s default when the whole workspace tests in parallel
 
   it("PL-FE143-R2-2 · the photo-on-the-text-axis rule reaches the six extra templates only: the older templates (even those that centre the cover) keep the markup and the geometry they had", () => {
     const dir = join(__dirname, "documents");
@@ -246,6 +246,20 @@ describe("the six extra templates as documents v2", () => {
         const gap = Math.abs(hue(first.theme.tokens.palettes.light.accent) - hue(second.theme.tokens.palettes.light.accent));
         expect(Math.min(gap, 360 - gap), `${first.key} / ${second.key}`).toBeGreaterThanOrEqual(30);
       }
+    }
+  });
+});
+
+describe("PL-FE-V2-HUECOS · the desktop cover leaves no tall empty rows and no giant drawing", () => {
+  // A drawing that asks for more grid rows than the cover text grows leaves a gap of (rows - 8) * 8 px under the cover; a drawing as wide as the page fills the first screen.
+  it.each(NAMES)("%s: no desktop cover element spans more than 8 rows, and no drawing is wider than 6 of 12 columns", (name) => {
+    const cover = design(name).pages.find((page) => page.kind === "cover");
+    const desktop = cover?.canvases.desktop;
+    expect(desktop, "desktop canvas").toBeTruthy();
+    for (const element of desktop?.elements ?? []) {
+      expect(element.h, `${element.id} rows`).toBeLessThanOrEqual(8);
+      // The thin rules (el-regla, el-filete) are wide on purpose; only the drawings are limited.
+      if (element.block.startsWith("art-") && !/regla|filete/.test(element.id)) expect(element.w, `${element.id} columns`).toBeLessThanOrEqual(6);
     }
   });
 });

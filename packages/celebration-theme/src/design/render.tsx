@@ -1,15 +1,17 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { artPalette, artVariables } from "../art/palette.js";
 import { drawingById, InvitationArt, ornamentSetById, OrnamentCorner, OrnamentFrame, OrnamentSeparator } from "../art/index.js";
-import { daysUntil, giftsPath, hasSectionContent, isMusicHidden, partnerHref, readContent, SECTION_PATHS, sectionTitleKey, type CelebrationContent, type GalleryImage, type PublicCelebrationView } from "../content.js";
+import { daysUntil, giftsPath, hasSectionContent, isMusicHidden, isPhotoImage, partnerHref, readContent, SECTION_PATHS, sectionTitleKey, shownVenues, venueLines, type CelebrationContent, type GalleryImage, type PublicCelebrationView } from "../content.js";
 import { Dock } from "../dock.js";
 import { Flourish } from "../flourish.js";
 import { formatDate } from "../format.js";
 import type { CelebrationRendererProps } from "../renderer.js";
 import { SectionNav } from "../section-nav.js";
-import { GiftsAction, RsvpAction, SECTIONS } from "../sections/index.js";
+import { ActionsBlock, GiftsAction, RsvpAction, SECTIONS } from "../sections/index.js";
 import { AudioPlayer, EmbedFacade, MediaBackdrop, MediaImage } from "../media/components.js";
-import { embedFromConfig, mapEmbed } from "../media/embed.js";
+import { embedFromConfig } from "../media/embed.js";
+import { LocationView } from "../map/location-view.js";
+import { locationLabels } from "../map/labels.js";
 import { clampScrim, hasImage, type PublicMedia } from "../media/variants.js";
 import { layoutOf, themeVariables } from "../theme.js";
 import type { CelebrationTheme, SectionId, Translate } from "../types.js";
@@ -45,6 +47,10 @@ interface Context {
   readonly media: readonly GalleryImage[];
   /** Veil opacity each scheme needs over any picture so the text on it reads at AA. */
   readonly veil: { readonly light: number; readonly dark: number };
+  /** The reply's one actions block is on the page (not a section's own page). */
+  readonly merged: boolean;
+  /** The gifts page stays, without its buttons, because it has content of its own. */
+  readonly giftsApart: boolean;
   readonly cover?: GalleryImage;
   readonly t: Translate;
   readonly giftsHref: string;
@@ -58,8 +64,6 @@ const ROLE_VAR: Readonly<Record<PaletteRole, string>> = {
 const role = (value: PaletteRole | undefined): string | undefined => (value && Object.hasOwn(ROLE_VAR, value) ? ROLE_VAR[value] : undefined);
 const FONT_VAR = { heading: "var(--celebration-heading-font)", body: "var(--celebration-body-font)", monogram: "var(--celebration-monogram-font)" } as const;
 const BIG_TEXT = 40;
-const PHOTO_PURPOSES: readonly (string | undefined)[] = [undefined, "gallery", "cover"];
-const isPhoto = (item: GalleryImage): boolean => PHOTO_PURPOSES.includes(item.purpose);
 /** A public file as the media components read it. */
 const asMedia = (item: GalleryImage): PublicMedia => ({ id: item.id, width: item.width, height: item.height, variants: item.variants });
 const COVER_SIZES = "(min-width: 56.25rem) 40rem, 100vw";
@@ -182,7 +186,7 @@ function BlockBody({ block, element, context }: { readonly block: DesignBlock; r
   const draw = element.animation?.entrance === "draw" || settings["drawOnEnter"] === true;
   const sectionProps = {
     content, gallery, timeZone: view.timeZone, locale: view.locale, t, rsvpHref: props.rsvpHref, rsvpHelpHref: props.rsvpHelpHref, rsvpAdaptive: props.rsvpAdaptive,
-    giftsHref: context.giftsHref, giftsStatus: props.giftsStatus
+    giftsHref: context.giftsHref, giftsStatus: props.giftsStatus, ...(props.mapConfigUrl ? { mapConfigUrl: props.mapConfigUrl } : {})
   };
   switch (block.type) {
     case "cover": return <CoverBlock block={block} context={context} centred={element.typography?.align === "center" && PHOTO_ON_TEXT_AXIS.has(context.theme.id)} />;
@@ -238,9 +242,11 @@ function BlockBody({ block, element, context }: { readonly block: DesignBlock; r
       return <EmbedFacade embed={embedFromConfig("music", settings)} title={content.title} t={t} />;
     }
     case "map": {
-      const venue = content.venues[Number(settings["venueIndex"])];
-      const query = venue ? [venue.name, venue.address].filter(Boolean).join(", ") : "";
-      return venue ? <EmbedFacade embed={mapEmbed(query)} title={venue.name} t={t} /> : null;
+      // The block points at a venue of the list by position; without one it shows the main venue. Always the host's own point on OpenStreetMap, never a search elsewhere.
+      const chosen = content.venues[Number(settings["venueIndex"])];
+      const shown = shownVenues(content);
+      const venue = (chosen && shown.find((item) => item.key === chosen.key)) || shown[0];
+      return venue?.name ? <div className="cdesign-map"><LocationView name={venue.name} lines={venueLines(venue)} location={venue.location} labels={locationLabels(t, venue.name)} mapConfigUrl={props.mapConfigUrl} /></div> : null;
     }
     // Blocks the renderer does not draw yet (wedding party, free HTML) are left out, never half-drawn.
     default: return null;
@@ -329,13 +335,29 @@ function Doors({ kind }: { readonly kind: "abrir-puertas" | "revelar-telon" }): 
   return <span className="cdesign-doors" data-kind={kind} aria-hidden="true"><span className="cdesign-door" data-side="l" />{kind === "abrir-puertas" ? <span className="cdesign-door" data-side="r" /> : null}</span>;
 }
 
+/** The reply page carries the one actions block (decision 8): the document's own gifts and reply buttons are replaced by it, so they never appear twice or apart. */
+const isActionsBlock = (page: DesignPage): boolean => page.kind === "section" && page.section === "rsvp";
+const isButton = (type: string | undefined): boolean => type === "giftsCta" || type === "rsvpCta";
+
+/** The gifts page keeps whatever is its own (its illustration, texts, background): its two action buttons, gifts or reply, are the block's (PL-139-01, PL-139-R2-04). */
+function hasOwnContent(page: DesignPage, design: DesignDocumentV2): boolean {
+  const types = new Map(design.blocks.map((block) => [block.id, block.type]));
+  const elements = [...page.canvases.mobile.elements, ...(page.canvases.desktop?.elements ?? [])];
+  return Boolean(page.background) || elements.some((item) => item.visible && !isButton(types.get(item.block)));
+}
+
 function Canvas({ page, context }: { readonly page: DesignPage; readonly context: Context }): ReactNode {
   const { mobile, desktop } = page.canvases;
   const byId = (canvas: DesignCanvas | undefined): Map<string, DesignElement> => new Map((canvas?.elements ?? []).filter((item) => item.visible).map((item) => [item.id, item]));
-  const phone = byId(mobile);
-  const wide = byId(desktop);
-  const ids = [...new Set([...phone.keys(), ...wide.keys()])];
   const blocks = new Map(context.design.blocks.map((block) => [block.id, block]));
+  // The block has both buttons: the reply page loses its own, and so does the gifts page when the block is on the page. On the gifts section's own page there is no block, so its buttons stay.
+  const dropped = isActionsBlock(page) || (context.merged && page.section === "gifts") ? isButton : undefined;
+  const without = (map: Map<string, DesignElement>): Map<string, DesignElement> => (dropped ? new Map([...map].filter(([, item]) => !dropped(blocks.get(item.block)?.type))) : map);
+  const phone = without(byId(mobile));
+  const wide = without(byId(desktop));
+  const ids = [...new Set([...phone.keys(), ...wide.keys()])];
+  // A canvas whose only element was a button that moved into the block has nothing left to draw: no empty box (PL-139-07).
+  if (dropped && ids.length === 0) return null;
   const vars = { "--cd-cols-m": mobile.columns, "--cd-row-m": `${mobile.rowHeight}px`, "--cd-cols-d": desktop?.columns ?? mobile.columns, "--cd-row-d": `${(desktop ?? mobile).rowHeight}px` } as CSSProperties;
   return (
     <div className="cdesign-canvas" data-mode={mobile.mode} data-desktop={desktop ? "" : undefined} style={vars}>
@@ -418,9 +440,11 @@ function PageBlock({ page, context, only }: { readonly page: DesignPage; readonl
   const headingId = `section-${section}`;
   return (
     <section id={section} className="cdesign-page" data-page-kind="section" data-section={section} data-page={page.id} {...shared} aria-labelledby={headingId} style={{ ...backgroundStyle(page.background), ...veil.style }}>
-      <h2 id={headingId} className={only ? "celebration-visually-hidden" : "cdesign-page-title"}>{t(sectionTitleKey(section))}</h2>
-      {section === "gifts" || section === "rsvp" ? <div className="cdesign-intro"><p>{t(`celebration.${section}.${section === "gifts" ? "intro" : "body"}`)}</p></div> : null}
+      <h2 id={headingId} className={only ? "celebration-visually-hidden" : "cdesign-page-title"}>{t(section === "rsvp" ? "celebration.actions.title" : sectionTitleKey(section))}</h2>
+      {section === "gifts" ? <div className="cdesign-intro"><p>{t("celebration.gifts.intro")}</p></div> : null}
+      {section === "rsvp" ? <div className="cdesign-intro"><p>{t("celebration.rsvp.body")}</p>{context.giftsApart ? null : <p>{t("celebration.gifts.intro")}</p>}</div> : null}
       {inner}
+      {section === "rsvp" ? <div className="cdesign-actions"><ActionsBlock t={t} giftsHref={context.giftsHref} giftsStatus={context.props.giftsStatus} rsvpHref={context.props.rsvpHref} rsvpHelpHref={context.props.rsvpHelpHref} rsvpAdaptive={context.props.rsvpAdaptive} /></div> : null}
     </section>
   );
 }
@@ -428,14 +452,13 @@ function PageBlock({ page, context, only }: { readonly page: DesignPage; readonl
 export function DesignRenderer(props: DesignRendererProps): ReactNode {
   const { theme, view, design, t } = props;
   const media = props.gallery ?? [];
-  const gallery = media.filter(isPhoto);
+  const gallery = media.filter(isPhotoImage);
   const content = readContent(view);
   const layout = layoutOf(theme);
   const scheme = props.colorScheme;
   const palette = designPalette(design, scheme ?? "light");
   const cover = gallery.find((image) => image.isCover);
   const veil = { light: requiredScrim(designPalette(design, "light")), dark: requiredScrim(designPalette(design, "dark")) };
-  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), now: props.now ?? new Date() };
   const available = theme.sections.filter((section) => hasSectionContent(section, content, gallery));
   const monogram = design.tokens.typography.monogram;
   // Following the system, the colours live in `SystemColours` rules; a forced scheme sets them inline.
@@ -448,7 +471,12 @@ export function DesignRenderer(props: DesignRendererProps): ReactNode {
     ...(scheme ? artVariables(artPalette(palette)) : {})
   } as CSSProperties;
   const placed = design.pages.filter((page) => page.kind === "cover" || (page.section && available.includes(page.section as SectionId)));
-  const pages = props.only ? placed.filter((page) => page.kind === "section" && page.section === props.only) : placed;
+  // Decision 8: the button of the gifts page lives in the reply page's one block. The page itself stays when it has anything of its own (PL-139-01); without it, there is nothing to keep and it folds into the block.
+  const merged = !props.only && placed.some((page) => isActionsBlock(page));
+  const giftsPage = placed.find((page) => page.kind === "section" && page.section === "gifts");
+  const giftsApart = merged && giftsPage !== undefined && hasOwnContent(giftsPage, design);
+  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), now: props.now ?? new Date(), merged, giftsApart };
+  const pages = props.only ? placed.filter((page) => page.kind === "section" && page.section === props.only) : placed.filter((page) => !(merged && page === giftsPage && !giftsApart));
   return (
     <article className="celebration celebration-design" data-design="2" data-layout={theme.layout} data-color-scheme={scheme ?? "light"} data-scheme-source={scheme ? "prop" : "system"}
       data-section-style={theme.sectionStyle} data-divider={layout.divider} data-images={layout.imageTreatment} data-heading-face={SCRIPT_TITLE_FACTS_IN_BODY.has(theme.id) && familyById(design.tokens.typography.heading.family)?.category === "script" ? "script" : undefined} lang={view.locale} style={style}>
