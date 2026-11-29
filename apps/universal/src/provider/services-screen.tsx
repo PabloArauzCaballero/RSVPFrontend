@@ -71,10 +71,14 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
   ].join(" · ") : null;
   return (
     <View style={{ gap: spacing[3], padding: spacing[6], marginBottom: spacing[4], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg }} testID={`listing-${listing.id}`}>
-      <View style={[styles.row, { justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap" }]}>
-        <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1 }]}>{listing.title}</Text>
-        <View testID={`listing-state-${listing.id}`}><Chip tone={hidden ? "no" : listing.published ? "yes" : "wait"}>{hidden ? t("portal.services.hiddenChip") : listing.published ? t("portal.services.published") : t("portal.services.draft")}</Chip></View>
-        {sheet && !hidden ? <View testID={`listing-completeness-${listing.id}`}><CompletenessChip state={listing.completeness ?? null} /></View> : null}
+      <View style={[styles.row, { alignItems: "flex-start", flexWrap: "nowrap" }]}>
+        <View style={[styles.row, { flex: 1, minWidth: 0 }]}>
+          <Text accessibilityRole="header" style={[styles.subtitle, { flexGrow: 1, flexShrink: 1, maxWidth: "100%" }]}>{listing.title}</Text>
+          <View style={[styles.row, { gap: spacing[2], maxWidth: "100%" }]}>
+            <View testID={`listing-state-${listing.id}`}><Chip tone={hidden ? "no" : listing.published ? "yes" : "wait"}>{hidden ? t("portal.services.hiddenChip") : listing.published ? t("portal.services.published") : t("portal.services.draft")}</Chip></View>
+            {sheet && !hidden ? <View testID={`listing-completeness-${listing.id}`}><CompletenessChip state={listing.completeness ?? null} /></View> : null}
+          </View>
+        </View>
         {hidden || (sheet && noSheet) ? null : sheet ? (
           <OverflowMenu label={t("portal.product.actions.rowMenu", { title: listing.title })} items={[
             { key: "duplicate", label: duplicating ? t("portal.product.actions.duplicating") : t("portal.product.actions.duplicate"), disabled: duplicating || listing.completeness === "HIDDEN_BY_ADMIN", onPress: onDuplicate },
@@ -122,10 +126,9 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
   const geo = useProviderGeo(client);
   const cities = geo.data?.items;
   const createOnce = useSingleMutation(create);
-  const [kind, setKind] = useState<Kind>("SERVICE");
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [categoryByKind, setCategoryByKind] = useState<Partial<Record<Kind, string>>>({ SERVICE: "DECORATION" });
+  const [selectedCategory, setSelectedCategory] = useState("DECORATION");
   const [city, setCity] = useState(DEFAULT_CITY);
   const [whatsapp, setWhatsapp] = useState("");
   const [site, setSite] = useState("");
@@ -136,13 +139,12 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
   const [conditions, setConditions] = useState("");
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState<readonly string[]>([]);
-  const isProduct = kind === "PRODUCT";
-  const categoryLabel = t(isProduct ? "portal.services.new.productCategory" : "portal.services.new.category");
+  const categoryLabel = t("portal.services.new.category");
   const categoryOptions = (categories.data?.items ?? [])
-    .filter((item) => item.listingType === kind || item.listingType === null || (item.listingType === undefined && !isProduct))
+    .filter((item) => item.listingType === "SERVICE" || item.listingType === null || item.listingType === undefined)
     .map((item) => ({ value: item.code, label: item.name, listingType: item.listingType }));
-  const category = categoryOptions.find((option) => option.value === categoryByKind[kind])?.value
-    ?? categoryOptions.find((option) => option.listingType === kind)?.value
+  const category = categoryOptions.find((option) => option.value === selectedCategory)?.value
+    ?? categoryOptions.find((option) => option.listingType === "SERVICE")?.value
     ?? categoryOptions[0]?.value;
 
   const submit = (): void => {
@@ -166,33 +168,36 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
     setErrors(found);
     if (found.length) return;
     const body: CreateListingInput = {
-      type: kind, category, city, titles: { [locale]: name.trim() }, destinations,
+      type: "SERVICE", category, city, titles: { [locale]: name.trim() }, destinations,
       fulfillment: { responsible, coverageZones: zones, ...(typeof transportMinor === "number" ? { transportCostMinor: transportMinor } : {}), leadTimeDays: leadDays, conditions: { [locale]: conditions.trim() } },
       ...(typeof priceMinor === "number" ? { priceFromMinor: priceMinor } : {})
     };
     createOnce(body, { onSuccess: () => { setName(""); setPrice(""); onCreated(); } });
   };
-  const kindChoice = <ChoiceGroup<Kind> label={t("portal.services.new.kind")} value={kind} onChange={setKind} disabled={create.isPending} choices={[{ value: "SERVICE", label: t("portal.services.type.SERVICE") }, { value: "PRODUCT", label: t("portal.services.type.PRODUCT"), testID: "kind-product" }]} />;
-  // R2: a product is a whole sheet (photos, price, ideas, delivery), so it is created in its own step-by-step editor.
-  if (isProduct) return (
-    <Section title={t("portal.services.new.title")}>
-      {kindChoice}
-      <Text style={styles.body}>{t("portal.product.newOffer.productHint")}</Text>
-      <ScreenActions label={t("common.actions")} ground="surface">
-        <ActionButton icon="arrow" label={t("portal.product.newOffer.productStart")} onPress={() => router.push(PRODUCT_NEW_ROUTE as Href)} testID="product-start" />
-        <ActionButton icon="close" variant="secondary" label={t("portal.services.new.cancel")} onPress={onClose} testID="offer-new-close" />
-      </ScreenActions>
-    </Section>
-  );
+  const chooseKind = (kind: Kind): void => {
+    if (kind === "PRODUCT") {
+      onClose();
+      router.push(PRODUCT_NEW_ROUTE as Href);
+    }
+  };
   return (
     <>
     <Section title={t("portal.services.new.title")}>
-      {kindChoice}
-      <Field label={t(isProduct ? "portal.services.new.productName" : "portal.services.new.name")} value={name} onChange={setName} testID="listing-name" />
+      <ChoiceGroup<Kind>
+        label={t("portal.services.new.kind")}
+        value="SERVICE"
+        onChange={chooseKind}
+        disabled={create.isPending}
+        choices={[
+          { value: "SERVICE", label: t("portal.services.type.SERVICE") },
+          { value: "PRODUCT", label: t("portal.services.type.PRODUCT"), testID: "kind-product" }
+        ]}
+      />
+      <Field label={t("portal.services.new.name")} value={name} onChange={setName} testID="listing-name" />
       <View style={{ gap: spacing[1] }}>
         <Text style={styles.label}>{categoryLabel}</Text>
         {category ? (
-          <FilterSelect label={categoryLabel} value={category} onChange={(value) => setCategoryByKind((current) => ({ ...current, [kind]: value }))} options={categoryOptions} testID="listing-category" />
+          <FilterSelect compactOnDesktop label={categoryLabel} value={category} onChange={setSelectedCategory} options={categoryOptions} testID="listing-category" />
         ) : categories.isPending ? (
           <Text style={styles.muted} accessibilityLiveRegion="polite">{t("portal.services.new.loadingCategories")}</Text>
         ) : categories.isError ? (
@@ -201,7 +206,7 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
           <Text style={styles.muted} accessibilityLiveRegion="polite">{t("portal.services.new.emptyCategories")}</Text>
         )}
       </View>
-      <Field label={t(isProduct ? "portal.services.new.productPrice" : "portal.services.new.price")} value={price} onChange={setPrice} help={t("portal.services.new.priceHelp")} keyboardType="decimal-pad" testID="listing-price" />
+      <Field label={t("portal.services.new.price")} value={price} onChange={setPrice} help={t("portal.services.new.priceHelp")} keyboardType="decimal-pad" testID="listing-price" />
       <Field label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={setWhatsapp} help={t("portal.services.new.destinationsHelp")} keyboardType="url" testID="listing-whatsapp" />
       <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.services.new.fulfillmentTitle")}</Text>
       <CoveragePicker cities={cities} value={coverage} onChange={setCoverage} label={t("portal.services.new.coverage")} help={t("portal.services.new.coverageHelp")} failed={geo.isError} />
@@ -212,7 +217,12 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
       {more ? (
         <View style={{ gap: spacing[3] }}>
           <ChoiceGroup<"PROVIDER" | "CUSTOMER"> label={t("portal.services.new.responsible")} value={responsible} onChange={setResponsible} choices={[{ value: "PROVIDER", label: t("portal.services.new.responsibleProvider") }, { value: "CUSTOMER", label: t("portal.services.new.responsibleCustomer") }]} />
-          {cities?.length ? <View style={{ gap: spacing[1] }}><Text style={styles.label}>{t("portal.services.new.city")}</Text><FilterSelect label={t("portal.services.new.city")} value={city} onChange={setCity} options={cities.map((option) => ({ value: option.slug, label: cityLabel(option) }))} testID="listing-city" /></View> : null}
+          {cities?.length ? (
+            <View style={{ gap: spacing[1] }}>
+              <Text style={styles.label}>{t("portal.services.new.city")}</Text>
+              <FilterSelect compactOnDesktop label={t("portal.services.new.city")} value={city} onChange={setCity} options={cities.map((option) => ({ value: option.slug, label: cityLabel(option) }))} testID="listing-city" />
+            </View>
+          ) : null}
           <Field label={t("portal.services.new.site")} value={site} onChange={setSite} keyboardType="url" testID="listing-site" />
           <Field label={t("portal.services.new.transport")} value={transport} onChange={setTransport} keyboardType="decimal-pad" testID="listing-transport" />
         </View>

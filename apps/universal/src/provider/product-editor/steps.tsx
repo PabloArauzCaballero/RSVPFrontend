@@ -49,7 +49,7 @@ export function BasicStep({ draft, set, problems, disabled, creating, categories
       <View style={{ gap: spacing[1] }}>
         <Text style={styles.label}>{categoryLabel}</Text>
         {options.length ? (
-          <FilterSelect label={categoryLabel} value={draft.category || (options[0]?.value ?? "")} onChange={(category) => set({ category })} options={options} testID="product-category" />
+          <FilterSelect compactOnDesktop label={categoryLabel} value={draft.category || (options[0]?.value ?? "")} onChange={(category) => set({ category })} options={options} testID="product-category" />
         ) : categories.pending ? <Text style={styles.muted} accessibilityLiveRegion="polite">{t("portal.product.basic.loadingCategories")}</Text>
           : categories.error ?? <Text style={styles.muted}>{t("portal.product.basic.emptyCategories")}</Text>}
         <InlineError message={problem(t, problems, "category")} />
@@ -59,7 +59,7 @@ export function BasicStep({ draft, set, problems, disabled, creating, categories
       {cities?.length ? (
         <View style={{ gap: spacing[1] }}>
           <Text style={styles.label}>{t("portal.product.basic.city")}</Text>
-          <FilterSelect label={t("portal.product.basic.city")} value={draft.city} onChange={(city) => set({ city })} options={cities.map((city) => ({ value: city.slug, label: cityLabel(city) }))} testID="product-city" />
+          <FilterSelect compactOnDesktop label={t("portal.product.basic.city")} value={draft.city} onChange={(city) => set({ city })} options={cities.map((city) => ({ value: city.slug, label: cityLabel(city) }))} testID="product-city" />
         </View>
       ) : null}
       {creating ? <Field label={t("portal.product.basic.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} keyboardType="phone-pad" help={t("portal.product.basic.whatsappHelp")} editable={!disabled} {...errorProp(problem(t, problems, "whatsapp"))} testID="product-whatsapp-new" /> : null}

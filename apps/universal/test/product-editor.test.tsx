@@ -127,6 +127,14 @@ describe("model (pure)", () => {
 });
 
 describe("new product (Básico creates the draft)", () => {
+  it("cancels before creating a draft and returns to Offers", async () => {
+    const { client, calls } = fakeClient(handlers());
+    renderApp(<NewProductScreen />, client, HOST);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    expect(routerCalls).toContainEqual({ method: "dismissTo", target: "/portal/servicios" });
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
   it("validates locally, then POSTs a PRODUCT with one Idempotency-Key and opens Ideas of the new id", async () => {
     const { client, calls } = fakeClient(handlers({ [`POST /providers/${PID}/listings`]: () => ({ ...SHEET, id: "new-1" }) }));
     renderApp(<NewProductScreen />, client, HOST);
@@ -373,13 +381,12 @@ describe("offers list (OfferRow)", () => {
     expect(routerCalls).toContainEqual({ method: "push", target: `/portal/productos/${LID}?paso=entrega` });
   });
 
-  it("«Nueva oferta» → Producto leads to the step-by-step editor instead of the old form with an image link", async () => {
+  it("«Nueva oferta» → Producto opens the step-by-step editor with one selection", async () => {
     const { client } = fakeClient(handlers());
     renderApp(<ServicesScreen />, client, HOST);
     fireEvent.click(await screen.findByTestId("offer-new"));
     fireEvent.click(await screen.findByRole("radio", { name: "Producto" }));
     expect(screen.queryByTestId("listing-image-url")).toBeNull();
-    fireEvent.click(screen.getByTestId("product-start"));
     expect(routerCalls).toContainEqual({ method: "push", target: "/portal/productos/nuevo" });
   });
 });
