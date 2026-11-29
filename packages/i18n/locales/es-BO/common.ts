@@ -27,6 +27,20 @@ export const esBO = {
       access: { title: "Crea tu contraseña", intro: "Es el último paso. Con ella entras la próxima vez." },
       verified: "Correo verificado"
     },
+    device: {
+      title: "Confirma que eres tú", intro: "Entraste desde un dispositivo nuevo. Te enviamos un código de 6 dígitos a {{email}}.",
+      label: "Código de 6 dígitos", verify: "Confirmar y entrar", verifying: "Confirmando…", invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.",
+      remember: "Recordar este dispositivo", rememberHint: "No te pediremos el código otra vez aquí. No lo marques en un equipo compartido.",
+      resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Te enviamos un código nuevo. El anterior ya no sirve.",
+      change: "Usar otra cuenta", locked: "Probaste el código demasiadas veces. Pide uno nuevo para seguir.",
+      notYou: "Si no fuiste tú, cambia tu contraseña"
+    },
+    emailCode: {
+      title: "Verifica tu correo", intro: "Para publicar y enviar tu invitación necesitamos comprobar que este correo es tuyo. Puedes seguir armándola mientras tanto.",
+      send: "Enviar código", sending: "Enviando…", sentTo: "Te enviamos un código de 6 dígitos. Escríbelo aquí.", label: "Código de 6 dígitos", verify: "Verificar y continuar", verifying: "Verificando…",
+      invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.", resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Te enviamos un código nuevo.",
+      later: "Ahora no", done: "Correo verificado", failed: "No pudimos enviar el código. Inténtalo de nuevo en un momento."
+    },
     validation: { invalidCode: "Escribe los 6 dígitos del código.", invalidPhone: "Revisa el celular: escribe el código de país, por ejemplo +591 71234567.", passwordMismatch: "Las contraseñas no coinciden.", required: "Falta este dato.", invalidEmail: "Revisa el correo: debe verse como nombre@correo.com.", passwordShort: "Usa al menos 12 caracteres. Una frase corta funciona bien.", passwordBytes: "Esa contraseña es muy larga. Prueba con una más corta.", tooLong: "Es demasiado largo.", linkInvalid: "Este enlace ya no sirve." },
     failure: { invalidCredentials: "Ese correo y esa contraseña no coinciden. Revísalos o recupera tu contraseña.", emailTaken: "No pudimos crear la cuenta con esos datos. Prueba con otro correo, o entra si ya tienes cuenta.", validation: "Algunos datos no son válidos. Revisa los campos marcados.", offline: "Sin conexión por ahora. Revisa tu internet y vuelve a intentarlo.", unavailable: "Las cuentas no responden por ahora. Prueba de nuevo en unos minutos.", unknown: "Algo no salió como esperábamos. Inténtalo de nuevo.", forbidden: "Esta cuenta no puede hacer eso. Si crees que es un error, escríbenos.", rateLimited: "Hubo muchos intentos. Podrás volver a intentarlo en {{seconds}} s.", rateLimitedNoWait: "Hubo muchos intentos. Espera un momento y vuelve a intentarlo." },
     guard: { checking: "Abriendo tu espacio…", forbiddenTitle: "Esta sección es de otra cuenta", forbiddenBody: "Con esta cuenta no se puede abrir. Entra con la que corresponde o vuelve a tu espacio.", goHome: "Ir a mi espacio", noRole: "Tu cuenta todavía no tiene un rol asignado. Quien administra DOne puede asignarlo.", partnerRequest: "¿Tienes un negocio de eventos? Solicita ser partner" }

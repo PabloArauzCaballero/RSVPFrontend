@@ -84,3 +84,5 @@ export function validate<TSchema extends z.ZodTypeAny>(schema: TSchema, input: u
   for (const issue of parsed.error.issues) { const field = String(issue.path[0] ?? "form"); if (!(field in errors)) errors[field] = issue.message; }
   return { ok: false, errors };
 }
+/** The 6-digit code of a sign-in from a new device or of the e-mail check before publishing: same rules as the sign-up code. */
+export const verificationCodeSchema = registrationCodeSchema;

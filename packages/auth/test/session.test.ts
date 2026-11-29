@@ -17,7 +17,7 @@ function identity(overrides: Partial<IdentityApi> = {}): IdentityApi & { [K in k
 
 describe("claims", () => {
   it("reads sub, roles, organizations and exp, and ignores unknown roles", () => {
-    expect(parseClaims(fakeJwt({ sub: "u", roles: ["ADMIN", "ROOT"], organizationIds: ["o1"], exp: 10 }))).toEqual({ sub: "u", roles: ["ADMIN"], organizationIds: ["o1"], exp: 10 });
+    expect(parseClaims(fakeJwt({ sub: "u", roles: ["ADMIN", "ROOT"], organizationIds: ["o1"], exp: 10 }))).toEqual({ sub: "u", roles: ["ADMIN"], organizationIds: ["o1"], exp: 10, emailVerified: null });
   });
   it("malformed tokens are anonymous and expired", () => {
     expect(parseClaims("nope").roles).toEqual([]);

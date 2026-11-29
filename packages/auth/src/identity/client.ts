@@ -3,7 +3,15 @@ import { sessionFromTokens } from "../session/claims.js";
 import type { Role, Session } from "../session/types.js";
 
 
-export interface LoginInput { email: string; password: string; }
+export interface LoginInput {
+  email: string; password: string;
+  /** Native only: the token of a device already verified for this account (kept in the keychain). The web one is the `rsvp_device` httpOnly cookie. */
+  deviceToken?: string;
+}
+/** Credentials again plus the 6 digits Identity e-mailed when it answered DEVICE_VERIFICATION_REQUIRED. */
+export interface DeviceVerificationInput { email: string; password: string; code: string; rememberDevice: boolean; }
+/** The session and, when the person chose to remember the device on native, the token to keep (on web it is a cookie). */
+export interface DeviceSession { session: Session; deviceToken: string | null; }
 export interface RegisterInput extends LoginInput {
   role: Extract<Role, "HOST" | "PLANNER" | "PROVIDER">;
   /** B6: version of the terms and privacy policy the person accepted (`legal.version`); Identity records it with the time. */
@@ -42,6 +50,26 @@ export class IdentityClient {
   private get headers(): Record<string, string> { return this.transport === "cookie" ? { [TRANSPORT_HEADER]: "cookie" } : {}; }
 
   async login(input: LoginInput): Promise<Session> { return sessionFromTokens(await this.api.request<TokenPair, LoginInput>("/identity/auth/login", { method: "POST", body: input, auth: false, headers: this.headers })); }
+  /**
+   * Sign-in from a new device: asks Identity to e-mail a new code (202, at least 60 s apart). The first one was already sent by the
+   * login that answered DEVICE_VERIFICATION_REQUIRED. The answer never says whether the account exists.
+   */
+  async requestLoginDeviceCode(input: { email: string; password: string }): Promise<void> {
+    await this.api.request<void, { email: string; password: string }>("/identity/auth/login/device-code", { method: "POST", body: input, auth: false });
+  }
+  /** Checks the code and signs in. 200 carries the session and, for the native transport with `rememberDevice`, a `deviceToken`. */
+  async verifyLoginDeviceCode(input: DeviceVerificationInput): Promise<DeviceSession> {
+    const answer = await this.api.request<TokenPair & { deviceToken?: unknown }, DeviceVerificationInput>("/identity/auth/login/device-code/verify", { method: "POST", body: input, auth: false, headers: this.headers });
+    return { session: sessionFromTokens(answer), deviceToken: typeof answer.deviceToken === "string" && answer.deviceToken ? answer.deviceToken : null };
+  }
+  /** Sends a 6-digit code to the signed-in account's e-mail (202), needed before publishing or sending to guests. */
+  async requestEmailVerificationCode(accessToken: string): Promise<void> {
+    await this.api.request<void>("/identity/auth/email-verification/code", { method: "POST", auth: false, headers: { authorization: `Bearer ${accessToken}` } });
+  }
+  /** Checks the code: the e-mail is verified from now on (a refreshed access token carries `email_verified`). One identical 422 on `code` otherwise. */
+  async verifyEmailVerificationCode(accessToken: string, code: string): Promise<void> {
+    await this.api.request<void, { code: string }>("/identity/auth/email-verification/code/verify", { method: "POST", body: { code }, auth: false, headers: { authorization: `Bearer ${accessToken}` } });
+  }
   /** 201 returns the account (`id`, `email`, `roles`) plus a ready session. */
   async register(input: RegisterInput): Promise<Session> { return sessionFromTokens(await this.api.request<TokenPair, RegisterInput>("/identity/auth/register", { method: "POST", body: input, auth: false, headers: this.headers })); }
   /**

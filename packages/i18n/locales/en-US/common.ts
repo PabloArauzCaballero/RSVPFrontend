@@ -27,6 +27,20 @@ export const enUS = {
       access: { title: "Create your password", intro: "This is the last step. You will use it to sign in next time." },
       verified: "Email verified"
     },
+    device: {
+      title: "Confirm it's you", intro: "You signed in from a new device. We sent a 6-digit code to {{email}}.",
+      label: "6-digit code", verify: "Confirm and sign in", verifying: "Confirming…", invalid: "The code is wrong or expired. Check it or ask for a new one.",
+      remember: "Remember this device", rememberHint: "We won't ask for the code again here. Leave it off on a shared computer.",
+      resend: "Send another code", resendIn: "Send another code in {{seconds}} s", resent: "We sent you a new code. The previous one no longer works.",
+      change: "Use another account", locked: "You tried the code too many times. Ask for a new one to continue.",
+      notYou: "If this wasn't you, change your password"
+    },
+    emailCode: {
+      title: "Verify your email", intro: "To publish and send your invitation we need to check this email is yours. You can keep building it meanwhile.",
+      send: "Send code", sending: "Sending…", sentTo: "We sent you a 6-digit code. Type it here.", label: "6-digit code", verify: "Verify and continue", verifying: "Verifying…",
+      invalid: "The code is wrong or expired. Check it or ask for a new one.", resend: "Send another code", resendIn: "Send another code in {{seconds}} s", resent: "We sent you a new code.",
+      later: "Not now", done: "Email verified", failed: "We could not send the code. Try again in a moment."
+    },
     validation: { invalidCode: "Type the 6 digits of the code.", invalidPhone: "Check the phone: include the country code, for example +591 71234567.", passwordMismatch: "The passwords do not match.", required: "This is missing.", invalidEmail: "Check the email: it should look like name@mail.com.", passwordShort: "Use at least 12 characters. A short phrase works well.", passwordBytes: "That password is too long. Try a shorter one.", tooLong: "That is too long.", linkInvalid: "This link no longer works." },
     failure: { invalidCredentials: "That email and password do not match. Check them or reset your password.", emailTaken: "We could not create the account with those details. Try another email, or sign in if you already have an account.", validation: "Some details are not valid. Check the marked fields.", offline: "No connection right now. Check your internet and try again.", unavailable: "Accounts are not responding right now. Try again in a few minutes.", unknown: "Something did not go as expected. Try again.", forbidden: "This account cannot do that. If you think this is a mistake, write to us.", rateLimited: "There were a lot of attempts. You can try again in {{seconds}} s.", rateLimitedNoWait: "There were a lot of attempts. Wait a moment and try again." },
     guard: { checking: "Opening your space…", forbiddenTitle: "This section belongs to another account", forbiddenBody: "This account cannot open it. Sign in with the right one or go back to your space.", goHome: "Go to my space", noRole: "Your account has no role yet. Whoever manages DOne can assign one.", partnerRequest: "Do you run an events business? Apply to become a partner" }

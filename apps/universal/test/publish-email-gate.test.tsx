@@ -1,0 +1,103 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { IdentityClient, SessionManager, createMemorySessionStore, type Role } from "@rsvp/auth";
+import { PublishScreen } from "../src/host/publish-checklist";
+import { AppProviders, type AppRuntime } from "../src/platform/providers";
+import { resetSecureStore } from "./stubs/expo-secure-store";
+import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, type Handler } from "./support";
+
+/** Decision 15: publishing needs a verified e-mail, building does not. The host never leaves the screen and loses nothing. */
+const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+const jwt = (verified: boolean | undefined): string => `${b64({ alg: "RS256" })}.${b64({ sub: "u-host", roles: ["HOST" satisfies Role], organizationIds: [], exp: Math.floor(Date.now() / 1000) + 900, ...(verified === undefined ? {} : { email_verified: verified }) })}.sig`;
+const tokens = (verified: boolean | undefined) => ({ accessToken: jwt(verified), refreshToken: "r".repeat(40), tokenType: "Bearer", expiresIn: 900 });
+const READY: Record<string, Handler> = {
+  ...baseHandlers(),
+  "GET /celebrations/c-1/publish-check": () => ({ ready: true, missingFields: [], status: "DRAFT", version: 3 }),
+  "GET /media/celebrations/c-1/assets": () => ({ items: [] })
+};
+const navigate = vi.fn();
+
+async function setup(verified: boolean | undefined, handlers: Record<string, Handler> = {}) {
+  const { client, calls } = fakeClient({ ...READY, ...handlers });
+  const manager = new SessionManager(createMemorySessionStore(), new IdentityClient(client));
+  await manager.establish({ ...(await import("@rsvp/auth")).sessionFromTokens(tokens(verified)) });
+  const runtime: AppRuntime = { manager, client, identityClient: client };
+  render(<AppProviders runtime={runtime} locale="es-BO" queryClient={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><PublishScreen celebrationId="c-1" onNavigate={navigate} /></AppProviders>);
+  return { calls, manager };
+}
+const type = (label: string, value: string): void => { fireEvent.change(screen.getByLabelText(label), { target: { value } }); };
+const published = { ...CELEBRATION, status: "PUBLISHED" };
+
+beforeEach(() => { resetSecureStore(); navigate.mockReset(); });
+afterEach(() => cleanup());
+
+describe("publish · verified e-mail (decision 15)", () => {
+  it("with an unverified e-mail «Publicar» explains why, sends the code, verifies it and brings the host back to the publish confirmation", async () => {
+    const { calls } = await setup(false, {
+      "POST /identity/auth/email-verification/code": () => undefined,
+      "POST /identity/auth/email-verification/code/verify": () => ({}),
+      "POST /identity/auth/refresh": () => tokens(true),
+      "POST /celebrations/c-1/publish": () => published
+    });
+    await screen.findByText("Tu celebración está lista para publicar.");
+    expect(screen.getByTestId("email-unverified-notice")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("publish"));
+    expect(await screen.findByText(/necesitamos comprobar que este correo es tuyo/)).toBeTruthy();
+    expect(calls.some((call) => call.path.endsWith("/publish"))).toBe(false);
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    expect(calls.find((call) => call.path.endsWith("/email-verification/code"))?.headers.get("authorization")).toMatch(/^Bearer /);
+    type("Código de 6 dígitos", "123456");
+    // right code: the sheet closes and the publish confirmation is what the host sees next; nothing was published behind their back
+    await screen.findByText("Tu invitación será visible", { exact: false });
+    expect(calls.find((call) => call.path.endsWith("/code/verify"))?.body).toEqual({ code: "123456" });
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    expect(screen.queryByTestId("email-unverified-notice")).toBeNull();
+    fireEvent.click(screen.getAllByText("Publicar celebración").at(-1) as HTMLElement);
+    await waitFor(() => expect(calls.some((call) => call.method === "POST" && call.path === "/celebrations/c-1/publish")).toBe(true));
+  });
+
+  it("a wrong code is one neutral message and the sheet stays; «Ahora no» closes it and publishing stays off", async () => {
+    const { calls } = await setup(false, { "POST /identity/auth/email-verification/code": () => undefined, "POST /identity/auth/email-verification/code/verify": () => new HttpFailure(422) });
+    await screen.findByText("Tu celebración está lista para publicar.");
+    fireEvent.click(screen.getByTestId("publish"));
+    fireEvent.click(await screen.findByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    type("Código de 6 dígitos", "000000");
+    expect(await screen.findByText("El código es incorrecto o venció. Revísalo o pide uno nuevo.")).toBeTruthy();
+    expect(screen.getByTestId("email-verification-dialog")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("email-code-later"));
+    await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull(), { timeout: 5000 });
+    expect(calls.some((call) => call.path === "/celebrations/c-1/publish")).toBe(false);
+  });
+
+  it("a verified e-mail publishes as before: no sheet, no notice", async () => {
+    const { calls } = await setup(true, { "POST /celebrations/c-1/publish": () => published });
+    await screen.findByText("Tu celebración está lista para publicar.");
+    expect(screen.queryByTestId("email-unverified-notice")).toBeNull();
+    fireEvent.click(screen.getByTestId("publish"));
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    fireEvent.click(screen.getAllByText("Publicar celebración").at(-1) as HTMLElement);
+    await waitFor(() => expect(calls.some((call) => call.path === "/celebrations/c-1/publish")).toBe(true));
+  });
+
+  it("when the session does not say, the structured 403 opens the sheet instead of an error, and verifying publishes without asking twice", async () => {
+    let refused = true;
+    const { calls } = await setup(undefined, {
+      "POST /celebrations/c-1/publish": () => (refused ? new HttpFailure(403, { code: "EMAIL_VERIFICATION_REQUIRED" }) : published),
+      "POST /identity/auth/email-verification/code": () => undefined,
+      "POST /identity/auth/email-verification/code/verify": () => { refused = false; return {}; },
+      "POST /identity/auth/refresh": () => tokens(true)
+    });
+    await screen.findByText("Tu celebración está lista para publicar.");
+    fireEvent.click(screen.getByTestId("publish"));
+    fireEvent.click(screen.getAllByText("Publicar celebración").at(-1) as HTMLElement);
+    fireEvent.click(await screen.findByTestId("email-code-send"));
+    expect(screen.queryByText(/no tiene permiso|No puedes hacer esto/i)).toBeNull();
+    await screen.findByLabelText("Código de 6 dígitos");
+    type("Código de 6 dígitos", "123456");
+    await waitFor(() => expect(calls.filter((call) => call.path === "/celebrations/c-1/publish").length).toBe(2));
+    await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull());
+  });
+});

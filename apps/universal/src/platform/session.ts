@@ -12,6 +12,8 @@ export interface SessionClaims {
   readonly userId: string | null;
   readonly roles: readonly Role[];
   readonly organizationIds: readonly string[];
+  /** `email_verified` of the session; absent when it does not say. */
+  readonly emailVerified?: boolean;
 }
 
 export const ANONYMOUS: SessionClaims = { userId: null, roles: [], organizationIds: [] };
@@ -25,8 +27,8 @@ function devToken(): string | null {
 /** Claims for UI decisions only (what to show); the API enforces every rule itself. */
 export function claimsOf(source: string | Session | null): SessionClaims {
   if (source === null) return ANONYMOUS;
-  const claims = typeof source === "string" ? parseClaims(source) : { sub: source.userId || null, roles: source.roles, organizationIds: source.organizationIds };
-  return { userId: claims.sub, roles: claims.roles, organizationIds: claims.organizationIds };
+  const claims = typeof source === "string" ? parseClaims(source) : { sub: source.userId || null, roles: source.roles, organizationIds: source.organizationIds, emailVerified: source.emailVerified ?? null };
+  return { userId: claims.sub, roles: claims.roles, organizationIds: claims.organizationIds, ...(claims.emailVerified === null ? {} : { emailVerified: claims.emailVerified }) };
 }
 
 export function createAppSessionStore(token: string | null = devToken()): SessionStore {

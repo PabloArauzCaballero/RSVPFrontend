@@ -212,6 +212,15 @@ describe("REQ-F16-05/06 · C23 detail and personal link", () => {
     return screen.findByTestId("issue-link");
   };
 
+  it("decision 15: with an unverified e-mail «Generar enlace» opens the code sheet and issues nothing; a verified one issues as before", async () => {
+    const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: "00000000-0000-4000-8000-0000000000aa" }); });
+    renderApp(<GuestDetailScreen celebrationId={mock.celebrationId} guestId="00000000-0000-4000-8000-0000000000aa" onNavigate={navigate} />, client, { ...HOST, emailVerified: false });
+    fireEvent.click(await screen.findByTestId("issue-link"));
+    expect(await screen.findByTestId("email-verification-dialog")).toBeTruthy();
+    expect(mock.state.log.some((call) => call.method === "POST" && call.path.endsWith("/access-token"))).toBe(false);
+    expect(mock.listGuests()[0]!.token).toBeFalsy();
+  });
+
   it("issues the link, never renders the whole secret, copies the full canonical URL and shares it", async () => {
     const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: "00000000-0000-4000-8000-0000000000aa" }); });
     await detail(mock, client, "00000000-0000-4000-8000-0000000000aa");

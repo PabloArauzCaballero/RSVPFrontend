@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { REGISTRATION_CODE_LENGTH, SIGN_UP_CITIES, fieldErrorsOf, registrationCodeSchema, registrationContactSchema, registrationEmailSchema, registrationPasswordSchema, validate, validateRegistration, validateRegistrationAccount, type Role, type Session } from "@rsvp/auth";
+import { SIGN_UP_CITIES, fieldErrorsOf, registrationCodeSchema, registrationContactSchema, registrationEmailSchema, registrationPasswordSchema, validate, validateRegistration, validateRegistrationAccount, type Role, type Session } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { Checkbox, FilterSelect, StepTransition, type IllustrationName } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -13,6 +13,8 @@ import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type Fie
 import { EMPTY_REGISTRATION_DRAFT, clearRegistrationDraft, readRegistrationDraft, rememberLoginEmail, writeRegistrationDraft, type RegistrationDraft } from "./registration-draft";
 import { loginHref } from "./routes";
 import { IDLE, useAuthSubmit } from "./use-auth-submit";
+import { useSecondsUntil } from "./use-seconds-until";
+import { CodeInput } from "./code-input";
 
 /**
  * Sign-up in four steps (MV-D2), a progress bar on top and the action fixed at the bottom of a phone (MV-D1):
@@ -34,7 +36,6 @@ const OTHER_CITY = "OTHER";
 const FALLBACK_TIME_ZONE = "America/La_Paz";
 /** Identity's minimum between two sends to one address is 60 s: the same wait is shown to everybody, whatever happened to the send. */
 const RESEND_SECONDS = 60;
-const TICK_MS = 1000;
 const MS = 1000;
 const STATUS_INVALID = 422;
 
@@ -55,24 +56,14 @@ function startingDraft(): RegistrationDraft {
   const saved = readRegistrationDraft() ?? { ...EMPTY_REGISTRATION_DRAFT, city: SIGN_UP_CITIES[0] };
   return saved.proof && saved.step > 1 ? saved : { ...saved, step: 1 };
 }
-/** Whole seconds left until `until` (epoch ms); 0 once it passed. Re-renders every second while it runs. */
-function useSecondsUntil(until: number): number {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (until <= Date.now()) return undefined;
-    const timer = setInterval(() => { tick((count) => count + 1); if (Date.now() >= until) clearInterval(timer); }, TICK_MS);
-    return () => clearInterval(timer);
-  }, [until]);
-  return Math.max(0, Math.ceil((until - Date.now()) / MS));
-}
 /** Moves keyboard and screen-reader focus to a labelled group when `stage` changes after the first render (the code field appearing, a step swapping). */
-function FocusGroup({ stage, label, children }: { readonly stage: string; readonly label: string; readonly children: ReactNode }): ReactNode {
+function FocusGroup({ stage, label, inputTakesFocus = false, children }: { readonly stage: string; readonly label: string; /** The stage puts focus on its own field (the code boxes autofocus): the group must not take it back. */ readonly inputTakesFocus?: boolean; readonly children: ReactNode }): ReactNode {
   const node = useRef<View>(null);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    moveFocus(node.current);
-  }, [stage]);
+    if (!inputTakesFocus) moveFocus(node.current);
+  }, [stage, inputTakesFocus]);
   return <View ref={node} role="group" aria-label={label} style={{ gap: spacing[8] }}>{children}</View>;
 }
 
@@ -114,9 +105,9 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
       setStage("code"); setCode(""); setResendAt(Date.now() + RESEND_SECONDS * MS); setNotice(resend ? "resent" : null);
     });
   };
-  const verifyCode = async (): Promise<void> => {
+  const verifyCode = async (typed: string = code): Promise<void> => {
     if (busy || submitState.waitSeconds > 0) return;
-    const checked = validate(registrationCodeSchema, { code });
+    const checked = validate(registrationCodeSchema, { code: typed });
     if (!checked.ok) { fail(checked.errors); return; }
     setErrors({}); setNotice(null);
     await submitState.run(async () => {
@@ -195,12 +186,12 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
   const intro = codeStage ? t("auth.signup.code.intro") : stepName === "email" ? t("auth.signup.email.intro") : t(`auth.signup.${stepName}.intro`);
 
   const emailBody = (): ReactNode => (
-    <FocusGroup stage={codeStage ? "code" : "email"} label={title}>
+    <FocusGroup stage={codeStage ? "code" : "email"} label={title} inputTakesFocus={codeStage}>
       <View style={authStyles.form}>
         {codeStage ? (
           <>
             <Text style={authStyles.hint} testID="register-code-email">{t("auth.signup.code.forEmail", { email: draft.email.trim() })}</Text>
-            <AuthField label={t("auth.signup.code.label")} value={code} onChange={(value) => setCode(value.replace(/\D/g, "").slice(0, REGISTRATION_CODE_LENGTH))} error={errors["code"]} keyboardType="number-pad" inputMode="numeric" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="go" onSubmitEditing={() => { void verifyCode(); }} editable={!busy} testID="register-code" />
+            <CodeInput label={t("auth.signup.code.label")} value={code} onChange={setCode} error={errors["code"]} editable={!busy} autoFocus testID="register-code" />
           </>
         ) : (
           <AuthField label={t("auth.email")} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={() => { void nextFromEmail(); }} {...field("email")} onChange={(value) => setDraftState((current) => ({ ...current, email: value }))} />

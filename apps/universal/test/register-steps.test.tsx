@@ -382,9 +382,9 @@ describe("MV-D2 · accessibility, focus and the figure of each step", () => {
     fillAccount(); await screen.findByText("¿Cómo te contactamos?");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("group", { name: "Paso 3 de 4: Cómo contactarte" })));
   });
-  it("the code screen takes focus when it appears, so a screen reader reads it", async () => {
+  it("the code screen puts focus on the code field itself (a screen reader reads its label, and typing starts at once)", async () => {
     setup(); await askForCode();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("group", { name: "Revisa tu correo" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Código de 6 dígitos")));
   });
   it("errors are tied to their field and announced", async () => {
     setup(); await verified(); press("Siguiente");
