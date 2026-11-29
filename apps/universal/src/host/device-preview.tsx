@@ -6,6 +6,7 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { publicSiteOrigin } from "../platform/site-origin";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { previewView } from "./preview-model";
+import { GuestProvidersEntry } from "./guest-providers-entry";
 import { PreviewStage, DEVICE_WIDTHS, type Device } from "./preview-stage";
 import { usePreviewTheme } from "./preview-theme";
 import { HOST_ROUTES, withCelebration } from "./routes";
@@ -53,6 +54,7 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
       {template.isError ? <Notice><Text style={styles.body}>{t("host.preview.templateFallback")}</Text><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void template.refetch(); }} testID="retry-template" /></Notice> : null}
       {celebration.status === "PUBLISHED" ? null : <Enter from="up"><Notice>{t("host.preview.notPublished")}</Notice></Enter>}
       <PreviewStage theme={theme} view={previewView(celebration, eventType, locale)} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
+      <GuestProvidersEntry slug={celebration.slug} published={published} />
     </View>
   );
 }
