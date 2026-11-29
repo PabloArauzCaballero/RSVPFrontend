@@ -122,6 +122,7 @@ export const hostEsBO = {
     progress: "{{done}} de {{total}} textos traducidos", original: "Original: {{text}}",
     fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}"
   },
+  customize: { action: "Personalizar", failed: "No pudimos abrir el editor. Inténtalo de nuevo." },
   templates: {
     title: "Elige el estilo", intro: "Toca uno y míralo al instante con tus datos.", current: "En uso", apply: "Usar este estilo",
     applied: "Listo, tu invitación ahora usa {{name}}.", preserved: "Cambiar de estilo no borra nada de lo que escribiste.", emptyTitle: "Aún no hay estilos para este tipo de evento", emptyBody: "Mientras tanto tu invitación usa el diseño básico. Vuelve en unos días.",

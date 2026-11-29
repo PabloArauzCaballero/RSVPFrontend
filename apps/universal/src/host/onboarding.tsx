@@ -1,3 +1,4 @@
+import { CustomizeAction } from "./customize";
 import { useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { MAIN_LOCATION, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
@@ -191,6 +192,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
               <Celebrate title={t("host.onboarding.readyTitle")} body={t("host.onboarding.readyBody")}>
                 <CenteredActions>
                   <ActionButton icon="check" label={t("host.onboarding.finish")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebrationId))} testID="onboarding-finish" />
+                  <CustomizeAction celebration={existing.data} onNavigate={onNavigate} testID="onboarding-customize" />
                   <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.chooseStyle")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} testID="onboarding-style" />
                 </CenteredActions>
               </Celebrate>

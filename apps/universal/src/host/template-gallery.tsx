@@ -10,7 +10,8 @@ import { PreviewFrame } from "./preview-stage";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { LoadFailed } from "./load-failed";
 import { useScreenHeader } from "./gate";
-import { ActionButton, ChoiceGroup, EmptyState, OverflowMenu, SuccessNote, useStyles } from "./ui";
+import { useCustomize } from "./customize";
+import { ActionButton, ChoiceGroup, EmptyState, Notice, OverflowMenu, SuccessNote, useStyles } from "./ui";
 
 const WIDE = 960;
 const LIST_WIDTH = 320;
@@ -25,7 +26,7 @@ export const asTemplateDocument = (template: Template): TemplateDocument => temp
  * Pick a style and see the invitation in it at once, with the host's own words and date. Only templates compatible with
  * the event type are offered; switching keeps every byte of content (REQ-F12-01/02).
  */
-export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly onApplied?: () => void; readonly onSeeFull?: () => void }): ReactNode {
+export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, onNavigate }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly onApplied?: () => void; readonly onSeeFull?: () => void; readonly onNavigate?: (href: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const client = useApiClient();
@@ -33,15 +34,22 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull }
   const { width } = useWindowDimensions();
   const templates = useCompatibleTemplates(client, eventType?.compatibleTemplateTags ?? []);
   const select = useSelectTemplate(client, celebration.id);
+  const customize = useCustomize(celebration, onNavigate ?? (() => undefined));
   const items = templates.data?.items ?? [];
   const [focused, setFocused] = useState<string | null>(celebration.templateId);
   const [applied, setApplied] = useState<string | null>(null);
   const candidate = items.find((template) => template.id === (focused ?? items[0]?.id));
   const wide = width >= WIDE;
   const canApply = Boolean(candidate && candidate.id !== celebration.templateId);
+  // «Personalizar» opens the full editor on the style in view: it adopts that style first when it is not the one in use.
+  const personalize = (): void => {
+    if (!candidate) return;
+    if (candidate.id === celebration.templateId) { void customize.open(candidate.id); return; }
+    select.mutate({ target: celebration, templateId: candidate.id }, { onSuccess: () => { onApplied?.(); void customize.open(candidate.id); } });
+  };
   // «Aplicar este estilo» is the screen's one action (top right; a fixed bar on a phone); the full preview is a secondary one.
   useScreenHeader({
-    actions: canApply && candidate ? <ActionButton icon="check" label={t("host.templates.apply")} busy={select.isPending} testID="apply-template" onPress={() => select.mutate({ target: celebration, templateId: candidate.id }, { onSuccess: () => { setApplied(candidate.name); onApplied?.(); } })} /> : null,
+    actions: !canApply && candidate && onNavigate ? <ActionButton icon="edit" label={t("host.customize.action")} busy={customize.busy} testID="customize-current" onPress={personalize} /> : canApply && candidate ? <ActionButton icon="check" label={t("host.templates.apply")} busy={select.isPending} testID="apply-template" onPress={() => select.mutate({ target: celebration, templateId: candidate.id }, { onSuccess: () => { setApplied(candidate.name); onApplied?.(); } })} /> : null,
     menu: onSeeFull ? <OverflowMenu items={[{ key: "full", label: t("host.templates.seeFull"), onPress: onSeeFull }]} /> : null
   });
   if (templates.isPending && eventType) {
@@ -74,6 +82,8 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull }
   const stage = candidate ? (
     <View style={{ gap: spacing[3], width: wide ? PREVIEW_WIDTH : "100%" }}>
       <PreviewFrame device="mobile" theme={themeFromTemplate(asTemplateDocument(candidate), eventType?.enabledSections ?? [])} view={previewView(celebration, eventType, locale)} label={t("host.templates.preview", { name: candidate.name })} height={wide ? PREVIEW_HEIGHT : PREVIEW_HEIGHT_NARROW} />
+      {onNavigate ? <ActionButton icon="edit" variant="secondary" label={t("host.customize.action")} busy={customize.busy || select.isPending} testID="customize-style" onPress={personalize} /> : null}
+      {customize.failed ? <Notice kind="error">{t("host.customize.failed")}</Notice> : null}
     </View>
   ) : null;
   return (

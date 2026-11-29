@@ -262,3 +262,36 @@ describe("preview frame", () => {
     expect(fitScale(360, null)).toBe(1);
   });
 });
+
+describe("Personalizar: camino claro hacia el editor", () => {
+  const design = { id: "d-1", kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", draftVersion: 1, publishedVersion: null, hasUnpublishedChanges: false, document: {}, createdAt: "2026-11-24T00:00:00Z", updatedAt: "2026-11-24T00:00:00Z" };
+
+  it("en el estilo en uso, «Personalizar» crea el diseño que falta y abre el editor de ese evento", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => design });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize-style"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: "t-classic" });
+  });
+
+  it("en otro estilo lo adopta primero y crea el diseño desde ese estilo; si ya hay diseño no crea otro", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "PUT /celebrations/c-1/template": () => CELEBRATION, "GET /media/celebrations/c-1/design": () => design });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByRole("radio", { name: "Minimalista" }));
+    fireEvent.click(screen.getByTestId("customize-style"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect(calls.some((call) => call.method === "PUT" && call.path === "/celebrations/c-1/template")).toBe(true);
+    expect(calls.some((call) => call.method === "POST" && call.path === "/media/designs")).toBe(false);
+  });
+
+  it("si no se puede crear el diseño lo dice y no navega", async () => {
+    const go = vi.fn();
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(500) });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize-style"));
+    expect(await screen.findByText("No pudimos abrir el editor. Inténtalo de nuevo.")).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+  });
+});
