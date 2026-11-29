@@ -6,17 +6,21 @@ import { siteI18n } from "../../../../lib/site-locale";
 import { Breadcrumbs } from "../../../../components/provider-directory";
 import "../../../../components/provider/provider.css";
 import { loadPartner } from "../../../../lib/partner";
+import { isSupported } from "../../../../lib/locale-negotiation";
+import { routeMetadata } from "../../../../lib/seo";
 
 /** B6 · Catalog of services and products with the price in the partner's currency. */
 export const revalidate = 300;
 interface Props { readonly params: Promise<{ readonly slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { t } = await siteI18n();
+  const { t, locale } = await siteI18n();
   const { slug } = await params;
   const lookup = await loadPartner(slug);
   if (lookup.state !== "ok") return { title: t("partner.notFound.title"), robots: { index: false, follow: false } };
-  return { title: t("catalog.title", { name: lookup.partner.name }), description: t("catalog.meta", { name: lookup.partner.name }), alternates: { canonical: `/p/${slug}/catalogo` } };
+  const metadata = routeMetadata({ path: `/p/${encodeURIComponent(slug)}/catalogo`, locale: isSupported(locale) ? locale : "es-BO", title: t("catalog.title", { name: lookup.partner.name }), description: t("catalog.meta", { name: lookup.partner.name }) });
+  // An empty catalogue is a thin page: it stays reachable but is not offered to search engines.
+  return lookup.partner.listings.length === 0 ? { ...metadata, robots: { index: false, follow: true } } : metadata;
 }
 
 export default async function CatalogPage({ params }: Props) {

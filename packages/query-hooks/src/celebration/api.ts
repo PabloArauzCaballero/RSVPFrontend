@@ -1,6 +1,6 @@
 import type { ApiClient } from "@rsvp/api-client";
 import type {
-  AuditEntry, Celebration, CelebrationPatch, CreateCelebrationInput, EventTypeDefinition, Items, MediaAsset, MediaList, MediaQuota, PresignInput, EmbedIntent, ResolvedEmbed, PublicPageStatus, PublishCheck,
+  AuditEntry, Celebration, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, GiftCountSummary, GuestCountSummary, EventTypeDefinition, Items, MediaAsset, MediaList, MediaQuota, PresignInput, EmbedIntent, ResolvedEmbed, PublicPageStatus, PublishCheck,
   PublicGalleryImage, SettingsPatch, Template, TemplateInput, TranslatedEventType, UploadIntent
 } from "./types.js";
 
@@ -17,11 +17,27 @@ const MEDIA = "/media";
 
 export interface Versioned { readonly id: string; readonly version: number }
 
+/** Both batch summaries answer for at most this many celebrations per call (422 above it). */
+export const SUMMARY_BATCH = 50;
+
+async function batched<TRow>(client: ApiClient, path: string, ids: readonly string[]): Promise<readonly TRow[]> {
+  const groups: string[][] = [];
+  for (let start = 0; start < ids.length; start += SUMMARY_BATCH) groups.push(ids.slice(start, start + SUMMARY_BATCH));
+  const answers = await Promise.all(groups.map((group) => client.request<Items<TRow>>(`${path}?celebrationIds=${group.map(encodeURIComponent).join(",")}`)));
+  return answers.flatMap((answer) => answer.items);
+}
+
 export function celebrationApi(client: ApiClient) {
   const mutate = <TBody>(path: string, method: "PATCH" | "PUT" | "POST" | "DELETE", target: Versioned, body?: TBody) =>
     client.request<Celebration, TBody>(path, { method, headers: ifMatch(target.version), ...(body === undefined ? {} : { body }) });
   return {
-    list: () => client.request<Items<Celebration>>(`${BASE}?limit=100`),
+    list: (options: { readonly archived?: boolean } = {}) => client.request<Items<Celebration>>(`${BASE}?limit=100${options.archived ? "&archived=true" : ""}`),
+    /** Confirmed people per celebration (guest-rsvp), one call per 50 ids. An id the actor does not manage is simply absent. */
+    guestSummaries: (ids: readonly string[]) => batched<GuestCountSummary>(client, "/guests/celebrations/summary", ids),
+    /** Gifts a guest sees per celebration (gift-list), one call per 50 ids. */
+    giftSummaries: (ids: readonly string[]) => batched<GiftCountSummary>(client, "/gifts/celebrations/summary", ids),
+    /** `idempotencyKey` makes a retry (or a double tap) after a lost answer replay the same copy instead of creating a second one. */
+    duplicate: (id: string, input: DuplicateCelebrationInput, idempotencyKey?: string) => client.request<Celebration, DuplicateCelebrationInput>(`${BASE}/${id}/duplicate`, { method: "POST", body: input, ...(idempotencyKey ? { headers: { "idempotency-key": idempotencyKey } } : {}) }),
     get: (id: string) => client.request<Celebration>(`${BASE}/${id}`),
     create: (input: CreateCelebrationInput) => client.request<Celebration, CreateCelebrationInput>(BASE, { method: "POST", body: input }),
     edit: (target: Versioned, patch: CelebrationPatch) => mutate(`${BASE}/${target.id}`, "PATCH", target, patch),
@@ -36,6 +52,7 @@ export function celebrationApi(client: ApiClient) {
     publish: (target: Versioned) => mutate(`${BASE}/${target.id}/publish`, "POST", target),
     unpublish: (target: Versioned, reason: string | null) => mutate(`${BASE}/${target.id}/unpublish`, "POST", target, { reason }),
     archive: (target: Versioned) => mutate(`${BASE}/${target.id}/archive`, "POST", target),
+    unarchive: (target: Versioned) => mutate(`${BASE}/${target.id}/unarchive`, "POST", target),
     audit: (id: string) => client.request<Items<AuditEntry>>(`${BASE}/${id}/audit`),
     eventTypes: (locale?: string) => client.request<Items<TranslatedEventType>>(`${BASE}/event-types`, { auth: false, headers: languageHeader(locale) }),
     eventType: (code: string, locale?: string) => client.request<TranslatedEventType>(`${BASE}/event-types/${code}`, { auth: false, headers: languageHeader(locale) }),

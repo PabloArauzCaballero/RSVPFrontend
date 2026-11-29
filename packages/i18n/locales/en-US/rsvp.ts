@@ -27,7 +27,7 @@ export const rsvpEnUS: DeepStrings<typeof rsvpEsBO> = {
     closedTitle: "The time to answer is over", closedOn: "Answers closed on {{date}} ({{timeZone}} time).", closedGeneric: "Your hosts closed the answers.",
     closedHelp: "It can no longer be changed from here, but your hosts can help.", contact: "Need to change something? Write to {{hosts}}.", contactGeneric: "Need to change something? Write to whoever invited you.", contactEmail: "Email:", contactPhone: "Phone:", yourAnswer: "Your last answer:",
     invalidTitle: "This link no longer works", invalidBody: "It may have expired, or a piece of it may be missing. Nothing serious happened.", invalidAction: "Ask whoever invited you for a new link.",
-    offlineTitle: "No connection right now", offlineBody: "Check your internet and try again.", unavailableTitle: "We could not open your invitation", unavailableBody: "Try again in a few minutes.", retry: "Try again",
+    offlineTitle: "No connection right now", offlineBody: "Check your internet and try again.", unavailableTitle: "We could not open your invitation", unavailableBody: "Try again in a few minutes.", retry: "Try again", partnerTitle: "Opening the provider", partnerBody: "We are taking you to their page. If it does not open, tap the button.", partnerOpen: "Open the provider",
     kept: "Your answer is still here.",
     errors: {
       summary: "Check the marked fields.", companions: "Type a number from 0 up.", tooLong: "That is too long.", required: "This is missing.", email: "Check the email: it should look like name@mail.com.", consent: "We need your permission to save your answer.",
@@ -39,7 +39,7 @@ export const rsvpEnUS: DeepStrings<typeof rsvpEsBO> = {
     },
     open: {
       title: "Confirm you are coming", lead: "This invitation is open. Leave your name and email and you are on the list.",
-      name: "Your name", email: "Your email", emailHelp: "Only your hosts see it.", consent: "I agree that my hosts keep my name and email and contact me about this event, as the privacy policy describes.", submit: "Confirm I am coming",
+      name: "Your name", email: "Your email", emailHelp: "Only your hosts see it.", consent: "I agree my hosts keep my name and email and contact me about this event, as the privacy policy describes.", submit: "Confirm I am coming",
       checkFailed: "We could not check whether you can sign up. Try again.",
       restrictedTitle: "This celebration only takes answers with a personal link", restrictedBody: "Ask whoever invited you for yours. If you already have it, open it from the original message.",
       doneTitle: "Done, you are in.", doneBody: "Keep your personal link: it is the only way to change your answer later. We do not store it in your browser.",

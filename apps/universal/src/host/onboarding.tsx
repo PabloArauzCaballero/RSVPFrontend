@@ -1,3 +1,4 @@
+import { CustomizeAction } from "./customize";
 import { useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { MAIN_LOCATION, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
@@ -5,6 +6,7 @@ import { Enter, PressFeedback, Skeleton, SkeletonList, StepTransition, useColors
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useCelebration, useCreateCelebration, useEventTypes, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
+import { eventCopy } from "./event-profile";
 import { canUseHostWorkspace } from "./gate";
 import { isCalendarDate, prunedLocations, slugify, toWallClock, withPlaceLocation } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
@@ -191,7 +193,9 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
               <Celebrate title={t("host.onboarding.readyTitle")} body={t("host.onboarding.readyBody")}>
                 <CenteredActions>
                   <ActionButton icon="check" label={t("host.onboarding.finish")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebrationId))} testID="onboarding-finish" />
+                  <CustomizeAction celebration={existing.data} tags={type?.compatibleTemplateTags ?? []} onNavigate={onNavigate} testID="onboarding-customize" />
                   <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.chooseStyle")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} testID="onboarding-style" />
+                  <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.another")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="onboarding-another" />
                 </CenteredActions>
               </Celebrate>
             </View>
@@ -227,7 +231,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     who: () => (
       <View style={{ gap: spacing[4] }}>
         <Text accessibilityRole="header" style={styles.subtitle}>{t("host.onboarding.whoTitle")}</Text>
-        <Text style={styles.muted}>{t("host.onboarding.hostsHelp")}</Text>
+        <Text style={styles.muted}>{eventCopy(t, typeCode ?? undefined, "hostsHelp")}</Text>
         {tried && whoIncomplete ? <Notice kind="error">{t("host.onboarding.requiredNotice")}</Notice> : null}
         {(type?.hostRoles ?? []).map((role) => <Field key={role.role} label={role.label} value={hosts[role.role] ?? ""} {...(requiredRoles.includes(role.role) ? missing(hosts[role.role] ?? "") : {})} {...tooLong(hosts[role.role] ?? "", LIMITS.hostName)} onChange={(name) => setHosts((current) => ({ ...current, [role.role]: name }))} />)}
         {ownFields.map((field) => <Field key={field} label={fieldLabel(t, field)} value={detail(field)} {...missing(detail(field))} {...tooLong(detail(field), LIMITS.extraField)} onChange={(value) => setDetail(field, value)} testID={`onboarding-${field}`} />)}
@@ -236,7 +240,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
           <View style={{ flexGrow: 1, flexBasis: 150 }}><TimeInput label={t("host.onboarding.timeLabel")} value={when.time} onChange={(time) => setDatePart("time", time)} testID="onboarding-time" {...(tried && (!when.time.trim() || (!dateMissing && !wall.ok)) ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(timeZone) })}</Text>
-        <LocationField name={detail("venueName")} onName={(value) => setDetail("venueName", value)} location={location} onLocation={setLocation} placeholder={t("host.onboarding.venuePlaceholder")} testID="onboarding-venue"
+        <LocationField name={detail("venueName")} onName={(value) => setDetail("venueName", value)} location={location} onLocation={setLocation} placeholder={eventCopy(t, typeCode ?? undefined, "venuePlaceholder")} referenceHelp={eventCopy(t, typeCode ?? undefined, "referenceHelp")} referencePlaceholder={eventCopy(t, typeCode ?? undefined, "referencePlaceholder")} testID="onboarding-venue"
           {...(missing(detail("venueName")).error ?? tooLong(detail("venueName"), LIMITS.venueName).error ? { nameError: missing(detail("venueName")).error ?? tooLong(detail("venueName"), LIMITS.venueName).error } : {})} />
         <Text style={styles.muted}>{t("host.onboarding.dateHelp")}</Text>
       </View>
@@ -244,7 +248,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     name: () => (
       <View style={{ gap: spacing[4] }}>
         <Text accessibilityRole="header" style={styles.subtitle}>{t("host.onboarding.nameTitle")}</Text>
-        <Field label={t("host.onboarding.titleLabel")} placeholder={t("host.onboarding.titlePlaceholder")} help={t("host.onboarding.titleHelp")} value={effectiveTitle} testID="onboarding-title" {...(titleProblem && (tried || effectiveTitle) ? { error: titleProblem } : {})}
+        <Field label={t("host.onboarding.titleLabel")} placeholder={eventCopy(t, typeCode ?? undefined, "titlePlaceholder")} help={t("host.onboarding.titleHelp")} value={effectiveTitle} testID="onboarding-title" {...(titleProblem && (tried || effectiveTitle) ? { error: titleProblem } : {})}
           onChange={(value) => { setTitleEdited(true); setTitle(value); }} />
         <Field label={t("host.onboarding.slugLabel")} help={t("host.onboarding.slugHelp", { url: `/c/${effectiveSlug}` })} value={effectiveSlug} testID="onboarding-slug" {...(slugIssue && !effectiveSlug ? (tried ? { error: t("host.onboarding.slugRequired") } : {}) : slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : {})}
           onChange={(value) => { setSlugEdited(true); setSlug(value.toLowerCase()); }} />

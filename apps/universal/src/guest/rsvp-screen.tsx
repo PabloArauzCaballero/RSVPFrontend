@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Linking, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
-import { nativeMagicLink, personalLinkOrigin, personalLinkUrl } from "@rsvp/auth";
+import { nativeMagicLink, personalLinkUrl } from "@rsvp/auth";
+import { siteOrigin } from "../platform/site-origin";
 import { guestCover, readContent, type HostContact, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
 import { rsvpSchema, unregisteredRsvpSchema } from "@rsvp/forms";
-import { formatCelebrationDate, type AppLocale, type Translate } from "@rsvp/i18n";
+import { joinList, formatCelebrationDate, type AppLocale, type Translate } from "@rsvp/i18n";
 import {
   classifyRsvpError, guestVisible, nearCountdown, newIdempotencyKey, rsvpFailureNotice, rsvpIssueKeys, rsvpScreenFor, rsvpSubmitKey, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type Countdown as CountdownValue, type RsvpFailure, type RsvpState
@@ -37,7 +38,7 @@ function issueMessages(issues: readonly { path: (string | number)[]; message: st
 }
 const initialDraft = (state: RsvpState): Draft => ({ status: state.status === "PENDING" ? "" : state.status, requestedCompanions: String(state.requestedCompanions), dietaryNotes: state.dietaryNotes ?? "", message: state.message ?? "" });
 
-function hostList(hosts: readonly string[], locale: string): string { return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(hosts); }
+function hostList(hosts: readonly string[], locale: string): string { return joinList(hosts, locale); }
 
 /** The invitation as it sits on the cover (`guestCover`, shared with the public site): title, who invites, when and where. */
 function coverFor(view: PublicCelebrationView, locale: AppLocale, t: Translate): GuestFrameProps {
@@ -346,7 +347,7 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
     try {
       const response = await register.mutateAsync({ input, idempotencyKey: attempt.current.key });
       setFailure(null);
-      setReceipt({ link: response.accessToken ? personalLinkUrl(personalLinkOrigin({ EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL, RSVP_PUBLIC_ORIGIN: process.env.EXPO_PUBLIC_RSVP_ORIGIN }), slug, response.accessToken.token).url : null });
+      setReceipt({ link: response.accessToken ? personalLinkUrl(siteOrigin(), slug, response.accessToken.token).url : null });
     } catch (error) { setFailure(classifyRsvpError(error)); } finally { flight.end(); }
   }
 

@@ -63,6 +63,7 @@ export const MARKETPLACE_PAGE_SIZE = 12;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SLUG_MAX = 120;
+const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export interface MarketplaceQuery {
   /** Category code or slug; absent = all. */
@@ -71,6 +72,10 @@ export interface MarketplaceQuery {
   readonly city?: string;
   /** Event type of the celebration the guest comes from; only orders (never filters). */
   readonly eventType?: string;
+  /** Price ceiling in minor units (`maxPriceMinor` of GET /providers: offers whose «desde» price is at or under it). */
+  readonly maxPriceMinor?: number;
+  /** `YYYY-MM-DD` (`availableOn` of GET /providers): only providers that can take that day. */
+  readonly date?: string;
   readonly page?: number;
 }
 
@@ -80,6 +85,8 @@ export function marketplaceSearchPath(query: MarketplaceQuery): string {
   if (query.category && SLUG.test(query.category.toLowerCase().replace(/_/g, "-"))) params.set("category", query.category);
   if (query.city && SLUG.test(query.city)) params.set("city", query.city);
   if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
+  if (query.maxPriceMinor !== undefined && Number.isSafeInteger(query.maxPriceMinor) && query.maxPriceMinor >= 0) params.set("maxPriceMinor", String(query.maxPriceMinor));
+  if (query.date && ISO_DATE.test(query.date)) params.set("availableOn", query.date);
   params.set("page", String(Math.max(1, Math.trunc(query.page ?? 1))));
   params.set("pageSize", String(MARKETPLACE_PAGE_SIZE));
   return `/providers?${params.toString()}`;
@@ -94,6 +101,11 @@ export function marketplaceCategoriesPath(query: Pick<MarketplaceQuery, "city" |
   return `/providers/categories?${params.toString()}`;
 }
 
+/** The categories of the row in the order the catalogue gives them (`order`, 1-based); a tie keeps the arrival order. Never reorders by name or count. */
+export function sortMarketplaceCategories<T extends Pick<MarketplaceCategory, "order">>(items: readonly T[]): readonly T[] {
+  return items.map((item, index) => ({ item, index })).sort((a, b) => a.item.order - b.item.order || a.index - b.index).map((entry) => entry.item);
+}
+
 const slugify = (text: string): string => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 /**
@@ -106,6 +118,25 @@ export function celebrationCityHint(content: Readonly<Record<string, unknown>> |
     if (typeof raw !== "string" || !raw.trim()) continue;
     const wanted = slugify(raw);
     const found = cities.find((city) => city.slug === wanted || slugify(city.name) === wanted);
+    if (found) return found.slug;
+  }
+  return cityFromVenueAddress(content, cities);
+}
+
+/**
+ * The city the host already gave when marking the venue: the address saved with the point (`locations.main.address`, «Calle X, Sopocachi, La Paz, Bolivia»)
+ * is split by commas and a WHOLE segment must be a city of the catalogue (slug or name, without accents). The venue's free-text name is never read, and a
+ * partial match («Salón La Paz») or an address without a catalogue city gives nothing, so the host is asked only when the app really does not know.
+ */
+export function cityFromVenueAddress(content: Readonly<Record<string, unknown>> | undefined, cities: readonly { readonly slug: string; readonly name: string }[]): string | undefined {
+  const locations = content?.["locations"];
+  const main = locations && typeof locations === "object" ? (locations as Record<string, unknown>)["main"] : undefined;
+  const address = main && typeof main === "object" ? (main as Record<string, unknown>)["address"] : undefined;
+  if (typeof address !== "string") return undefined;
+  const segments = address.split(",").map(slugify).filter(Boolean);
+  // From the first segment: «El Alto, La Paz» (city, department) answers El Alto, the narrower place.
+  for (const segment of segments) {
+    const found = cities.find((city) => city.slug === segment || slugify(city.name) === segment || slugify(city.name).replace(/-de-la-sierra$/, "") === segment);
     if (found) return found.slug;
   }
   return undefined;

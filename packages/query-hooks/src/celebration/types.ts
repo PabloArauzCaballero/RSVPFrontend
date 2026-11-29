@@ -52,6 +52,14 @@ export interface Celebration {
   readonly localTimes?: Readonly<Record<string, LocalDateTime>>;
 }
 
+/** POST /celebrations/{id}/duplicate: only what a reuse changes. The rest (content, venues, programme, template) is copied by the server; guests and reservations are not. */
+export interface DuplicateCelebrationInput { readonly title: string; readonly eventDate: string }
+
+/** One row of GET /guests/celebrations/summary (guest-rsvp 1.14). The table shows `confirmedPeople`: confirmed guests plus their approved companions. */
+export interface GuestCountSummary { readonly celebrationId: string; readonly total: number; readonly confirmed: number; readonly companions: number; readonly confirmedPeople: number; readonly declined: number; readonly pending: number; readonly updatedAt: string | null }
+/** One row of GET /gifts/celebrations/summary (gift-list 1.22). The table shows `itemCount`: the gifts a guest sees, reserved ones included. */
+export interface GiftCountSummary { readonly celebrationId: string; readonly itemCount: number; readonly reservedCount: number }
+
 export interface CreateCelebrationInput {
   readonly slug: string;
   readonly eventTypeCode: string;

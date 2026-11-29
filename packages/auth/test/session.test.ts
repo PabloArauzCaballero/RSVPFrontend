@@ -31,6 +31,30 @@ describe("claims", () => {
   });
 });
 
+describe("SessionManager: rotation survives a failed write (V7)", () => {
+  const failing = (inner: ReturnType<typeof createMemorySessionStore>, failures: { n: number }) => ({
+    ...inner,
+    setSession: async (session: Parameters<typeof inner.setSession>[0]) => { if (failures.n > 0) { failures.n -= 1; throw new Error("keychain busy"); } await inner.setSession(session); }
+  });
+  it("keeps the rotated tokens when the keychain write fails and presents them on the next rotation", async () => {
+    const old = "old".padEnd(40, "o"); const rotated = "n".repeat(40);
+    const inner = createMemorySessionStore(sessionFromTokens(tokens({ exp: 1 }, old)));
+    const api = identity();
+    const manager = new SessionManager(failing(inner, { n: 2 }) as never, api);
+    await manager.refresh();                        // Identity rotated old -> rotated; both writes fail
+    expect(manager.getState().status).toBe("authenticated");
+    expect(await manager.tokenStore.getRefreshToken()).toBe(rotated);
+    await manager.refresh();
+    expect(api.refresh).toHaveBeenNthCalledWith(2, rotated, expect.any(String));   // never the revoked one again
+  });
+  it("retries the write once before falling back to memory", async () => {
+    const inner = createMemorySessionStore(sessionFromTokens(tokens({ exp: 1 }, "old".padEnd(40, "o"))));
+    const manager = new SessionManager(failing(inner, { n: 1 }) as never, identity());
+    await manager.refresh();
+    expect(await inner.getRefreshToken()).toBe("n".repeat(40));
+  });
+});
+
 describe("SessionManager", () => {
   it("signIn persists the session and publishes authenticated roles", async () => {
     const store = createMemorySessionStore(); const manager = new SessionManager(store, identity());

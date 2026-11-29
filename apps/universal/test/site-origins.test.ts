@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MissingPublicOriginError } from "@rsvp/auth";
 import { partnerRedirectUrl } from "../src/platform/partner-link";
 import { publicSiteOrigin, siteOrigin } from "../src/platform/site-origin";
 import { publicUrl } from "../src/host/device-preview";
@@ -29,6 +30,34 @@ describe("two origins: personal links vs the public site that serves /r", () => 
 
   it("negative: a partner URL is never accepted, only a listing id", () => {
     expect(() => partnerRedirectUrl("https://wa.me/591", { surface: "APP" })).toThrow();
+  });
+});
+
+describe("one variable is enough (the other is its fallback)", () => {
+  it("only EXPO_PUBLIC_SITE_URL: personal links and the public site share it", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", "");
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://publico.test/");
+    expect(siteOrigin()).toBe("https://publico.test");
+    expect(publicSiteOrigin()).toBe("https://publico.test");
+  });
+  it("only EXPO_PUBLIC_RSVP_ORIGIN: the public site (and /r) use it", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", "https://publico.test");
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "");
+    expect(siteOrigin()).toBe("https://publico.test");
+    expect(partnerRedirectUrl(LISTING, { surface: "APP" })).toBe(`https://publico.test/r/${LISTING}?surface=APP`);
+  });
+  it("negative: a production build with neither variable fails with MissingPublicOriginError", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", "");
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "");
+    expect(() => siteOrigin()).toThrow(MissingPublicOriginError);
+    expect(() => publicSiteOrigin()).toThrow(MissingPublicOriginError);
+  });
+  it("the preview link encodes the slug", () => {
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://publico.test");
+    expect(publicUrl("a b/c")).toBe("https://publico.test/c/a%20b%2Fc");
   });
 });
 

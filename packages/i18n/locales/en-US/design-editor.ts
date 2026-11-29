@@ -4,13 +4,14 @@ import type { designEditorEsBO } from "../es-BO/design-editor.js";
 /** Invitation editor (templates F5): canvas, levels, history, saving and publishing. */
 export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   title: "Invitation design",
-  create: { title: "Create the design", body: "You don't have your own design yet. We create it from your celebration's template and you customize it from there.", action: "Create the design from my template", failed: "We couldn't create the design. Try again; nothing was lost." },
+  create: { title: "Customize your invitation", body: "Start from a style for your event.", action: "Customize my invitation", failed: "We couldn't open the editor. Try again; nothing was lost.", pickTitle: "Choose your template", pickBody: "Pick one and see it with your details. Then change colors, fonts, photos and more.", pickAction: "Use this template", loadFailed: "We couldn't load the templates.", none: "There are no templates for this kind of celebration yet.", noneTitle: "No templates", list: "Templates", current: "yours" },
+  back: "Back to my invitation",
   noCelebration: "Choose a celebration to design its invitation.",
   loading: "Opening your design…",
   loadFailed: "We couldn't open the design. Check your connection and try again.",
   forbidden: "You can see this design, but only hosts or the planner can change it.",
   notFound: "This celebration doesn't have a design to edit yet.",
-  nativeOnly: "The design editor works in a browser. Open DOne on your computer or in your phone's browser to design your invitation.",
+  native: { back: "Back", loading: "Opening the editor…", failed: "We couldn't open the editor. Check your connection and try again.", signedOut: "Your session ended. Sign in again to customize.", retry: "Try again", leaveTitle: "You have unsaved changes", leaveBody: "If you leave now, they are lost. Leave anyway?", leave: "Leave", stay: "Keep editing", frame: "Your invitation editor" },
   mode: { label: "Editor level", basic: "Basic", advanced: "Advanced" },
   canvas: { label: "Canvas", mobile: "Mobile", desktop: "Desktop" },
   history: { undo: "Undo", redo: "Redo" },

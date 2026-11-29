@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createTranslator } from "@rsvp/i18n/server";
 import { GuestMarketplace } from "../../../../components/marketplace/guest-marketplace";
-import { loadMarketplace } from "../../../../lib/marketplace";
+import { loadCelebrationTitle, loadMarketplace } from "../../../../lib/marketplace";
 import { guestPageLocale } from "../../../../lib/request-locale";
 
 /**
@@ -20,7 +20,9 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const t = createTranslator(await guestPageLocale(searchParams));
   const { slug } = await params;
-  return { title: t("directory.guestMarketplace.metaTitle", { name: slug }), description: t("directory.guestMarketplace.metaDescription"), robots: { index: false, follow: false, nocache: true }, referrer: "no-referrer" };
+  // The celebration's own title (public read); the raw slug only when it cannot be read.
+  const name = await loadCelebrationTitle(slug);
+  return { title: t("directory.guestMarketplace.metaTitle", { name }), description: t("directory.guestMarketplace.metaDescription"), robots: { index: false, follow: false, nocache: true }, referrer: "no-referrer" };
 }
 
 export default async function GuestMarketplacePage({ params, searchParams }: Props) {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { formatDate, readContent, type GalleryImage, type PublicCelebrationView, type SectionId } from "@rsvp/celebration-theme";
 import type { Translate } from "@rsvp/i18n/server";
+import { warnOnProductionFallback } from "./api-url";
 
 const DEFAULT_SITE_URL = "http://localhost:3000";
 const OG_LOCALE_SEPARATOR = "_";
@@ -11,7 +12,9 @@ const MAX_DESCRIPTION = 160;
 const TRAILING_SLASH = /\/$/;
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL).replace(TRAILING_SLASH, "");
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!configured) warnOnProductionFallback("NEXT_PUBLIC_SITE_URL", DEFAULT_SITE_URL);
+  return (configured || DEFAULT_SITE_URL).replace(TRAILING_SLASH, "");
 }
 
 export function celebrationPath(slug: string, sectionPath?: string): string {

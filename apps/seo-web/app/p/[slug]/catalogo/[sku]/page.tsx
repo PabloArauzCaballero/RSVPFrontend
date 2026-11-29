@@ -6,18 +6,21 @@ import { Breadcrumbs } from "../../../../../components/provider-directory";
 import { FulfillmentNotice } from "../../../../../components/provider/fulfillment-notice";
 import "../../../../../components/provider/provider.css";
 import { contactHref, loadPartner } from "../../../../../lib/partner";
+import { isSupported } from "../../../../../lib/locale-negotiation";
+import { routeMetadata } from "../../../../../lib/seo";
 
 /** B7 · Offer detail: fulfillment (who is responsible, coverage, transport, lead time) and the platform disclaimer come BEFORE the contact buttons. */
 export const revalidate = 300;
 interface Props { readonly params: Promise<{ readonly slug: string; readonly sku: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { t } = await siteI18n();
+  const { t, locale } = await siteI18n();
   const { slug, sku } = await params;
   const lookup = await loadPartner(slug);
   const listing = lookup.state === "ok" ? lookup.partner.listings.find((item) => item.listingId === sku) : undefined;
   if (!listing) return { title: t("detail.notFound"), robots: { index: false, follow: false } };
-  return { title: `${listing.summary ?? listing.name} · ${listing.name}`, alternates: { canonical: `/p/${slug}/catalogo/${sku}` } };
+  const partnerName = lookup.state === "ok" ? lookup.partner.name : listing.name;
+  return routeMetadata({ path: `/p/${encodeURIComponent(slug)}/catalogo/${encodeURIComponent(sku)}`, locale: isSupported(locale) ? locale : "es-BO", title: `${listing.summary ?? listing.name} · ${listing.name}`, description: t("catalog.meta", { name: partnerName }) });
 }
 
 export default async function OfferPage({ params }: Props) {

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
 import { queryKeys } from "../keys.js";
@@ -6,7 +6,7 @@ import { invalidation } from "../invalidation.js";
 import { celebrationApi, mediaApi, templateApi, type Versioned } from "./api.js";
 import { uploadToPresignedUrl } from "../media/upload.js";
 import { isProcessingStuck, processingAge } from "./processing-age.js";
-import type { EmbedIntent, Celebration, CelebrationPatch, CreateCelebrationInput, EventTypeDefinition, MediaAsset, MediaPurpose, SettingsPatch, TemplateInput } from "./types.js";
+import type { EmbedIntent, Celebration, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, EventTypeDefinition, MediaAsset, MediaPurpose, SettingsPatch, TemplateInput } from "./types.js";
 
 export * from "./types.js";
 export * from "./api.js";
@@ -41,6 +41,31 @@ export function usePublicGallery(client: ApiClient, celebrationId: string | unde
 
 export function useMyCelebrations(client: ApiClient, options: { readonly enabled?: boolean } = {}) {
   return useQuery({ queryKey: queryKeys.celebration.all, queryFn: () => celebrationApi(client).list(), ...cachePolicy.celebration, enabled: options.enabled ?? true });
+}
+/** The celebrations the host archived (GET /celebrations?archived=true): the view that lets them bring one back. */
+export function useArchivedCelebrations(client: ApiClient, options: { readonly enabled?: boolean } = {}) {
+  return useQuery({ queryKey: queryKeys.celebration.archived, queryFn: () => celebrationApi(client).list({ archived: true }), ...cachePolicy.celebration, enabled: options.enabled ?? true });
+}
+/** Confirmed people per celebration. The table still shows its rows when this fails: the number just reads as unknown. */
+export function useCelebrationGuestCounts(client: ApiClient, ids: readonly string[]) {
+  return useQuery({ queryKey: queryKeys.celebration.guestCounts(ids), queryFn: () => celebrationApi(client).guestSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false, placeholderData: keepPreviousData });
+}
+/** Gifts per celebration, same rule: a failure leaves the rows and an unknown number. */
+export function useCelebrationGiftCounts(client: ApiClient, ids: readonly string[]) {
+  return useQuery({ queryKey: queryKeys.celebration.giftCounts(ids), queryFn: () => celebrationApi(client).giftSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false, placeholderData: keepPreviousData });
+}
+/** Reuses a celebration as the base of a new draft. The new one appears in the list, so the lists refetch. */
+export function useDuplicateCelebration(client: ApiClient) {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: ({ id, input, idempotencyKey }: { readonly id: string; readonly input: DuplicateCelebrationInput; readonly idempotencyKey?: string }) => celebrationApi(client).duplicate(id, input, idempotencyKey), onSuccess: () => invalidate(invalidation.celebrationCreated()) });
+}
+/** Archives or brings back a celebration from the table: both lists (active and archived) change, so the whole celebrations family refetches. */
+export function useSetArchived(client: ApiClient) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ target, archived }: { readonly target: Versioned; readonly archived: boolean }) => (archived ? celebrationApi(client).archive(target) : celebrationApi(client).unarchive(target)),
+    onSuccess: (_celebration, { target }) => invalidate(invalidation.celebrationChanged(target.id))
+  });
 }
 export function useCreateCelebration<TResponse = Celebration, TInput = CreateCelebrationInput>(client: ApiClient) {
   const invalidate = useInvalidate();
