@@ -50,6 +50,8 @@ const PIN_HEAD = 26;
 const PIN_STEM = 14;
 const PIN_DOT = 8;
 const LOCATE_TIMEOUT = 10_000;
+/** How long the map waits for its settings before opening with the fallback tiles. */
+const CONFIG_GRACE = 1500;
 
 export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): ReactNode {
   const t = useT();
@@ -60,32 +62,48 @@ export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): 
   const map = useRef<LeafletMap | null>(null);
   const startPoint = useRef(initial);
   const { config, settled } = useMapConfigState();
-  const configRef = useRef(config);
-  configRef.current = config;
+  const leaflet$ = useRef<typeof import("leaflet") | null>(null);
   const shownPlace = useRef<MapPlace | null>(null);
   const [text, setText] = useState(query);
   const [locating, setLocating] = useState(false);
   const [locateFailed, setLocateFailed] = useState(false);
 
+  // The map settings call must never keep the map blank: if it is slow (a cold backend, the host's first screen), the map opens
+  // with the fallback tiles after a short grace and swaps to the backend's tiles when they arrive.
+  const [graceOver, setGraceOver] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setGraceOver(true), CONFIG_GRACE); return () => clearTimeout(timer); }, []);
+  const [mapReady, setMapReady] = useState(false);
+  const canCreate = settled || graceOver;
+
   useEffect(() => {
-    if (!settled) return undefined;
+    if (!canCreate) return undefined;
     let disposed = false;
     void import("leaflet").then((leaflet) => {
       const element = holder.current;
       if (disposed || !element) return;
       const point = startPoint.current ?? COUNTRY;
       const created = leaflet.map(element, { center: [point.lat, point.lng], zoom: startPoint.current ? ZOOM_PLACE : ZOOM_COUNTRY, maxZoom: ZOOM_MAX });
-      // Only the tiles in view are requested, with the browser's own cache: no prefetch and no offline copy (OSM tile policy).
-      const { tileUrl, attribution, maxZoom } = configRef.current;
-      leaflet.tileLayer(tileUrl, { maxZoom: Math.min(maxZoom, ZOOM_MAX), attribution: `&copy; <a href="${COPYRIGHT}" target="_blank" rel="noopener noreferrer">${escapeHtml(attribution.replace(/^©\s*/, ""))}</a>`, referrerPolicy: TILE_REFERRER_POLICY }).addTo(created);
       created.attributionControl.setPrefix(false);
       map.current = created;
+      leaflet$.current = leaflet;
+      setMapReady(true);
       // The dialog has just been laid out: measure again once it has its size.
       requestAnimationFrame(() => created.invalidateSize());
     });
-    return () => { disposed = true; map.current?.remove(); map.current = null; };
-    // Created once per opening, as soon as the map settings are known: `initial` only says where the map starts, it never moves it afterwards.
-  }, [settled]);
+    return () => { disposed = true; map.current?.remove(); map.current = null; setMapReady(false); };
+    // Created once per opening, as soon as the dialog can show it: `initial` only says where the map starts, it never moves it afterwards.
+  }, [canCreate]);
+
+  // Only the tiles in view are requested, with the browser's own cache: no prefetch and no offline copy (OSM tile policy).
+  const { tileUrl, attribution, maxZoom } = config;
+  useEffect(() => {
+    const created = map.current;
+    const leaflet = leaflet$.current;
+    if (!mapReady || !created || !leaflet) return undefined;
+    const tiles = leaflet.tileLayer(tileUrl, { maxZoom: Math.min(maxZoom, ZOOM_MAX), attribution: `&copy; <a href="${COPYRIGHT}" target="_blank" rel="noopener noreferrer">${escapeHtml(attribution.replace(/^©\s*/, ""))}</a>`, referrerPolicy: TILE_REFERRER_POLICY });
+    tiles.addTo(created);
+    return () => { if (map.current === created) tiles.remove(); };
+  }, [mapReady, tileUrl, attribution, maxZoom]);
 
   const show = useCallback((point: MapPoint): void => {
     startPoint.current = point;
