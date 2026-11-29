@@ -11,7 +11,7 @@ import { forgetMarketplaceOrigin, readMarketplaceOrigin } from "../src/guest/mar
 import { PartnerScreen, QuoteScreen } from "../src/partner/partner-screens";
 import { themeStore } from "../src/platform/theme";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
-import { GUEST, HttpFailure, fakeClient, renderApp, type Handler } from "./support";
+import { GUEST, HttpFailure, choose, chosenValue, fakeClient, renderApp, type Handler } from "./support";
 
 const SLUG = "ana-y-luis";
 const CELEBRATION_ID = "0b7e7c3a-5d2f-4c1e-9a8b-2f6d4e1c3a90";
@@ -51,15 +51,15 @@ beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", "on"); vi.stubEnv
 afterEach(() => { vi.unstubAllEnvs(); themeStore.setPreference("system"); });
 
 describe("Proveedores para mi evento · la ruta", () => {
-  it("existe como ruta propia /c/{slug}/proveedores, y sin ella [section] lo trataría como una página inexistente", async () => {
+  it("existe como ruta propia /c/{slug}/proveedores, que gana a [section] (que solo abriría la pestaña del sitio público)", async () => {
     const dir = resolve(__dirname, "../app/(guest)/c/[slug]");
     expect(readdirSync(dir)).toContain("proveedores.tsx");
     expect(readFileSync(join(dir, "proveedores.tsx"), "utf8")).toContain("MarketplaceScreen");
-    // The dynamic route would answer «not found» for this segment: only the static file makes it a page (Expo Router matches static segments before dynamic ones).
+    // Expo Router matches static segments before dynamic ones, so the native page is what opens. [section] still knows the
+    // segment (the deep links of fix/urls-origen-unico-deeplinks): it would show the public site's tab, never «not found».
     const { client } = fakeClient({});
     renderApp(<InvitationScreen slug={SLUG} section="proveedores" onNavigate={vi.fn()} />, client, GUEST);
-    expect(screen.queryByTestId("invitation-frame")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Esta celebración no está disponible");
+    expect(screen.getByTestId("invitation-frame")).toBeTruthy();
     expect(marketplaceRoute(SLUG)).toBe(`/c/${SLUG}/proveedores`);
     expect(invitationRoute("a b")).toBe("/c/a%20b");
   });
@@ -172,9 +172,9 @@ describe("filtros", () => {
     const { calls } = show();
     await screen.findByTestId(`provider-${L1}`);
     expect(searches(calls)[0]).toContain("city=la-paz");
-    fireEvent.change(screen.getByTestId("marketplace-city"), { target: { value: "santa-cruz" } });
+    choose("marketplace-city", "santa-cruz");
     await waitFor(() => expect(searches(calls).some((url) => url.includes("city=santa-cruz"))).toBe(true));
-    fireEvent.change(screen.getByTestId("marketplace-city"), { target: { value: "" } });
+    choose("marketplace-city", "", "Toda Bolivia");
     await waitFor(() => expect(searches(calls).at(-1)).not.toContain("city="));
   });
 
@@ -209,7 +209,7 @@ describe("filtros", () => {
     await waitFor(() => expect(screen.queryByTestId("marketplace-clear")).toBeNull());
     expect(screen.getByTestId("marketplace-more-filters").getAttribute("aria-label")).toBe("Precio y fecha");
     expect(searches(calls).filter((url) => url.includes("maxPriceMinor=90000"))).toHaveLength(1);
-    expect((screen.getByTestId("marketplace-city") as HTMLSelectElement).value).toBe("la-paz");
+    expect(chosenValue("marketplace-city")).toBe("la-paz");
   });
 });
 
