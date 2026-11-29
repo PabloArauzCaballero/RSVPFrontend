@@ -8,8 +8,7 @@ export const PERSONAL_LINK_SEGMENT = "rsvp";
 /** Path patterns of the personal links: the canonical link first, the legacy token-only form second. */
 export const PERSONAL_LINK_PATHS: readonly string[] = ["/c/*/rsvp/*", "/rsvp/*"];
 /**
- * Every path the app opens as a universal / app link (the Android intent filters of `app.config.ts` follow this list; the AASA served by
- * the site still advertises `PERSONAL_LINK_PATHS` only, see the PR notes): the personal links plus the public pages the app mirrors (the guest's «Proveedores para mi evento», the partner
+ * Every path the app opens as a universal / app link (the AASA and the Android intent filters of `app.config.ts` are built from this one list): the personal links plus the public pages the app mirrors (the guest's «Proveedores para mi evento», the partner
  * microsites and the directory). `/r/*` is NOT here on purpose: the partner redirector must stay in the browser, or the redirect to
  * the partner would open the app again.
  */

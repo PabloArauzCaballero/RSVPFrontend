@@ -38,7 +38,7 @@ describe("deep links", () => {
     for (const url of ["https://rsvp.example/c/boda", "https://rsvp.example/c/boda/rsvp", "https://rsvp.example/c/rsvp/tok", "https://rsvp.example/rsvp", "ftp://x/rsvp/abc", "not a url", "", "https://rsvp.example/rsvp/%E0%A4%A", "https://rsvp.example/c/a/rsvp/%E0%A4%A"]) expect(parseMagicLink(url)).toBeNull();
   });
   it("REQ-F21-02 · emits platform verification documents for the canonical and the legacy path", () => {
-    expect(JSON.parse(appleAssociation({ appleAppId: "TEAM.app", androidPackageName: "app", androidSha256CertFingerprints: [] })).applinks.details[0].paths).toEqual(["/c/*/rsvp/*", "/rsvp/*"]);
+    expect(JSON.parse(appleAssociation({ appleAppId: "TEAM.app", androidPackageName: "app", androidSha256CertFingerprints: [] })).applinks.details[0].paths).toEqual([...APP_LINK_PATHS]);
     expect([...APP_LINK_PATHS]).toEqual([...PERSONAL_LINK_PATHS, "/c/*/proveedores", "/p/*", "/proveedores", "/proveedores/*"]);
     expect([...APP_LINK_PATHS]).not.toContain("/r/*");
     expect(androidAssetLinks({ appleAppId: "TEAM.app", androidPackageName: "app", androidSha256CertFingerprints: ["AA"] })).toContain("AA");

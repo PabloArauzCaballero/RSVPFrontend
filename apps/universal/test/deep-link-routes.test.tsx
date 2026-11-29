@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { APP_LINK_PATHS } from "@rsvp/auth";
 import { resolveDeepLink } from "../src/deep-links/router";
@@ -71,11 +71,32 @@ describe("/r/{listingId} in the app", () => {
   it("opens the redirector of the public site once and offers a retry", () => {
     vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://publico.test");
     const open = vi.fn();
-    renderApp(<PartnerRedirectScreen listingId={LISTING} onOpen={open} />, fakeClient({}).client);
+    renderApp(<PartnerRedirectScreen listingId={LISTING} onOpen={open} currentOrigin={() => null} />, fakeClient({}).client);
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith(`https://publico.test/r/${LISTING}?surface=APP`);
     screen.getByTestId("partner-redirect-open").click();
     expect(open).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
+  });
+  it("negative (loop guard): on the web, when the site is this very origin it opens nothing and shows the error state", () => {
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://publico.test");
+    const open = vi.fn();
+    renderApp(<PartnerRedirectScreen listingId={LISTING} onOpen={open} currentOrigin={() => "https://publico.test"} />, fakeClient({}).client);
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByTestId("partner-redirect-error").getAttribute("role")).toBe("alert");
+    screen.getByTestId("partner-redirect-retry").click();
+    expect(open).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+  it("negative: a refused Linking.openURL ends in the error state, and retry tries again", async () => {
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://publico.test");
+    const open = vi.fn().mockRejectedValueOnce(new Error("refused")).mockResolvedValue(undefined);
+    renderApp(<PartnerRedirectScreen listingId={LISTING} onOpen={open} currentOrigin={() => null} />, fakeClient({}).client);
+    await waitFor(() => expect(screen.getByTestId("partner-redirect-error")).toBeTruthy());
+    screen.getByTestId("partner-redirect-retry").click();
+    await waitFor(() => expect(screen.getByTestId("partner-redirect-opening")).toBeTruthy());
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("partner-redirect-opening").getAttribute("role")).toBe("status");
     vi.unstubAllEnvs();
   });
   it("negative: an id that is not a listing UUID opens nothing and shows the not-available state", () => {
@@ -116,6 +137,20 @@ describe("app.config: link domain and intent filters", () => {
       const config = module.default({ config: {} as never }) as Built;
       expect(config.ios?.associatedDomains).toBeUndefined();
       expect(config.android?.intentFilters).toBeUndefined();
+      vi.unstubAllEnvs();
+    });
+  });
+  it("the Android intent filter has exactly the expected data entries, each a host plus ONE of pathPattern / pathPrefix", () => {
+    expect(ANDROID_LINK_DATA).toHaveLength(5);
+    for (const entry of ANDROID_LINK_DATA) expect(Object.keys(entry).sort()).toEqual([entry.pathPattern !== undefined ? "pathPattern" : "pathPrefix"]);
+    vi.stubEnv("EXPO_PUBLIC_LINK_DOMAIN", "links.test");
+    vi.resetModules();
+    return import("../app.config").then((module) => {
+      const config = module.default({ config: {} as never }) as Built;
+      const filter = config.android?.intentFilters?.[0] as unknown as { action: string; autoVerify: boolean; category: string[]; data: Record<string, string>[] };
+      expect(filter.data).toHaveLength(5);
+      expect(filter.data.map(({ scheme, host, ...path }) => ({ scheme, host, keys: Object.keys(path) }))).toEqual(ANDROID_LINK_DATA.map((entry) => ({ scheme: "https", host: "links.test", keys: Object.keys(entry) })));
+      expect(filter).toMatchObject({ action: "VIEW", autoVerify: true, category: ["BROWSABLE", "DEFAULT"] });
       vi.unstubAllEnvs();
     });
   });
