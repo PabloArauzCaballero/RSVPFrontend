@@ -55,7 +55,7 @@ async function toStep4(email = EMAIL): Promise<void> {
   await screen.findByText("Crea tu contraseña");
 }
 /** What the app sends to Identity besides the credentials (the test renders es-BO). */
-const PROFILE = { termsVersion: "2026-11-21-borrador", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
+const PROFILE = { termsVersion: "2026-11-28", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
 
 beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF", "true"); resetSecureStore(); localStorage.clear(); sessionStorage.clear(); clearRegistrationDraft(); clearLoginEmail(); });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
