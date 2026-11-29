@@ -11,13 +11,15 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, EmptyState, ErrorNotice, Notice } from "./ui";
 import type { ScreenProps } from "./gate";
 import { HOST_ROUTES, withCelebration } from "./routes";
+import { EDITOR_MESSAGES } from "./embedded-editor-model";
+import { postToApp } from "../platform/embedded-session";
 import { designMediaSource } from "./design-media";
 
 const toEditable = (record: DesignRecord): EditableDesign => ({ id: record.id, name: record.name, draftVersion: record.draftVersion, publishedVersion: record.publishedVersion, document: record.document, ...(record.warnings ? { warnings: record.warnings } : {}) });
 
 /**
- * The invitation editor (plantillas F5), web only: the invitation is web-first and the app shows it in a web view (P10), so
- * the editor does not exist on iOS or Android (`design-editor-screen.native.tsx`). Full-bleed: it does not use the host frame
+ * The invitation editor (plantillas F5), web. On iOS and Android the app opens this same screen in a web view, already signed in
+ * (`design-editor-screen.native.tsx`, decision 10). Full-bleed: it does not use the host frame
  * because it needs the whole viewport for the canvas.
  */
 export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
@@ -27,6 +29,8 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
   const celebration = useCelebration(client, celebrationId ?? "");
   const eventTypes = useEventTypes(client, locale);
   const found = useCelebrationDesign(client, celebrationId);
+  // Inside the app's web view the app asks before leaving with edits that are not saved yet; outside it this does nothing.
+  const reportUnsaved = useCallback((dirty: boolean) => postToApp({ type: EDITOR_MESSAGES.dirty, dirty }), []);
   const create = useCreateDesign(client);
   const gateway = useMemo(() => ({
     saveDraft: async (id: string, draftVersion: number, document: DesignRecord["document"]) => {
@@ -87,5 +91,5 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
   }
   const record = found.data;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
-  return <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} />;
+  return <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} />;
 }

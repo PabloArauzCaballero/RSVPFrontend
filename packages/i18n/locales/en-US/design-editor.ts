@@ -10,7 +10,7 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   loadFailed: "We couldn't open the design. Check your connection and try again.",
   forbidden: "You can see this design, but only hosts or the planner can change it.",
   notFound: "This celebration doesn't have a design to edit yet.",
-  nativeOnly: "The design editor works in a browser. Open DOne on your computer or in your phone's browser to design your invitation.",
+  native: { back: "Back", loading: "Opening the editor…", failed: "We couldn't open the editor. Check your connection and try again.", signedOut: "Your session ended. Sign in again to customize.", retry: "Try again", leaveTitle: "You have unsaved changes", leaveBody: "If you leave now, they are lost. Leave anyway?", leave: "Leave", stay: "Keep editing", frame: "Your invitation editor" },
   mode: { label: "Editor level", basic: "Basic", advanced: "Advanced" },
   canvas: { label: "Canvas", mobile: "Mobile", desktop: "Desktop" },
   history: { undo: "Undo", redo: "Redo" },

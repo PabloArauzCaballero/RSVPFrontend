@@ -3,7 +3,7 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { createSessionQueryCache } from "@rsvp/query-hooks";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { createApiClient, type ApiClient } from "@rsvp/api-client";
-import { IdentityClient, SessionManager, browserCoordinator, inProcessCoordinator } from "@rsvp/auth";
+import { IdentityClient, SessionManager, browserCoordinator, createMemorySessionStore, inProcessCoordinator, sessionFromTokens } from "@rsvp/auth";
 import { createI18n, resolveLocale, supportedLocales, type AppLocale, type Translate } from "@rsvp/i18n";
 import { UiProvider, stringsFor } from "@rsvp/ui";
 import { AuthProvider, StaticAuthProvider, useAuth } from "../auth/auth-context";
@@ -12,6 +12,7 @@ import { useAppStateFocus } from "./app-focus";
 import { PushLifecycle } from "../push/lifecycle";
 import { deviceLanguages } from "./device-languages";
 import { readLocalePreference, writeLocalePreference } from "./preferences";
+import { embeddedAccessToken, embeddedIdentity } from "./embedded-session";
 import { createAppSessionStore, type SessionClaims } from "./session";
 import { secureStorage } from "./secure-storage";
 import { useScheme, useThemeHydration } from "./theme";
@@ -68,9 +69,13 @@ const NO_TOKENS = { getAccessToken: async () => null, getRefreshToken: async () 
 /** The real session wiring: stored tokens → SessionManager → api-client with refresh and logout (REQ-F05-01/02/06). */
 export function createAppRuntime(baseUrl = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, isDevelopmentRun())): AppRuntime {
   const identityClient = createApiClient({ baseUrl, tokenStore: NO_TOKENS, refreshSession: { refresh: async () => { throw new Error("Identity calls are anonymous"); } } });
+  // Inside the app's web view (the design editor): the app is the one signed in; this page borrows its short-lived token and asks it to renew.
+  const embedded = embeddedAccessToken();
   // Web: every tab shares the refresh cookie, so rotations are serialised across tabs (A21). Native: one context.
-  const manager = new SessionManager(createAppSessionStore(), new IdentityClient(identityClient, secureStorage ? "body" : "cookie"),
-    secureStorage ? inProcessCoordinator() : browserCoordinator());
+  const manager = embedded
+    ? new SessionManager(createMemorySessionStore(sessionFromTokens({ accessToken: embedded, refreshToken: "", expiresIn: 0 })), embeddedIdentity, inProcessCoordinator())
+    : new SessionManager(createAppSessionStore(), new IdentityClient(identityClient, secureStorage ? "body" : "cookie"),
+      secureStorage ? inProcessCoordinator() : browserCoordinator());
   const client = createApiClient({ baseUrl, tokenStore: manager.tokenStore, refreshSession: manager.refreshSession });
   return { manager, client, identityClient };
 }
