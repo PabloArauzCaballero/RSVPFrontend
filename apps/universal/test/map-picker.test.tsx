@@ -6,7 +6,7 @@ import { fakeClient, renderApp } from "./support";
 
 const leaflet = vi.hoisted(() => {
   const created = { attributionControl: { setPrefix: vi.fn() }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() };
-  return { created, map: vi.fn(() => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn() })) };
+  return { created, map: vi.fn(() => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn(), remove: vi.fn() })) };
 });
 vi.mock("leaflet", () => ({ map: leaflet.map, tileLayer: leaflet.tileLayer }));
 
@@ -19,7 +19,7 @@ const openPicker = async (handlers: Parameters<typeof fakeClient>[0] = {}): Prom
   return call;
 };
 
-afterEach(() => { vi.unstubAllEnvs(); leaflet.tileLayer.mockClear(); });
+afterEach(() => { vi.unstubAllEnvs(); leaflet.tileLayer.mockClear(); leaflet.map.mockClear(); });
 
 describe("teselas del selector de ubicación", () => {
   it("cada tesela envía solo el origen aunque la página sea no-referrer, con la atribución de OpenStreetMap", async () => {
@@ -49,6 +49,20 @@ describe("teselas del selector de ubicación", () => {
   it("una configuración del backend inservible (http, sin {z}/{x}/{y}) deja el servidor de OpenStreetMap", async () => {
     const [url] = await openPicker({ "GET /providers/geo/map-config": () => ({ tileUrl: "http://evil.example/x.png", attribution: "x", maxZoom: 18, searchEnabled: true }) });
     expect(url).toBe(OSM_TILE_URL);
+  });
+
+  it("un map-config lento no deja el mapa en blanco: abre con OpenStreetMap y cambia a las teselas del backend al llegar", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const pending = new Promise((resolve) => { release = resolve; });
+    renderApp(<MapPicker initial={null} query="" onPick={vi.fn()} onClose={vi.fn()} />, fakeClient({ "GET /providers/geo/map-config": () => pending }).client);
+    await screen.findByTestId("map-canvas");
+    await waitFor(() => expect(leaflet.tileLayer).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    expect(leaflet.tileLayer.mock.calls[0]?.[0]).toBe(OSM_TILE_URL);
+    expect(leaflet.map).toHaveBeenCalledTimes(1);
+    release({ tileUrl: "https://tiles.example.org/{z}/{x}/{y}.png", attribution: "© Otro", maxZoom: 18, searchEnabled: true });
+    await waitFor(() => expect(leaflet.tileLayer).toHaveBeenCalledTimes(2));
+    expect(leaflet.tileLayer.mock.calls[1]?.[0]).toBe("https://tiles.example.org/{z}/{x}/{y}.png");
+    expect(leaflet.map).toHaveBeenCalledTimes(1);
   });
 
   it("acepta la ranura {s} de subdominios", () => {
