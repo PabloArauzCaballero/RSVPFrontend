@@ -55,7 +55,7 @@ describe("REQ-F14-02 · event type editor", () => {
     const admin = renderApp(<EventTypesScreen onNavigate={navigate} />, client, ADMIN);
     type((await screen.findByTestId("event-type-code")).getAttribute("aria-label") ?? "", "graduacion");
     type("Roles de anfitrión", "graduate");
-    type("Etiquetas de templates compatibles", "graduation");
+    type("Etiquetas de plantillas compatibles", "graduation");
     type("Nombre (es-BO)", "Graduación");
     type("GRADUATE (es-BO)", "Graduada o graduado");
     fireEvent.click(screen.getByTestId("save-event-type"));
@@ -80,8 +80,8 @@ describe("E2, E3, E7, E12", () => {
     const { client } = fakeClient({ "GET /celebrations/admin/event-types": () => ({ items: [{ status: "ACTIVE" }, { status: "RETIRED" }] }), "GET /media/admin/templates": () => ({ items: [...TEMPLATES, { ...TEMPLATES[0], id: "d", status: "DRAFT" }] }) });
     renderApp(<DashboardScreen onNavigate={navigate} />, client, ADMIN);
     expect(await screen.findByLabelText("Tipos de evento activos: 1")).toBeTruthy();
-    expect(screen.getByLabelText("Templates publicados: 2")).toBeTruthy();
-    expect(screen.getByLabelText("Templates en borrador: 1")).toBeTruthy();
+    expect(screen.getByLabelText("Plantillas publicadas: 2")).toBeTruthy();
+    expect(screen.getByLabelText("Plantillas en borrador: 1")).toBeTruthy();
   });
 
   it("templates: create, then publish and archive (with confirmation) with If-Match", async () => {
@@ -98,7 +98,7 @@ describe("E2, E3, E7, E12", () => {
     await waitFor(() => expect(calls.find((call) => call.path.endsWith("/publish"))?.headers.get("if-match")).toBe('"1"'));
     fireEvent.click(screen.getByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Archivar" }));
-    expect(screen.getByText("Archivar es definitivo: el template deja de ofrecerse.")).toBeTruthy();
+    expect(screen.getByText("Archivar es definitivo: la plantilla deja de ofrecerse.")).toBeTruthy();
     fireEvent.click(screen.getAllByText("Archivar").at(-1) as HTMLElement);
     await waitFor(() => expect(calls.some((call) => call.path.endsWith("/archive"))).toBe(true));
   });
@@ -125,7 +125,7 @@ describe("E2, E3, E7, E12", () => {
     expect(await screen.findByText("template-media-service: No responde")).toBeTruthy();
     fireEvent.click(screen.getByTestId("replay"));
     fireEvent.click(screen.getByText("Confirmar"));
-    expect(await screen.findByText("Proyección reconstruida: 42 eventos aplicados.")).toBeTruthy();
+    expect(await screen.findByText("Listo: 42 eventos aplicados.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(true);
   });
 
