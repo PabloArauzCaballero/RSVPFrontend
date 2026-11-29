@@ -4,7 +4,7 @@ import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
-  isEmailLimitReached, isEmailNotPublished, isEmailNotVerified, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
+  isEmailLimitReached, isEmailNotPublished, isEmailVerificationRequired, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
   type EmailDeliveryStatus, type EmailInvitationPreview, type EmailInvitationStatus, type EmailInvitationTarget
 } from "@rsvp/query-hooks";
 import { useAuth } from "../../auth/auth-context";
@@ -167,7 +167,7 @@ function SummaryBody({ preview }: { readonly preview: EmailInvitationPreview }):
 
 /**
  * The sheet of the whole flow: choose who → SUMMARY (who receives, who is skipped and why, limits) → explicit confirmation → queued.
- * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_NOT_VERIFIED) and sent to verify, keeping the choice.
+ * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_VERIFICATION_REQUIRED) and sent to verify, keeping the choice.
  * One idempotency key per opening of a summary, reused by every retry of that confirmation (PF-4).
  */
 export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVerify, onPublish, onSent }: {
@@ -190,7 +190,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
   const auth = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   // Only SENDING asks for a verified e-mail (the access token's `email_verified`); the preview does not.
-  const notVerified = isEmailNotVerified(preview.error) || isEmailNotVerified(send.error);
+  const notVerified = isEmailVerificationRequired(preview.error) || isEmailVerificationRequired(send.error);
   const limited = isEmailLimitReached(send.error);
   const unpublished = isEmailNotPublished(send.error);
   const confirm = (): void => {

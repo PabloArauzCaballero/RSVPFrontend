@@ -213,7 +213,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
 });
 
 describe("Decision 15 · the host must have verified their e-mail to SEND (building the invitation never asks)", () => {
-  it("403 EMAIL_NOT_VERIFIED on send stops the send, explains, and goes to verify with the choice kept", async () => {
+  it("403 EMAIL_VERIFICATION_REQUIRED on send stops the send, explains, and goes to verify with the choice kept", async () => {
     const { mock, client, id } = world((m) => { m.state.email.verified = false; m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto Ramos" }); });
     const view = renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");

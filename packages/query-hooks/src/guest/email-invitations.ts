@@ -38,8 +38,8 @@ export const EMAIL_LIMIT_REACHED = "INVITATION_LIMIT_REACHED";
 export const isEmailNotPublished = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && error.problem?.code === EMAIL_NOT_PUBLISHED;
 export const isEmailLimitReached = (error: unknown): boolean => error instanceof ApiError && error.status === 429 && error.problem?.code === EMAIL_LIMIT_REACHED;
 /** Problem code the server answers (403) when the host has not verified their own e-mail. Decision 15: only SENDING needs it (the access token must carry `email_verified`). */
-export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
-export const isEmailNotVerified = (error: unknown): boolean => error instanceof ApiError && error.status === 403 && error.problem?.code === EMAIL_NOT_VERIFIED;
+export const EMAIL_VERIFICATION_REQUIRED = "EMAIL_VERIFICATION_REQUIRED";
+export const isEmailVerificationRequired = (error: unknown): boolean => error instanceof ApiError && error.status === 403 && error.problem?.code === EMAIL_VERIFICATION_REQUIRED;
 
 const base = (celebrationId: string): string => `${EMAIL_INVITATION_PREFIX}/celebrations/${encodeURIComponent(celebrationId)}/invitations/email`;
 const bodyOf = (target: EmailInvitationTarget): { audience: EmailAudience; guestIds?: string[] } => (target.audience === "SELECTED" ? { audience: "SELECTED", guestIds: [...(target.guestIds ?? [])] } : { audience: target.audience });

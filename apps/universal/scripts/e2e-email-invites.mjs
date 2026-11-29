@@ -279,7 +279,7 @@ try {
     await context.close();
   }
   mock.state.email.verified = true;
-  record("decision-15", "403 EMAIL_NOT_VERIFIED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)");
+  record("decision-15", "403 EMAIL_VERIFICATION_REQUIRED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)");
 
   step("errores: sin conexión, límite de peticiones y reintento con la misma llave");
   resetMail(guests[8]);

@@ -41,7 +41,7 @@
       "$ref": "#/components/responses/Unauthorized"
      },
      "403": {
-      "description": "Actor cannot manage this celebration, or (code EMAIL_NOT_VERIFIED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
       "content": {
        "application/problem+json": {
         "schema": {
@@ -69,7 +69,7 @@
    "post": {
     "operationId": "sendInvitationEmail",
     "summary": "Queue the invitation e-mail for the audience",
-    "description": "MANAGE only, and only with a verified e-mail address (403 EMAIL_NOT_VERIFIED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.",
+    "description": "MANAGE only, and only with a verified e-mail address (403 EMAIL_VERIFICATION_REQUIRED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.",
     "parameters": [
      {
       "$ref": "#/components/parameters/CelebrationId"
@@ -100,7 +100,7 @@
       "$ref": "#/components/responses/Unauthorized"
      },
      "403": {
-      "description": "Actor cannot manage this celebration, or (code EMAIL_NOT_VERIFIED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
       "content": {
        "application/problem+json": {
         "schema": {
@@ -191,7 +191,7 @@
       "$ref": "#/components/responses/Unauthorized"
      },
      "403": {
-      "description": "Actor cannot manage this celebration, or (code EMAIL_NOT_VERIFIED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
       "content": {
        "application/problem+json": {
         "schema": {

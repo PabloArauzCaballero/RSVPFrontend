@@ -68,7 +68,7 @@ describe("the contract mock answers with the published shapes", () => {
     const op = operation(`${SPEC_PREFIX}/send`, "post");
     mock.state.email.verified = false;
     await expect(api.preview(id, { audience: "ALL" })).resolves.toBeTruthy(); // preview is not gated
-    await expect(api.send(id, { audience: "ALL" }, "0123456789abcdef")).rejects.toMatchObject({ status: 403, problem: { code: "EMAIL_NOT_VERIFIED" } });
+    await expect(api.send(id, { audience: "ALL" }, "0123456789abcdef")).rejects.toMatchObject({ status: 403, problem: { code: "EMAIL_VERIFICATION_REQUIRED" } });
     mock.state.email.verified = true; mock.state.email.published = false;
     await expect(api.send(id, { audience: "ALL" }, "0123456789abcdef")).rejects.toMatchObject({ status: 409, problem: { code: "CELEBRATION_NOT_PUBLISHED" } });
     mock.state.email.published = true; mock.state.email.perDayRemaining = 0;
