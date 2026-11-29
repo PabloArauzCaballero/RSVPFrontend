@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Dimensions } from 'react-native';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FILTER_SELECT_THRESHOLD, FilterSelect, OverflowMenu, UiProvider, stringsFor } from './index';
@@ -182,6 +183,22 @@ describe('FilterSelect with search (more than 8 options)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(document.activeElement).toBe(screen.getByRole('combobox'));
+  });
+
+  it('returns focus to the trigger when closed with Escape and caps the panel width when compactOnDesktop is set on desktop', async () => {
+    const spy = vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 1280, height: 900, scale: 1, fontScale: 1 });
+    try {
+      render(<UiProvider strings={stringsFor('es-BO')}><FilterSelect compactOnDesktop label="Ciudad" options={withOther} value="La Paz" onChange={() => undefined} testID="city-desktop" /></UiProvider>);
+      const trigger = screen.getByTestId('city-desktop');
+      fireEvent.click(trigger);
+      const panel = screen.getByTestId('city-desktop-panel');
+      expect(panel.style.maxWidth).toBe('480px');
+      fireEvent.keyUp(document, { key: 'Escape' });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('a blank query lists everything', () => {

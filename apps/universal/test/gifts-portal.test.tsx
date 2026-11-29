@@ -15,6 +15,7 @@ import { ProvidersScreen } from "../src/host/gifts/providers-screen";
 import { DeliveryScreen } from "../src/provider/delivery-screen";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
+import { resetRouter, routerCalls } from "./stubs/expo-router";
 import { baseHandlers, CELEBRATION, fakeClient, GEO, HOST, HttpFailure, renderApp, type Handler, pickTime } from "./support";
 
 const PID = "4f0f2d3d-0000-4000-8000-0000000000aa";
@@ -385,8 +386,9 @@ describe("REQ-F28-03/05 · services with delivery conditions", () => {
     expect(within(row).queryByRole("button", { name: /Más opciones/ })).toBeNull();
     for (const id of ["listing-completeness-h3", "listing-edit-h3", "listing-missing-h3", "listing-not-gift-h3", "publish-blocked-h3"]) expect(screen.queryByTestId(id)).toBeNull();
   });
-  it("lists the categories of each offer type; a product goes to the step-by-step sheet (R2: no image link, 422 IMAGE_URL_NOT_ALLOWED)", async () => {
+  it("lists service categories and opens the product editor directly without creating a listing", async () => {
     await withProvider();
+    resetRouter();
     const { client, calls } = fakeClient(providerHandlers({ [`GET /providers/${PID}/listings`]: () => ({ items: [] }) }));
     renderApp(<ProductsScreen />, client, HOST);
     fireEvent.click(await screen.findByTestId("offer-new"));
@@ -396,7 +398,7 @@ describe("REQ-F28-03/05 · services with delivery conditions", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Producto" }));
     expect(screen.queryByTestId("listing-submit")).toBeNull();
     expect(screen.queryByTestId("listing-image-url")).toBeNull();
-    expect(screen.getByTestId("product-start")).toBeTruthy();
+    expect(routerCalls).toContainEqual({ method: "push", target: "/portal/productos/nuevo" });
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 });

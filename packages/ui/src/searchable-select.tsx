@@ -7,9 +7,10 @@ import { useTheme } from './theme';
 import type { FilterSelectProps } from './filter-select';
 
 const TOUCH = 44;
+const DESKTOP_MIN_WIDTH = 960;
+const DESKTOP_PANEL_SIZE = 480;
 /** Visible height: on a phone's browser the keyboard shrinks `visualViewport`, not the window, so the sheet follows it. */
-function useVisibleHeight(active: boolean): number {
-  const { height } = useWindowDimensions();
+function useVisibleHeight(active: boolean, height: number): number {
   const [visible, setVisible] = useState<number | null>(null);
   useEffect(() => {
     const viewport = Platform.OS === 'web' && active ? (globalThis as { visualViewport?: { height: number; addEventListener: (type: string, fn: () => void) => void; removeEventListener: (type: string, fn: () => void) => void } }).visualViewport : undefined;
@@ -32,36 +33,48 @@ const text = (option: { label: string; count?: number }): string => (option.coun
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
  */
-export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID }: FilterSelectProps<T>) {
+export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false }: FilterSelectProps<T>) {
   const { palette, strings } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const height = useVisibleHeight(open);
+  const window = useWindowDimensions();
+  const height = useVisibleHeight(open, window.height);
+  const desktop = compactOnDesktop && Platform.OS === 'web' && window.width >= DESKTOP_MIN_WIDTH;
   const input = useRef<TextInput>(null);
+  const trigger = useRef<View>(null);
   const listId = useId();
   const current = options.find((option) => option.value === value) ?? options[0];
   const shown = useMemo(() => filterBySearch(options, query), [options, query]);
   const matches = shown.some((option) => !option.pinned) || (!query.trim() && shown.length > 0);
   if (!current) return null;
   const close = () => { setOpen(false); setQuery(''); };
-  // Closing returns the focus to the trigger on web (native restores it by itself).
-  const trigger = useRef<View>(null);
-  const closeAndFocus = () => { close(); if (Platform.OS === 'web') setTimeout(() => (trigger.current as unknown as HTMLElement | null)?.focus?.(), 0); };
+  // Closing returns the focus to the trigger on web (native restores it by itself). Calling it on `onDismiss` as well
+  // guarantees focus lands on the trigger after react-native-web's ModalFocusTrap unmounts on Escape.
+  const focusTrigger = () => { if (Platform.OS === 'web') setTimeout(() => (trigger.current as unknown as HTMLElement | null)?.focus?.(), 0); };
+  const closeAndFocus = () => { close(); focusTrigger(); };
   const box = { minHeight: TOUCH, borderRadius: radius.button, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface };
 
   return (
     <View>
       <Pressable ref={trigger} role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} aria-controls={listId} testID={testID} onPress={() => setOpen(true)} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-          <Text style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{text(current)}</Text>
+          <Text style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{text(current)}</Text>
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
         </View>
       </Pressable>
-      <Modal transparent statusBarTranslucent visible={open} animationType="none" onRequestClose={closeAndFocus} onShow={() => input.current?.focus()}>
+      <Modal transparent statusBarTranslucent visible={open} animationType="none" onDismiss={focusTrigger} onRequestClose={closeAndFocus} onShow={() => input.current?.focus()}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1 }}>
-          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <View style={[{ flex: 1, justifyContent: 'flex-end' }, desktop && { justifyContent: 'center', alignItems: 'center', padding: spacing[4] }]}>
             <Pressable role="button" accessibilityLabel={strings.close} onPress={closeAndFocus} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.scrim }} />
-            <View style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[3], paddingBottom: spacing[6], gap: spacing[2], maxHeight: Math.max(240, height * 0.8) }}>
+            <View
+              testID={testID ? `${testID}-panel` : undefined}
+              style={[
+                { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: spacing[3], gap: spacing[2] },
+                desktop
+                  ? { width: '100%', maxWidth: DESKTOP_PANEL_SIZE, maxHeight: Math.min(DESKTOP_PANEL_SIZE, height * 0.8), borderRadius: radius.lg }
+                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing[6], maxHeight: Math.max(240, height * 0.8) }
+              ]}
+            >
               <TextInput
                 ref={input}
                 autoFocus
