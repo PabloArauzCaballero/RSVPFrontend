@@ -91,6 +91,11 @@ describe("device token store", () => {
     await store.set("ana@example.com", "t3");
     expect(await store.get("ana@example.com")).toBe("t3");
   });
+  it("a keychain that fails to read is «no known device»: sign-in goes on without a token instead of failing", async () => {
+    const broken = { ...memoryKeychain(), getItemAsync: async (): Promise<string | null> => { throw new Error("keychain locked"); } };
+    const store = createNativeDeviceTokenStore(broken);
+    await expect(store.get("ana@example.com")).resolves.toBeNull();
+  });
   it("web has nothing in JavaScript", async () => {
     const store = createCookieDeviceTokenStore();
     await store.set("a@b.co", "x");

@@ -28,7 +28,7 @@ interface Issued { readonly url: string; readonly masked: string; readonly expir
 /** State and actions of the guest's link, shared by the link block (copy, share) and the "Más opciones" block (reissue, revoke). */
 function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   const t = useT();
-  // Decision 15: handing a guest their link needs a verified e-mail; the sheet explains it and the action resumes after the code.
+  // Decision 15: handing a guest their link needs a verified e-mail only when the server says so (403); the sheet explains it and the action repeats after the code.
   const gate = useEmailGate();
   const client = useApiClient();
   const issue = useIssueGuestToken(client, celebration?.id ?? "");
