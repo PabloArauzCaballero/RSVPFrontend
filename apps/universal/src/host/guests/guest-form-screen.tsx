@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { Enter, StickyActions } from "@rsvp/ui";
+import { Enter } from "@rsvp/ui";
 import { guestSchema } from "@rsvp/forms";
 import { hostGuestsApi, useGuestDefaults, useGuestGroups, useGuestList, useRegisterGuest } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, Celebrate, ConfirmDialog, Field, FilterSelect, useStyles, SuccessNote } from "../ui";
+import { ActionButton, Celebrate, ConfirmDialog, Field, FilterSelect, ScreenActions, useStyles, SuccessNote } from "../ui";
 import { FailureNotice, formErrors, TextAction } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { rememberGuest } from "./recent-guests";
@@ -97,10 +97,10 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
         <FailureNotice error={register.error} onRetry={submit} />
         {saved ? <SuccessNote message={t("guests.form.saved", { name: saved.name })} {...(saved.first ? {} : { detail: t("guests.form.savedDetail") })} /> : null}
       </View>
-      <StickyActions label={t("common.actions")}>
+      <ScreenActions label={t("common.actions")}>
         <ActionButton label={register.isPending || checking ? t("guests.form.saving") : t("guests.form.save")} busy={register.isPending || checking} onPress={submit} testID="save-guest" />
         <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
-      </StickyActions>
+      </ScreenActions>
       <ConfirmDialog visible={duplicate !== null} title={t("guests.form.duplicateTitle")} body={t("guests.form.duplicateBody", { name: duplicate?.name ?? "" })} confirmLabel={t("guests.form.duplicateConfirm")}
         onConfirm={() => { if (duplicate && flight.begin()) send(duplicate.input); }} onCancel={() => setDuplicate(null)} />
     </View>

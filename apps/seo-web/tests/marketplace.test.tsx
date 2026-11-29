@@ -187,7 +187,7 @@ describe("guest marketplace · the page", () => {
 
   it("english: names, trust line and states are translated", () => {
     const document = dom(html(ready(), "en-US"));
-    expect(document.querySelector("h1")?.textContent).toBe("Vendors for your event");
+    expect(document.querySelector("h1")?.textContent).toBe("Vendors for my event");
     expect(document.querySelector('[data-testid="mkt-trust"]')?.textContent).toContain("DOne verifies vendors; it does not provide the service.");
     expect(document.querySelector('[data-testid="mkt-count"]')?.textContent).toBe("2 vendors");
     expect(document.querySelector("nav.mkt-rail a")?.textContent).toBe("All");
@@ -306,6 +306,18 @@ describe("guest marketplace · the way back to the invitation on the partner's p
   });
 });
 
+describe("guest marketplace · the name of the tab", () => {
+  it("the browser tab, the heading and the entry say «Proveedores para mi evento» in Spanish and «Vendors for my event» in English", async () => {
+    const { generateMetadata } = await import("../app/c/[slug]/proveedores/page");
+    const params = Promise.resolve({ slug: "ana-y-luis" });
+    expect((await generateMetadata({ params, searchParams: Promise.resolve({ lang: "es-BO" }) })).title).toBe("Proveedores para mi evento · ana-y-luis");
+    expect((await generateMetadata({ params, searchParams: Promise.resolve({ lang: "en-US" }) })).title).toBe("Vendors for my event · ana-y-luis");
+    expect(createTranslator("es-BO")("directory.guestMarketplace.entry")).toBe("Proveedores para mi evento");
+    expect(createTranslator("en-US")("directory.guestMarketplace.entry")).toBe("Vendors for my event");
+    expect(dom(html(ready(), "es-BO")).querySelector("h1")?.textContent).toBe("Proveedores para mi evento");
+  });
+});
+
 describe("guest marketplace · entries on the invitation", () => {
   const page = { view: VIEW, template: TEMPLATES[0]!, gallery: [] };
   it("a quiet block at the end of the invitation, only when offered: no query beyond the language, no token, not in the dock", () => {
@@ -314,7 +326,7 @@ describe("guest marketplace · entries on the invitation", () => {
     const on = dom(renderToStaticMarkup(<PublicCelebration page={page} providersEntry />));
     const entry = on.querySelector('[data-testid="providers-entry"]');
     expect(entry?.querySelector("a")?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=es-BO");
-    expect(entry?.querySelector("a")?.textContent).toBe("Proveedores para tu evento");
+    expect(entry?.querySelector("a")?.textContent).toBe("Proveedores para mi evento");
     expect(on.querySelector(".celebration-dock")?.contains(entry!) ?? false).toBe(false);
     const section = dom(renderToStaticMarkup(<PublicCelebration page={page} providersEntry only="story" />));
     expect(section.querySelector('[data-testid="providers-entry"]')).toBeNull();

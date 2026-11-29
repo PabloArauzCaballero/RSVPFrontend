@@ -118,7 +118,7 @@ function Pager({ data, t, lang }: { readonly data: Ready; readonly t: Translate;
   );
 }
 
-/** The guest's tab: «Proveedores para tu evento». Server-rendered; the only script is the one that remembers, for this tab, which celebration the guest came from. */
+/** The guest's tab: «Proveedores para mi evento». Server-rendered; the only script is the one that remembers, for this tab, which celebration the guest came from. */
 export function GuestMarketplace({ data, t, locale, lang }: { readonly data: Ready | Extract<MarketplaceData, { state: "unavailable" }>; readonly t: Translate; readonly locale: AppLocale; readonly lang: string }) {
   const slug = data.celebration.slug;
   if (data.state === "unavailable") {

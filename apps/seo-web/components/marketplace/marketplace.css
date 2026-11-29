@@ -1,5 +1,5 @@
 /*
- * «Proveedores para tu evento» (the guest's tab, /c/{slug}/proveedores). Same ground as the guest's pages: tokens only, a 1 px rule instead of shadows,
+ * «Proveedores para mi evento» (the guest's tab, /c/{slug}/proveedores). Same ground as the guest's pages: tokens only, a 1 px rule instead of shadows,
  * one primary action per card. The category row scrolls sideways on a phone (snap, a tile of the next one always peeks) and wraps into a grid on a desk.
  * The 3D tiles are images baked per colour scheme; the exception to DESIGN.md that allows them is written there (Ilustración, miniaturas de categoría).
  */
