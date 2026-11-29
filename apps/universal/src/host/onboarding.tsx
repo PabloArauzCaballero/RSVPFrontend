@@ -192,6 +192,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
                 <CenteredActions>
                   <ActionButton icon="check" label={t("host.onboarding.finish")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebrationId))} testID="onboarding-finish" />
                   <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.chooseStyle")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} testID="onboarding-style" />
+                  <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.another")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="onboarding-another" />
                 </CenteredActions>
               </Celebrate>
             </View>

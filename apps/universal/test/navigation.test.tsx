@@ -29,7 +29,7 @@ describe("two-level navigation", () => {
     expect(guests?.tabs?.map((tab) => tab.href)).toEqual(["/invitados?c=c%201", "/rsvp/reporte?c=c%201", "/bandeja/acompanantes?c=c%201"]);
     expect(nav.find((item) => item.key === "invitation")?.tabs?.[0]?.href).toBe("/editor/general?c=c%201");
     const settings = nav.find((item) => item.key === "settings")?.tabs ?? [];
-    expect(settings.find((tab) => tab.key === "celebrations")?.href).toBe("/celebraciones");
+    expect(settings.find((tab) => tab.key === "celebrations")?.href).toBe("/celebraciones?lista=1");
     expect(settings.find((tab) => tab.key === "organizations")?.href).toBe("/organizaciones");
     // "Ajustes" lands on Configuración, not on Publicar (QA 2026-11-13).
     expect(nav.find((item) => item.key === "settings")?.href).toBe("/configuracion?c=c%201");
