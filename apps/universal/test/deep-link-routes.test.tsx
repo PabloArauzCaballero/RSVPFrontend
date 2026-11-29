@@ -165,3 +165,29 @@ describe("app.config: link domain and intent filters", () => {
     expect(covers("/r/x")).toBe(false);
   });
 });
+
+describe("V6 · the exact rsvp:// links of the iPhone reach their screen", () => {
+  it.each([
+    ["rsvp://c/ana-y-luis/proveedores", "/c/ana-y-luis/proveedores"],
+    ["rsvp://c/ana-y-luis/proveedores/", "/c/ana-y-luis/proveedores"],
+    ["rsvp://diseno?c=abc-123", "/diseno?c=abc-123"],
+    ["rsvp://p/estudio-luna/cotizar", "/p/estudio-luna/cotizar"],
+    ["rsvp://proveedores/fotografia/la-paz", "/proveedores/fotografia/la-paz"],
+    ["rsvp://r/" + LISTING, "/r/" + LISTING]
+  ])("%s", (url, route) => {
+    expect(resolveDeepLink(url)).toBe(route);
+    expect(redirectSystemPath({ path: url, initial: true })).toBe(route);
+  });
+  it("resolves without URL.hostname/pathname, which Hermes does not implement", () => {
+    const original = globalThis.URL;
+    class HermesUrl { constructor(url: string) { if (!/^[a-z]+:/i.test(url)) throw new TypeError("Invalid URL"); } get hostname(): string { throw new Error("not implemented"); } get pathname(): string { throw new Error("not implemented"); } get protocol(): string { return "rsvp:"; } }
+    globalThis.URL = HermesUrl as unknown as typeof URL;
+    try {
+      expect(resolveDeepLink("rsvp://c/ana/proveedores")).toBe("/c/ana/proveedores");
+      expect(resolveDeepLink("rsvp://diseno?c=x")).toBe("/diseno?c=x");
+    } finally { globalThis.URL = original; }
+  });
+  it("negative: an unknown host or an https link to the editor is not opened", () => {
+    for (const url of ["rsvp://regalos", "rsvp://diseno/otra", "https://done.test/diseno?c=abc", "rsvp://", "javascript:alert(1)"]) expect(resolveDeepLink(url)).toBeNull();
+  });
+});
