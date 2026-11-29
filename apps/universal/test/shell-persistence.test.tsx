@@ -448,3 +448,19 @@ describe("stack animation", () => {
     expect(stackAnimation("inicio", top, true)).toBe("none");
   });
 });
+
+describe("BUG-18: no screen transition on native", () => {
+  it("stackAnimation and stackScreenOptions are 'none' on iOS/Android, whatever the route", async () => {
+    vi.resetModules();
+    const rn = await import("react-native");
+    vi.doMock("react-native", () => ({ ...rn, Platform: { ...rn.Platform, OS: "ios" } }));
+    const nav = await import("../src/platform/navigation");
+    const options = await import("../src/platform/stack-options");
+    const top = new Set(["/inicio"]);
+    expect(nav.stackAnimation("invitados/[guestId]", top, false)).toBe("none");
+    expect(nav.stackAnimation("inicio", top, false)).toBe("none");
+    expect(options.stackScreenOptions).toEqual({ headerShown: false, animation: "none" });
+    vi.doUnmock("react-native");
+    vi.resetModules();
+  });
+});

@@ -67,15 +67,28 @@ function QuoteBody({ slug, providerId, providerName, offers, preselected, locale
     // Where the guest came from, if they came from the tab of a celebration: read from this tab's sessionStorage, never from the address (no slug, guest or token in the URL).
     let origin: ReturnType<typeof quoteOriginFrom>;
     try { origin = quoteOriginFrom(parseMarketplaceOrigin(window.sessionStorage.getItem(MARKETPLACE_ORIGIN_KEY), Date.now())); } catch { origin = undefined; }
-    const send = (proof?: QuoteProofAnswer) => quote.mutate({ listingIds: v.listingIds, eventDate: v.eventDate, guestCount: v.guestCount, ...(budgetMinor !== undefined ? { budgetMinor } : {}), ...(v.eventCity ? { eventCity: v.eventCity } : {}), contact: { name: v.name, email: v.email, ...(v.phone ? { phone: v.phone } : {}) }, ...(v.message ? { message: v.message } : {}), locale, ...(captcha && !signedIn ? { captchaToken: captcha } : {}), ...(honeypot ? { website: honeypot } : {}), ...(origin ? { origin } : {}), ...(proof ? { proof } : {}) }, { onSuccess: setReceipt, onError: () => { if (CAPTCHA_SITE_KEY) setCaptchaReset((count) => count + 1); } });
+    // `again` is true on the single automatic retry after the service refused the proof (PROOF_FAILED): a challenge is used once and may have expired or been spent.
+    const send = (proof?: QuoteProofAnswer, again = false) => quote.mutate({ listingIds: v.listingIds, eventDate: v.eventDate, guestCount: v.guestCount, ...(budgetMinor !== undefined ? { budgetMinor } : {}), ...(v.eventCity ? { eventCity: v.eventCity } : {}), contact: { name: v.name, email: v.email, ...(v.phone ? { phone: v.phone } : {}) }, ...(v.message ? { message: v.message } : {}), locale, ...(captcha && !signedIn ? { captchaToken: captcha } : {}), ...(honeypot ? { website: honeypot } : {}), ...(origin ? { origin } : {}), ...(proof ? { proof } : {}) }, { onSuccess: setReceipt, onError: (failure) => {
+      if (!signedIn && !again && failure instanceof ApiError && failure.problem?.code === 'PROOF_FAILED') { void withProof(true); return; }
+      if (CAPTCHA_SITE_KEY) setCaptchaReset((count) => count + 1);
+    } });
+    // A fresh challenge (asked twice before giving up: a single lost answer must not turn into a request without proof), solved here.
+    const freshProof = async (): Promise<QuoteProofAnswer | undefined> => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const fresh = await providerService(api).quoteAccess();
+          return fresh.anonymousQuotes === 'proof' && fresh.proof ? { challenge: fresh.proof.challenge, nonce: await solveQuoteProof(fresh.proof.challenge, fresh.proof.difficulty) } : undefined;
+        } catch (error) { if (error instanceof Error && error.message.startsWith('quote-proof')) throw error; }
+      }
+      return undefined;
+    };
+    const withProof = async (again: boolean) => {
+      setProving(true); setProofFailed(false);
+      try { send(await freshProof(), again); } catch { setProofFailed(true); } finally { setProving(false); }
+    };
     if (signedIn || access === 'open' || access === 'captcha') { send(); return; }
-    // Anonymous, and the mode is proof or not known yet: a fresh challenge now (each is used once and lasts minutes). Solved here, then the request.
-    // If the service cannot be asked, the request goes without proof and the service decides (403 PROOF_FAILED says what to do).
-    setProving(true); setProofFailed(false);
-    providerService(api).quoteAccess().then<QuoteProofAnswer | undefined, undefined>(
-      async (fresh) => (fresh.anonymousQuotes === 'proof' && fresh.proof ? { challenge: fresh.proof.challenge, nonce: await solveQuoteProof(fresh.proof.challenge, fresh.proof.difficulty) } : undefined),
-      () => undefined,
-    ).then((proof) => send(proof), () => setProofFailed(true)).finally(() => setProving(false));
+    // Anonymous, and the mode is proof or not known yet. If the service still cannot be asked, the request goes without proof and the service decides.
+    void withProof(false);
   };
 
   const err = (field: string) => (errors[field] ? t(`quote.errors.${errors[field]}`) : null);

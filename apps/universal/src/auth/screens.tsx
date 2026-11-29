@@ -46,16 +46,14 @@ export function LoginScreen({ onNavigate, returnTo = null }: AuthScreenProps): R
       <View style={authStyles.form}>
         <AuthField label={t("auth.email")} value={email} onChange={setEmail} error={errors["email"]} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={() => { void submit(); }} editable={!busy} testID="login-email" />
         <AuthField label={t("auth.password")} value={password} onChange={setPassword} error={errors["password"]} secret autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={() => { void submit(); }} editable={!busy} testID="login-password" />
+        <View style={authStyles.forgotRow}><TextLink label={t("auth.forgotPassword")} onPress={() => onNavigate(AUTH_ROUTES.recover)} /></View>
         <FormActions summary={<FailureBanner submit={submitState} />}>
           <SubmitButton label={t("auth.signIn")} busyLabel={t("auth.signingIn")} busy={busy} blocked={submitState.waitSeconds > 0} onPress={() => { void submit(); }} testID="login-submit" />
         </FormActions>
       </View>
-      <View>
-        <TextLink label={t("auth.forgotPassword")} onPress={() => onNavigate(AUTH_ROUTES.recover)} />
-        <View style={authStyles.switchRow}>
-          <Text style={authStyles.switchLead}>{t("auth.noAccount")}</Text>
-          <TextLink label={t("auth.register")} onPress={() => onNavigate(returnTo ? `${AUTH_ROUTES.register}?returnTo=${encodeURIComponent(returnTo)}` : AUTH_ROUTES.register)} />
-        </View>
+      <View style={authStyles.switchRow}>
+        <Text style={authStyles.switchLead}>{t("auth.noAccount")}</Text>
+        <TextLink label={t("auth.register")} onPress={() => onNavigate(returnTo ? `${AUTH_ROUTES.register}?returnTo=${encodeURIComponent(returnTo)}` : AUTH_ROUTES.register)} />
       </View>
     </AuthLayout>
   );

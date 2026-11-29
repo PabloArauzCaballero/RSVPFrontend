@@ -131,7 +131,7 @@ function DraftPreview({ celebration, eventType, content, slug, onClose }: { read
   const theme = usePreviewTheme(celebration, eventType);
   const images = (media.data?.items ?? []).filter((asset) => asset.status === "PROCESSED").map((asset) => ({ id: asset.id, width: asset.width, height: asset.height, isCover: asset.isCover, ...(asset.purpose ? { purpose: asset.purpose } : {}), variants: asset.variants }));
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View accessibilityViewIsModal role="dialog" aria-label={t("host.editor.previewTitle")} style={[styles.dialog, { maxWidth: PREVIEW_DIALOG_WIDTH, maxHeight: "92%" }]}>
           <View style={[styles.row, { justifyContent: "space-between" }]}>
