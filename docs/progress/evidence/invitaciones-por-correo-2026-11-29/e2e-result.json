@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-29T04:04:46.856Z",
+  "status": "PASS",
+  "surface": "Expo web export in real Chrome (360 and 1280 px), contract mock of the agreed preview/send/status contract. NOT the real backend; NOT iOS/Android.",
+  "checks": [
+    {
+      "id": "lista",
+      "text": "states delivered/sent/queued/bounced/failed/unsubscribed each show a word and an icon, last send in the celebration zone, no horizontal scroll, buttons >= 44 px, axe 0 critical/serious",
+      "status": "PASS"
+    },
+    {
+      "id": "resumen",
+      "text": "summary lists who receives (masked), who is skipped and why, limits; nothing is sent before the confirmation; sheet fits 360/1280, targets >= 44 px, axe clean",
+      "status": "PASS"
+    },
+    {
+      "id": "teclado",
+      "text": "Enter opens the sheet, Tab stays inside it, Escape closes it and the focus returns to «Enviar por correo»",
+      "status": "PASS"
+    },
+    {
+      "id": "movimiento",
+      "text": "no new animation was added; the sheet reuses the existing OverlayEnter (already reduced-motion aware); the flow completes with prefers-reduced-motion",
+      "status": "PASS"
+    },
+    {
+      "id": "uno-por-uno",
+      "text": "selection mode with 44 px checkboxes, the guest without e-mail disabled with a reason, review opens the summary for exactly the picked guests",
+      "status": "PASS"
+    },
+    {
+      "id": "envio",
+      "text": "confirming posts {audience, idempotencyKey} once; the list shows the queued note",
+      "status": "PASS"
+    },
+    {
+      "id": "decision-15",
+      "text": "403 EMAIL_NOT_VERIFIED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)",
+      "status": "PASS"
+    },
+    {
+      "id": "errores",
+      "text": "429 names the wait and the retry reuses the same idempotency key; offline says so and recovers on retry",
+      "status": "PASS"
+    },
+    {
+      "id": "csv",
+      "text": "template example shown; an invalid e-mail is reported per line before sending",
+      "status": "PASS"
+    },
+    {
+      "id": "en-US",
+      "text": "the whole sheet renders in English",
+      "status": "PASS"
+    }
+  ],
+  "axe": [
+    {
+      "screen": "lista-360",
+      "violations": []
+    },
+    {
+      "screen": "lista-1280",
+      "violations": []
+    },
+    {
+      "screen": "hoja-resumen-360",
+      "violations": []
+    },
+    {
+      "screen": "hoja-resumen-1280",
+      "violations": []
+    },
+    {
+      "screen": "bloqueo-360",
+      "violations": []
+    }
+  ]
+}

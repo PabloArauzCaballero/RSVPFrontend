@@ -1,0 +1,129 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApiClient, toApiError } from "@rsvp/api-client";
+import * as hooks from "../src/index.js";
+
+/** Decisions 14 and 15: the three operations under /notifications/celebrations/{id}/invitations/email, through the real client. */
+interface Seen { readonly method: string; readonly path: string; readonly body: unknown }
+function harness(respond: (seen: Seen) => { status?: number; body?: unknown; problem?: Record<string, unknown> }) {
+  const calls: Seen[] = [];
+  const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const seen: Seen = { method: init?.method ?? "GET", path: `${url.pathname}${url.search}`, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+    calls.push(seen);
+    const { status = 200, body = {}, problem } = respond(seen);
+    return new Response(JSON.stringify(problem ? { title: "x", status, ...problem } : body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
+  }) as unknown as typeof fetch;
+  const client = createApiClient({ baseUrl: "http://gw.test", fetchFn, refreshSession: { refresh: async () => { throw new Error("no refresh"); } }, tokenStore: { getAccessToken: async () => "session", getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined } });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return { client, calls, wrapper, queryClient };
+}
+const PREVIEW = { total: 2, eligible: 1, skipped: { noEmail: 1, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 }, recipients: [{ guestId: "g1", displayName: "Ana", emailMasked: "a***@example.com" }], limits: { perCelebrationRemaining: 10, perDayRemaining: 5, resendCooldownSeconds: 600 } };
+const row = (status: hooks.EmailDeliveryStatus, lastSentAt: string | null = null): hooks.EmailInvitationStatus => ({ guestId: "g1", status, lastSentAt, sendCount: lastSentAt ? 1 : 0 });
+afterEach(() => { vi.useRealTimers(); });
+
+describe("routes and bodies", () => {
+  it("preview sends the audience (guestIds only for SELECTED), never caches, and remembers the cooldown for the list", async () => {
+    const h = harness(() => ({ body: PREVIEW }));
+    const view = renderHook(() => hooks.useEmailInvitationPreview(h.client, "c-1", { audience: "PENDING", guestIds: ["ignored"] }), { wrapper: h.wrapper });
+    await waitFor(() => expect(view.result.current.isSuccess).toBe(true));
+    expect(h.calls[0]).toEqual({ method: "POST", path: "/notifications/celebrations/c-1/invitations/email/preview", body: { audience: "PENDING" } });
+    const cooldown = renderHook(() => hooks.useEmailResendCooldown("c-1"), { wrapper: h.wrapper });
+    expect(cooldown.result.current).toBe(600);
+    const picked = harness(() => ({ body: PREVIEW }));
+    renderHook(() => hooks.useEmailInvitationPreview(picked.client, "c-1", { audience: "SELECTED", guestIds: ["g2", "g1"] }), { wrapper: picked.wrapper });
+    await waitFor(() => expect(picked.calls).toHaveLength(1));
+    expect(picked.calls[0]?.body).toEqual({ audience: "SELECTED", guestIds: ["g2", "g1"] });
+  });
+
+  it("a closed summary (null target) makes no request", async () => {
+    const h = harness(() => ({ body: PREVIEW }));
+    renderHook(() => hooks.useEmailInvitationPreview(h.client, "c-1", null), { wrapper: h.wrapper });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(h.calls).toHaveLength(0);
+  });
+
+  it("send posts the idempotency key in the body, expects 202, and refreshes the statuses", async () => {
+    const h = harness((seen) => (seen.path.endsWith("/send") ? { status: 202, body: { batchId: "b-1", queued: 1 } } : { body: [row("QUEUED", "2026-12-04T12:00:00Z")] }));
+    const status = renderHook(() => hooks.useEmailInvitationStatus(h.client, "c-1"), { wrapper: h.wrapper });
+    await waitFor(() => expect(status.result.current.isSuccess).toBe(true));
+    const send = renderHook(() => hooks.useSendEmailInvitations(h.client, "c-1"), { wrapper: h.wrapper });
+    let batch: hooks.EmailInvitationBatch | undefined;
+    await act(async () => { batch = await send.result.current.mutateAsync({ target: { audience: "ALL" }, idempotencyKey: "00000000-0000-4000-8000-0000000000aa" }); });
+    expect(batch).toEqual({ batchId: "b-1", queued: 1 });
+    const post = h.calls.find((call) => call.method === "POST");
+    expect(post).toEqual({ method: "POST", path: "/notifications/celebrations/c-1/invitations/email/send", body: { audience: "ALL", idempotencyKey: "00000000-0000-4000-8000-0000000000aa" } });
+    await waitFor(() => expect(h.calls.filter((call) => call.method === "GET").length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("EMAIL_NOT_VERIFIED is recognised only for 403 with that code", () => {
+    expect(hooks.isEmailNotVerified(toApiError(403, "c", { title: "x", status: 403, code: "EMAIL_NOT_VERIFIED" }))).toBe(true);
+    expect(hooks.isEmailNotVerified(toApiError(403, "c", { title: "x", status: 403, code: "FORBIDDEN" }))).toBe(false);
+    expect(hooks.isEmailNotVerified(toApiError(422, "c", { title: "x", status: 422, code: "EMAIL_NOT_VERIFIED" }))).toBe(false);
+    expect(hooks.isEmailNotVerified(new Error("EMAIL_NOT_VERIFIED"))).toBe(false);
+  });
+});
+
+describe("polling: slow, growing, paused in the background, stopped when nothing is queued", () => {
+  it("grows from 5 s to a 60 s ceiling and stops without queued rows or after a failure", () => {
+    const queued = [row("QUEUED")];
+    expect(hooks.emailStatusPollInterval(queued, 1, false)).toBe(5_000);
+    expect(hooks.emailStatusPollInterval(queued, 2, false)).toBe(7_500);
+    expect(hooks.emailStatusPollInterval(queued, 100, false)).toBe(60_000);
+    expect(hooks.emailStatusPollInterval([row("SENT"), row("DELIVERED")], 1, false)).toBe(false);
+    expect(hooks.emailStatusPollInterval(undefined, 1, false)).toBe(false);
+    expect(hooks.emailStatusPollInterval(queued, 1, true)).toBe(false);
+  });
+
+  it("the query polls while something is queued, never in the background, and stops once it is delivered", async () => {
+    let state: hooks.EmailDeliveryStatus = "QUEUED";
+    const h = harness(() => ({ body: [row(state)] }));
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    const view = renderHook(() => hooks.useEmailInvitationStatus(h.client, "c-1"), { wrapper: h.wrapper });
+    await vi.waitFor(() => expect(h.calls).toHaveLength(1));
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(h.calls).toHaveLength(2);
+    state = "DELIVERED";
+    await act(async () => { await vi.advanceTimersByTimeAsync(7_500); });
+    expect(h.calls).toHaveLength(3);
+    await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+    expect(h.calls).toHaveLength(3); // nothing queued: no more requests
+    const observer = h.queryClient.getQueryCache().find({ queryKey: hooks.queryKeys.guest.emailStatus("c-1") })?.observers[0]?.options;
+    expect(observer?.refetchIntervalInBackground).toBe(false);
+    view.unmount();
+  });
+
+  it("a failing read stops the polling instead of hammering a service that is down", async () => {
+    let fail = false;
+    const h = harness(() => (fail ? { status: 503, problem: {} } : { body: [row("QUEUED")] }));
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    renderHook(() => hooks.useEmailInvitationStatus(h.client, "c-1"), { wrapper: h.wrapper });
+    await vi.waitFor(() => expect(h.calls).toHaveLength(1));
+    fail = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(h.calls).toHaveLength(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+    expect(h.calls.length).toBeLessThanOrEqual(3); // one transient retry at most, then silence
+  });
+});
+
+describe("resend cooldown", () => {
+  const sentAt = "2026-12-04T12:00:00.000Z";
+  const at = (seconds: number): number => Date.parse(sentAt) + seconds * 1000;
+  it("counts down from the server's cooldown and is zero when unknown, expired or never sent", () => {
+    expect(hooks.resendWaitMs(row("SENT", sentAt), 600, at(60))).toBe(540_000);
+    expect(hooks.resendWaitMs(row("SENT", sentAt), 600, at(600))).toBe(0);
+    expect(hooks.resendWaitMs(row("SENT", sentAt), null, at(1))).toBe(0);
+    expect(hooks.resendWaitMs(row("NONE"), 600, at(1))).toBe(0);
+    expect(hooks.resendWaitMs(undefined, 600, at(1))).toBe(0);
+  });
+  it("indexes the rows by guest; a guest without a row is NONE", () => {
+    const map = hooks.emailStatusByGuest([row("SENT", sentAt)]);
+    expect(map.get("g1")?.status).toBe("SENT");
+    expect(map.get("g2")).toBeUndefined();
+    expect(hooks.NO_EMAIL_STATUS.status).toBe("NONE");
+  });
+});

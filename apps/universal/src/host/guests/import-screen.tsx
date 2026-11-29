@@ -11,11 +11,14 @@ import { ActionButton, Celebrate, Field, ScreenActions, useStyles } from "../ui"
 import { FailureNotice, TextAction } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { csvLimitProblem, MAX_CSV_BYTES } from "./csv-limits";
+import { csvEmailProblems, type CsvEmailProblem } from "./csv-emails";
+import { copyText } from "../../platform/clipboard";
 import { isImportField, reasonKey } from "./import-reasons";
 
 /** C21 · CSV import. Valid rows go in, invalid rows come back with their line number and reason (REQ-F16-03). */
 
 export { MAX_CSV_BYTES };
+const MAX_LISTED_BAD = 20;
 
 export function ImportReport({ report }: { readonly report: CsvReport }): ReactNode {
   const styles = useStyles();
@@ -45,6 +48,9 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
   const run = useImportGuests(client, celebrationId);
   const [csv, setCsv] = useState("");
   const [problem, setProblem] = useState("");
+  // E-mails the server would refuse, found before sending (same rule as the add form); the person fixes the file or imports the rest.
+  const [badEmails, setBadEmails] = useState<readonly CsvEmailProblem[]>([]);
+  const [copied, setCopied] = useState(false);
   const flight = useSingleFlightGate();
 
   const choose = async (): Promise<void> => {
@@ -53,14 +59,20 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
     if (file.size > MAX_CSV_BYTES) { setProblem(t("guests.import.fileTooBig")); return; }
     setProblem(""); setCsv(file.text);
   };
+  const start = (): void => {
+    if (!flight.begin()) return;
+    setProblem(""); setBadEmails([]);
+    run.mutate(csv, { onSettled: flight.end });
+  };
   const submit = (): void => {
     if (!csv.trim()) { setProblem(t("guests.import.empty")); return; }
     const limit = csvLimitProblem(csv);
     if (limit) { setProblem(t(`guests.import.${limit}`)); return; }
-    if (!flight.begin()) return;
-    setProblem("");
-    run.mutate(csv, { onSettled: flight.end });
+    const bad = csvEmailProblems(csv);
+    if (bad.length > 0) { setBadEmails(bad); return; }
+    start();
   };
+  const copyExample = async (): Promise<void> => { setCopied(await copyText(`${t("guests.import.header")}\r\n${t("guests.import.exampleRow")}`)); };
   return (
     <View style={{ gap: spacing[4] }}>
       {run.data ? (
@@ -76,8 +88,31 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
           <Text style={styles.body}>{t("guests.import.steps")}</Text>
           <Text selectable style={[styles.muted, { fontFamily: fonts.mono, fontWeight: "600" }]}>{t("guests.import.header").split(",").join(",\u200b")}</Text>
           <Text style={styles.muted}>{t("guests.import.headerNote")}</Text>
+          <Text style={styles.muted}>{t("guests.import.example")}</Text>
+          <Text selectable testID="csv-example" style={[styles.muted, { fontFamily: fonts.mono }]}>{t("guests.import.exampleRow").split(",").join(",\u200b")}</Text>
+          <View style={styles.row}>
+            <ActionButton icon="copy" variant="secondary" label={t("guests.import.copyExample")} onPress={() => { void copyExample(); }} testID="copy-csv-example" />
+            {copied ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{t("guests.import.exampleCopied")}</Text> : null}
+          </View>
           {canPickTextFile ? <ActionButton icon="plus" variant="secondary" label={t("guests.import.chooseFile")} onPress={() => { void choose(); }} /> : null}
-          <Field label={t("guests.import.csvLabel")} multiline mono value={csv} onChange={(value) => { setCsv(value); setProblem(""); }} error={problem || undefined} testID="csv-input" />
+          <Field label={t("guests.import.csvLabel")} multiline mono value={csv} onChange={(value) => { setCsv(value); setProblem(""); setBadEmails([]); }} error={problem || undefined} testID="csv-input" />
+          {badEmails.length > 0 ? (
+            <View testID="csv-email-check" accessibilityLiveRegion="polite" style={{ gap: spacing[2] }}>
+              <Text accessibilityRole="header" style={styles.label}>{t("guests.import.checkTitle")}</Text>
+              <Text style={styles.body}>{t("guests.import.checkBody")}</Text>
+              {badEmails.slice(0, MAX_LISTED_BAD).map((item) => (
+                <View key={item.line} testID={`csv-email-error-${item.line}`} accessible style={[styles.notice, styles.noticeError]}>
+                  <Text style={styles.label}>{t("guests.import.line", { line: item.line })} · {t("guests.import.field", { field: t("guests.import.fields.email") })}</Text>
+                  <Text style={styles.body}>{t(item.reason === "tooLong" ? "guests.form.errors.tooLong" : "guests.import.reasons.email")}</Text>
+                </View>
+              ))}
+              {badEmails.length > MAX_LISTED_BAD ? <Text style={styles.muted}>{t("guests.email.summary.recipientsMore", { count: badEmails.length - MAX_LISTED_BAD })}</Text> : null}
+              <View style={styles.row}>
+                <ActionButton icon="arrow" label={t("guests.import.checkAnyway")} onPress={start} testID="import-anyway" />
+                <ActionButton icon="close" variant="secondary" label={t("guests.import.checkFix")} onPress={() => setBadEmails([])} testID="import-fix" />
+              </View>
+            </View>
+          ) : null}
           <FailureNotice error={run.error} onRetry={submit} />
         </View>
       )}

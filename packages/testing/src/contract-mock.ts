@@ -60,7 +60,18 @@ export function createContractMock(options: MockOptions = {}) {
     notifications: [] as unknown[],
     devices: [] as unknown[],
     failNext: [] as MockResponse[],
-    log: [] as MockRequest[]
+    log: [] as MockRequest[],
+    /**
+     * Invitation by e-mail (decisions 14/15), written from the AGREED contract (backend OpenAPI not published yet): preview/send/status under
+     * `/notifications/celebrations/{id}/invitations/email`. `verified` false answers 403 EMAIL_NOT_VERIFIED where `gate` says (preview, send or both).
+     */
+    email: {
+      verified: true, gate: "send" as "preview" | "send" | "both",
+      perCelebrationRemaining: 500, perDayRemaining: 100, resendCooldownSeconds: 600,
+      status: new Map<string, { status: string; lastSentAt: string | null; sendCount: number }>(),
+      unsubscribed: new Set<string>(), bounced: new Set<string>(),
+      sends: new Map<string, { queued: number; batchId: string }>(), batches: 0
+    }
   };
 
   const addGuest = (partial: Partial<MockGuest> & { name: string }): MockGuest => {
@@ -270,6 +281,51 @@ export function createContractMock(options: MockOptions = {}) {
           item.readAt ??= now().toISOString();
           return json(200, { id: item.id, readAt: item.readAt });
         }
+        const emailRoute = /^invitations\/email\/(preview|send|status)$/.exec(rest);
+        if (emailRoute) {
+          const mail = state.email;
+          const op = emailRoute[1];
+          if (op === "status") {
+            if (method !== "GET") return problem(405, "Method not allowed");
+            return json(200, [...mail.status.entries()].map(([guestId, row]) => ({ guestId, ...row })));
+          }
+          if (method !== "POST") return problem(405, "Method not allowed");
+          if (!mail.verified && (mail.gate === "both" || mail.gate === op)) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_NOT_VERIFIED" });
+          const body = bodyOf();
+          const audience = body["audience"];
+          if (audience !== "ALL" && audience !== "PENDING" && audience !== "SELECTED") return problem(422, "audience must be ALL, PENDING or SELECTED", { field: "audience" });
+          const ids = body["guestIds"];
+          if (audience === "SELECTED" && (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== "string"))) return problem(422, "guestIds is required for SELECTED", { field: "guestIds" });
+          if (audience !== "SELECTED" && ids !== undefined) return problem(422, "guestIds is only for SELECTED", { field: "guestIds" });
+          const candidates = [...state.guests.values()].filter((g) => audience === "ALL" || (audience === "PENDING" ? g.status === "PENDING" : (ids as string[]).includes(g.id)));
+          const skipped = { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 };
+          const eligible: MockGuest[] = [];
+          const room = Math.min(mail.perDayRemaining, mail.perCelebrationRemaining);
+          for (const guest of candidates) {
+            const row = mail.status.get(guest.id);
+            const recently = row?.lastSentAt && now().getTime() - Date.parse(row.lastSentAt) < mail.resendCooldownSeconds * 1000 && ["QUEUED", "SENT", "DELIVERED"].includes(row.status);
+            if (!guest.email) skipped.noEmail += 1;
+            else if (mail.unsubscribed.has(guest.id)) skipped.unsubscribed += 1;
+            else if (mail.bounced.has(guest.id) || row?.status === "BOUNCED") skipped.bounced += 1;
+            else if (recently) skipped.alreadySentRecently += 1;
+            else if (eligible.length >= room) skipped.limitReached += 1;
+            else eligible.push(guest);
+          }
+          const masked = (email: string): string => `${email.slice(0, 1)}***@${email.split("@")[1] ?? ""}`;
+          if (op === "preview") {
+            return json(200, { total: candidates.length, eligible: eligible.length, skipped, recipients: eligible.map((g) => ({ guestId: g.id, displayName: g.name, emailMasked: masked(g.email ?? "") })), limits: { perCelebrationRemaining: mail.perCelebrationRemaining, perDayRemaining: mail.perDayRemaining, resendCooldownSeconds: mail.resendCooldownSeconds } });
+          }
+          const key = body["idempotencyKey"];
+          if (typeof key !== "string" || key.length < 8) return problem(422, "idempotencyKey is required", { field: "idempotencyKey" });
+          const replay = mail.sends.get(key);
+          if (replay) return json(202, replay);
+          mail.batches += 1;
+          const accepted = { batchId: uuid(800 + mail.batches), queued: eligible.length };
+          for (const guest of eligible) { const row = mail.status.get(guest.id); mail.status.set(guest.id, { status: "QUEUED", lastSentAt: now().toISOString(), sendCount: (row?.sendCount ?? 0) + 1 }); }
+          mail.perDayRemaining -= eligible.length; mail.perCelebrationRemaining -= eligible.length;
+          mail.sends.set(key, accepted);
+          return json(202, accepted);
+        }
         if (rest === "recipients" && method === "PUT") { state.recipientSyncs += 1; return json(200, { total: state.guests.size, synced: state.guests.size, skipped: 0, rejected: 0 }); }
         if (rest === "devices" && method === "GET") return json(200, { items: state.devices });
         if (rest === "devices" && method === "POST") { const device = { id: uuid(700 + state.devices.length), installationId: bodyOf()["installationId"], projectId: uuid(1), platform: bodyOf()["platform"], version: 1, status: "ACTIVE", createdAt: now().toISOString(), updatedAt: now().toISOString() }; state.devices.push(device); return json(201, device); }
@@ -379,6 +435,13 @@ export function createContractMock(options: MockOptions = {}) {
 
   return {
     state, handle, addGuest, listGuests: () => [...state.guests.values()],
+    /** What the delivery provider would report later: QUEUED → SENT → DELIVERED (or BOUNCED for the given guests). */
+    advanceEmails: (to: "SENT" | "DELIVERED", bounce: readonly string[] = []): void => {
+      for (const [guestId, row] of state.email.status) {
+        if (bounce.includes(guestId)) { state.email.status.set(guestId, { ...row, status: "BOUNCED" }); state.email.bounced.add(guestId); }
+        else if (row.status === "QUEUED" || (to === "DELIVERED" && row.status === "SENT")) state.email.status.set(guestId, { ...row, status: to });
+      }
+    },
     /** A `fetch` that answers from the mock; plug it into createApiClient({ fetchFn }). */
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => dispatch(input, init)) as typeof fetch,
     /** Same, but after a delay and with an optional network cut (`offline`) to exercise retries. */

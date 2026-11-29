@@ -1,16 +1,20 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, TextInput, View } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
-import { useGuestGroups, useGuestList, useGuestSummary, type GuestListFilters, type RsvpStatus } from "@rsvp/query-hooks";
+import { emailStatusByGuest, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type RsvpStatus } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, EmptyState, FilterSelect, OverflowMenu, useStyles } from "../ui";
+import { ActionButton, EmptyState, FilterSelect, Notice, OverflowMenu, useStyles } from "../ui";
 import { FreshnessLine, GUEST_ROW_HEIGHT, GuestListSkeleton, GuestRow, RetryNotice, TextAction } from "./parts";
 import { GUEST_SETTINGS_PATH } from "./settings-input";
 import { lastPageOffset } from "./paging";
 import { notYetListed } from "./recent-guests";
+import { RowEmailFooter, SelectBox, SelectionBar, SendEmailSheet } from "./email-invites-ui";
+import { rememberSendIntent, takeSendIntent } from "./email-invites";
+import { rememberVerifyReturn } from "../../platform/verify-return";
+import { ACCOUNT_LINK_ROUTES } from "../../auth/routes";
 
 
 /** C19 · Guest list: server-side search, status filter and paging, so 500 guests stay as light as 5 (REQ-F16-01). */
@@ -24,6 +28,18 @@ function useDebounced<TValue>(value: TValue, delay: number): TValue {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => { const timer = setTimeout(() => setDebounced(value), delay); return () => clearTimeout(timer); }, [value, delay]);
   return debounced;
+}
+
+/** The clock of the resend cooldowns: ticks every 15 s only while some guest is still waiting, so an idle list schedules nothing. */
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
 }
 
 /** Mounted only once the list has answered, so the filter never competes with the list for the first request. */
@@ -59,7 +75,7 @@ function TotalsStrip({ total, confirmed, pending, declined }: { readonly total: 
   );
 }
 
-function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebrationId: string; readonly timeZone: string; readonly onNavigate: (href: string) => void }): ReactNode {
+function ListBody({ celebrationId, timeZone, onNavigate, resumeSend = false }: { readonly celebrationId: string; readonly timeZone: string; readonly onNavigate: (href: string) => void; readonly resumeSend?: boolean }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
   const { scheme } = useTheme();
@@ -77,6 +93,37 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const counts: Readonly<Record<RsvpStatus | "ALL", number | undefined>> = { ALL: summary?.total, PENDING: summary?.pending, CONFIRMED: summary?.confirmed, DECLINED: summary?.declined };
   const go = (path: string) => () => onNavigate(withCelebration(path, celebrationId));
   const filtered = status !== "ALL" || term !== "" || group !== "";
+
+  // Invitation by e-mail: the sheet (null = closed; target null = choosing who), the one-by-one selection, and the state of every send.
+  const [sheet, setSheet] = useState<{ readonly target: EmailInvitationTarget | null } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [sentNote, setSentNote] = useState<number | null>(null);
+  const emailStatus = useEmailInvitationStatus(client, celebrationId);
+  const statusByGuest = emailStatusByGuest(emailStatus.data);
+  const cooldownSeconds = useEmailResendCooldown(celebrationId);
+  const waiting = cooldownSeconds !== null && (emailStatus.data ?? []).some((row) => row.lastSentAt !== null && Date.parse(row.lastSentAt) + cooldownSeconds * 1000 > Date.now());
+  const now = useNow(waiting);
+  const toggle = (guestId: string): void => setSelected((current) => { const next = new Set(current); if (next.has(guestId)) next.delete(guestId); else next.add(guestId); return next; });
+  const review = (guestIds: readonly string[]): void => { setSentNote(null); setSheet({ target: { audience: "SELECTED", guestIds } }); };
+  // Back from verifying the e-mail (decision 15): the summary reopens with the same choice.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeSend || resumed.current) return;
+    resumed.current = true;
+    void takeSendIntent(celebrationId).then((intent) => {
+      if (!intent) return;
+      if (intent.audience === "SELECTED") setSelected(new Set(intent.guestIds));
+      setSheet({ target: intent.audience === "SELECTED" ? { audience: "SELECTED", guestIds: intent.guestIds } : { audience: intent.audience } });
+    });
+  }, [resumeSend, celebrationId]);
+  const verifyEmail = (target: EmailInvitationTarget): void => {
+    const back = withCelebration(HOST_ROUTES.guests, celebrationId) + "&enviar=1";
+    void Promise.all([rememberSendIntent(celebrationId, { audience: target.audience, guestIds: target.guestIds ?? [] }), rememberVerifyReturn(back)]).then(() => {
+      setSheet(null);
+      onNavigate(`${ACCOUNT_LINK_ROUTES.verifyEmail}?returnTo=${encodeURIComponent(back)}`);
+    });
+  };
 
   const data = list.data;
   // A page that no longer exists (guests erased from the last page) steps back to the last one instead of showing an empty list with no way out.
@@ -99,6 +146,14 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   return (
     <View style={{ gap: spacing[4] }}>
       {empty || !summary || summary.total === 0 ? null : <TotalsStrip total={summary.total} confirmed={summary.confirmed} pending={summary.pending} declined={summary.declined} />}
+      {empty ? null : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
+          <ActionButton icon="invitation" label={t("guests.email.action")} onPress={() => { setSentNote(null); setSheet({ target: null }); }} testID="send-email" />
+        </View>
+      )}
+      {selecting ? <SelectionBar count={selected.size} onReview={() => review([...selected])} onCancel={() => { setSelecting(false); setSelected(new Set()); }} /> : null}
+      {sentNote !== null ? <Notice kind="success"><Text testID="sent-note" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.sent", { count: sentNote })}</Text></Notice> : null}
+      {emailStatus.isError && !emailStatus.data ? <Notice kind="error"><Text style={styles.body}>{t("guests.email.statusError")}</Text><ActionButton icon="refresh" variant="secondary" label={t("guests.email.statusRetry")} onPress={() => { void emailStatus.refetch(); }} testID="email-status-retry" /></Notice> : null}
       {empty ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
           <View style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
@@ -128,8 +183,11 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
               <Stagger>
                 {data.items.map((guest, index) => (
                   <View key={guest.guestId} role="listitem" style={index > 0 || appearing.length > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined}>
-                    <GuestRow name={guest.name} status={guest.status} label={t("guests.list.open", { name: guest.name })} onPress={() => onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId))}
-                      detail={[guest.email ?? guest.phone, guest.allowedCompanions > 0 ? t("guests.list.companions", { count: guest.allowedCompanions }) : null].filter(Boolean).join(" · ")} />
+                    <GuestRow name={guest.name} status={guest.status} label={selecting ? t("guests.email.select.row", { name: guest.name }) : t("guests.list.open", { name: guest.name })}
+                      onPress={() => { if (!selecting) onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId)); else if (guest.email) toggle(guest.guestId); }}
+                      detail={[guest.email ?? guest.phone, guest.allowedCompanions > 0 ? t("guests.list.companions", { count: guest.allowedCompanions }) : null].filter(Boolean).join(" · ")}
+                      {...(selecting ? { select: <SelectBox checked={selected.has(guest.guestId)} disabled={!guest.email} label={guest.email ? t("guests.email.select.row", { name: guest.name }) : t("guests.email.select.noEmail", { name: guest.name })} onPress={() => toggle(guest.guestId)} testID={`select-${guest.guestId}`} /> } : {})}
+                      footer={<RowEmailFooter guestId={guest.guestId} name={guest.name} hasEmail={Boolean(guest.email)} row={statusByGuest.get(guest.guestId)} cooldownSeconds={cooldownSeconds} now={now} timeZone={timeZone} onSend={(id) => review([id])} />} />
                   </View>
                 ))}
               </Stagger>
@@ -142,14 +200,19 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
               <ActionButton icon="arrow" variant="secondary" label={t("guests.list.next")} disabled={to >= data.total} onPress={() => setOffset(offset + PAGE_SIZE)} />
             </View>
           ) : null}
-          <FreshnessLine freshness={data.freshness} timeZone={timeZone} onRefresh={() => { void list.refetch(); }} />
+          <FreshnessLine freshness={data.freshness} timeZone={timeZone} onRefresh={() => { void list.refetch(); void emailStatus.refetch(); }} />
         </View>
+      ) : null}
+      {sheet ? (
+        <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => setSheet(null)} onVerify={verifyEmail}
+          onChoose={(choice) => { if (choice === "oneByOne") { setSheet(null); setSelecting(true); setSelected(new Set()); } else setSheet({ target: choice }); }}
+          onSent={(queued) => { setSentNote(queued); setSelecting(false); setSelected(new Set()); }} />
       ) : null}
     </View>
   );
 }
 
-export function GuestListScreen(props: ScreenProps): ReactNode {
+export function GuestListScreen(props: ScreenProps & { /** Back from verifying the e-mail: reopen the summary the host left. */ readonly resumeSend?: boolean }): ReactNode {
   const t = useT();
   const go = (path: string, celebrationId: string) => () => props.onNavigate(withCelebration(path, celebrationId));
   return (
@@ -162,7 +225,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
           { key: "settings", label: t("guests.list.settings"), testID: "guest-settings", onPress: go(GUEST_SETTINGS_PATH, celebration.id) }
         ]} />
       )}>
-      {({ celebration }) => <ListBody celebrationId={celebration.id} timeZone={celebration.timeZone} onNavigate={props.onNavigate} />}
+      {({ celebration }) => <ListBody celebrationId={celebration.id} timeZone={celebration.timeZone} onNavigate={props.onNavigate} resumeSend={props.resumeSend ?? false} />}
     </CelebrationScreen>
   );
 }

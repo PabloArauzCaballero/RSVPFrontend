@@ -31,6 +31,17 @@ export type UnregisteredRsvpInput = z.infer<typeof unregisteredRsvpSchema>;
 const E164 = /^\+[1-9][0-9]{7,14}$/;
 const phone = z.string().trim().transform((value) => value.replace(/[\s.()-]/g, '')).refine((value) => value === '' || E164.test(value), 'phone');
 
+/**
+ * The guest's optional e-mail, one rule for the add form and the CSV pre-check: empty is fine, otherwise at most 254 characters and a valid address.
+ * Returns the error code a screen translates (`tooLong`, `email`) or null.
+ */
+export function guestEmailProblem(value: string): 'tooLong' | 'email' | null {
+  const text = value.trim();
+  if (text === '') return null;
+  if (text.length > RSVP_LIMITS.email) return 'tooLong';
+  return z.string().email().safeParse(text).success ? null : 'email';
+}
+
 /** Host adds one guest (POST /guests/celebrations/{id}/guests): at least one contact, email or phone (contract v1.9.0). */
 export const guestSchema = z.object({
   name: z.string().trim().min(1, 'required').max(RSVP_LIMITS.name, 'tooLong'),

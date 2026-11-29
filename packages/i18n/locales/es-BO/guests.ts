@@ -10,6 +10,25 @@ export const guestsEsBO = {
     offline: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; lo que escribiste sigue aquí."
   },
   status: { PENDING: "Sin responder", CONFIRMED: "Confirmó", DECLINED: "No asistirá" },
+  email: {
+    action: "Enviar por correo", actionMore: "Enviar la invitación por correo", chooseTitle: "¿A quién le envías la invitación?", chooseIntro: "Le llega por correo con el diseño de tu invitación y su enlace personal. Antes de enviar verás un resumen.",
+    all: "A todos", allHint: "A cada invitado que tenga correo.", pending: "A los que faltan por responder", pendingHint: "Solo a quienes aún no responden.", oneByOne: "Uno por uno", oneByOneHint: "Marca en tu lista a quién se la envías.", close: "Cerrar",
+    select: { start: "Elige a quién enviar", row: "Elegir a {{name}}", noEmail: "{{name}} no tiene correo", count_one: "{{count}} elegido", count_other: "{{count}} elegidos", none: "Marca a quién le envías la invitación.", review: "Revisar y enviar", cancel: "Cancelar selección", region: "Selección para enviar por correo" },
+    row: { send: "Enviar", resend: "Reenviar", retry: "Reintentar", sendTo: "Enviar invitación a {{name}}", resendTo: "Reenviar invitación a {{name}}", retryTo: "Reintentar el envío a {{name}}", noEmail: "Sin correo", lastSent: "Último envío: {{date}}", sentTimes_one: "{{count}} envío", sentTimes_other: "{{count}} envíos" },
+    why: { wait: "Podrás reenviar en {{time}}.", BOUNCED: "Su correo rebotó: corrígelo antes de reenviar.", UNSUBSCRIBED: "Se dio de baja: no recibirá más correos.", QUEUED: "Ya está en cola.", noEmail: "Agrega su correo para poder enviarle la invitación." },
+    wait: { s: "{{count}} s", min: "{{count}} min", h: "{{count}} h" },
+    status: { NONE: "Sin enviar", QUEUED: "En cola", SENT: "Enviado", DELIVERED: "Entregado", BOUNCED: "Rebotó", FAILED: "Falló", UNSUBSCRIBED: "Se dio de baja", label: "Correo: {{status}}" },
+    summary: {
+      title: "Resumen del envío", loading: "Calculando quién la recibe…", willReceive_one: "La recibirá {{count}} invitado", willReceive_other: "La recibirán {{count}} invitados", nobody: "Nadie la recibiría con esta selección.", nobodyHint: "Revisa los motivos de abajo o cambia la selección.",
+      recipients: "Quiénes la reciben", recipientsMore_one: "y {{count}} más", recipientsMore_other: "y {{count}} más", skipped: "Se omiten {{count}}", skippedNone: "No se omite a nadie.",
+      reasons: { noEmail: "Sin correo: {{count}}", unsubscribed: "Se dieron de baja: {{count}}", bounced: "Su correo rebotó: {{count}}", limitReached: "Pasan el límite de envíos: {{count}}", alreadySentRecently: "Ya la recibieron hace poco: {{count}}" },
+      limits: "Límites", limitsLine: "Te quedan {{perDay}} envíos hoy y {{perCelebration}} en esta celebración.", cooldown: "A cada invitado puedes reenviarle pasados {{time}}.",
+      confirm_one: "Enviar a {{count}} invitado", confirm_other: "Enviar a {{count}} invitados", sending: "Enviando…", cancel: "Cancelar", back: "Volver"
+    },
+    sent_one: "Listo: {{count}} correo en cola. Verás el estado de cada invitado en tu lista.", sent_other: "Listo: {{count}} correos en cola. Verás el estado de cada invitado en tu lista.",
+    gate: { title: "Verifica tu correo para enviar", body: "Para enviar invitaciones necesitamos confirmar que este correo es tuyo. Puedes seguir armando tu invitación; solo el envío lo pide.", action: "Verificar mi correo", retry: "Ya lo verifiqué", later: "Ahora no", kept: "Tu selección se guarda y la retomas al volver." },
+    statusError: "No pudimos actualizar el estado de los envíos.", statusRetry: "Actualizar estados", statusUpdating: "Actualizando estados de envío…"
+  },
   fresh: {
     updated: "Actualizado {{date}}", never: "Aún no hay datos procesados.",
     lag_one: "Los últimos cambios pueden tardar unos segundos en verse ({{count}} por procesar).",
@@ -50,7 +69,7 @@ export const guestsEsBO = {
     companions: "Acompañantes permitidos: {{count}}", open: "Abrir a {{name}}", retry: "Reintentar", settings: "Ajustes de invitados", groupFilter: "Filtrar por grupo", allGroups: "Todos los grupos"
   },
   form: {
-    title: "Agregar invitado", intro: "Con un correo o un teléfono basta.", name: "Nombre", email: "Correo electrónico", emailHelp: "Se usa para enviarle su invitación.", companions: "Acompañantes permitidos", companionsHelp: "Cuántas personas más puede traer sin pedir aprobación.",
+    title: "Agregar invitado", intro: "Con un correo o un teléfono basta.", name: "Nombre", email: "Correo electrónico", emailHelp: "Opcional si escribes un teléfono. Con correo podrás enviarle la invitación desde tu lista.", companions: "Acompañantes permitidos", companionsHelp: "Cuántas personas más puede traer sin pedir aprobación.",
     duplicateTitle: "¿Agregar de todos modos?", duplicateBody: "Ya hay un invitado con este mismo contacto: {{name}}. Si lo agregas, tendrás dos fichas y dos enlaces distintos.", duplicateConfirm: "Agregar de todos modos",
     group: "Grupo familiar", noGroup: "Sin grupo", save: "Agregar a mi lista", saving: "Agregando…", saved: "{{name}} ya está en tu lista.", savedDetail: "Puede tardar unos segundos en verse en la lista. Escribe al siguiente cuando quieras.", back: "Volver a la lista",
     firstTitle: "Ya tienes a tu primer invitado", firstBody: "Ahora dale su enlace personal para que responda en un toque.", firstAction: "Ver mi lista",
@@ -59,7 +78,7 @@ export const guestsEsBO = {
   },
   import: {
     title: "Importar invitados", intro: "Trae tu lista de una vez desde un archivo CSV.", steps: "La primera fila debe ser:", header: "name,email,phone,locale,allowedCompanions,groupId",
-    headerNote: "groupId es opcional. Cada fila lleva correo o teléfono con código de país. Máximo 1000 filas.", csvLabel: "O pega el CSV aquí", chooseFile: "Elegir archivo CSV",
+    headerNote: "groupId es opcional. Cada fila lleva correo o teléfono con código de país; con correo podrás enviarle la invitación. Máximo 1000 filas.", example: "Ejemplo de una fila:", exampleRow: "Ana Pérez,ana@correo.com,+59171234567,es-BO,1,", copyExample: "Copiar encabezado y ejemplo", exampleCopied: "Copiado. Pégalo en tu hoja de cálculo.", checkTitle: "Revisa estos correos antes de importar", checkBody: "Estas filas se omitirán si importas ahora. Corrígelas en el archivo o importa el resto.", checkAnyway: "Importar el resto", checkFix: "Corregir el archivo", csvLabel: "O pega el CSV aquí", chooseFile: "Elegir archivo CSV",
     run: "Importar", running: "Importando…", empty: "Pega o elige un CSV primero.", fileTooBig: "El archivo supera 1 MB.", tooManyRows: "El CSV tiene más de 1000 filas. Divídelo en archivos más pequeños.", result: "Resultado de la importación",
     fields: { name: "nombre", email: "correo", phone: "teléfono", contact: "contacto", csv: "archivo", locale: "idioma", allowedCompanions: "acompañantes", groupId: "grupo" }, reasons: { email: "El correo no es válido.", contact: "Falta un correo o un teléfono.", header: "La primera fila no tiene el formato esperado.", name: "Falta el nombre o es demasiado largo (1 a 200 caracteres).", phone: "El teléfono necesita el código de país, por ejemplo +59171234567.", locale: "El idioma no es válido.", companions: "Los acompañantes son un número entero, de 0 en adelante.", group: "Ese grupo no existe.", other: "Revisa esta fila." },
     summary: "{{imported}} importados, {{failed}} con error, de {{total}} filas.", errorsTitle: "Filas que revisar", line: "Línea {{line}}", field: "Campo: {{field}}",

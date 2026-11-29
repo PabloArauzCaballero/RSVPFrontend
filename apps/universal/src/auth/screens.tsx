@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { fieldErrorsOf, isInvalidLink, loginSchema, passwordResetSchema, recoverySchema, validate } from "@rsvp/auth";
+import { fieldErrorsOf, isInvalidLink, loginSchema, passwordResetSchema, recoverySchema, safeReturnTo, validate } from "@rsvp/auth";
+import { clearVerifyReturn, peekVerifyReturn } from "../platform/verify-return";
 import { useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
 import { AuthField, AuthLayout, Banner, FormActions, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
@@ -155,7 +156,7 @@ type VerifyState = "checking" | "verified" | "invalid" | "failed";
  * B4 · Opening the verification link confirms the e-mail at once (one request per visit). States:
  * checking, verified, invalid or expired link, and a network or server failure that can be retried.
  */
-export function VerifyEmailScreen({ onNavigate, token }: LinkScreenProps): ReactNode {
+export function VerifyEmailScreen({ onNavigate, token, returnTo = null }: LinkScreenProps): ReactNode {
   const authStyles = useAuthStyles();
   const t = useT();
   const auth = useAuth();
@@ -169,7 +170,15 @@ export function VerifyEmailScreen({ onNavigate, token }: LinkScreenProps): React
     auth.confirmEmail(token).then(() => setState("verified"), (error: unknown) => setState(isInvalidLink(error) ? "invalid" : "failed"));
   }, [auth, token, attempt]);
   const signedIn = auth.state.session !== null;
-  const next = (): void => onNavigate(signedIn ? "/" : AUTH_ROUTES.login);
+  // Decision 15: a host stopped at «Enviar por correo» comes back to their list (the link opens a fresh page, so the place is also kept on the device).
+  const [stored, setStored] = useState<string | null>(null);
+  useEffect(() => { void peekVerifyReturn().then(setStored); }, []);
+  const back = safeReturnTo(returnTo) ?? stored;
+  const next = (): void => {
+    if (back) void clearVerifyReturn();
+    onNavigate(back ? (signedIn ? back : loginHref(back)) : signedIn ? "/" : AUTH_ROUTES.login);
+  };
+  if (!token && signedIn && back) return <PendingVerification auth={auth} onBack={next} />;
   if (state === "checking") {
     return <AuthLayout title={t("auth.verify.title")} intro={t("auth.verify.checking")} illustration="verifying"><View accessibilityLiveRegion="polite" /></AuthLayout>;
   }
@@ -192,6 +201,24 @@ export function VerifyEmailScreen({ onNavigate, token }: LinkScreenProps): React
     );
   }
   return <InvalidVerificationLink signedIn={signedIn} onNavigate={onNavigate} onContinue={next} />;
+}
+
+/** The host arrived without a link, from «Enviar por correo»: tell them what to do and let them ask for a new link or go back. */
+function PendingVerification({ auth, onBack }: { readonly auth: ReturnType<typeof useAuth>; readonly onBack: () => void }): ReactNode {
+  const authStyles = useAuthStyles();
+  const t = useT();
+  const submitState = useAuthSubmit();
+  return (
+    <AuthLayout title={t("auth.verify.pendingTitle")} intro={t("auth.verify.pendingBody")} illustration="verifying">
+      <View style={authStyles.form}>
+        <SubmitButton label={t("auth.verify.resend")} busyLabel={t("common.loading")} busy={submitState.busy} blocked={submitState.waitSeconds > 0 || submitState.status.kind === "sent"}
+          onPress={() => { void submitState.run(async () => { await auth.resendVerification(); return { kind: "sent" }; }); }} testID="verify-resend" />
+        {submitState.status.kind === "sent" ? <Banner kind="success">{t("auth.verify.resent")}</Banner> : null}
+        <FailureBanner submit={submitState} />
+      </View>
+      <TextLink label={t("auth.verify.pendingBack")} onPress={onBack} />
+    </AuthLayout>
+  );
 }
 
 /** An unusable link: signed in, ask for a new one right here; signed out, sign in and come back here to ask. */

@@ -13,6 +13,25 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     offline: "There is no connection to the server. Check your internet and try again; what you typed is still here."
   },
   status: { PENDING: "Not answered", CONFIRMED: "Confirmed", DECLINED: "Not attending" },
+  email: {
+    action: "Send by email", actionMore: "Send the invitation by email", chooseTitle: "Who do you send the invitation to?", chooseIntro: "It reaches them by email with your invitation's design and their personal link. You will see a summary before anything is sent.",
+    all: "To everyone", allHint: "To every guest who has an email.", pending: "To those who have not replied", pendingHint: "Only to guests who have not answered yet.", oneByOne: "One by one", oneByOneHint: "Pick in your list who gets it.", close: "Close",
+    select: { start: "Pick who to send to", row: "Pick {{name}}", noEmail: "{{name}} has no email", count_one: "{{count}} picked", count_other: "{{count}} picked", none: "Pick who gets the invitation.", review: "Review and send", cancel: "Cancel selection", region: "Selection to send by email" },
+    row: { send: "Send", resend: "Resend", retry: "Try again", sendTo: "Send the invitation to {{name}}", resendTo: "Resend the invitation to {{name}}", retryTo: "Try sending to {{name}} again", noEmail: "No email", lastSent: "Last sent: {{date}}", sentTimes_one: "{{count}} send", sentTimes_other: "{{count}} sends" },
+    why: { wait: "You can resend in {{time}}.", BOUNCED: "Their email bounced: fix it before resending.", UNSUBSCRIBED: "They unsubscribed: they will not get more emails.", QUEUED: "Already queued.", noEmail: "Add their email to send them the invitation." },
+    wait: { s: "{{count}} s", min: "{{count}} min", h: "{{count}} h" },
+    status: { NONE: "Not sent", QUEUED: "Queued", SENT: "Sent", DELIVERED: "Delivered", BOUNCED: "Bounced", FAILED: "Failed", UNSUBSCRIBED: "Unsubscribed", label: "Email: {{status}}" },
+    summary: {
+      title: "Sending summary", loading: "Working out who gets it…", willReceive_one: "{{count}} guest will get it", willReceive_other: "{{count}} guests will get it", nobody: "Nobody would get it with this selection.", nobodyHint: "Check the reasons below or change the selection.",
+      recipients: "Who gets it", recipientsMore_one: "and {{count}} more", recipientsMore_other: "and {{count}} more", skipped: "{{count}} skipped", skippedNone: "Nobody is skipped.",
+      reasons: { noEmail: "No email: {{count}}", unsubscribed: "Unsubscribed: {{count}}", bounced: "Email bounced: {{count}}", limitReached: "Over the sending limit: {{count}}", alreadySentRecently: "Got it recently: {{count}}" },
+      limits: "Limits", limitsLine: "You have {{perDay}} sends left today and {{perCelebration}} for this celebration.", cooldown: "You can resend to each guest after {{time}}.",
+      confirm_one: "Send to {{count}} guest", confirm_other: "Send to {{count}} guests", sending: "Sending…", cancel: "Cancel", back: "Back"
+    },
+    sent_one: "Done: {{count}} email queued. You will see each guest's status in your list.", sent_other: "Done: {{count}} emails queued. You will see each guest's status in your list.",
+    gate: { title: "Verify your email to send", body: "To send invitations we need to confirm this email is yours. You can keep building your invitation; only sending asks for it.", action: "Verify my email", retry: "I verified it", later: "Not now", kept: "Your selection is kept and you pick it up when you come back." },
+    statusError: "We could not refresh the sending status.", statusRetry: "Refresh status", statusUpdating: "Refreshing sending status…"
+  },
   fresh: {
     updated: "Updated {{date}}", never: "No processed data yet.",
     lag_one: "The latest changes can take a few seconds to show ({{count}} waiting to be processed).",
@@ -53,7 +72,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     companions: "Companions allowed: {{count}}", open: "Open {{name}}", retry: "Try again", settings: "Guest settings", groupFilter: "Filter by group", allGroups: "All groups"
   },
   form: {
-    title: "Add guest", intro: "An email or a phone number is enough.", name: "Name", email: "Email", emailHelp: "Used to send their invitation.", companions: "Companions allowed", companionsHelp: "How many more people they can bring without asking for approval.",
+    title: "Add guest", intro: "An email or a phone number is enough.", name: "Name", email: "Email", emailHelp: "Optional if you enter a phone. With an email you can send them the invitation from your list.", companions: "Companions allowed", companionsHelp: "How many more people they can bring without asking for approval.",
     duplicateTitle: "Add anyway?", duplicateBody: "There is already a guest with this same contact: {{name}}. If you add them, you will have two records and two different links.", duplicateConfirm: "Add anyway",
     group: "Family group", noGroup: "No group", save: "Add to my list", saving: "Adding…", saved: "{{name}} is on your list.", savedDetail: "It can take a few seconds to show in the list. Type the next one whenever you like.", back: "Back to the list",
     firstTitle: "You have your first guest", firstBody: "Now give them their personal link so they can reply in one tap.", firstAction: "See my list",
@@ -62,7 +81,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   },
   import: {
     title: "Import guests", intro: "Bring your whole list at once from a CSV file.", steps: "The first row must be:", header: "name,email,phone,locale,allowedCompanions,groupId",
-    headerNote: "groupId is optional. Each row needs an email or a phone with country code. Up to 1000 rows.", csvLabel: "Or paste the CSV here", chooseFile: "Choose CSV file",
+    headerNote: "groupId is optional. Each row needs an email or a phone with country code; with an email you can send them the invitation. Up to 1000 rows.", example: "Example row:", exampleRow: "Ana Perez,ana@mail.com,+59171234567,en-US,1,", copyExample: "Copy header and example", exampleCopied: "Copied. Paste it into your spreadsheet.", checkTitle: "Check these emails before importing", checkBody: "These rows will be skipped if you import now. Fix them in the file or import the rest.", checkAnyway: "Import the rest", checkFix: "Fix the file", csvLabel: "Or paste the CSV here", chooseFile: "Choose CSV file",
     run: "Import", running: "Importing…", empty: "Paste or choose a CSV first.", tooManyRows: "The CSV has more than 1000 rows. Split it into smaller files.", fileTooBig: "The file is larger than 1 MB.", result: "Import result",
     fields: { name: "name", email: "email", phone: "phone", contact: "contact", csv: "file", locale: "language", allowedCompanions: "companions", groupId: "group" }, reasons: { email: "The email is not valid.", contact: "An email or a phone number is missing.", header: "The first row is not in the expected format.", name: "The name is missing or too long (1 to 200 characters).", phone: "The phone needs a country code, for example +59171234567.", locale: "The language is not valid.", companions: "Companions are a whole number, 0 or more.", group: "That group does not exist.", other: "Check this row." },
     summary: "{{imported}} imported, {{failed}} with errors, out of {{total}} rows.", errorsTitle: "Rows to review", line: "Line {{line}}", field: "Field: {{field}}",

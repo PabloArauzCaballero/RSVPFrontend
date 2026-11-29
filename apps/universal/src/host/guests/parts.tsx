@@ -151,13 +151,16 @@ export const GUEST_ROW_HEIGHT = 84;
 
 const NARROW = 480;
 
-/** One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer drops under the name so long names keep their width. */
-export function GuestRow({ name, detail, status, label, onPress, extra }: { readonly name: string; readonly detail?: string; readonly status: RsvpStatus; readonly label: string; readonly onPress: () => void; readonly extra?: ReactNode }): ReactNode {
+/**
+ * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer drops under the name so long names keep their width.
+ * `select` (a checkbox) and `footer` (the e-mail line with its own buttons) sit OUTSIDE the press target: a button inside a button is invalid on web and unreliable for screen readers.
+ */
+export function GuestRow({ name, detail, status, label, onPress, extra, select, footer }: { readonly name: string; readonly detail?: string; readonly status: RsvpStatus; readonly label: string; readonly onPress: () => void; readonly extra?: ReactNode; readonly select?: ReactNode; readonly footer?: ReactNode }): ReactNode {
   const styles = useStyles();
   const narrow = useWindowDimensions().width < NARROW;
-  return (
+  const main = (
     <PressFeedback accessibilityLabel={label} onPress={onPress} hoverTint>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: spacing[6] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: select ? spacing[2] : spacing[6] }}>
         <Avatar name={name} size={44} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
@@ -168,6 +171,16 @@ export function GuestRow({ name, detail, status, label, onPress, extra }: { read
         {narrow ? null : <StatusBadge status={status} />}
       </View>
     </PressFeedback>
+  );
+  if (!select && !footer) return main;
+  return (
+    <View>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: select ? spacing[3] : 0 }}>
+        {select}
+        <View style={{ flex: 1, minWidth: 0 }}>{main}</View>
+      </View>
+      {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : spacing[6]) + 44 + spacing[4], paddingRight: spacing[6] }}>{footer}</View> : null}
+    </View>
   );
 }
 
