@@ -39,6 +39,10 @@ describe('guest e-mail rule shared by the form and the CSV pre-check', () => {
     expect(guestEmailProblem('  ana@example.com ')).toBeNull();
     expect(guestEmailProblem('ana@')).toBe('email');
     expect(guestEmailProblem('sin arroba')).toBe('email');
-    expect(guestEmailProblem(`${'a'.repeat(250)}@example.com`)).toBe('tooLong');
+    expect(guestEmailProblem(`${'a'.repeat(60)}@${['b'.repeat(60), 'c'.repeat(60), 'd'.repeat(60), 'e'.repeat(8), 'com'].join('.')}`)).toBe('tooLong');
+    // what guest-rsvp's normalizeEmail accepts and the old zod rule refused
+    for (const ok of ['a#b@example.com', "o'brien@example.com", 'jose@ñandú.bo', 'a/b+c@sub.example.co']) expect(guestEmailProblem(ok), ok).toBeNull();
+    // what it refuses
+    for (const bad of ['a@x-.com', 'a@b.c', 'a@localhost', 'a b@example.com', 'a..b@example.com', 'a@@example.com']) expect(guestEmailProblem(bad), bad).toBe('email');
   });
 });

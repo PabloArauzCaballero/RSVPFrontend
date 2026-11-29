@@ -69,6 +69,10 @@ export function createContractMock(options: MockOptions = {}) {
     email: {
       /** Used for bearers that are not a JWT; a JWT bearer is judged by its own `email_verified` claim, like the real service. */
       verified: true, published: true,
+      /** The feature is OFF on this deployment: guest-rsvp answers 503 (problem code DependencyUnavailable, how it fails closed without its link key) or, on an older backend, 404. */
+      off: null as null | "503" | "404",
+      /** REQUIRE_VERIFIED_EMAIL_FOR_PUBLISH: when false the server never asks for the verified claim (the default in TEST). */
+      claimRequired: true,
       perCelebrationRemaining: 500, perDayRemaining: 100, resendCooldownSeconds: 600,
       status: new Map<string, { status: string; lastSentAt: string | null; sendCount: number }>(),
       unsubscribed: new Set<string>(), bounced: new Set<string>(),
@@ -292,6 +296,9 @@ export function createContractMock(options: MockOptions = {}) {
       if (hostMatch && emailRoute) {
         const mail = state.email;
         const op = emailRoute[1];
+        if (mail.off === "404") return problem(404, "Not found");
+        // Same body the service builds for a 5xx: generic title, the domain error code.
+        if (mail.off === "503") return { status: 503, headers: { "content-type": "application/problem+json" }, body: { type: "https://rsvp.example/problems/DependencyUnavailable", title: "Service temporarily unavailable", status: 503, code: "DependencyUnavailable" } };
         if (op === "status") {
           if (method !== "GET") return problem(405, "Method not allowed");
           const limit = Number(query.get("limit") ?? 1000); const offset = Number(query.get("offset") ?? 0);
@@ -332,7 +339,7 @@ export function createContractMock(options: MockOptions = {}) {
         }
         // Send: the claim of the access token decides, so a token issued before verifying stays refused until it is refreshed.
         const claim = (() => { const raw = (request.headers["authorization"] ?? "").replace(/^Bearer /, "").split("."); if (raw.length !== 3) return mail.verified; try { return JSON.parse(Buffer.from(raw[1] ?? "", "base64url").toString("utf8"))["email_verified"] === true; } catch { return false; } })();
-        if (!claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_VERIFICATION_REQUIRED" });
+        if (mail.claimRequired && !claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_VERIFICATION_REQUIRED" });
         if (!mail.published) return problem(409, "The invitation is not published", { code: "CELEBRATION_NOT_PUBLISHED" });
         const key = body["idempotencyKey"];
         if (typeof key !== "string" || !/^[!-~]{8,128}$/.test(key)) return problem(422, "idempotencyKey: 8-128 printable characters", { field: "idempotencyKey" });

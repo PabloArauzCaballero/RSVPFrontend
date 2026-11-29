@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren, type ReactNode } from "react";
+import { useRef, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
 import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
@@ -242,4 +242,32 @@ export function AuthPair({ children }: PropsWithChildren): ReactNode {
   const authStyles = useAuthStyles();
   const items = Array.isArray(children) ? children : [children];
   return <View style={authStyles.pair}>{items.map((child, index) => <View key={index} style={authStyles.pairItem}>{child}</View>)}</View>;
+}
+
+/** Seconds at which the countdown of a resend control is said aloud (and again when it ends): not every tick, which would talk over the person. */
+const RESEND_MILESTONES: readonly number[] = [30, 10];
+
+/**
+ * «Ask for another code». While the wait runs it is NOT a control: it keeps its name (the label does not change every second, so a
+ * screen reader is not read a new link each time), is `aria-disabled`, cannot take focus or be pressed, and shows the seconds left.
+ * A polite live region says the wait only at milestones and when it ends.
+ */
+export function ResendLink({ label, seconds, countdownLabel, soonLabel, readyLabel, onPress }: { readonly label: string; readonly seconds: number; readonly countdownLabel: string; readonly soonLabel: (seconds: number) => string; readonly readyLabel: string; readonly onPress: () => void }): ReactNode {
+  const authStyles = useAuthStyles();
+  const focusRing = useAuthFocusRing();
+  const counted = useRef(false);
+  if (seconds > 0) counted.current = true;
+  const announcement = seconds > 0 ? (RESEND_MILESTONES.includes(seconds) ? soonLabel(seconds) : "") : counted.current ? readyLabel : "";
+  const waiting = seconds > 0;
+  return (
+    <View>
+      <Pressable accessibilityRole="link" accessibilityLabel={label} disabled={waiting} aria-disabled={waiting} focusable={!waiting} tabIndex={waiting ? -1 : 0}
+        onPress={waiting ? undefined : onPress} style={[authStyles.link, waiting && { opacity: 0.6 }, focusRing]}>
+        <Text style={[authStyles.linkText, waiting && { textDecorationLine: "none" }]}>{waiting ? countdownLabel : label}</Text>
+      </Pressable>
+      <View role="status" accessibilityLiveRegion="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>
+        <Text>{announcement}</Text>
+      </View>
+    </View>
+  );
 }

@@ -4,14 +4,15 @@ import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
-  isEmailLimitReached, isEmailNotPublished, isEmailVerificationRequired, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
+  isEmailLimitReached, isEmailNotPublished, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
   type EmailDeliveryStatus, type EmailInvitationPreview, type EmailInvitationStatus, type EmailInvitationTarget
 } from "@rsvp/query-hooks";
-import { useAuth } from "../../auth/auth-context";
+import { useEmailGate } from "../email-verification";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { ActionButton, Notice, useStyles } from "../ui";
 import { EMAIL_STATUS_VIEW, rowAction, waitParts } from "./email-invites";
 import { ApiError } from "@rsvp/api-client";
+import { isEmailVerificationRequired } from "@rsvp/auth";
 import { FailureNotice, TextAction } from "./parts";
 
 const MIN_TOUCH = 44;
@@ -187,9 +188,9 @@ function SummaryBody({ preview }: { readonly preview: EmailInvitationPreview }):
  * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_VERIFICATION_REQUIRED) and sent to verify, keeping the choice.
  * One idempotency key per opening of a summary, reused by every retry of that confirmation (PF-4).
  */
-export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVerify, onPublish, onSent }: {
+export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onPublish, onSent }: {
   readonly celebrationId: string; readonly target: EmailInvitationTarget | null;
-  readonly onChoose: (choice: EmailInvitationTarget | "oneByOne") => void; readonly onClose: () => void; readonly onVerify: (target: EmailInvitationTarget) => void; readonly onPublish: () => void; readonly onSent: (queued: number) => void;
+  readonly onChoose: (choice: EmailInvitationTarget | "oneByOne") => void; readonly onClose: () => void; readonly onPublish: () => void; readonly onSent: (queued: number) => void;
 }): ReactNode {
   const t = useT();
   const styles = useStyles();
@@ -204,35 +205,29 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
   const targetKey = target ? `${target.audience}:${(target.guestIds ?? []).join(",")}` : "";
   useEffect(() => { key.current = newIdempotencyKey(); send.reset(); }, [targetKey]);
   const [done, setDone] = useState<number | null>(null);
-  const auth = useAuth();
-  const [refreshing, setRefreshing] = useState(false);
-  // Only SENDING asks for a verified e-mail (the access token's `email_verified`); the preview does not.
-  const notVerified = isEmailVerificationRequired(preview.error) || isEmailVerificationRequired(send.error);
+  // Decision 15: only SENDING needs a verified e-mail, and only when the server says so (403). The code sheet of the app opens over this one and, once the
+  // code is right, repeats the send with the same idempotency key. The client never decides from the token's claim.
+  const gate = useEmailGate();
   const limited = isEmailLimitReached(send.error);
   const unpublished = isEmailNotPublished(send.error);
   const confirm = (): void => {
     if (!target || send.isPending) return;
     send.mutate({ target, idempotencyKey: key.current }, {
       onSuccess: (batch) => { setDone(batch.queued); onSent(batch.queued); },
-      // 409 other than «not published» is the key reused for another request: the next confirmation is a new intent.
-      onError: (error) => { if (error instanceof ApiError && error.status === 409 && !isEmailNotPublished(error)) key.current = newIdempotencyKey(); }
+      onError: (error) => {
+        if (gate.intercept(error, confirm)) return;
+        // 409 other than «not published» is the key reused for another request: the next confirmation is a new intent.
+        if (error instanceof ApiError && error.status === 409 && !isEmailNotPublished(error)) key.current = newIdempotencyKey();
+      }
     });
-  };
-  /** Back from verifying: the old token still says `email_verified: false`, so the session is renewed BEFORE asking again. */
-  const verified = async (): Promise<void> => {
-    setRefreshing(true);
-    await auth.refreshSession();
-    setRefreshing(false);
-    send.reset();
-    void preview.refetch();
-    confirm();
   };
   const limits = preview.data?.limits;
   const quotaText = limits ? `${t("guests.email.errors.limit", { perDay: limits.perDayRemaining, perCelebration: limits.perCelebrationRemaining })}${send.error instanceof ApiError && send.error.retryAfterSeconds ? ` ${t("guests.email.errors.limitWait", { time: waitLabel(send.error.retryAfterSeconds * 1000) })}` : ""}` : t("guests.email.errors.limitPlain");
-  const title = done !== null ? t("guests.email.summary.title") : notVerified ? t("guests.email.gate.title") : target ? t("guests.email.summary.title") : t("guests.email.chooseTitle");
+  const title = done !== null ? t("guests.email.summary.title") : target ? t("guests.email.summary.title") : t("guests.email.chooseTitle");
   const eligible = preview.data?.eligible ?? 0;
   return (
-    <Modal visible transparent animationType={overlayAnimation("fade")} accessibilityLabel={title} onRequestClose={send.isPending ? () => undefined : onClose}>
+    <>
+    <Modal visible={!gate.open} transparent animationType={overlayAnimation("fade")} accessibilityLabel={title} onRequestClose={send.isPending ? () => undefined : onClose}>
       <View style={[styles.overlay, centered ? { justifyContent: "center" } : { justifyContent: "flex-end", padding: 0 }]}>
         <OverlayEnter from="down">
           <View accessibilityViewIsModal testID="send-email-sheet" style={{ width: "100%", maxWidth: 560, maxHeight: Math.round(height * 0.92), alignSelf: "center", backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, ...(centered ? { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg } : {}), padding: spacing[5], gap: spacing[4] }}>
@@ -240,11 +235,6 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
             <ScrollView tabIndex={0} accessibilityLabel={title} style={{ flexShrink: 1, minHeight: 0 }} contentContainerStyle={{ gap: spacing[4] }} keyboardShouldPersistTaps="handled">
               {done !== null ? (
                 <Notice kind="success"><Text testID="send-done" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.sent", { count: done })}</Text></Notice>
-              ) : notVerified ? (
-                <View testID="verify-gate" style={{ gap: spacing[3] }}>
-                  <Text style={styles.body}>{t("guests.email.gate.body")}</Text>
-                  <Text style={styles.muted}>{t("guests.email.gate.kept")}</Text>
-                </View>
               ) : !target ? (
                 <View style={{ gap: spacing[3] }}>
                   <Text style={styles.body}>{t("guests.email.chooseIntro")}</Text>
@@ -261,19 +251,13 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
                   <SummaryBody preview={preview.data} />
                   {limited ? <Notice kind="error"><Text testID="send-limit" accessibilityLiveRegion="polite" style={styles.body}>{quotaText}</Text></Notice>
                     : unpublished ? <Notice kind="error"><Text testID="send-unpublished" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.errors.notPublished")}</Text></Notice>
-                    : <FailureNotice error={send.error} onRetry={confirm} texts={{ offline: t("guests.email.errors.offline"), unavailable: t("guests.email.errors.unavailable") }} />}
+                    : isEmailVerificationRequired(send.error) ? null : <FailureNotice error={send.error} onRetry={confirm} texts={{ offline: t("guests.email.errors.offline"), unavailable: t("guests.email.errors.unavailable") }} />}
                 </>
               )}
             </ScrollView>
             <View style={styles.row}>
               {done !== null ? <ActionButton icon="check" label={t("guests.email.close")} onPress={onClose} testID="send-close" />
-                : notVerified ? (
-                  <>
-                    <ActionButton icon="invitation" label={t("guests.email.gate.action")} onPress={() => { if (target) onVerify(target); }} testID="verify-email" />
-                    <ActionButton icon="refresh" variant="secondary" label={t("guests.email.gate.retry")} busy={refreshing || send.isPending} onPress={() => { void verified(); }} testID="verify-retry" />
-                    <TextAction label={t("guests.email.gate.later")} onPress={onClose} testID="verify-later" />
-                  </>
-                ) : limited ? <ActionButton icon="close" variant="secondary" label={t("guests.email.close")} onPress={onClose} testID="send-close-limit" />
+                : limited ? <ActionButton icon="close" variant="secondary" label={t("guests.email.close")} onPress={onClose} testID="send-close-limit" />
                 : unpublished ? (
                   <>
                     <ActionButton icon="arrow" label={t("guests.email.errors.publish")} onPress={onPublish} testID="send-publish" />
@@ -290,5 +274,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
         </OverlayEnter>
       </View>
     </Modal>
+    {gate.dialog}
+    </>
   );
 }

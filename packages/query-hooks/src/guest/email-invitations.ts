@@ -32,18 +32,12 @@ export interface EmailInvitationBatch { readonly batchId: string; readonly queue
 export type EmailDeliveryStatus = "NONE" | "QUEUED" | "SENT" | "DELIVERED" | "BOUNCED" | "FAILED" | "UNSUBSCRIBED";
 export interface EmailInvitationStatus { readonly guestId: string; readonly status: EmailDeliveryStatus; readonly lastSentAt: string | null; readonly sendCount: number }
 
-/** Problem codes of the send: 403 (host's token has `email_verified` false), 409 (invitation not published) and 429 (quota left no room). */
+/** Problem codes of the send: 409 (invitation not published) and 429 (quota left no room). The 403 «verify your e-mail» is `isEmailVerificationRequired` of `@rsvp/auth`, the one guard of the app (see `useEmailGate`). */
 export const EMAIL_NOT_PUBLISHED = "CELEBRATION_NOT_PUBLISHED";
 export const EMAIL_LIMIT_REACHED = "INVITATION_LIMIT_REACHED";
 export const isEmailNotPublished = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && error.problem?.code === EMAIL_NOT_PUBLISHED;
 export const isEmailLimitReached = (error: unknown): boolean => error instanceof ApiError && error.status === 429 && error.problem?.code === EMAIL_LIMIT_REACHED;
 /** Problem code the server answers (403) when the host has not verified their own e-mail. Decision 15: only SENDING needs it (the access token must carry `email_verified`). */
-/**
- * ONE code for «the host must verify their e-mail first» (decision 15): the backend answers it (403) to the e-mail send, to issuing a guest's personal link and to
- * publishing the celebration. The old EMAIL_NOT_VERIFIED was never deployed, so it is not accepted.
- */
-export const EMAIL_VERIFICATION_REQUIRED = "EMAIL_VERIFICATION_REQUIRED";
-export const isEmailVerificationRequired = (error: unknown): boolean => error instanceof ApiError && error.status === 403 && error.problem?.code === EMAIL_VERIFICATION_REQUIRED;
 
 const base = (celebrationId: string): string => `${EMAIL_INVITATION_PREFIX}/celebrations/${encodeURIComponent(celebrationId)}/invitations/email`;
 const bodyOf = (target: EmailInvitationTarget): { audience: EmailAudience; guestIds?: string[] } => (target.audience === "SELECTED" ? { audience: "SELECTED", guestIds: [...(target.guestIds ?? [])] } : { audience: target.audience });
@@ -113,6 +107,16 @@ export async function readAllEmailStatus(client: ApiClient, celebrationId: strin
   return { rows, complete: false };
 }
 
+/**
+ * The e-mail invitation is OFF on this deployment: guest-rsvp answers its three routes 503 (fails closed: no link key, BE #192 in TEST) with the problem
+ * code `DependencyUnavailable`, and a backend older than the feature answers 404. Either way the screen must look exactly as it did before the feature
+ * (no button, no per-row line, no notice, no polling). Any other failure (a 500, a 502/504, a 503 without that code, no network) is a real, transient
+ * failure and is reported. KNOWN LIMIT: the backend uses the same code for «celebration service down», so a transient outage of that service is read as
+ * «off» until the next reload; the list itself would fail first in that case. A dedicated code from the backend would remove the ambiguity.
+ */
+export const EMAIL_FEATURE_OFF_CODE = "DependencyUnavailable";
+export const isEmailInvitationOff = (error: unknown): boolean => error instanceof ApiError && (error.status === 404 || (error.status === 503 && error.problem?.code === EMAIL_FEATURE_OFF_CODE));
+
 const POLL_FIRST_MS = 5_000;
 const POLL_MAX_MS = 60_000;
 const POLL_GROWTH = 1.5;
@@ -133,7 +137,9 @@ export function useEmailInvitationStatus(client: ApiClient, celebrationId: strin
   return useQuery({
     queryKey: queryKeys.guest.emailStatus(celebrationId),
     queryFn: ({ signal }) => readAllEmailStatus(client, celebrationId, signal),
-    enabled: Boolean(celebrationId) && enabled, ...cachePolicy.notification, retry: retryTransient,
+    enabled: Boolean(celebrationId) && enabled, ...cachePolicy.notification,
+    // «Off» is an answer, not an accident: it is neither retried nor polled.
+    retry: (count, error) => !isEmailInvitationOff(error) && retryTransient(count, error),
     refetchInterval: (query) => emailStatusPollInterval(query.state.data?.rows, query.state.dataUpdateCount, Boolean(query.state.error)),
     refetchIntervalInBackground: false
   });

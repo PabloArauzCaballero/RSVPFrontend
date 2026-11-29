@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { isEmailVerificationRequired } from "@rsvp/query-hooks";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, PressFeedback, SkeletonList, fonts, useColors, type ChipTone } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
@@ -62,8 +61,6 @@ export function FailureNotice({ error, onRetry, onReload, texts }: { readonly er
   const styles = useStyles();
   const t = useT();
   if (!error) return null;
-  // Decision 15: issuing a guest's link and sending both need the host's verified e-mail (the same 403 code everywhere).
-  if (isEmailVerificationRequired(error)) return <Notice kind="error"><Text testID="verify-required" style={styles.body}>{t("guests.email.errors.verifyRequired")}</Text></Notice>;
   const failure = classifyFailure(error);
   if (failure.kind === "api" && error instanceof ApiError && (error.status === 400 || error.status === 422)) return <Notice kind="error"><Text style={styles.body}>{validationMessage(error, t)}</Text></Notice>;
   if (failure.kind === "api") return <ErrorNotice error={error} onReload={onReload ?? onRetry} />;

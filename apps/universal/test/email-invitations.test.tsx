@@ -1,17 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { QueryClient } from "@tanstack/react-query";
-import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
-import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { ImportGuestsScreen } from "../src/host/guests/import-screen";
-import { VerifyEmailScreen } from "../src/auth/screens";
 import { csvEmailProblems, parseCsvRecords } from "../src/host/guests/csv-emails";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 import { clipboard } from "./stubs/expo-clipboard";
-import { toApiError } from "@rsvp/api-client";
+import { QueryClient } from "@tanstack/react-query";
+import { createApiClient, toApiError } from "@rsvp/api-client";
+import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
+import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { contractClient, fakeClient, HttpFailure, renderApp, type Handler } from "./support";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
@@ -212,44 +211,6 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
   });
 });
 
-describe("Decision 15 · the host must have verified their e-mail to SEND (building the invitation never asks)", () => {
-  it("403 EMAIL_VERIFICATION_REQUIRED on send stops the send, explains, and goes to verify with the choice kept", async () => {
-    const { mock, client, id } = world((m) => { m.state.email.verified = false; m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto Ramos" }); });
-    const view = renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    await open("Ana Pérez");
-    const ana = mock.listGuests()[0]!.id;
-    fireEvent.click(screen.getByTestId(`email-send-${ana}`));
-    await screen.findByTestId("summary-count");
-    fireEvent.click(screen.getByTestId("send-confirm"));
-    expect(await screen.findByTestId("verify-gate")).toBeTruthy();
-    expect(screen.getByText("Verifica tu correo para enviar")).toBeTruthy();
-    expect(screen.queryByTestId("send-done")).toBeNull();
-    fireEvent.click(screen.getByTestId("verify-email"));
-    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
-    const back = `/invitados?c=${id}&enviar=1`;
-    expect(navigate).toHaveBeenCalledWith(`/verificar-correo?returnTo=${encodeURIComponent(back)}`);
-    view.unmount();
-
-    // Back on the list (verified now): the summary reopens with the same guest and the send goes through.
-    mock.state.email.verified = true;
-    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} resumeSend />, client);
-    expect((await screen.findByTestId("summary-count")).textContent).toBe("La recibirá 1 invitado");
-    expect(previews(mock).at(-1)?.body).toEqual({ audience: "SELECTED", guestIds: [ana] });
-    fireEvent.click(screen.getByTestId("send-confirm"));
-    expect((await screen.findByTestId("send-done")).textContent).toContain("1 correo en cola");
-  });
-
-  it("an intent that is not ours (unknown audience or too old) never reopens a summary", async () => {
-    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
-    const { rememberSendIntent } = await import("../src/host/guests/email-invites");
-    await rememberSendIntent(id, { audience: "ALL", guestIds: [] }, NOW.getTime() - 31 * 60_000);
-    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} resumeSend />, client);
-    await open("Ana Pérez");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByTestId("send-email-sheet")).toBeNull();
-  });
-});
-
 describe("Decision 14 · errors, retries and offline never lose the choice", () => {
   it("429 on send says how long to wait, and the retry reuses the SAME idempotency key", async () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
@@ -344,7 +305,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
     expect(csvEmailProblems(csv)).toEqual([{ line: 3, reason: "email" }, { line: 6, reason: "email" }]);
     expect(csvEmailProblems("name,phone\nAna,+59171234567")).toEqual([]);
     expect(csvEmailProblems("")).toEqual([]);
-    expect(csvEmailProblems(`name,email\nA,${"a".repeat(250)}@example.com`)).toEqual([{ line: 2, reason: "tooLong" }]);
+    expect(csvEmailProblems(`name,email\nA,${"a".repeat(60)}@${["b".repeat(60), "c".repeat(60), "d".repeat(60), "e".repeat(8), "com"].join(".")}`)).toEqual([{ line: 2, reason: "tooLong" }]);
   });
 
   it("shows the example row and copies header + example", async () => {
@@ -377,49 +338,6 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
     fireEvent.click(screen.getByTestId("run-import"));
     expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 0 con error, de 1 filas.");
     expect(mock.listGuests().map((guest) => guest.email)).toEqual(["ana@example.com"]);
-  });
-});
-
-const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
-const hostJwt = (): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles: ["HOST"], organizationIds: [], exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
-
-describe("Decision 15 · the verification page brings the host back", () => {
-  beforeEach(() => { vi.useRealTimers(); localStorage.clear(); });
-  const setup = (ui: React.ReactNode, handlers: Record<string, Handler>, signedIn: boolean) => {
-    const { client, calls } = fakeClient(handlers);
-    const store = createMemorySessionStore(signedIn ? sessionFromTokens({ accessToken: hostJwt(), refreshToken: "r".repeat(40), expiresIn: 900 }) : null);
-    const manager = new SessionManager(store, new IdentityClient(client));
-    render(<AppProviders runtime={{ manager, client, identityClient: client } as AppRuntime} locale="es-BO" queryClient={new QueryClient()}>{ui}</AppProviders>);
-    return { manager, calls };
-  };
-
-  it("signed in, no link, coming from «Enviar por correo»: explains, can ask for a new link, and goes back to the list", async () => {
-    const go = vi.fn();
-    const { calls, manager } = setup(<VerifyEmailScreen token={null} returnTo="/invitados?c=abc&enviar=1" onNavigate={go} />, { "POST /identity/auth/email-verification": () => undefined }, true);
-    await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
-    expect(await screen.findByText("Verifica tu correo")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar un enlace nuevo" }));
-    await waitFor(() => expect(calls.some((call) => call.path === "/identity/auth/email-verification")).toBe(true));
-    fireEvent.click(screen.getByText("Volver a mi lista"));
-    expect(go).toHaveBeenCalledWith("/invitados?c=abc&enviar=1");
-  });
-
-  it("after confirming the link in a fresh page, «Continuar» returns to the place the host left (kept on the device)", async () => {
-    const { rememberVerifyReturn } = await import("../src/platform/verify-return");
-    await rememberVerifyReturn("/invitados?c=abc&enviar=1");
-    const go = vi.fn();
-    const { manager } = setup(<VerifyEmailScreen token={"lnk_".padEnd(43, "x")} onNavigate={go} />, { "POST /identity/auth/email-verification/confirm": () => undefined }, true);
-    await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
-    expect(await screen.findByText("Correo confirmado")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(go).toHaveBeenCalledWith("/invitados?c=abc&enviar=1");
-  });
-
-  it("signed out, the host signs in and comes back to the same place; an unsafe return is ignored", async () => {
-    const go = vi.fn();
-    setup(<VerifyEmailScreen token={"lnk_".padEnd(43, "x")} returnTo="//evil.example/x" onNavigate={go} />, { "POST /identity/auth/email-verification/confirm": () => undefined }, false);
-    fireEvent.click(await screen.findByRole("button", { name: "Ir a entrar" }));
-    expect(go).toHaveBeenCalledWith("/login");
   });
 });
 
@@ -495,49 +413,153 @@ describe("Quota, unpublished invitation and unknown status", () => {
   });
 });
 
-describe("Decision 15 · the token's email_verified claim decides, so the session is renewed before asking again", () => {
-  const claimJwt = (verified: boolean): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles: ["HOST"], organizationIds: [], email_verified: verified, exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
-  const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 
-  it("«Ya lo verifiqué» refreshes the token first: the first send carries email_verified=false, the retry email_verified=true", async () => {
+describe("Correo APAGADO (503 DependencyUnavailable, o 404 de un backend anterior): la lista es la de antes de la función", () => {
+  const featureNodes = (): Element[] => [...document.querySelectorAll('[data-testid^="email-"], [data-testid="send-email"], [data-testid="selection-bar"], [data-testid^="select-"], [data-testid="status-truncated"], [data-testid="sent-note"]')];
+  const statusCalls = (mock: ContractMock) => mock.state.log.filter((call) => call.path.includes("/invitations/email/"));
+
+  it.each(["503", "404"] as const)("%s: no button, no per-row line, no notice, no selection, and the e-mail routes are asked ONCE (no retry, no polling)", async (off) => {
+    vi.useRealTimers();
+    const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto Ramos" }); m.state.email.off = off; });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await open("Ana Pérez");
+    await waitFor(() => expect(statusCalls(mock).length).toBeGreaterThanOrEqual(1));
+    await new Promise((resolve) => setTimeout(resolve, 1500)); // longer than the hook's transient retry delay and the first poll
+    expect(featureNodes()).toEqual([]);
+    expect(screen.queryByText("Enviar por correo")).toBeNull();
+    expect(screen.queryByText(/No pudimos actualizar el estado de los envíos/)).toBeNull();
+    expect(screen.queryByText(/Estado del envío no disponible/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    expect(statusCalls(mock)).toHaveLength(1);
+    expect(statusCalls(mock).every((call) => call.method === "GET")).toBe(true);
+  });
+
+  it("the list is the same markup with the feature off as on a backend that never had it (503 and 404 render identically, rows are plain rows)", async () => {
+    vi.useRealTimers();
+    const html = async (off: "503" | "404"): Promise<string> => {
+      const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.state.email.off = off; });
+      const view = renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+      await open("Ana Pérez");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const out = view.container.innerHTML;
+      view.unmount();
+      return out;
+    };
+    const [a, b] = [await html("503"), await html("404")];
+    expect(a.replace(/00000000-0000-4000-8000-\d+/g, "ID")).toBe(b.replace(/00000000-0000-4000-8000-\d+/g, "ID"));
+    expect(a).not.toContain("Enviar por correo");
+  });
+
+  it("a REAL transient failure still tells the host: a 500, a 503 without the DependencyUnavailable code (the gateway's), or no network", async () => {
+    vi.useRealTimers();
+    const failures: [string, () => never][] = [
+      ["500", () => { throw toApiError(500, "t", { title: "Internal", status: 500, code: "Internal" }); }],
+      ["gateway 503", () => { throw toApiError(503, "t", { title: "no peer", status: 503 }); }],
+      ["network", () => { throw new TypeError("Failed to fetch"); }]
+    ];
+    for (const [, fail] of failures) {
+      const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+      const broken = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => { if (path.includes("/invitations/email/status")) fail(); return client.request<TResponse>(path, options as never); } };
+      const view = renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, broken as typeof client);
+      await open("Ana Pérez");
+      expect(await screen.findByText("No pudimos actualizar el estado de los envíos.", undefined, { timeout: 4000 })).toBeTruthy();
+      view.unmount();
+    }
+  });
+
+  it("with the feature ON the same list has the button and the rows' line (the contrast of the two captures)", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await open("Ana Pérez");
+    expect(await screen.findByTestId("send-email")).toBeTruthy();
+  });
+});
+
+describe("Importación CSV: lo que el servidor acepta no se bloquea (mismas reglas que normalizeEmail del backend)", () => {
+  const rows = (emails: string[]): string => ["name,email,phone,locale,allowedCompanions", ...emails.map((email, n) => `G${n},${email},,es-BO,0`)].join("\n");
+  it("accepts what guest-rsvp accepts: atoms such as # ' / +, an IDN domain, upper case, and the SAME address on two rows", () => {
+    expect(csvEmailProblems(rows(["a#b@example.com", "o'brien@example.com", "a/b+c@sub.example.co", "jose@ñandú.bo", "ANA@Example.COM", "ana@example.com", "ana@example.com"]))).toEqual([]);
+  });
+  it("catches what the server refuses: hyphen at the end of a label, one-letter TLD, one label, spaces, doubled dots, two @", () => {
+    const bad = ["a@x-.com", "a@b.c", "a@localhost", "ana perez@example.com", "a..b@example.com", "a@@example.com", ".a@example.com", "a@example..com"];
+    expect(csvEmailProblems(rows(bad)).map((problem) => problem.line)).toEqual(bad.map((_, n) => n + 2));
+  });
+  it("two rows with the same address are valid: the import goes straight to the server", async () => {
+    const { mock, client, id } = world();
+    renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: rows(["ana@example.com", "ana@example.com"]) } });
+    fireEvent.click(screen.getByTestId("run-import"));
+    expect(await screen.findByTestId("import-summary")).toBeTruthy();
+    expect(screen.queryByTestId("csv-email-check")).toBeNull();
+    expect(mock.state.log.some((call) => call.path.endsWith("/guests/import"))).toBe(true);
+  });
+});
+
+describe("Decision 15 · the code sheet of the app (useEmailGate), opened only by the 403; never the link page", () => {
+  const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const jwt = (verified: boolean): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles: ["HOST"], organizationIds: [], email_verified: verified, exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
+  const tokens = (verified: boolean) => ({ accessToken: jwt(verified), refreshToken: "r".repeat(40), tokenType: "Bearer", expiresIn: 900 });
+
+  async function signedIn(mock: ContractMock, handlers: Record<string, Handler>) {
+    const identity = fakeClient(handlers);
+    const manager = new SessionManager(createMemorySessionStore(), new IdentityClient(identity.client));
+    await manager.establish(sessionFromTokens(tokens(false)));
+    const real = createApiClient({ baseUrl: "http://gw.test", fetchFn: mock.fetch, tokenStore: manager.tokenStore, refreshSession: manager.refreshSession });
+    const { celebration } = contractClient(mock);
+    const client = { request: async <T,>(path: string, options?: Parameters<typeof real.request>[1]): Promise<T> => (path === `/celebrations/${celebration.id}` ? celebration as T : path.startsWith("/celebrations/event-types") ? { items: [] } as T : real.request<T>(path, options as never)) };
+    const view = render(<AppProviders runtime={{ manager, client, identityClient: identity.client } as AppRuntime} locale="es-BO" queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GuestListScreen celebrationId={mock.celebrationId} onNavigate={navigate} /></AppProviders>);
+    return { identity, view };
+  }
+
+  it("403 EMAIL_VERIFICATION_REQUIRED opens the code sheet over the summary (no navigation); the right code repeats the SAME send with a refreshed token", async () => {
     vi.useRealTimers();
     const mock = createContractMock({ now: () => NOW });
     mock.addGuest({ name: "Ana Pérez" });
-    const identity = fakeClient({ "POST /identity/auth/refresh": () => ({ accessToken: claimJwt(true), refreshToken: "r".repeat(40), expiresIn: 900 }) });
-    const store = createMemorySessionStore(sessionFromTokens({ accessToken: claimJwt(false), refreshToken: "r".repeat(40), expiresIn: 900 }));
-    const manager = new SessionManager(store, new IdentityClient(identity.client));
-    const { createApiClient } = await import("@rsvp/api-client");
-    const real = createApiClient({ baseUrl: "http://gw.test", fetchFn: mock.fetch, tokenStore: manager.tokenStore, refreshSession: { refresh: async () => { throw new Error("no"); } } });
-    const { celebration } = contractClient(mock);
-    const client = { request: async <T,>(path: string, options?: Parameters<typeof real.request>[1]): Promise<T> => (path === `/celebrations/${celebration.id}` ? celebration as T : path.startsWith("/celebrations/event-types") ? { items: [] } as T : real.request<T>(path, options as never)) };
-    render(<AppProviders runtime={{ manager, client, identityClient: identity.client } as AppRuntime} locale="es-BO" queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GuestListScreen celebrationId={mock.celebrationId} onNavigate={navigate} /></AppProviders>);
-    await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
+    mock.state.email.verified = false;
+    const { identity } = await signedIn(mock, {
+      "POST /identity/auth/email-verification/code": () => undefined,
+      "POST /identity/auth/email-verification/code/verify": () => { mock.state.email.verified = true; return {}; },
+      "POST /identity/auth/refresh": () => tokens(true)
+    });
     const ana = mock.listGuests()[0]!.id;
     fireEvent.click(await screen.findByTestId(`email-send-${ana}`));
     await screen.findByTestId("summary-count");
     fireEvent.click(screen.getByTestId("send-confirm"));
-    await screen.findByTestId("verify-gate");
-    // The address gets verified elsewhere; the access token the app holds still says false until it is renewed.
-    mock.state.email.verified = true;
-    fireEvent.click(screen.getByTestId("verify-retry"));
-    expect((await screen.findByTestId("send-done")).textContent).toContain("1 correo en cola");
-    expect(identity.calls.filter((call) => call.path === "/identity/auth/refresh")).toHaveLength(1);
+    expect(await screen.findByTestId("email-verification-dialog")).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalled(); // not the link page
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    fireEvent.change(screen.getByLabelText("Código de 6 dígitos"), { target: { value: "123456" } });
+    expect((await screen.findByTestId("send-done", undefined, { timeout: 5000 })).textContent).toContain("1 correo en cola");
+    expect(identity.calls.some((call) => call.path.endsWith("/code/verify"))).toBe(true);
+    const keys = sends(mock).map((call) => (call.body as { idempotencyKey: string }).idempotencyKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
     const claims = sends(mock).map((call) => JSON.parse(Buffer.from((call.headers["authorization"] ?? "").split(".")[1] ?? "", "base64url").toString("utf8")).email_verified);
     expect(claims).toEqual([false, true]);
   });
-});
 
-describe("Decision 15 · issuing a guest's personal link needs the verified e-mail too (same code)", () => {
-  it("403 EMAIL_VERIFICATION_REQUIRED on «Generar y copiar enlace» says to verify, not a generic error", async () => {
-    const { client, id, mock } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
-    const guest = mock.listGuests()[0]!.id;
-    const refusing = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
-      if (options?.method === "POST" && path.endsWith("/access-token")) throw toApiError(403, "t", { title: "Verify", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" });
-      return client.request<TResponse>(path, options as never);
-    } };
-    const { GuestDetailScreen } = await import("../src/host/guests/guest-detail-screen");
-    renderApp(<GuestDetailScreen celebrationId={id} guestId={guest} onNavigate={navigate} />, refusing as typeof client);
-    fireEvent.click(await screen.findByTestId("issue-link"));
-    expect((await screen.findByTestId("verify-required")).textContent).toContain("Verifica tu correo");
+  it("an account whose server does NOT require it never sees the sheet (the client does not decide from the claim)", async () => {
+    vi.useRealTimers();
+    const mock = createContractMock({ now: () => NOW });
+    mock.addGuest({ name: "Ana Pérez" });
+    mock.state.email.verified = true; // the server accepts; the token still carries email_verified=false
+    mock.state.email.claimRequired = false;
+    await signedIn(mock, {});
+    const ana = mock.listGuests()[0]!.id;
+    fireEvent.click(await screen.findByTestId(`email-send-${ana}`));
+    await screen.findByTestId("summary-count");
+    fireEvent.click(screen.getByTestId("send-confirm"));
+    expect((await screen.findByTestId("send-done")).textContent).toContain("1 correo en cola");
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+  });
+
+  it("there is no parallel path left: no link-page navigation, no stored return, one guard (@rsvp/auth)", async () => {
+    const { readFileSync, existsSync } = await import("node:fs");
+    expect(existsSync("src/platform/verify-return.ts")).toBe(false);
+    const screens = readFileSync("src/auth/screens.tsx", "utf8");
+    expect(screens).not.toContain("PendingVerification");
+    const hooks = readFileSync("../../packages/query-hooks/src/guest/email-invitations.ts", "utf8");
+    expect(hooks).not.toMatch(/export const isEmailVerificationRequired/);
   });
 });
