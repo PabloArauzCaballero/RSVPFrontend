@@ -62,6 +62,9 @@ export const directoryEsBO = {
     empty: { title: "Todavía no hay proveedores aquí", body: "Prueba con otra categoría o ciudad.", seeAll: "Ver toda Bolivia", clear: "Quitar filtros" },
     emptyCatalog: { title: "Estamos reuniendo proveedores", body: "Vuelve pronto: te mostraremos opciones verificadas para tu evento." },
     error: { title: "No pudimos cargar los proveedores", body: "Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar" },
+    filters: { legend: "Filtros", more: "Precio y fecha", price: "Precio máximo (Bs)", priceHelp: "Proveedores con precio «desde» hasta ese monto.", date: "Fecha de tu evento", dateHelp: "Solo proveedores con ese día disponible.", clear: "Quitar filtros" },
+    loadMore: "Mostrar más proveedores",
+    unavailable: { title: "Esta página no está disponible", body: "Los proveedores para tu evento todavía no están habilitados." },
     notFound: { title: "Esta página no está disponible" }
   }
 } as const;

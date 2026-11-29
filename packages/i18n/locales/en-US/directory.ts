@@ -64,6 +64,9 @@ export const directoryEnUS: DeepStrings<typeof directoryEsBO> = {
     empty: { title: "No vendors here yet", body: "Try another category or city.", seeAll: "See all of Bolivia", clear: "Clear filters" },
     emptyCatalog: { title: "We are gathering vendors", body: "Come back soon: we will show you verified options for your event." },
     error: { title: "We could not load the vendors", body: "Check your connection and try again.", retry: "Try again" },
+    filters: { legend: "Filters", more: "Price and date", price: "Maximum price (Bs)", priceHelp: "Vendors whose «from» price is up to that amount.", date: "Date of your event", dateHelp: "Only vendors available that day.", clear: "Clear filters" },
+    loadMore: "Show more vendors",
+    unavailable: { title: "This page is not available", body: "Vendors for your event are not enabled yet." },
     notFound: { title: "This page is not available" }
   }
 };
