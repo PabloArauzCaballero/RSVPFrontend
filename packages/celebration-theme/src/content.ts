@@ -1,3 +1,4 @@
+import { joinList } from "@rsvp/i18n/format";
 import { directionsHref, formatPoint, readLocations, resolveLocation, type CelebrationLocation, type MapPoint } from "./location.js";
 import type { LocalDateTime, SectionId } from "./types.js";
 
@@ -323,6 +324,6 @@ export function guestCover(view: Pick<PublicCelebrationView, "content" | "eventT
     try { when = options.formatDate(content.eventDate); } catch { when = ""; }
   }
   const meta = [when, content.venueName].filter(Boolean).join(" · ");
-  const lead = hosts.length ? options.t("rsvp.invite.hostedBy", { hosts: new Intl.ListFormat(options.locale, { style: "long", type: "conjunction" }).format(hosts) }) : "";
+  const lead = hosts.length ? options.t("rsvp.invite.hostedBy", { hosts: joinList(hosts, options.locale) }) : "";
   return { heading: content.title || options.t("rsvp.page.title"), ...(lead ? { lead } : {}), ...(meta ? { meta } : {}) };
 }
