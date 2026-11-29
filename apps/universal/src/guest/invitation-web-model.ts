@@ -6,9 +6,13 @@ import { SECTION_PATHS, type SectionId } from "@rsvp/celebration-theme/model";
  * how the guest's personal credential reaches the page without ever being part of an address.
  */
 
+/** The guest's «Proveedores para mi evento» tab of the public site: not an invitation section, but the same web view shows it. */
+export const PROVIDERS_TAB = "proveedores";
+export type InvitationPage = SectionId | typeof PROVIDERS_TAB;
+
 /** `${origin}/c/{slug}[/{section}]?lang=…`: the page the public site serves, in the language the guest reads the app in. */
-export function invitationUrl(origin: string, slug: string, section: SectionId | null, locale: string): string {
-  const path = section ? SECTION_PATHS[section] : undefined;
+export function invitationUrl(origin: string, slug: string, section: InvitationPage | null, locale: string): string {
+  const path = section === PROVIDERS_TAB ? PROVIDERS_TAB : section ? SECTION_PATHS[section] : undefined;
   return `${origin}/c/${encodeURIComponent(slug)}${path ? `/${path}` : ""}?lang=${encodeURIComponent(locale)}`;
 }
 
