@@ -18,7 +18,7 @@ export default async function DirectoryHome() {
   return (
     <main className="dir-page">
       <PageTop t={t} items={[]} title={t("directory.title")} lead={t("directory.lead")} />
-      <div className="dir-body">
+      <div className="dir-body dir-body--home">
         <SearchForm t={t} values={{}} />
         <section aria-labelledby="dir-categories"><h2 id="dir-categories">{t("directory.categoriesHeading")}</h2><CategoryLinks t={t} /></section>
         <section aria-labelledby="dir-cities">
