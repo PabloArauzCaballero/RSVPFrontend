@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { EditorShell, type EditableDesign } from "@rsvp/design-editor/ui";
 import { design } from "@rsvp/celebration-theme";
@@ -105,8 +105,10 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   }
   const record = found.data;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
+  // The web app's page does not scroll (the body is fixed to the viewport): the editor scrolls inside its own ScrollView, or its
+  // panel, below the stage on a phone, could not be reached.
   return (
-    <View style={{ flex: 1 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll" accessibilityLabel={t("designEditor.title")} tabIndex={0}>
       {/* Inside the app's web view the app has its own «Volver»: no second one here. */}
       {isEmbedded() ? null : (
         <View style={{ paddingHorizontal: spacing[4], paddingVertical: spacing[2], alignItems: "flex-start" }}>
@@ -114,6 +116,6 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
         </View>
       )}
       <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} />
-    </View>
+    </ScrollView>
   );
 }
