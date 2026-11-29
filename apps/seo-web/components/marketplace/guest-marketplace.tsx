@@ -29,7 +29,7 @@ function Shell({ slug, title, t, lang, children }: { readonly slug: string; read
   return (
     <main className="rsvp-shell mkt">
       <span hidden data-quiet-chrome="" />
-      {/* The same bar as the invitation, with this tab current: the guest never loses the other sections. */}
+      {/* The invitation's bar as far as this page knows it: «Inicio» and this tab (current). The sections need the celebration's content, which this page does not read; «Inicio» leads to them. */}
       <SectionNav props={{ basePath: `/c/${encodeURIComponent(slug)}`, providersHref: `${marketplacePath(slug)}?lang=${lang}`, providersCurrent: true, t }} sections={[]} />
       <header className="mkt__head">
         <a className="mkt__back" href={`/c/${encodeURIComponent(slug)}?lang=${lang}`} data-link-kind="internal">{t("directory.guestMarketplace.back")}</a>

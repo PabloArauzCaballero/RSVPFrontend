@@ -54,8 +54,22 @@ try {
         if (vw === '360') {
           check(`${tag}: la barra tiene overflow-x:auto y desplaza (${nav.scrolls})`, nav.overflowX === 'auto' && nav.scrolls, JSON.stringify(nav));
           check(`${tag}: sin barra de desplazamiento visible`, nav.scrollbar === 0, String(nav.scrollbar));
+          if (name === 'portada') {
+            // Descubribilidad: la barra corta tras las secciones, así que hay un indicio (máscara en el borde) que desaparece al llegar al final, donde la pestaña se ve entera.
+            const hint = () => page.locator('nav.celebration-nav').first().evaluate((el) => ({ overflow: el.dataset.overflow ?? null, mask: getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage }));
+            const before = await hint();
+            check(`${tag}: con desborde hay indicio en el borde derecho`, before.overflow === 'end' && before.mask !== 'none', JSON.stringify(before));
+            await page.locator('nav.celebration-nav').first().evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+            await page.waitForFunction(() => !document.querySelector('nav.celebration-nav')?.dataset.overflow || document.querySelector('nav.celebration-nav').dataset.overflow === 'start');
+            const after = await hint();
+            const box = await tab.boundingBox(); const bar = await page.locator('nav.celebration-nav').first().boundingBox();
+            check(`${tag}: al llegar al final el indicio derecho desaparece y la pestaña se ve entera`, after.overflow === 'start' && box.x >= bar.x - 1 && box.x + box.width <= bar.x + bar.width + 1, JSON.stringify({ after, box, bar }));
+            await page.screenshot({ path: `${OUT}/${vw}-${scheme}-portada-barra-al-final.png` });
+            await page.locator('nav.celebration-nav').first().evaluate((el) => { el.scrollLeft = 0; });
+          }
           if (nav.cur) check(`${tag}: la pestaña actual queda visible en la barra`, nav.cur.left >= nav.left - 1 && nav.cur.right <= nav.right + 1, JSON.stringify({ cur: nav.cur, nav: [nav.left, nav.right] }));
         }
+        if (vw === '1280') check(`${tag}: en escritorio no hay indicio de desborde`, (await page.locator('nav.celebration-nav').first().evaluate((el) => el.dataset.overflow ?? null)) === null);
         await page.screenshot({ path: `${OUT}/${vw}-${scheme}-${name}.png` });
       }
       // Desde la invitación, la pestaña lleva a la página de proveedores.
