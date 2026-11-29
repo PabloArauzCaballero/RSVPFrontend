@@ -12,7 +12,7 @@ import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { EDITOR_SECTIONS, editorPath, editorSectionLabel, withCelebration, type EditorSection } from "./routes";
 import { LocationField } from "./location-field";
 import { useSaveHeader } from "./save-bar";
-import { eventCopy, eventProfile, type ExtraPart } from "./event-profile";
+import { eventCopy, eventProfile, kindChoices, type ExtraPart } from "./event-profile";
 import { EditorProgress, readyCount, SectionRow, sectionStates } from "./editor-sections";
 import { previewView } from "./preview-model";
 import { PreviewStage } from "./preview-stage";
@@ -26,8 +26,6 @@ import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, Time
 /** C7–C11 · Hosts, venues, story, schedule and other sections. Saving never loses what was typed. */
 
 const BUILT_IN_FIELDS = ["title", "subtitle", "eventDate", "venueName"];
-const VENUE_KINDS = ["ceremony", "reception", "other"] as const;
-const RECOMMENDATION_KINDS = ["lodging", "transport", "other"] as const;
 const PATH_SEPARATOR = ".";
 const HOST_PREFIX = "hosts.";
 /** Rows are kept as typed while editing (a freshly added row is empty); blank ones are dropped when saving. */
@@ -335,7 +333,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
                 const venues = asRecords(current["venues"]).map((venue, position) => (position === index && !asText(venue["key"]) ? { ...venue, key } : venue));
                 return withPlaceLocation({ ...current, venues }, key, location);
               })}
-              {...(overLimit(item["name"] ?? "", LIMITS.venueName) === null ? {} : { nameError: t("host.limits.tooLong", { count: overLimit(item["name"] ?? "", LIMITS.venueName) ?? 0, max: LIMITS.venueName }) })} />) }, { key: "address", label: t("host.editor.venues.address"), max: LIMITS.venueAddress }, { key: "kind", label: t("host.editor.venues.kind"), choices: VENUE_KINDS.map((kind) => ({ value: kind, label: t(`host.editor.venues.kinds.${kind}`) })) }]} />
+              {...(overLimit(item["name"] ?? "", LIMITS.venueName) === null ? {} : { nameError: t("host.limits.tooLong", { count: overLimit(item["name"] ?? "", LIMITS.venueName) ?? 0, max: LIMITS.venueName }) })} />) }, { key: "address", label: t("host.editor.venues.address"), max: LIMITS.venueAddress }, { key: "kind", label: t("host.editor.venues.kind"), choices: kindChoices(t, celebration.eventTypeCode, "venues", asRecords(draft["venues"]).map((venue) => asText(venue["kind"]))) }]} />
       </Part>
     ),
     historia: () => (
@@ -379,7 +377,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
         <SubHeading>{t("host.editor.extra.recommendations")}</SubHeading>
         <Text style={styles.muted}>{t("host.editor.extra.listingHelp")}</Text>
         <ListEditor t={t} items={rows(draft["recommendations"], ["kind", "name", "description", "listingId"])} onChange={(items) => set("recommendations", items)} itemLabel={(n) => t("host.editor.extra.item", { n })} addLabel={t("host.editor.extra.addRecommendation")}
-          fields={[{ key: "name", label: t("host.editor.extra.recommendationName"), max: LIMITS.recommendationName }, { key: "description", label: t("host.editor.extra.recommendationDescription"), multiline: true, max: LIMITS.recommendationDescription }, { key: "listingId", label: t("host.editor.extra.listingId") }, { key: "kind", label: t("host.editor.extra.recommendationKind"), choices: RECOMMENDATION_KINDS.map((kind) => ({ value: kind, label: t(`host.editor.extra.kinds.${kind}`) })) }]} />
+          fields={[{ key: "name", label: t("host.editor.extra.recommendationName"), max: LIMITS.recommendationName }, { key: "description", label: t("host.editor.extra.recommendationDescription"), multiline: true, max: LIMITS.recommendationDescription }, { key: "listingId", label: t("host.editor.extra.listingId") }, { key: "kind", label: t("host.editor.extra.recommendationKind"), choices: kindChoices(t, celebration.eventTypeCode, "recommendations", asRecords(draft["recommendations"]).map((row) => asText(row["kind"]))) }]} />
         </> : null}
       </Part>
     )

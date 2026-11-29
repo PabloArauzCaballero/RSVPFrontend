@@ -67,11 +67,19 @@ describe("the matrix", () => {
     expect(eventProfile({ ...BIRTHDAY, enabledSections: [] }, {}, EDITOR_SECTIONS).extras).toHaveLength(3);
   });
 
+  it("N2: the types that had no family read with their own text, not the neutral one", () => {
+    for (const code of ["GRADUATION", "BABY_SHOWER", "PATRONAL_FEAST", "BACHELOR_PARTY", "THEMED_PARTY", "NEW_YEAR", "REUNION", "OPENING"]) expect(eventFamily(code), code).not.toBe("generic");
+    expect(eventCopy(t, "GRADUATION", "titlePlaceholder")).toBe("Graduación de Camila");
+    expect(eventCopy(t, "BABY_SHOWER", "storyLabel")).toBe("Sobre el baby shower");
+    expect(eventCopy(createTranslator("en-US"), "NEW_YEAR", "storyLabel")).toBe("About the party");
+    expect(eventFamily("OTHER")).toBe("generic");
+  });
+
   it("every family has copy in both languages and unknown codes read neutral", () => {
     const keys = ["storyName", "storyLabel", "storyHelp", "storyAbout", "venuesAbout", "titlePlaceholder", "hostsHelp", "venuePlaceholder", "referenceHelp", "referencePlaceholder", "galleryEmptyTitle"] as const;
     for (const locale of ["es-BO", "en-US"] as const) {
       const tr = createTranslator(locale);
-      for (const code of ["WEDDING", "ANNIVERSARY", "QUINCEANERA", "BIRTHDAY", "BAUTIZO", "CORPORATE", "OTHER", undefined]) {
+      for (const code of ["WEDDING", "ANNIVERSARY", "QUINCEANERA", "BIRTHDAY", "BAUTIZO", "CORPORATE", "GRADUATION", "BABY_SHOWER", "NEW_YEAR", "OPENING", "OTHER", undefined]) {
         for (const key of keys) expect(eventCopy(tr, code, key), `${locale} ${code} ${key}`).not.toMatch(/^host\./);
         for (const key of ["referenceHelp", "referencePlaceholder", "venuePlaceholder", "titlePlaceholder"] as const) expect(eventCopy(tr, code, key), `${locale} ${code} ${key}`).not.toMatch(/verde|green gate|Las Palmas/i);
       }

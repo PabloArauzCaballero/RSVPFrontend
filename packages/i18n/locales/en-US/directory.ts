@@ -32,7 +32,7 @@ export const directoryEnUS: DeepStrings<typeof directoryEsBO> = {
   results_one: "{{count}} result",
   results_other: "{{count}} results",
   pagination: { label: "Result pages", previous: "Previous", next: "Next", page: "Page {{page}} of {{pages}}" },
-  filters: { legend: "Narrow your search", category: "Category", city: "City", any: "Any", verifiedOnly: "Verified only", maxPrice: "Maximum price (Bs)", date: "Available on", submit: "Search" },
+  filters: { legend: "Narrow your search", category: "Category", city: "City", any: "Any", verifiedOnly: "Verified only", maxPrice: "Maximum price (Bs)", date: "Available on", submit: "Search", more: "More filters" },
   searchTitle: "Search vendors",
   searchDescription: "Filter vendors by city, price, verification and availability.",
   steps: {

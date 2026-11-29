@@ -147,3 +147,25 @@ describe("direct upload with progress", () => {
     await expect(dropped).rejects.toMatchObject({ status: 0 });
   });
 });
+
+describe("celebration API · table of events", () => {
+  it("lists archived ones, reads the totals in one call, duplicates with an idempotency key and brings one back with If-Match", async () => {
+    const { client, calls } = harness();
+    const api = celebrationApi(client);
+    await api.list();
+    await api.list({ archived: true });
+    await api.guestSummaries(["c-1", "c-2"]);
+    await api.giftSummaries(["c-1"]);
+    await api.duplicate("c-1", { title: "Ana y Luis 2027", eventDate: "2027-01-10T23:00:00.000Z" }, "duplicate:k1");
+    await api.duplicate("c-1", { title: "Sin llave", eventDate: "2027-01-10T23:00:00.000Z" });
+    await api.unarchive(target);
+    expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
+      "GET /celebrations?limit=100", "GET /celebrations?limit=100&archived=true", "GET /guests/celebrations/summary?celebrationIds=c-1,c-2", "GET /gifts/celebrations/summary?celebrationIds=c-1",
+      "POST /celebrations/c-1/duplicate", "POST /celebrations/c-1/duplicate", "POST /celebrations/c-1/unarchive"
+    ]);
+    expect(calls[4]?.body).toEqual({ title: "Ana y Luis 2027", eventDate: "2027-01-10T23:00:00.000Z" });
+    expect(calls[4]?.headers.get("idempotency-key")).toBe("duplicate:k1");
+    expect(calls[5]?.headers.get("idempotency-key")).toBeNull();
+    expect(calls[6]?.headers.get("if-match")).toBe('"7"');
+  });
+});

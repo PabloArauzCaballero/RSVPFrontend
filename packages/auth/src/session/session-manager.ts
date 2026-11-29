@@ -29,6 +29,11 @@ export class SessionManager {
   /** Tokens another tab obtained, and when: a refresh queued before that moment adopts them instead of rotating again. */
   private adopted: { readonly tokens: TokenPair; readonly at: number } | undefined;
   private readonly now: () => number;
+  /**
+   * Session Identity already rotated but the store could not keep (keychain busy or locked while the app changes state).
+   * Identity revokes a refresh token it sees twice, so the next rotation must present THIS token, not the stale stored one.
+   */
+  private unsaved: Session | undefined;
 
   /**
    * `coordinator`: how this context agrees with others on who rotates (web: `browserCoordinator()`).
@@ -42,14 +47,15 @@ export class SessionManager {
 
   /** What another tab announced: its rotated access token, or that the person signed out. */
   private async adopt(tokens: TokenPair | null): Promise<void> {
-    if (!tokens) { await this.store.clear(); this.publish(null); return; }
+    if (!tokens) { this.unsaved = undefined; await this.store.clear(); this.publish(null); return; }
     this.adopted = { tokens, at: this.now() };
+    this.unsaved = undefined;
     await this.apply(tokens);
   }
 
   getState(): AuthState { return this.state; }
   subscribe(listener: Listener): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
-  get(): Promise<Session | null> { return this.store.getSession(); }
+  get(): Promise<Session | null> { return this.unsaved ? Promise.resolve(this.unsaved) : this.store.getSession(); }
 
   private publish(session: Session | null): void {
     this.state = { status: session ? "authenticated" : "anonymous", session };
@@ -62,7 +68,7 @@ export class SessionManager {
       this.state = { status: "loading", session: null };
       for (const listener of this.listeners) listener(this.state);
     }
-    const session = await this.store.getSession();
+    const session = await this.get();
     if (!session && this.identity.transport === "cookie") {
       // Web reload: memory is empty but the httpOnly cookie may still hold a live refresh token.
       try { await this.refresh(); } catch (error) {
@@ -79,12 +85,12 @@ export class SessionManager {
     if (!isExpired(session.accessToken)) { this.publish(session); return this.state; }
     try { await this.refresh(); } catch (error) {
       // A rejected refresh token ends the session; a network failure keeps it so the next request can retry.
-      if (error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) { await this.store.clear(); this.publish(null); } else this.publish(session);
+      if (error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) { this.unsaved = undefined; await this.store.clear(); this.publish(null); } else this.publish(session);
     }
     return this.state;
   }
 
-  async establish(session: Session): Promise<void> { await this.store.setSession(session); this.publish(session); }
+  async establish(session: Session): Promise<void> { this.unsaved = undefined; await this.store.setSession(session); this.publish(session); }
   async signIn(input: LoginInput): Promise<Session> { const session = await this.identity.login(input); await this.establish(session); return session; }
   /** Second step of a sign-in from a new device: the e-mailed code opens the session; the device token (native) is for the caller to keep. */
   async signInWithDeviceCode(input: DeviceVerificationInput): Promise<DeviceSession> { const result = await this.identity.verifyLoginDeviceCode(input); await this.establish(result.session); return result; }
@@ -109,7 +115,7 @@ export class SessionManager {
     this.refreshing ??= this.coordinator.exclusive(async () => {
       // Another tab rotated while this one waited for the lock: use its result, do not rotate again.
       if (this.adopted && this.adopted.at >= requestedAt) return this.adopted.tokens;
-      const refreshToken = await this.store.getRefreshToken();
+      const refreshToken = this.unsaved?.refreshToken || await this.store.getRefreshToken();
       // Identity decides whether a missing token is fatal: native needs it, the cookie transport does not.
       const tokens = await this.identity.refresh(refreshToken ?? "", correlationId);
       await this.apply(tokens);
@@ -121,23 +127,29 @@ export class SessionManager {
 
   private async apply(tokens: TokenPair): Promise<void> {
     const session = sessionFromTokens(tokens);
-    await this.store.setSession(session);
+    // Identity has already rotated: losing these tokens would reuse the old refresh token next time and revoke the whole chain.
+    // So a failed write is retried once, and if it still fails the session lives on in memory instead of ending.
+    try { await this.persist(session); this.unsaved = undefined; } catch { this.unsaved = session; }
     this.publish(session);
+  }
+
+  private async persist(session: Session): Promise<void> {
+    try { await this.store.setSession(session); } catch { await this.store.setSession(session); }
   }
 
   /** Revokes the refresh token remotely and always wipes the local copy, even when the network call fails. */
   async logout(): Promise<void> {
-    const refreshToken = await this.store.getRefreshToken();
+    const refreshToken = this.unsaved?.refreshToken || await this.store.getRefreshToken();
     try { await this.identity.logout(refreshToken ?? ""); }
-    finally { await this.store.clear(); this.publish(null); this.coordinator.announce(null); }
+    finally { this.unsaved = undefined; await this.store.clear(); this.publish(null); this.coordinator.announce(null); }
   }
 
   /** For `createApiClient`: reads the live token and applies rotated tokens through the same path as `refresh`. */
   readonly tokenStore: TokenStore = {
-    getAccessToken: () => this.store.getAccessToken(),
-    getRefreshToken: () => this.store.getRefreshToken(),
+    getAccessToken: async () => this.unsaved?.accessToken ?? await this.store.getAccessToken(),
+    getRefreshToken: async () => this.unsaved?.refreshToken || await this.store.getRefreshToken(),
     setTokens: (tokens) => this.apply(tokens),
-    clear: async () => { await this.store.clear(); this.publish(null); }
+    clear: async () => { this.unsaved = undefined; await this.store.clear(); this.publish(null); }
   };
 
   /**

@@ -5,7 +5,7 @@ import { siteUrl } from "../lib/metadata";
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl();
   return {
-    rules: [{ userAgent: "*", allow: ["/"], disallow: ["/admin", "/api", "/panel", "/catalogo", "/r/", "/c/*/rsvp", "/rsvp/", "/proveedores/buscar"] }],
+    rules: [{ userAgent: "*", allow: ["/"], disallow: ["/admin", "/api", "/panel", "/catalogo", "/r/", "/c/*/rsvp", "/rsvp/", "/proveedores/buscar", "/c/*/proveedores", "/vista-previa", "/mapa/incrustado"] }],
     sitemap: `${base}/sitemap.xml`,
     host: base
   };

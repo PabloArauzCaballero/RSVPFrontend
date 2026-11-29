@@ -243,7 +243,7 @@ describe("REQ-F15-05 · A13 RSVP de no registrado", () => {
     expect(screen.getAllByText("Falta este dato.")).toHaveLength(2);
     expect(mock.state.log.some((call) => call.method === "POST")).toBe(false);
     fill();
-    fireEvent.click(screen.getByLabelText(/Acepto que quienes me invitan/));
+    fireEvent.click(screen.getByLabelText(/Acepto que mis anfitriones guarden/));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar que voy" }));
     expect(await screen.findByRole("heading", { name: "Listo, estás dentro." })).toBeTruthy();
     expect(screen.getByTestId("rsvp-email-notice").textContent).toContain("Quizá no llegue un correo");
@@ -280,7 +280,7 @@ describe("REQ-F15-05 · A13 RSVP de no registrado", () => {
     await screen.findByRole("heading", { name: "Confirma que vienes" });
     mock.state.unregisteredMode = "RESTRICTED";
     fill();
-    fireEvent.click(screen.getByLabelText(/Acepto que quienes me invitan/));
+    fireEvent.click(screen.getByLabelText(/Acepto que mis anfitriones guarden/));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar que voy" }));
     expect(await screen.findByRole("heading", { name: "Esta celebración solo recibe respuestas con enlace personal" })).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);

@@ -158,6 +158,8 @@ function clearLocationHref(values: Readonly<Record<string, string>>): string {
 }
 
 export function SearchForm({ t, values }: { readonly t: Translate; readonly values: Readonly<Record<string, string>> }) {
+  /** Secondary filters stay folded until one is in use, so the main action is not pushed off a phone screen. */
+  const moreOpen = ["precioMax", "fecha", "verificado", "lat", "lng"].some((key) => Boolean(values[key]));
   return (
     <form action={`${DIRECTORY}/buscar`} method="get" className="directory-search">
       <fieldset>
@@ -174,6 +176,9 @@ export function SearchForm({ t, values }: { readonly t: Translate; readonly valu
             {PROVIDER_CITIES.map((city) => <option key={city.slug} value={city.slug}>{city.name}</option>)}
           </select>
         </label>
+        <details className="directory-more" open={moreOpen}>
+          <summary>{t("directory.filters.more")}</summary>
+          <div className="directory-more__body">
         <label>{t("directory.filters.maxPrice")}<input type="number" name="precioMax" min={0} step={1} inputMode="numeric" defaultValue={values["precioMax"] ?? ""} /></label>
         <label>{t("directory.filters.date")}<input type="date" name="fecha" defaultValue={values["fecha"] ?? ""} /></label>
         <label className="directory-check"><input type="checkbox" name="verificado" value="1" defaultChecked={values["verificado"] === "1"} />{t("directory.filters.verifiedOnly")}</label>
@@ -186,6 +191,8 @@ export function SearchForm({ t, values }: { readonly t: Translate; readonly valu
         <input type="hidden" name="lng" defaultValue={values["lng"] ?? ""} />
         <NearMeButton labels={{ use: t("search.nearMe.use"), locating: t("search.nearMe.locating"), denied: t("search.nearMe.denied") }} />
         {values["lat"] && values["lng"] ? <p className="directory-nearme-active" role="status">{t("search.nearMe.active", { km: values["radio"] || "25" })} <a href={clearLocationHref(values)}>{t("search.nearMe.clear")}</a></p> : null}
+          </div>
+        </details>
         <button type="submit" className="rsvp-button">{t("directory.filters.submit")}</button>
       </fieldset>
     </form>

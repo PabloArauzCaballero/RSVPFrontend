@@ -66,7 +66,20 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   nav: { label: "Dashboard sections" },
   dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", label: "Section tabs" },
-  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" } },
+  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" },
+    createAnother: "Create another celebration", tableLabel: "Your celebrations", unknownType: "Other",
+    columns: { name: "Name", type: "Event type", date: "Date", status: "Status", confirmed: "Confirmed", gifts: "Gifts", actions: "Actions" },
+    noData: "No data", moreOptions: "More options",
+    view: { label: "Show", active: "Active", archived: "Archived" },
+    archivedEmptyTitle: "You have no archived celebrations", archivedEmptyBody: "The ones you archive will show up here, and you can bring them back.",
+    actions: { open: "Open", customize: "Customize", duplicate: "Duplicate", archive: "Archive", unarchive: "Unarchive" },
+    actionLabels: { open: "Open {{title}}", customize: "Customize {{title}}", duplicate: "Duplicate {{title}}", archive: "Archive {{title}}", unarchive: "Unarchive {{title}}" },
+    working: { duplicate: "Duplicating…", archive: "Archiving…", unarchive: "Unarchiving…" },
+    failed: { duplicate: "We could not duplicate it.", archive: "We could not archive it.", unarchive: "We could not unarchive it." },
+    duplicate: { title: "Duplicate celebration", body: "We copy the text, places and programme. We do not copy guests, reservations or the custom design.", name: "Name", date: "Date", confirm: "Duplicate", nameRequired: "Enter the name.", dateInvalid: "Pick the date.", datePast: "Pick a date that has not passed.", copyOf: "Copy of {{title}}", dateRejected: "Pick a valid date.", nameRejected: "Check the name.", schedulePast: "An activity of the programme would fall on a date that has passed. Pick a later date." },
+    archive: { title: "Archive {{title}}?", bodyDraft: "You will find it under “Archived”. You can unarchive it any time.", bodyPublished: "Its invitation will stop showing. Unarchive it and it comes back at the same link.", confirm: "Archive" },
+    listError: "We could not load your celebrations.", totalsError: "We could not load the totals.", totalsRetry: "Retry totals", limitNote: "Showing the first {{count}}. Archive the ones you no longer use.", moreFor: "More options for {{title}}",
+    undo: { archived: "Archived: {{title}}", unarchived: "Unarchived: {{title}}", action: "Undo", close: "Dismiss" } },
   onboarding: {
     joinNames: "{{first}} and {{second}}",
     title: "Create your invitation", intro: "Three short steps and your invitation has its own link.",
@@ -126,6 +139,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The quinceañera's photos go here"
     },
     birthday: {
+      venueKinds: { reception: "Party", other: "Other place" },
       storyName: "About the party",
       storyLabel: "About the party",
       storyHelp: "Say something about the party or the birthday person. Separate paragraphs with a blank line.",
@@ -152,6 +166,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The baptism's photos go here"
     },
     corporate: {
+      venueKinds: { ceremony: "Main session", other: "Other space" },
       storyName: "About the event",
       storyLabel: "About the event",
       storyHelp: "Explain what it is about and who it is for. Separate paragraphs with a blank line.",
@@ -163,6 +178,47 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       referenceHelp: "A hint to find it: \"floor 3\", \"main reception\".",
       referencePlaceholder: "Floor 3, Illimani room",
       galleryEmptyTitle: "The event's photos go here"
+    },
+    graduation: {
+      storyName: "About the graduation",
+      storyLabel: "About the graduation",
+      storyHelp: "Say what is being celebrated and who graduates. Separate paragraphs with a blank line.",
+      storyAbout: "Say what is being celebrated.",
+      venuesAbout: "Where it is: ceremony, party or another place.",
+      titlePlaceholder: "Camila's graduation",
+      hostsHelp: "Write the name the way you want it to read on the invitation.",
+      venuePlaceholder: "Auditorium, hall or home",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The graduation photos go here"
+    },
+    babyShower: {
+      venueKinds: { reception: "Celebration", other: "Other place" },
+      storyName: "About the baby shower",
+      storyLabel: "About the baby shower",
+      storyHelp: "Share something about the wait for the baby. Separate paragraphs with a blank line.",
+      storyAbout: "Share something about the wait for the baby.",
+      venuesAbout: "Where the party is.",
+      titlePlaceholder: "Valeria's baby shower",
+      hostsHelp: "Write the names the way you want them to read on the invitation.",
+      venuePlaceholder: "Home, hall or restaurant",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The party photos go here"
+    },
+    party: {
+      venueKinds: { reception: "Party", other: "Other place" },
+      storyName: "About the party",
+      storyLabel: "About the party",
+      storyHelp: "Say what the party is about. Separate paragraphs with a blank line.",
+      storyAbout: "Say what the party is about.",
+      venuesAbout: "Where the party is.",
+      titlePlaceholder: "Year-end party",
+      hostsHelp: "Write who is inviting the way you want it to read on the invitation.",
+      venuePlaceholder: "Home, hall or venue",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The party photos go here"
     },
     generic: {
       storyName: "About the event",

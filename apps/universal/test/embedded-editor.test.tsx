@@ -113,6 +113,13 @@ describe("editor dentro de la app · pantalla nativa", () => {
     expect(screen.queryByText("Hay cambios sin guardar")).toBeNull();
   });
 
+  it("el botón Volver lleva la flecha hacia atrás, no la de avanzar", async () => {
+    open();
+    await waitFor(() => expect(webViews.byId.get("design-editor-webview")).toBeTruthy());
+    const icon = screen.getByTestId("editor-back").querySelector("[data-nav-icon]");
+    expect(icon?.getAttribute("data-nav-icon")).toBe("back");
+  });
+
   it("volver sin cambios sale al instante; con cambios sin guardar avisa y no sale hasta confirmar", async () => {
     const alert = vi.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const navigate = vi.fn();
