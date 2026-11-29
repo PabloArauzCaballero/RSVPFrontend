@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "r
 import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
-import type { Translate } from "@rsvp/i18n";
+import { joinList, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
 import { asRecord, asRecords, asText, contentPatch, draftLocations, endsAtValue, eventEndDay, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
@@ -285,7 +285,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   };
   const profile = eventProfile(eventType, celebration.content, EDITOR_SECTIONS);
   const extraNames: Readonly<Record<ExtraPart, string>> = { dressCode: t("host.editor.extra.dressCode"), faq: t("host.editor.extra.faq"), recommendations: t("host.editor.extra.recommendations") };
-  const extrasAbout = t("host.editor.about.extras", { list: new Intl.ListFormat(locale, { type: "conjunction" }).format(profile.extras.map((extra) => extraNames[extra].toLowerCase())) });
+  const extrasAbout = t("host.editor.about.extras", { list: joinList(profile.extras.map((extra) => extraNames[extra].toLowerCase()), locale) });
   /** A link to a part this type does not use (or a stale one) lands on the basics, never on an empty page. */
   const shown: EditorSection = profile.parts.includes(section) ? section : "general";
   const go = (next: EditorSection): void => onNavigate(withCelebration(editorPath(next), celebration.id));
