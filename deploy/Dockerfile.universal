@@ -39,5 +39,9 @@ RUN test -n "$EXPO_PUBLIC_API_URL" \
  && sh /tmp/render-nginx-spa.sh "$EXPO_PUBLIC_API_URL" /tmp/nginx-spa.conf.template > /etc/nginx/conf.d/default.conf \
  && sh /tmp/render-nginx-spa.sh "$EXPO_PUBLIC_API_URL" /tmp/nginx-api-proxy.conf.template > /etc/nginx/snippets/api-proxy.conf \
  && rm /tmp/nginx-spa.conf.template /tmp/nginx-api-proxy.conf.template /tmp/render-nginx-spa.sh
+# L6 · /.well-known/apple-app-site-association and assetlinks.json from runtime variables (see render-well-known.sh).
+COPY deploy/render-well-known.sh /usr/local/bin/render-well-known.sh
+COPY deploy/40-well-known.sh /docker-entrypoint.d/40-well-known.sh
+RUN chmod +x /docker-entrypoint.d/40-well-known.sh
 COPY --from=build /workspace/apps/universal/web-build /usr/share/nginx/html
 EXPOSE 80

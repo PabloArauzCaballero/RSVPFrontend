@@ -65,6 +65,11 @@ absent / '^server: nginx/'
 absent /rsvp/token-123 '^referrer-policy: strict-origin'
 expect /c/boda/regalos/ref-123 '^referrer-policy: no-referrer$'
 expect /c/boda/regalos/ref-123 '^cache-control: no-store$'
+# L6 · Without the generated files the verification paths answer 404 (never the SPA's text/html); with them, application/json.
+for p in /.well-known/apple-app-site-association /.well-known/assetlinks.json; do
+  expect "$p" '^HTTP/[0-9.]+ 404'
+  expect "$p" '^x-content-type-options: nosniff$'
+done
 # A13 · The access log never carries a guest credential, a query string or the client address.
 curl -s -o /dev/null "http://127.0.0.1:$PORT/restablecer?token=query-secret-123"
 curl -s -o /dev/null "http://127.0.0.1:$PORT/proveedores"
