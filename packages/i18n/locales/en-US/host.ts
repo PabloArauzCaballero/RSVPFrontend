@@ -51,7 +51,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   nav: { label: "Dashboard sections" },
   dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", label: "Section tabs" },
-  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" } },
+  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" } },
   onboarding: {
     joinNames: "{{first}} and {{second}}",
     title: "Create your invitation", intro: "Three short steps and your invitation has its own link.",
@@ -59,7 +59,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     typeLabel: "Pick one",
     typeTitle: "What are you celebrating?", typeHelp: "This sets up the wording and the sections that suit it best.",
     whoTitle: "Who is it, when and where?", hostsHelp: "Write the names the way you want them to read on the invitation.",
-    dateLabel: "Date", timeLabel: "Time", venuePlaceholder: "Las Palmas Hall", dateHelp: "With these details your invitation is ready to publish. You can change them whenever you like.",
+    dateLabel: "Date", timeLabel: "Time", venuePlaceholder: "Las Palmas Hall", dateHelp: "With these details your invitation is ready to publish. You can change them whenever you like. For more than one place, add them later under Where.",
     nameTitle: "Give it a name and a link", titleLabel: "Celebration name", titlePlaceholder: "Ana and Luis", titleHelp: "It's the first thing your guests see.",
     slugLabel: "Your invitation's link", slugHelp: "This is how your guests will get it: {{url}}. Lowercase letters, numbers and hyphens only.",
     defaultsSummary: "Already set for you: {{timeZone}} time, {{language}} and {{currency}}.",
@@ -68,14 +68,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     dateRejected: "Choose a valid date.",
     previewTitle: "How it's shaping up", previewHint: "It changes as you type.", previewShow: "See how it looks", previewHide: "Hide", previewFallbackTitle: "Your celebration",
     create: "Create my invitation", readyTitle: "Your invitation is ready", readyBody: "For now it's a draft: only you can see it. Fill in what's missing and publish it whenever you like.",
-    finish: "Finish my invitation", chooseStyle: "Pick another style"
+    another: "Create another celebration", finish: "Finish my invitation", chooseStyle: "Pick another style"
   },
   editor: {
     title: "Your invitation", intro: "Fill in each part at your own pace and see how it looks without leaving.",
     progress: "{{done}} of {{total}} parts ready", list: "Parts of your invitation", status: { ready: "Ready", missing: "Something's missing", optional: "Optional" },
     save: "Save changes", dirty: "You have unsaved changes.", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "Story", schedule: "Schedule", sections: "More details" },
-    about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens: ceremony, reception or another place.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
+    about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens. If the ceremony and the party are in different places, add each one.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
     general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", venueName: "Location", extraField: "Extra detail: {{field}}" },
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
