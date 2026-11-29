@@ -16,10 +16,10 @@ Archivos modificados/creados (9 archivos de producto/pruebas + este documento de
 
 1. `apps/universal/src/platform/safe-https.ts` (nuevo): helper compartido `isSafeHttps(url)` que acepta únicamente URLs `https:` bien formadas (rechaza `http:`, `javascript:`, `data:`, cadenas vacías o malformadas).
 2. `apps/universal/src/guest/gifts-screen.tsx`: reutiliza `isSafeHttps` para `GiftPhoto` (elimina implementación duplicada).
-3. `apps/universal/src/host/gifts/assistant/assistant.tsx`: pasa `listed={listedIdeas}` (`giftIdeaCode` de regalos ya en la lista) a `IdeasStep` y deshabilita el botón de envío si la idea elegida ya está en la lista; controla el estado `scope` (`"recommended"` | `"all"`).
-4. `apps/universal/src/host/gifts/assistant/ideas-step.tsx`: incorpora conmutador accesible «Ver todas las ideas» / «Ver recomendadas» (`testID="wizard-idea-scope"`), ordena las ideas recomendadas primero en modo «todas», y marca las ideas ya agregadas con «Ya en tu lista» (`testID="idea-listed-<code>"`, tarjeta deshabilitada).
+3. `apps/universal/src/host/gifts/assistant/assistant.tsx`: incorpora estado `showAllIdeas` para alternar la consulta a `useGiftRecommendations` con o sin `eventType` (mismo endpoint) y entrega `scopeAction` a `IdeasStep`, preservando `listed={settled}` y el orden por ciudad.
+4. `apps/universal/src/host/gifts/assistant/ideas-step.tsx`: renderiza el botón accesible `wizard-idea-scope` («Ver todas las ideas» / «Ver recomendadas») cuando `scopeAction` está definido, manteniendo el bloqueo de ideas ya listadas («Ya en tu lista», `idea-listed-<code>`).
 5. `apps/universal/src/host/gifts/gifts-screen.tsx`: agrega `GiftThumbnail` (miniatura 48×48 `https://` con `aria-hidden` y respaldo automático a monograma inicial cuando falta foto, falla la carga 404 o la URL no es `https://`) y respeta `showRequesterToHost` (`PF-1`) al mostrar u ocultar el nombre del invitado tanto en «Mi lista» (`gift-by-<id>`) como en el diálogo de confirmación de «Liberar regalo» (`releaseTarget`).
-6. `packages/i18n/locales/es-BO/gifts-wizard.ts` y `packages/i18n/locales/en-US/gifts-wizard.ts`: agrega claves `allIdeas`, `recommendedIdeas`, `listed` y `allHint` en ambos idiomas.
+6. `packages/i18n/locales/es-BO/gifts-wizard.ts` y `packages/i18n/locales/en-US/gifts-wizard.ts`: agrega `showAll` y `showRecommended` y ajusta `allListed` en ambos idiomas.
 7. `apps/universal/test/gift-assistant.test.tsx` y `apps/universal/test/gifts-portal.test.tsx`: pruebas unitarias de regresión para alcance de ideas, «Ya en tu lista», miniaturas `https://`, respaldo a monograma ante error/esquema inseguro y privacidad en el diálogo de liberar reserva.
 
 ---
