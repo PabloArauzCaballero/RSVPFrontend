@@ -1,4 +1,5 @@
 import { createApiClient, UnauthorizedError, type ApiClient } from "@rsvp/api-client";
+import { browserApiUrl } from "./api-url";
 
 /**
  * Provider Catalog needs a signed-in account for quotes and date requests (401 otherwise). seo-web has no login of its own:
@@ -12,7 +13,7 @@ export function readVisitorToken(): string | null {
   try { return typeof window === "undefined" ? null : window.sessionStorage.getItem(VISITOR_TOKEN_KEY); } catch { return null; }
 }
 
-export function createVisitorClient(baseUrl: string = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"): ApiClient {
+export function createVisitorClient(baseUrl: string = browserApiUrl()): ApiClient {
   return createApiClient({
     baseUrl, refreshSession: noRefresh, fetchFn: (input, init) => fetch(input, { ...init, cache: "no-store", credentials: "omit" }),
     tokenStore: { getAccessToken: async () => readVisitorToken(), getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined }

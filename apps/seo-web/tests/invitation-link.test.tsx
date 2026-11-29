@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useParams: () => ({}), useRouter: () => ({ r
 afterEach(cleanup);
 
 import { LegacyInvitation } from "../components/rsvp/legacy-invitation";
-import { metadata } from "../app/rsvp/[token]/page";
+import { generateMetadata } from "../app/rsvp/[token]/page";
 import robots from "../app/robots";
 import { GET as appleRoute } from "../app/.well-known/apple-app-site-association/route";
 import { GET as androidRoute } from "../app/.well-known/assetlinks.json/route";
@@ -75,7 +75,8 @@ describe("REQ-F05-05 / REQ-F15-01 · legacy link /rsvp/{token} resolved with POS
     expect(screen.getByRole("link").getAttribute("href")).toBe('rsvp://rsvp/a%20b%2Fc');
   });
 
-  it("is private: noindex, and robots keeps /rsvp/ out of crawls", () => {
+  it("is private: noindex, and robots keeps /rsvp/ out of crawls", async () => {
+    const metadata = await generateMetadata({ params: Promise.resolve({ token: "t" }), searchParams: Promise.resolve({}) });
     expect(metadata.robots).toEqual({ index: false, follow: false, nocache: true });
     expect(metadata.referrer).toBe("no-referrer");
     const rules = robots().rules; const disallow = (Array.isArray(rules) ? rules[0] : rules)?.disallow;
