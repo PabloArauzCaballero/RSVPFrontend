@@ -1,0 +1,542 @@
+{
+ "components": {
+  "parameters": {
+   "CelebrationId": {
+    "in": "path",
+    "name": "celebrationId",
+    "required": true,
+    "schema": {
+     "format": "uuid",
+     "type": "string"
+    }
+   }
+  },
+  "responses": {
+   "Dependency": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Required upstream, versioned RSVP configuration or policy synchronization unavailable"
+   },
+   "Internal": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Internal failure, no private details"
+   },
+   "NotFound": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Resource missing or outside the actor/celebration scope"
+   },
+   "Unauthorized": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Missing/invalid bearer or unknown/revoked guest token"
+   },
+   "Validation": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Invalid input, field identified"
+   }
+  },
+  "schemas": {
+   "InvitationAudience": {
+    "description": "ALL: every guest with an address. PENDING: those who have not confirmed or declined. SELECTED: the guestIds listed (1 to 500, one by one).",
+    "enum": [
+     "ALL",
+     "PENDING",
+     "SELECTED"
+    ],
+    "type": "string"
+   },
+   "InvitationEmailBatch": {
+    "additionalProperties": false,
+    "properties": {
+     "batchId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "queued": {
+      "description": "E-mails queued. 0 when nobody was eligible (nothing was limited).",
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "batchId",
+     "queued"
+    ],
+    "type": "object"
+   },
+   "InvitationEmailPreview": {
+    "additionalProperties": false,
+    "properties": {
+     "eligible": {
+      "description": "Guests that would receive the e-mail now.",
+      "minimum": 0,
+      "type": "integer"
+     },
+     "limits": {
+      "additionalProperties": false,
+      "properties": {
+       "perCelebrationRemaining": {
+        "minimum": 0,
+        "type": "integer"
+       },
+       "perDayRemaining": {
+        "minimum": 0,
+        "type": "integer"
+       },
+       "resendCooldownSeconds": {
+        "minimum": 60,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "perCelebrationRemaining",
+       "perDayRemaining",
+       "resendCooldownSeconds"
+      ],
+      "type": "object"
+     },
+     "recipients": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "displayName": {
+         "type": "string"
+        },
+        "emailMasked": {
+         "description": "For example a•••@g•••.com: enough to recognise it, never the address.",
+         "type": "string"
+        },
+        "guestId": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "required": [
+        "guestId",
+        "displayName",
+        "emailMasked"
+       ],
+       "type": "object"
+      },
+      "maxItems": 500,
+      "type": "array"
+     },
+     "skipped": {
+      "additionalProperties": false,
+      "properties": {
+       "alreadySentRecently": {
+        "description": "Written to within the resend cooldown.",
+        "minimum": 0,
+        "type": "integer"
+       },
+       "bounced": {
+        "minimum": 0,
+        "type": "integer"
+       },
+       "limitReached": {
+        "description": "Per-guest cap, or cut by the per-celebration or per-day total.",
+        "minimum": 0,
+        "type": "integer"
+       },
+       "noEmail": {
+        "minimum": 0,
+        "type": "integer"
+       },
+       "unsubscribed": {
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "noEmail",
+       "unsubscribed",
+       "bounced",
+       "limitReached",
+       "alreadySentRecently"
+      ],
+      "type": "object"
+     },
+     "total": {
+      "description": "Guests in the audience.",
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "eligible",
+     "skipped",
+     "recipients",
+     "limits"
+    ],
+    "type": "object"
+   },
+   "InvitationEmailRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "audience": {
+      "$ref": "#/components/schemas/InvitationAudience"
+     },
+     "guestIds": {
+      "description": "Required with SELECTED, not allowed otherwise. An id that is not a live guest of this celebration answers 404 for the whole request.",
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "audience"
+    ],
+    "type": "object"
+   },
+   "InvitationEmailSendRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "audience": {
+      "$ref": "#/components/schemas/InvitationAudience"
+     },
+     "guestIds": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "idempotencyKey": {
+      "description": "Chosen by the client for this click. The same key with the same audience returns the first answer without sending again.",
+      "maxLength": 128,
+      "minLength": 8,
+      "pattern": "^[!-~]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audience",
+     "idempotencyKey"
+    ],
+    "type": "object"
+   },
+   "InvitationEmailStatusItem": {
+    "additionalProperties": false,
+    "properties": {
+     "guestId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lastSentAt": {
+      "format": "date-time",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sendCount": {
+      "description": "Sends that were not a failure.",
+      "minimum": 0,
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "NONE",
+       "QUEUED",
+       "SENT",
+       "DELIVERED",
+       "BOUNCED",
+       "FAILED",
+       "UNSUBSCRIBED"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "guestId",
+     "status",
+     "lastSentAt",
+     "sendCount"
+    ],
+    "type": "object"
+   },
+   "Problem": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "correlationId": {
+      "type": "string"
+     },
+     "field": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "title",
+     "status"
+    ],
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "guest-rsvp (invitation e-mail operations only)",
+  "version": "1.15.1",
+  "x-source": "RSVPBackend origin/feat/invitaciones-por-correo @ f0958c11ebb749b3c15c6c06a8c4a0914785e2d6, packages/contracts-openapi/specs/guest-rsvp.openapi.json"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/celebrations/{celebrationId}/invitations/email/preview": {
+   "post": {
+    "description": "MANAGE only. Writes nothing and counts nothing against the limits. Addresses are masked.",
+    "operationId": "previewInvitationEmail",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/CelebrationId"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InvitationEmailRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitationEmailPreview"
+        }
+       }
+      },
+      "description": "Preview"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again."
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "422": {
+      "$ref": "#/components/responses/Validation"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     },
+     "503": {
+      "$ref": "#/components/responses/Dependency"
+     }
+    },
+    "summary": "Who would receive the invitation e-mail, and why the others would not"
+   }
+  },
+  "/celebrations/{celebrationId}/invitations/email/send": {
+   "post": {
+    "description": "MANAGE only, and only with a verified e-mail address (403 EMAIL_VERIFICATION_REQUIRED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.",
+    "operationId": "sendInvitationEmail",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/CelebrationId"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InvitationEmailSendRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitationEmailBatch"
+        }
+       }
+      },
+      "description": "Queued"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again."
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "CELEBRATION_NOT_PUBLISHED, or the idempotencyKey was used for another request."
+     },
+     "422": {
+      "$ref": "#/components/responses/Validation"
+     },
+     "429": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "INVITATION_LIMIT_REACHED: guests are eligible but the per-celebration or per-day limit leaves no room."
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     },
+     "503": {
+      "$ref": "#/components/responses/Dependency"
+     }
+    },
+    "summary": "Queue the invitation e-mail for the audience"
+   }
+  },
+  "/celebrations/{celebrationId}/invitations/email/status": {
+   "get": {
+    "description": "MANAGE only. One entry per live guest ordered by guestId. `limit` (default 1000, max 5000) and `offset` page it.",
+    "operationId": "getInvitationEmailStatus",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/CelebrationId"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "default": 1000,
+       "maximum": 5000,
+       "minimum": 1,
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/InvitationEmailStatusItem"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "Statuses"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again."
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "422": {
+      "$ref": "#/components/responses/Validation"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     },
+     "503": {
+      "$ref": "#/components/responses/Dependency"
+     }
+    },
+    "summary": "Invitation e-mail status of every guest"
+   }
+  }
+ }
+}

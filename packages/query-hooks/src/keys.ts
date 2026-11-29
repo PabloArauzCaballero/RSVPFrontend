@@ -29,6 +29,7 @@ export const queryKeys = {
     groups: (celebrationId: string) => ["guests", celebrationId, "groups"] as const,
     companionRequests: (celebrationId: string) => ["guests", celebrationId, "companion-requests"] as const,
     rsvps: (celebrationId: string) => ["guests", celebrationId, "rsvps"] as const,
+    emailStatus: (celebrationId: string) => ["guests", celebrationId, "email-status"] as const,
     rsvp: (celebrationId: string, fingerprint: string) => ["guests", "rsvp", celebrationId, fingerprint] as const
   },
   identity: { organizations: ["identity", "organizations"] as const, organization: (id: string) => ["identity", "organizations", id] as const, invitations: (id: string) => ["identity", "organizations", id, "invitations"] as const, myInvitations: ["identity", "invitations"] as const },

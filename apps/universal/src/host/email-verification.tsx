@@ -121,6 +121,8 @@ export interface EmailGate {
   /** For a refused request: true (and the sheet opens, `retry` runs after the code) when the answer was EMAIL_VERIFICATION_REQUIRED. */
   readonly intercept: (error: unknown, retry: () => void) => boolean;
   readonly dialog: ReactNode;
+  /** The code sheet is showing: a screen with its own modal hides it meanwhile (two modals at once are unreliable on iOS). */
+  readonly open: boolean;
 }
 
 /** The sheet plus its only way in: the structured 403 of a refused request (`intercept`). The action itself always goes to the server first. */
@@ -137,5 +139,5 @@ export function useEmailGate(): EmailGate {
     <EmailVerificationDialog visible={open} onClose={() => { pending.current = null; setOpen(false); }}
       onVerified={() => { const action = pending.current; pending.current = null; setOpen(false); action?.(); }} />
   );
-  return { intercept, dialog };
+  return { intercept, dialog, open };
 }

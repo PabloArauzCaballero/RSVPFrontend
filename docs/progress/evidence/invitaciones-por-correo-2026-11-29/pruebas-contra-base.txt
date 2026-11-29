@@ -1,0 +1,33 @@
+Pruebas nuevas ejecutadas contra la base (origin/chore/deploy-contabo-coolify, 963eed8d) sin el cambio.
+Fecha: 2026-11-29. Método: worktree limpio de la base con node_modules copiados; se copiaron solo los archivos de prueba.
+
+packages/forms · src/schemas/rsvp.test.ts
+  FAIL guest e-mail rule shared by the form and the CSV pre-check: (0 , guestEmailProblem) is not a function
+  Tests 1 failed | 5 passed (6)
+
+packages/query-hooks · test/email-invitations.test.tsx
+  FAIL 9 de 9 (useEmailInvitationPreview / useEmailInvitationStatus / isEmailNotVerified / resendWaitMs ... is not a function)
+
+apps/universal · test/guests.test.tsx (con el cambio de la prueba de importación CSV)
+  FAIL REQ-F16-03 imports the valid rows ... (la base no revisa los correos antes de enviar: no existe csv-email-check)
+  Tests 1 failed | 46 passed (47)
+
+apps/universal · test/email-invitations.test.tsx
+  Tal cual: no carga en la base (importa csv-emails, que no existe).
+  Copia sin los imports de módulos nuevos (los import() dinámicos fallan solo en su prueba):
+  Tests 24 failed | 2 passed (26)
+  Las 2 que pasan en la base son guardas de regresión de comportamiento que no cambia:
+    - "a clean file goes straight to the server" (un CSV sin errores se importa directo)
+    - "signed out ... an unsafe return is ignored" (el regreso inseguro se ignora)
+  Las 24 que fallan lo hacen por ausencia del botón «Enviar por correo», del estado por invitado, del resumen,
+  de la puerta de verificación y de la página de regreso: la base no tiene la función.
+
+NOTA (segunda ronda): las pruebas añadidas después (cuota, sin publicar, estado paginado/desconocido, claim email_verified, apps/universal/test/invitation-email-contract.test.ts)
+no se volvieron a ejecutar contra la base: importan módulos y rutas que la base no tiene, por lo que no pueden pasar allí.
+
+RONDA 4 (comentario del dueño en #227, 2026-11-29). Pruebas nuevas contra el código anterior (bc31936d) con el mock y los tests nuevos copiados:
+  packages/forms  src/schemas/rsvp.test.ts: 1 falla (a#b@example.com: la regla anterior (zod) lo rechazaba; el backend lo acepta)
+  apps/universal  test/email-invitations.test.tsx: 7 fallan, 30 pasan (las 30 son comportamiento que no cambia)
+    - correo apagado 503 y 404: el botón, el pie por fila y los reintentos seguían (2 pruebas) y el HTML difería (1)
+    - CSV acepta lo que acepta el servidor / rechaza lo que rechaza (2 pruebas)
+    - hoja de código de #225 en vez de la pantalla del enlace, y sin camino paralelo (2 pruebas)
