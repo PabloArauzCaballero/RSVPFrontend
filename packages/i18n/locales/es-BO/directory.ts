@@ -29,7 +29,7 @@ export const directoryEsBO = {
   results_one: "{{count}} resultado",
   results_other: "{{count}} resultados",
   pagination: { label: "Páginas de resultados", previous: "Anterior", next: "Siguiente", page: "Página {{page}} de {{pages}}" },
-  filters: { legend: "Afina tu búsqueda", category: "Categoría", city: "Ciudad", any: "Cualquiera", verifiedOnly: "Solo verificados", maxPrice: "Precio máximo (Bs)", date: "Disponible el", submit: "Buscar" },
+  filters: { legend: "Afina tu búsqueda", category: "Categoría", city: "Ciudad", any: "Cualquiera", verifiedOnly: "Solo verificados", maxPrice: "Precio máximo (Bs)", date: "Disponible el", submit: "Buscar", more: "Más filtros" },
   searchTitle: "Buscar proveedores",
   searchDescription: "Filtra proveedores por ciudad, precio, verificación y disponibilidad.",
   steps: {
