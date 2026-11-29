@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import { Platform } from "react-native";
-import { useNavigation } from "expo-router";
+import { useNavigation, usePathname } from "expo-router";
 import { moveScreenFocus, screenFocusWasLost } from "@rsvp/ui";
 
 /**
@@ -110,4 +110,14 @@ export function useScreenArrival(focused: boolean, route: object, title: string,
     if (focused) arrive(route, current, title, targets);
     else if (last?.route === route) last = { ...last, left: true };
   }, [focused, route]);
+}
+
+/**
+ * U12 · web: names the document for the screens that are not drawn inside the host shell (sign-in, recovery, verification…),
+ * which otherwise keep the base title. `titles` maps the last path segment to its (already translated) name; an unknown one keeps the base.
+ */
+export function useRouteDocumentTitle(titles: Readonly<Record<string, string>>): void {
+  const segment = usePathname().split("/").filter(Boolean).pop() ?? "";
+  const title = titles[segment];
+  useLayoutEffect(() => (Platform.OS === "web" && title ? nameDocument(title) : undefined), [title]);
 }
