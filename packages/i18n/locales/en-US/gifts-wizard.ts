@@ -5,7 +5,7 @@ export const giftsWizardEnUS: DeepStrings<typeof giftsWizardEsBO> = {
   progress: "Your steps", step: "Step {{n}}", back: "Back", next: "Next",
   stepName: { ideas: "Ideas", products: "Products", summary: "Summary" },
   ideas: {
-    title: "Pick gift ideas", intro: "Tick the ideas you want on your list. Then you choose a product from a verified provider for each one.",
+    title: "Pick gift ideas", intro: "Tick the ideas you want. Then pick a product for each one.",
     recommended: "Recommended for your celebration ({{event}}) in {{city}}", recommendedNoCity: "Recommended for your celebration ({{event}})", allIdeas: "Gift ideas",
     cityLabel: "Delivery city", cityAny: "All cities", cityHelp: "We show first the products that deliver to that city.",
     count_one: "{{count}} product · {{range}}", count_other: "{{count}} products · {{range}}", range: "{{min}} – {{max}}", rangeSingle: "{{price}}",
