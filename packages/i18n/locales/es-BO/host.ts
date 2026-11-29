@@ -24,7 +24,23 @@ export const hostEsBO = {
     server: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos; tus cambios siguen aquí.",
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
-    networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."
+    networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    save: {
+      INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
+      BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",
+      INVALID_SLUG: "El enlace debe tener de 3 a 80 caracteres: minúsculas, números y guiones sueltos.",
+      RESERVED_SLUG: "Ese enlace está reservado. Prueba con otro.",
+      CONTENT_TOO_LARGE: "Tu invitación tiene demasiado contenido. Acorta textos o quita elementos.",
+      INVALID_HOSTS: "Revisa los nombres de los anfitriones: no pudimos guardarlos.",
+      INVALID_LOCATIONS: "No pudimos guardar un lugar del mapa. Márcalo de nuevo o quítalo.",
+      INVALID_HOST_CONTACT: "Revisa el contacto del anfitrión: pon un correo o un teléfono válido.",
+      HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
+      INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
+      INVALID_TRANSLATION: "Las traducciones no pueden llevar fechas ni horas.",
+      INVALID_TIME_ZONE: "La zona horaria no es válida.",
+      UNSUPPORTED_CURRENCY: "Esa moneda no está disponible.",
+      PRECONDITION_REQUIRED: "No pudimos confirmar la versión de tu invitación. Recarga la página e inténtalo otra vez."
+    }
   },
   location: {
     mark: "Marcar en el mapa", change: "Cambiar el punto", remove: "Quitar el punto", marked: "Punto marcado en el mapa. Tus invitados verán el mapa y «Cómo llegar».",
@@ -38,7 +54,7 @@ export const hostEsBO = {
     mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta poner el pin en el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
   },
   limits: {
-    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.",
+    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.", fieldsTooLongIn: "Hay textos demasiado largos en: {{sections}}. Acórtalos para poder guardar.",
     tooLong_one: "Quita {{count}} carácter: el máximo es {{max}}.",
     tooLong_other: "Quita {{count}} caracteres: el máximo es {{max}}.",
     slugLength: "El enlace debe tener entre 3 y 80 caracteres.",
@@ -69,7 +85,7 @@ export const hostEsBO = {
   },
   editor: {
     title: "Tu invitación", intro: "Completa cada parte a tu ritmo y mira cómo queda sin salir de aquí.",
-    progress: "{{done}} de {{total}} partes listas", list: "Partes de tu invitación", status: { ready: "Lista", missing: "Falta algo", optional: "Opcional" },
+    progress: "{{done}} de {{total}} partes listas", list: "Partes de tu invitación", status: { ready: "Lista", missing: "Falta algo", optional: "Opcional", review: "Revisar" },
     save: "Guardar cambios", dirty: "Tienes cambios sin guardar.", viewPreview: "Ver cómo queda", previewTitle: "Así la ven tus invitados", closePreview: "Cerrar vista previa", previewDraftNote: "Incluye lo que escribiste, aunque aún no lo hayas guardado.",
     sections: { general: "Lo básico", hosts: "Quiénes", venues: "Dónde", story: "Historia", schedule: "Programa", sections: "Más detalles" },
     about: { general: "Lo primero que ven tus invitados.", anfitriones: "Los nombres que aparecen en la invitación.", lugares: "Dónde será: ceremonia, recepción u otro lugar.", historia: "Cuenta cómo empezó todo.", itinerario: "Qué pasa y a qué hora.", secciones: "Vestimenta, preguntas frecuentes y recomendaciones." },

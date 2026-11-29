@@ -71,7 +71,7 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
   const menu = extra.length ? <OverflowMenu items={extra} /> : undefined;
   useSaveHeader({
     ...(locales.length
-      ? { dirty, saved, busy: mutation.isPending, disabled: tooLong, error: mutation.error, onReload: refetch, onSave: save, saveTestID: "save-translation" }
+      ? { dirty, saved, busy: mutation.isPending, disabled: tooLong, invalid: tooLong ? t("host.limits.fieldsTooLong") : null, error: mutation.error, onReload: refetch, onSave: save, saveTestID: "save-translation" }
       : { dirty: false, saved: false, busy: mutation.isPending, disabled: !firstMissing, error: mutation.error, onReload: refetch, onSave: () => { if (firstMissing) addLanguage(firstMissing); }, saveTestID: "add-language", ...(firstMissing ? { label: addLabel(firstMissing) } : {}) }),
     ...(menu ? { menu } : {})
   });
