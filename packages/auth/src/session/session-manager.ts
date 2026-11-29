@@ -48,6 +48,7 @@ export class SessionManager {
   private async adopt(tokens: TokenPair | null): Promise<void> {
     if (!tokens) { this.unsaved = undefined; await this.store.clear(); this.publish(null); return; }
     this.adopted = { tokens, at: this.now() };
+    this.unsaved = undefined;
     await this.apply(tokens);
   }
 
@@ -66,7 +67,7 @@ export class SessionManager {
       this.state = { status: "loading", session: null };
       for (const listener of this.listeners) listener(this.state);
     }
-    const session = await this.store.getSession();
+    const session = await this.get();
     if (!session && this.identity.transport === "cookie") {
       // Web reload: memory is empty but the httpOnly cookie may still hold a live refresh token.
       try { await this.refresh(); } catch (error) {
