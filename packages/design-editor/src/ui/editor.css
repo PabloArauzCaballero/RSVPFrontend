@@ -5,6 +5,8 @@
   --de-border: #D9D7D1; --de-field: #858379; --de-primary: #111111; --de-on-primary: #FFFFFF; --de-danger: #8F2A22; --de-danger-bg: #F8E6E3; --de-focus: #1F4FD1;
   --de-warn: #6B4A00; --de-warn-bg: #F6EDD9; --de-ok: #1F5F3A;
   color: var(--de-text); background: var(--de-canvas); font: 400 15px/1.55 Geist, system-ui, sans-serif; box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column;
+  /* The host (Expo web) puts the editor in a flex column of the viewport's height: without this the shell shrinks to it and the stage and the panel paint over each other. */
+  flex: 0 0 auto; width: 100%;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .de-shell { --de-canvas: #151514; --de-surface: #1E1E1C; --de-surface-muted: #272725; --de-text: #EDECE8; --de-muted: #B5B3AC; --de-border: #3A3935; --de-field: #8C8A83; --de-primary: #EDECE8; --de-on-primary: #151514; --de-danger: #F0B3AC; --de-danger-bg: #3A1F1C; --de-focus: #8FB0FF; --de-warn: #F0D9A0; --de-warn-bg: #33291A; --de-ok: #9FD8B3; }
@@ -96,7 +98,7 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 
 @media (max-width: 1100px) { .de-body { grid-template-columns: 168px minmax(0, 1fr) 232px; } }
 @media (max-width: 960px) {
-  .de-body { grid-template-columns: minmax(0, 1fr); }
+  .de-body { grid-template-columns: minmax(0, 1fr); flex: 0 0 auto; grid-auto-rows: auto; }
   .de-sticky { position: static; }
   .de-panel .de-sticky { max-height: none; overflow: visible; }
   .de-side, .de-panel { border: 0; border-bottom: 1px solid var(--de-border); padding: 4px 16px; }

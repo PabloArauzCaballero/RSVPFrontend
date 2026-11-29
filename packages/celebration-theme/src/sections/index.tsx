@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { GIFTS_CTA_KEYS, partnerHref, shownVenues, venueLines, type CelebrationContent, type GalleryImage, type GiftsStatus } from "../content.js";
+import { GIFTS_CTA_KEYS, partnerHref, shownVenues, venueLines, type CelebrationContent, type ScheduleItem, type GalleryImage, type GiftsStatus } from "../content.js";
 import { formatTime, zoneLabel } from "../format.js";
+import { directionsHref, placeSearchHref } from "../location.js";
 import { ActionIcon } from "../icon.js";
 import type { SectionId, Translate } from "../types.js";
 import { LocationView } from "../map/location-view.js";
@@ -43,19 +44,59 @@ function Story({ content }: SectionProps): ReactNode {
   return content.story.split("\n\n").filter(Boolean).map((paragraph) => <p key={paragraph.slice(0, 32)}>{paragraph}</p>);
 }
 
+/** The calendar day of an instant in the celebration's zone (`YYYY-MM-DD`), never the device's. */
+const dayKey = (instant: string, timeZone: string): string => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(instant));
+  const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
+const dayTitle = (instant: string, timeZone: string, locale: string): string => {
+  const text = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone }).format(new Date(instant));
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+};
+
+/** One timeline per day (D-1): the day heading appears only when the event lasts more than one day; every activity keeps time, name, place and «Cómo llegar». */
 function Schedule({ content, timeZone, locale, t }: SectionProps): ReactNode {
-  const first = content.schedule[0];
-  const placeOf = (key: string | undefined): string | undefined => (key ? shownVenues(content).find((venue) => venue.key === key)?.name : undefined);
-  return (
-    <>
-      <ol className="celebration-schedule">
-        {content.schedule.map((item) => (
+  const schedule = content.schedule.filter((item) => !Number.isNaN(Date.parse(item.startsAt)));
+  const first = schedule[0];
+  const venues = shownVenues(content);
+  const venueOf = (key: string | undefined) => (key ? venues.find((venue) => venue.key === key) : undefined);
+  const days: { key: string; startsAt: string; items: ScheduleItem[] }[] = [];
+  for (const item of [...schedule].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
+    const key = dayKey(item.startsAt, timeZone);
+    const day = days.find((entry) => entry.key === key);
+    if (day) day.items.push(item); else days.push({ key, startsAt: item.startsAt, items: [item] });
+  }
+  const multiDay = days.length > 1;
+  const list = (items: readonly ScheduleItem[], label?: string): ReactNode => (
+    <ol className="celebration-schedule" {...(label ? { "aria-label": label } : {})}>
+      {items.map((item) => {
+        const venue = venueOf(item.venueKey);
+        const href = venue ? (venue.location ? directionsHref(venue.location) : placeSearchHref(venue.name, venueLines(venue)[0])) : null;
+        return (
           <li key={item.id}>
             <time dateTime={item.startsAt}>{formatTime(item.startsAt, timeZone, locale)}</time>
-            <div><strong>{item.title}</strong>{item.description ? <p>{item.description}</p> : null}{placeOf(item.venueKey) ? <p className="celebration-schedule-place">{t("celebration.schedule.at", { place: placeOf(item.venueKey) as string })}</p> : null}</div>
+            <div>
+              <strong>{item.title}</strong>
+              {item.description ? <p>{item.description}</p> : null}
+              {venue ? <p className="celebration-schedule-place">{t("celebration.schedule.at", { place: venue.name })}</p> : null}
+              {href ? <a className="celebration-schedule-directions" href={href} target="_blank" rel="noopener noreferrer" data-link-kind="navigation" data-directions={venue?.location ? "point" : "search"}>{t("celebration.venues.howToGetThere")}<span className="celebration-visually-hidden"> · {venue?.name}</span></a> : null}
+            </div>
           </li>
-        ))}
-      </ol>
+        );
+      })}
+    </ol>
+  );
+  return (
+    <>
+      {multiDay
+        ? days.map((day) => (
+            <div className="celebration-schedule-day" key={day.key} data-day={day.key}>
+              <h3 className="celebration-schedule-day-title">{dayTitle(day.startsAt, timeZone, locale)}</h3>
+              {list(day.items, dayTitle(day.startsAt, timeZone, locale))}
+            </div>
+          ))
+        : list(days[0]?.items ?? [])}
       {first ? <p className="celebration-note">{t("celebration.schedule.zoneNote", { zone: zoneLabel(first.startsAt, timeZone, locale), timeZone })}</p> : null}
     </>
   );
