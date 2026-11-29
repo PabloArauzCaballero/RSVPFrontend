@@ -1117,15 +1117,15 @@ async function admin() {
     await id(page, "replay").waitFor();
     await step("Operacion", "replay", "VALIDO pide confirmacion; Cancelar no envia; Confirmar -> 200 {applied}", async () => {
       const posts = counter(page, "POST", /projections\/public\/replay/);
-      await click(page, "replay"); await dialogButton(page, "Reconstruir la proyección pública", "Cancelar").click(); await sleep(300);
+      await click(page, "replay"); await dialogButton(page, "Reconstruir sitios públicos", "Cancelar").click(); await sleep(300);
       assert.equal(posts.length, 0);
-      await click(page, "replay"); await dialogButton(page, "Reconstruir la proyección pública", "Confirmar").last().click();
-      await text(page, /Proyección reconstruida: \d+ eventos aplicados/).waitFor({ timeout: 90_000 }); // el replay recorre todas las celebraciones sembradas: ~17 s medidos con el mundo demo
+      await click(page, "replay"); await dialogButton(page, "Reconstruir sitios públicos", "Confirmar").last().click();
+      await text(page, /Listo: \d+ eventos aplicados/).waitFor({ timeout: 90_000 }); // el replay recorre todas las celebraciones sembradas: ~17 s medidos con el mundo demo
       assert.equal(posts.length, 1);
       return "POST replay 200; mensaje con el contador real";
     });
     await step("Operacion", "replay", "ERROR red caida y 403 API para HOST", async () => {
-      await offline(page, /projections\/public\/replay/, async () => { await click(page, "replay"); await dialogButton(page, "Reconstruir la proyección pública", "Confirmar").last().click(); await text(page, /No hay conexión con el servidor/).waitFor(); });
+      await offline(page, /projections\/public\/replay/, async () => { await click(page, "replay"); await dialogButton(page, "Reconstruir sitios públicos", "Confirmar").last().click(); await text(page, /No hay conexión con el servidor/).waitFor(); });
       assert.equal((await http("POST", "/celebrations/admin/projections/public/replay", { token: host.token })).status, 403);
       return "aviso + reintento; HOST -> 403";
     });

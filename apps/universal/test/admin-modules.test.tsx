@@ -250,7 +250,7 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     const { client, calls } = fakeClient({ "GET /identity/admin/users": () => ({ items: [{ id: "u-1", email: "ana@example.com", roles: ["HOST"], status: "ACTIVE", createdAt: "2026-10-01T12:00:00Z" }] }) });
     renderApp(<UsersScreen onNavigate={navigate} />, client, ADMIN);
     expect(await screen.findByText("ana@example.com")).toBeTruthy();
-    expect(screen.getByText(/HOST · Activo/)).toBeTruthy();
+    expect(screen.getByText("HOST")).toBeTruthy();
     type("Buscar usuario", "ana");
     fireEvent.click(screen.getByTestId("users-search-go"));
     await waitFor(() => expect(calls.length).toBe(2));

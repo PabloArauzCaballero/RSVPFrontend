@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, useWindowDimensions } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
 import { Chip, FilterSelect, PressFeedback, SwitchRow, useColors } from "@rsvp/ui";
@@ -75,11 +75,17 @@ function Filters({ view, draft, onChange, categories }: { readonly view: Moderat
   const styles = useStyles();
   const [provider, setProvider] = useState(draft.providerId);
   const providerInvalid = provider.trim() !== "" && !UUID.test(provider.trim());
-  const cell = { flexGrow: 1, flexBasis: 180, gap: spacing[1] } as const;
+  const { width } = useWindowDimensions();
+  const cell = { flexGrow: 1, flexBasis: 150, gap: spacing[1] } as const;
   const active = draft.providerId !== "" || draft.category !== "" || draft.featured !== "any" || (view === "RECENT" && draft.completeness !== "") || (view === "RECENT" && draft.days !== MODERATION_DEFAULT_DAYS);
   const submitProvider = (): void => { if (!providerInvalid) onChange({ ...draft, providerId: provider.trim() }); };
+  // On a phone the filters start folded so the products are on the first screen; wide screens and an active filter keep them open.
+  const [open, setOpen] = useState(width === 0 || width >= 640 || active);
+  const count = [draft.providerId !== "", draft.category !== "", draft.featured !== "any", view === "RECENT" && draft.completeness !== "", view === "RECENT" && draft.days !== MODERATION_DEFAULT_DAYS].filter(Boolean).length;
   return (
     <View role="group" aria-label={t("admin.products.filters.label")} style={{ gap: spacing[3] }}>
+      {width !== 0 && width < 640 ? <ActionButton variant="secondary" label={count > 0 ? t("admin.products.filters.toggleActive", { count }) : t("admin.products.filters.toggle")} onPress={() => setOpen(!open)} testID="products-filters-toggle" /> : null}
+      {open || width >= 640 ? <>
       <View style={[styles.row, { alignItems: "flex-end" }]}>
         {view === "RECENT" ? (
           <View style={cell}><Text style={styles.label}>{t("admin.products.filters.days")}</Text>
@@ -99,6 +105,7 @@ function Filters({ view, draft, onChange, categories }: { readonly view: Moderat
         <ActionButton icon="search" variant="secondary" label={t("admin.products.filters.apply")} onPress={submitProvider} disabled={providerInvalid} testID="products-provider-apply" />
         {active ? <ActionButton variant="secondary" label={t("admin.products.filters.clear")} onPress={() => { setProvider(""); onChange(NO_FILTERS); }} testID="products-clear" /> : null}
       </View>
+      </> : null}
     </View>
   );
 }
