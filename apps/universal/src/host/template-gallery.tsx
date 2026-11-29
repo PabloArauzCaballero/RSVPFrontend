@@ -82,7 +82,7 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   const stage = candidate ? (
     <View style={{ gap: spacing[3], width: wide ? PREVIEW_WIDTH : "100%" }}>
       <PreviewFrame device="mobile" theme={themeFromTemplate(asTemplateDocument(candidate), eventType?.enabledSections ?? [])} view={previewView(celebration, eventType, locale)} label={t("host.templates.preview", { name: candidate.name })} height={wide ? PREVIEW_HEIGHT : PREVIEW_HEIGHT_NARROW} />
-      {onNavigate ? <ActionButton icon="edit" variant="secondary" label={t("host.customize.action")} busy={customize.busy || select.isPending} testID="customize-style" onPress={personalize} /> : null}
+      {onNavigate && canApply ? <ActionButton icon="edit" variant="secondary" label={t("host.customize.action")} busy={customize.busy || select.isPending} testID="customize-style" onPress={personalize} /> : null}
       {customize.failed ? <Notice kind="error">{t("host.customize.failed")}</Notice> : null}
     </View>
   ) : null;

@@ -270,7 +270,7 @@ describe("Personalizar: camino claro hacia el editor", () => {
     const go = vi.fn();
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => design });
     renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
-    fireEvent.click(await screen.findByTestId("customize-style"));
+    fireEvent.click(await screen.findByTestId("customize-current"));
     await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: "t-classic" });
   });
@@ -290,7 +290,7 @@ describe("Personalizar: camino claro hacia el editor", () => {
     const go = vi.fn();
     const { client } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(500) });
     renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
-    fireEvent.click(await screen.findByTestId("customize-style"));
+    fireEvent.click(await screen.findByTestId("customize-current"));
     expect(await screen.findByText("No pudimos abrir el editor. Inténtalo de nuevo.")).toBeTruthy();
     expect(go).not.toHaveBeenCalled();
   });
