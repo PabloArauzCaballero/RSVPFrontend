@@ -52,8 +52,10 @@ export function CelebrationsScreen({ onNavigate, autoOpen = true }: { readonly o
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.itemTitle}>{title}</Text>
                     <Text style={styles.muted}>{eventDate ? formatDate(eventDate, celebration.timeZone, locale) : t("host.picker.noDate")}</Text>
+                    <View style={{ alignSelf: "flex-start", marginTop: spacing[1] }}>
+                      <Chip tone={celebration.status === "PUBLISHED" ? "yes" : celebration.status === "DRAFT" ? "maybe" : "wait"}>{t(`host.picker.status.${celebration.status}`)}</Chip>
+                    </View>
                   </View>
-                  <Chip tone={celebration.status === "PUBLISHED" ? "yes" : celebration.status === "DRAFT" ? "maybe" : "wait"}>{t(`host.picker.status.${celebration.status}`)}</Chip>
                 </View>
               </PressFeedback>
             );
