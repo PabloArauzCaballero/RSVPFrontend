@@ -77,6 +77,44 @@ describe("CelebrationRenderer", () => {
     expect(screen.getByText("Saturday, December 19, 2026")).toBeTruthy();
   });
 
+  describe("F8 · itinerary as a timeline per day", () => {
+    const draw = (schedule: unknown[], venues: unknown[] = VIEW.content["venues"] as unknown[], locations?: unknown) => {
+      cleanup();
+      render(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, content: { ...VIEW.content, schedule, venues, ...(locations ? { locations } : {}) } }} t={t} now={NOW} />);
+    };
+    it("one day: no day heading, even when the UTC date changes inside the local day", () => {
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z" }, { id: "b", title: "Fiesta", startsAt: "2026-12-20T03:30:00.000Z" }]);
+      expect(document.querySelectorAll(".celebration-schedule-day-title")).toHaveLength(0);
+      expect(document.querySelectorAll(".celebration-schedule")).toHaveLength(1);
+      expect(document.querySelectorAll(".celebration-schedule li")).toHaveLength(2);
+    });
+    it("three days: one heading per day in the celebration zone, activities in time order inside each", () => {
+      draw([
+        { id: "c", title: "Domingo brunch", startsAt: "2026-12-20T15:00:00.000Z" },
+        { id: "a", title: "Viernes cena", startsAt: "2026-12-18T23:00:00.000Z" },
+        { id: "b", title: "Sábado boda", startsAt: "2026-12-19T22:00:00.000Z" },
+        { id: "b2", title: "Sábado fiesta", startsAt: "2026-12-20T02:00:00.000Z" }
+      ]);
+      const titles = [...document.querySelectorAll(".celebration-schedule-day-title")].map((node) => node.textContent);
+      expect(titles).toEqual(["Viernes, 18 de diciembre", "Sábado, 19 de diciembre", "Domingo, 20 de diciembre"]);
+      const perDay = [...document.querySelectorAll(".celebration-schedule-day")].map((day) => [...day.querySelectorAll("li strong")].map((node) => node.textContent));
+      expect(perDay).toEqual([["Viernes cena"], ["Sábado boda", "Sábado fiesta"], ["Domingo brunch"]]);
+      for (const list of document.querySelectorAll(".celebration-schedule")) expect(document.getElementById(list.getAttribute("aria-labelledby") ?? "")).toBeTruthy();
+    });
+    it("each activity with a place names it and links «Cómo llegar» (point: directions; no point: address search)", () => {
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z", venueKey: "ceremony" }, { id: "b", title: "Brindis", startsAt: "2026-12-20T00:00:00.000Z" }],
+        VIEW.content["venues"] as unknown[]);
+      const searched = document.querySelectorAll(".celebration-schedule a.celebration-schedule-directions");
+      expect(searched).toHaveLength(1);
+      expect(searched[0]?.getAttribute("data-directions")).toBe("search");
+      expect(document.querySelector(".celebration-schedule-place")?.textContent).toContain("Iglesia San Francisco");
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z", venueKey: "ceremony" }], VIEW.content["venues"] as unknown[], { ceremony: { lat: -16.4955, lng: -68.1336, source: "pin", forName: "Iglesia San Francisco" } });
+      const pinned = document.querySelector<HTMLAnchorElement>(".celebration-schedule a.celebration-schedule-directions");
+      expect(pinned?.getAttribute("data-directions")).toBe("point");
+      expect(pinned?.href).toContain("openstreetmap.org/directions");
+    });
+  });
+
   it("a single-section page shows only that section, with the hero replaced by a header", () => {
     const html = renderWith(TEMPLATES[0], { only: "faq" });
     expect([...html.matchAll(/data-section="(\w+)"/g)].map((match) => match[1])).toEqual(["faq"]);
