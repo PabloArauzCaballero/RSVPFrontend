@@ -247,11 +247,11 @@ export function Loading({ kind = "list" }: { readonly kind?: LoadingKind }): Rea
 }
 
 /** `busy` shows the confirm button as loading and refuses a second confirm, Cancel and Escape until the request ends. */
-export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, danger, busy = false, confirmTestID, cancelTestID, onConfirm, onCancel, onDismiss, children }: PropsWithChildren<{ readonly visible: boolean; readonly title: string; readonly body: string; readonly confirmLabel: string; /** When «Cancelar» would be ambiguous (the action itself cancels something), name the way back. */ readonly cancelLabel?: string; readonly danger?: boolean; readonly busy?: boolean; readonly confirmTestID?: string; readonly cancelTestID?: string; readonly onConfirm: () => void; readonly onCancel: () => void; readonly onDismiss?: () => void }>): ReactNode {
+export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, danger, busy = false, still = false, confirmTestID, cancelTestID, onConfirm, onCancel, onDismiss, children }: PropsWithChildren<{ readonly visible: boolean; readonly title: string; readonly body: string; readonly confirmLabel: string; /** When «Cancelar» would be ambiguous (the action itself cancels something), name the way back. */ readonly cancelLabel?: string; readonly danger?: boolean; readonly busy?: boolean; /** No opening motion on any platform (the table of events: decision 7, nothing moves on the phone). */ readonly still?: boolean; readonly confirmTestID?: string; readonly cancelTestID?: string; readonly onConfirm: () => void; readonly onCancel: () => void; readonly onDismiss?: () => void }>): ReactNode {
   const styles = useStyles();
   const t = useT();
   return (
-    <Modal visible={visible} accessibilityLabel={title} transparent animationType={overlayAnimation("fade")} onDismiss={onDismiss} onRequestClose={busy ? () => undefined : onCancel}>
+    <Modal visible={visible} accessibilityLabel={title} transparent animationType={still ? "none" : overlayAnimation("fade")} onDismiss={onDismiss} onRequestClose={busy ? () => undefined : onCancel}>
       <View style={styles.overlay}>
         <OverlayEnter from="none"><View accessibilityViewIsModal accessibilityRole="alert" style={styles.dialog}>
           <Text accessibilityRole="header" style={styles.subtitle}>{title}</Text>
