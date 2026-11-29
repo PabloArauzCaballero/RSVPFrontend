@@ -104,8 +104,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <View style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
             <TextInput accessibilityLabel={t("guests.list.search")} placeholder={t("guests.list.search")} placeholderTextColor={palette.textMuted} value={search} onChangeText={(value) => { setSearch(value); setOffset(0); }} autoCapitalize="none" returnKeyType="search" maxLength={SEARCH_MAX} style={styles.input} testID="guest-search" />
           </View>
-          <FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} />
-          {data ? <GroupFilter celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
+          <View testID="guest-filters" style={{ flexDirection: "row", flexShrink: 1, maxWidth: "100%", minWidth: 0, gap: spacing[3] }}>
+            <View style={{ flexShrink: 1, minWidth: 0 }}><FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} /></View>
+            {data ? <GroupFilter celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
+          </View>
         </View>
       )}
       {list.isPending ? <GuestListSkeleton /> : null}
