@@ -17,14 +17,30 @@ const MIRRORED: readonly RegExp[] = [
   /^\/r\/[^/]+$/
 ];
 
+/**
+ * Splits a URL by hand: Hermes' `URL` does not implement `hostname`/`pathname` for custom schemes, and Node (where the tests run)
+ * does, so a `new URL` here would pass the tests and break on the phone. In `rsvp://c/x/proveedores` the first segment is the host.
+ */
+function splitUrl(url: string): { scheme: string; path: string; search: string } | null {
+  const match = /^([a-z][a-z0-9+.-]*):(?:\/\/)?([^?#]*)(\?[^#]*)?(?:#.*)?$/i.exec(url.trim());
+  if (!match) return null;
+  const scheme = match[1]!.toLowerCase();
+  let rest = match[2]!;
+  if (scheme === "https" || scheme === "http") rest = rest.replace(/^[^/]*/, ""); // drop the authority
+  const path = `/${rest.replace(/^\/+/, "")}`.replace(/\/+$/, "") || "/";
+  return { scheme, path, search: match[3] ?? "" };
+}
+
+/** Native-only screens a `rsvp://` link may open directly (the editor); every other path must be a mirrored public page. */
+const NATIVE_ROUTES: readonly RegExp[] = [/^\/diseno$/];
+
 function mirroredRoute(url: string): string | null {
-  let parsed: URL;
-  try { parsed = new URL(url); } catch { return null; }
-  const native = parsed.protocol === "rsvp:";
-  if (!native && parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-  // rsvp://r/{id}: the first segment is the URL host.
-  const path = `${native ? `/${parsed.hostname}` : ""}${parsed.pathname}`.replace(/\/+$/, "") || "/";
-  return MIRRORED.some((shape) => shape.test(path)) ? `${path}${parsed.search}` : null;
+  const parts = splitUrl(url);
+  if (!parts) return null;
+  const native = parts.scheme === "rsvp";
+  if (!native && parts.scheme !== "https" && parts.scheme !== "http") return null;
+  const allowed = MIRRORED.some((shape) => shape.test(parts.path)) || (native && NATIVE_ROUTES.some((shape) => shape.test(parts.path)));
+  return allowed ? `${parts.path}${parts.search}` : null;
 }
 
 export function resolveDeepLink(url: string): string | null {

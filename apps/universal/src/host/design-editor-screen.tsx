@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { EditorShell, type EditableDesign } from "@rsvp/design-editor/ui";
-import { design } from "@rsvp/celebration-theme";
 import { designApi, templateApi, useCelebration, useEventTypes, useCelebrationDesign, useCreateDesign, type DesignRecord } from "@rsvp/query-hooks";
 import { spacing } from "@rsvp/design-tokens";
 import { loginHref } from "../auth/routes";
@@ -15,6 +14,7 @@ import { HOST_ROUTES, withCelebration } from "./routes";
 import { EDITOR_MESSAGES } from "./embedded-editor-model";
 import { isEmbedded, postToApp } from "../platform/embedded-session";
 import { designMediaSource } from "./design-media";
+import { convertCompatibleTemplates } from "./compatible-design-templates";
 
 const toEditable = (record: DesignRecord): EditableDesign => ({ id: record.id, name: record.name, draftVersion: record.draftVersion, publishedVersion: record.publishedVersion, document: record.document, ...(record.warnings ? { warnings: record.warnings } : {}) });
 
@@ -59,10 +59,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
     list: async () => {
       if (tags.length === 0) return [];
       const { items } = await templateApi(client).compatible(tags);
-      return items.flatMap((template) => {
-        try { return [{ id: template.id, name: template.name, document: design.convertV1ToV2(template.theme, template.layout, template.sectionOrder) }]; }
-        catch { return []; }
-      });
+      return convertCompatibleTemplates(items);
     }
   }), [client, tagKey]);
   // The only way the editor receives a newer draft than the one it opened: the host asked for it after a conflict.

@@ -136,6 +136,7 @@ export const hostEsBO = {
       galleryEmptyTitle: "Aquí van las fotos de la quinceañera"
     },
     birthday: {
+      venueKinds: { reception: "Fiesta", other: "Otro lugar" },
       storyName: "Sobre el festejo",
       storyLabel: "Sobre el festejo",
       storyHelp: "Cuenta algo del festejo o de quien cumple años. Separa los párrafos con una línea en blanco.",
@@ -162,6 +163,7 @@ export const hostEsBO = {
       galleryEmptyTitle: "Aquí van las fotos del bautizo"
     },
     corporate: {
+      venueKinds: { ceremony: "Sesión principal", other: "Otro espacio" },
       storyName: "Sobre el evento",
       storyLabel: "Sobre el evento",
       storyHelp: "Explica de qué trata y a quién va dirigido. Separa los párrafos con una línea en blanco.",
@@ -188,6 +190,7 @@ export const hostEsBO = {
       galleryEmptyTitle: "Aquí van las fotos de la graduación"
     },
     babyShower: {
+      venueKinds: { reception: "Celebración", other: "Otro lugar" },
       storyName: "Sobre el baby shower",
       storyLabel: "Sobre el baby shower",
       storyHelp: "Cuenta algo de la espera del bebé. Separa los párrafos con una línea en blanco.",
@@ -201,6 +204,7 @@ export const hostEsBO = {
       galleryEmptyTitle: "Aquí van las fotos del festejo"
     },
     party: {
+      venueKinds: { reception: "Fiesta", other: "Otro lugar" },
       storyName: "Sobre la fiesta",
       storyLabel: "Sobre la fiesta",
       storyHelp: "Cuenta de qué se trata la fiesta. Separa los párrafos con una línea en blanco.",
