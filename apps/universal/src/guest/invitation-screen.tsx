@@ -12,6 +12,7 @@ import { readGiftCredential } from "./gift-credential";
 import { invitationUrl, PROVIDERS_TAB, type InvitationPage } from "./invitation-web-model";
 import { GUEST_COLUMN } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
+import { MarketplaceEntryButton } from "./marketplace-screen";
 
 /**
  * A1–A8 in the app: the public invitation `/c/{slug}` and each section's own page `/c/{slug}/{section}`. Since P10 the app does
@@ -66,6 +67,7 @@ function Loading({ slug, onNavigate }: { readonly slug: string; readonly onNavig
         </View>
         {[0, 1, 2].map((row) => <View key={row} style={{ gap: spacing[2] }}><Skeleton width="40%" height={20} /><Skeleton width="100%" height={14} /><Skeleton width="90%" height={14} /></View>)}
         <GiftsButton slug={slug} onNavigate={onNavigate} />
+        <MarketplaceEntryButton slug={slug} onNavigate={onNavigate} />
       </View>
     </View>
   );
@@ -74,7 +76,7 @@ function Loading({ slug, onNavigate }: { readonly slug: string; readonly onNavig
 /** This deployment cannot show the site at all: nothing the guest does fixes it, so no retry and no «try again» in the words. */
 export function Misconfigured({ slug, onNavigate }: { readonly slug: string; readonly onNavigate: (path: string) => void }): ReactNode {
   const t = useT();
-  return <LinkState illustration="maintenance" title={t("celebration.app.misconfiguredTitle")} body={t("celebration.app.misconfiguredBody")}><GiftsButton slug={slug} onNavigate={onNavigate} /></LinkState>;
+  return <LinkState illustration="maintenance" title={t("celebration.app.misconfiguredTitle")} body={t("celebration.app.misconfiguredBody")}><GiftsButton slug={slug} onNavigate={onNavigate} /><MarketplaceEntryButton slug={slug} onNavigate={onNavigate} /></LinkState>;
 }
 
 function NotFound({ onNavigate }: { readonly onNavigate: (path: string) => void }): ReactNode {
@@ -110,7 +112,7 @@ function Invitation({ slug, only, onNavigate, openUrl = openExternally }: Invita
   // cannot be fixed by the guest: no retry, only the way to the gifts.
   if (phase === "misconfigured") return <Misconfigured slug={slug} onNavigate={onNavigate} />;
   if (phase === "offline" || phase === "unavailable") {
-    return <OfflineState unavailable={phase === "unavailable"} onRetry={retry}><GiftsButton slug={slug} onNavigate={onNavigate} /></OfflineState>;
+    return <OfflineState unavailable={phase === "unavailable"} onRetry={retry}><GiftsButton slug={slug} onNavigate={onNavigate} /><MarketplaceEntryButton slug={slug} onNavigate={onNavigate} /></OfflineState>;
   }
   return (
     <View style={{ flex: 1 }} testID="invitation-screen">
