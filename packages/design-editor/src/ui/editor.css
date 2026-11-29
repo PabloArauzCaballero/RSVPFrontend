@@ -96,6 +96,15 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 .de-warnings .de-hint { color: var(--de-warn); margin: 0; }
 .de-warnings .de-btn { color: var(--de-text); background: var(--de-surface); }
 
+/* El lienzo y la invitación real: al lado en pantalla ancha; en el teléfono, uno u otro («Editar / Ver»). */
+.de-split { width: 100%; max-width: 1024px; display: block; min-width: 0; }
+.de-split[hidden], .de-split-edit[hidden], .de-split-view[hidden] { display: none; }
+.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 16px; align-items: start; }
+.de-split-edit, .de-split-view { min-width: 0; }
+.de-split-view { position: relative; }
+.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] .de-split-view { position: sticky; top: 16px; }
+/* El lienzo de escritorio es ancho: la vista va debajo, a todo el ancho, para que se lea. */
+.de-split[data-split="true"][data-canvas="desktop"] .de-split-view { margin-top: 16px; }
 @media (max-width: 1100px) { .de-body { grid-template-columns: 168px minmax(0, 1fr) 232px; } }
 @media (max-width: 960px) {
   .de-body { grid-template-columns: minmax(0, 1fr); flex: 0 0 auto; grid-auto-rows: auto; }

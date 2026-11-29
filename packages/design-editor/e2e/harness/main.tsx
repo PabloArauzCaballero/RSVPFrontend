@@ -3,6 +3,7 @@ import { design } from "@rsvp/celebration-theme";
 import { createTranslator, type AppLocale } from "@rsvp/i18n";
 import { EditorShell, type EditableDesign } from "../../src/ui/index.js";
 import type { DraftGateway } from "../../src/save/autosave.js";
+import { LiveInvitation } from "./live.js";
 import type { VersionSummary, VersionsGateway } from "../../src/save/versions.js";
 
 declare global { interface Window { __saves: { id: string; version: number; accent: string }[]; __lastDocument: ReturnType<typeof design.convertV1ToV2> } }
@@ -111,5 +112,5 @@ const newer: EditableDesign = {
 const onReload = async (): Promise<EditableDesign> => { failing = false; return newer; };
 
 createRoot(window.document.getElementById("root") as HTMLElement).render(
-  <EditorShell design={{ id: "design-1", name: "Ana y Luis", draftVersion: 4, document: document0 }} gateway={gateway} t={createTranslator(locale)} onReload={onReload} signInHref="/login?returnTo=%2Fdiseno%3Fc%3Dc-1" versions={versions} templates={templates} {...(params.get("nodrawings") ? {} : { drawings })} timeZone="America/La_Paz" debounceMs={300} />
+  <EditorShell design={{ id: "design-1", name: "Ana y Luis", draftVersion: 4, document: document0 }} gateway={gateway} t={createTranslator(locale)} onReload={onReload} signInHref="/login?returnTo=%2Fdiseno%3Fc%3Dc-1" versions={versions} templates={templates} {...(params.get("nodrawings") ? {} : { drawings })} timeZone="America/La_Paz" debounceMs={300} {...(params.get("live") ? { preview: ({ document: doc, canvas }) => <LiveInvitation document={doc} canvas={canvas} /> } : {})} />
 );

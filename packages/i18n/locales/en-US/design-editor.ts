@@ -14,6 +14,7 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   native: { back: "Back", loading: "Opening the editor…", failed: "We couldn't open the editor. Check your connection and try again.", signedOut: "Your session ended. Sign in again to customize.", retry: "Try again", leaveTitle: "You have unsaved changes", leaveBody: "If you leave now, they are lost. Leave anyway?", leave: "Leave", stay: "Keep editing", frame: "Your invitation editor" },
   mode: { label: "Editor level", basic: "Basic", advanced: "Advanced" },
   canvas: { label: "Canvas", mobile: "Mobile", desktop: "Desktop" },
+  view: { label: "What to show", edit: "Edit", preview: "Preview", previewTitle: "How your invitation looks", previewHint: "This is the real invitation, with your celebration's details and the changes you have not saved yet." },
   history: { undo: "Undo", redo: "Redo" },
   save: {
     saved: "Draft saved.",
