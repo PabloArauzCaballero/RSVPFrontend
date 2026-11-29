@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Stack } from "expo-router";
 import { useReducedMotion } from "@rsvp/ui";
+import { isEmbedded } from "./embedded-session";
 import { PersistentShell, ShellStore, type NavItem } from "../host/shell";
 
 /**
@@ -40,9 +41,12 @@ export function ShellStack({ nav, load, children }: PropsWithChildren<{ readonly
   const [store] = useState(() => new ShellStore());
   const topLevel = useMemo(() => topLevelPaths(nav), [nav]);
   usePrefetchZone(load);
+  const stack = <Stack screenOptions={({ route }) => ({ headerShown: false, gestureEnabled: true, animation: stackAnimation(route.name, topLevel, reduced) })} />;
+  // Inside the app's web view (the design editor) the app already has its own frame and its own «Volver»: no second one here.
+  if (isEmbedded()) return <>{stack}{children}</>;
   return (
     <PersistentShell store={store}>
-      <Stack screenOptions={({ route }) => ({ headerShown: false, gestureEnabled: true, animation: stackAnimation(route.name, topLevel, reduced) })} />
+      {stack}
       {children}
     </PersistentShell>
   );

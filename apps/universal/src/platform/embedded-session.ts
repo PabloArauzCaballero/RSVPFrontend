@@ -17,11 +17,13 @@ const host = (): Embedded | null => (typeof window === "undefined" ? null : (win
 const RENEW_TIMEOUT_MS = 10_000;
 const UNAUTHORIZED = 401;
 
-/** The access token the app left for this page, or null outside the app. */
+/** The access token the app left for this page, or null outside the app. It is taken once: it no longer sits on `window` afterwards. */
 export function embeddedAccessToken(): string | null {
   const page = host();
   const token = page?.[SESSION_GLOBAL];
-  return page?.ReactNativeWebView && typeof token === "string" && token ? token : null;
+  if (!page?.ReactNativeWebView) return null;
+  delete page[SESSION_GLOBAL];
+  return typeof token === "string" && token ? token : null;
 }
 
 /** True when this page runs inside the app's web view. */
@@ -40,7 +42,7 @@ export function renewFromApp(): Promise<TokenPair> {
       finish();
       const token = (event as CustomEvent<{ accessToken?: unknown }>).detail?.accessToken;
       if (typeof token === "string" && token) resolve({ accessToken: token, expiresIn: 0 });
-      else reject(new ApiError(UNAUTHORIZED, "embedded"));
+      else { postToApp({ type: EDITOR_MESSAGES.signedOut }); reject(new ApiError(UNAUTHORIZED, "embedded")); }
     };
     const timer = setTimeout(() => { finish(); reject(new Error("The app did not answer.")); }, RENEW_TIMEOUT_MS);
     window.addEventListener(SESSION_EVENT, onSession);

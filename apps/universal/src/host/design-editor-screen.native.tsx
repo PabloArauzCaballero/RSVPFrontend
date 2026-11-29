@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, BackHandler, Linking, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewHttpErrorEvent } from "react-native-webview/lib/WebViewTypes";
 import { spacing } from "@rsvp/design-tokens";
@@ -8,6 +8,7 @@ import { useAuth } from "../auth/auth-context";
 import { useT } from "../platform/providers";
 import { appOrigin } from "../platform/site-origin";
 import { LoadingContent } from "../platform/loading-content";
+import { useLeaveGuard } from "./leave-guard";
 import { ActionButton, EmptyState, Notice } from "./ui";
 import type { ScreenProps } from "./gate";
 import { HOST_ROUTES, withCelebration } from "./routes";
@@ -42,32 +43,32 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   const origin = useMemo(() => appOrigin(), []);
   const webview = useRef<WebView>(null);
   const unsaved = useRef(false);
+  const allowLeave = useRef(false);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("loading");
   const [attempt, setAttempt] = useState(0);
 
-  const { freshAccessToken } = auth;
+  // The session changes identity every time it renews: the page is opened once per attempt and never reloaded because of it.
+  const fresh = useRef(auth.freshAccessToken);
+  fresh.current = auth.freshAccessToken;
+  const freshAccessToken = useCallback(() => fresh.current(), []);
   useEffect(() => {
     let live = true;
     setToken(undefined);
     setPhase("loading");
+    unsaved.current = false;
     void freshAccessToken().then((value) => { if (!live) return; setToken(value); if (value === null) setPhase("signedOut"); }).catch(() => { if (live) setPhase("failed"); });
     return () => { live = false; };
   }, [freshAccessToken, attempt]);
 
-  const leave = useCallback((): void => { onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)); }, [onNavigate, celebrationId]);
-  const back = useCallback((): boolean => {
-    if (!unsaved.current) { leave(); return true; }
-    Alert.alert(t("designEditor.native.leaveTitle"), t("designEditor.native.leaveBody"), [
-      { text: t("designEditor.native.stay"), style: "cancel" },
-      { text: t("designEditor.native.leave"), style: "destructive", onPress: leave }
-    ]);
-    return true;
-  }, [leave, t]);
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", back);
-    return () => subscription.remove();
-  }, [back]);
+  const leave = useCallback((): void => { allowLeave.current = true; onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)); }, [onNavigate, celebrationId]);
+  const leaveText = useMemo(() => ({ title: t("designEditor.native.leaveTitle"), body: t("designEditor.native.leaveBody"), stay: t("designEditor.native.stay"), leave: t("designEditor.native.leave") }), [t]);
+  // «Volver» asks first when there are edits not saved yet; the system's own ways out (swipe, hardware back) are held by the guard.
+  const back = useCallback((): void => {
+    if (!unsaved.current) { leave(); return; }
+    Alert.alert(leaveText.title, leaveText.body, [{ text: leaveText.stay, style: "cancel" }, { text: leaveText.leave, style: "destructive", onPress: leave }]);
+  }, [leave, leaveText]);
+  useLeaveGuard({ unsaved, allow: allowLeave, text: leaveText });
 
   const before = useMemo(() => (token ? sessionScript(origin, token) : undefined), [origin, token]);
   const onShould = useCallback((request: ShouldStartLoadRequest): boolean => {
@@ -77,16 +78,19 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
     return decision.kind === "allow";
   }, [origin]);
   const onMessage = useCallback((event: WebViewMessageEvent): void => {
+    // Only the editor's own page speaks: a frame from elsewhere inside it does not.
+    if (decideEditorNavigation(event.nativeEvent.url, origin).kind !== "allow") return;
     const message = parseEditorMessage(event.nativeEvent.data);
     if (message?.kind === "dirty") unsaved.current = message.dirty;
+    else if (message?.kind === "signedOut") setPhase("signedOut");
     else if (message?.kind === "needSession") void freshAccessToken().then((value) => webview.current?.injectJavaScript(renewScript(value))).catch(() => webview.current?.injectJavaScript(renewScript(null)));
-  }, [freshAccessToken]);
+  }, [freshAccessToken, origin]);
 
   if (!celebrationId) return <View style={{ padding: spacing[6] }}><EmptyState illustration="invitation" title={t("designEditor.title")} body={t("designEditor.noCelebration")} /></View>;
   const stopped = phase === "failed" || phase === "signedOut";
   return (
     <View style={{ flex: 1, backgroundColor: canvas }}>
-      <View style={{ padding: spacing[3], alignItems: "flex-start" }}><ActionButton icon="arrow" variant="secondary" label={t("designEditor.native.back")} onPress={() => { back(); }} testID="editor-back" /></View>
+      <View style={{ padding: spacing[3], alignItems: "flex-start" }}><ActionButton icon="arrow" variant="secondary" label={t("designEditor.native.back")} onPress={back} testID="editor-back" /></View>
       {stopped ? (
         <View style={{ padding: spacing[6], gap: spacing[4] }}>
           <Notice kind="error">{phase === "signedOut" ? t("designEditor.native.signedOut") : t("designEditor.native.failed")}</Notice>

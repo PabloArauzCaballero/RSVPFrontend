@@ -6,13 +6,13 @@
  */
 
 /** Messages the web editor posts to the app. */
-export const EDITOR_MESSAGES = { dirty: "rsvp.editor.dirty", needSession: "rsvp.session.need" } as const;
+export const EDITOR_MESSAGES = { dirty: "rsvp.editor.dirty", needSession: "rsvp.session.need", signedOut: "rsvp.session.lost" } as const;
 /** The event the app dispatches in the page with a renewed session. */
 export const SESSION_EVENT = "rsvp:session";
 /** Where the app leaves the short-lived access token for the page's own session manager to read. */
 export const SESSION_GLOBAL = "__RSVP_APP_TOKEN__";
 
-export type EditorMessage = { readonly kind: "dirty"; readonly dirty: boolean } | { readonly kind: "needSession" };
+export type EditorMessage = { readonly kind: "dirty"; readonly dirty: boolean } | { readonly kind: "needSession" } | { readonly kind: "signedOut" };
 
 const trimSlash = (value: string): string => value.replace(/\/+$/, "");
 
@@ -24,6 +24,7 @@ export function parseEditorMessage(raw: string): EditorMessage | null {
     const value = JSON.parse(raw) as { type?: unknown; dirty?: unknown };
     if (value.type === EDITOR_MESSAGES.dirty && typeof value.dirty === "boolean") return { kind: "dirty", dirty: value.dirty };
     if (value.type === EDITOR_MESSAGES.needSession) return { kind: "needSession" };
+    if (value.type === EDITOR_MESSAGES.signedOut) return { kind: "signedOut" };
   } catch { /* not ours */ }
   return null;
 }
@@ -36,6 +37,8 @@ export function decideEditorNavigation(raw: string, origin: string): EditorNavig
   try { url = new URL(raw); } catch { return { kind: "block" }; }
   if (url.protocol === "about:") return { kind: "allow" };
   if (url.protocol !== "https:" && url.protocol !== "http:") return { kind: "block" };
+  // The web login would sign in a second time inside the editor: the app is the one that is signed in.
+  if (url.origin === new URL(origin).origin && /^\/(login|registro|recuperar|restablecer)(\/|$)/.test(url.pathname)) return { kind: "block" };
   return url.origin === new URL(origin).origin ? { kind: "allow" } : { kind: "external", url: url.toString() };
 }
 
