@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { eventDateInstant } from "../src/host/event-date";
 import { OnboardingScreen } from "../src/host/onboarding";
-import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, pickOnboardingDate, pickTime, renderApp } from "./support";
+import { baseHandlers, choose, CELEBRATION, fakeClient, HOST, HttpFailure, pickOnboardingDate, pickTime, renderApp } from "./support";
 
 const NOW = "2026-11-20T03:00:00Z";
 const PAST_DATE = "2026-11-18";
@@ -30,6 +30,7 @@ function field(testId: string): HTMLInputElement {
 }
 
 function change(testId: string, value: string): void {
+  if (testId.endsWith("time-zone")) { choose(testId, value); return; }
   fireEvent.change(field(testId), { target: { value } });
 }
 

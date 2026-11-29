@@ -13,7 +13,7 @@ import { TranslationEditorScreen } from "../src/host/translation-editor";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { createTranslator } from "@rsvp/i18n";
 import { toApiError } from "@rsvp/api-client";
-import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { baseHandlers, choose, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
 import { previewSeenBy } from "./preview-frame";
 
 const navigate = vi.fn();
@@ -105,7 +105,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // zone, language and currency are under «Más opciones», as a selector, with the device's values already chosen
     fireEvent.click(screen.getByTestId("onboarding-more"));
-    fireEvent.change(screen.getByTestId("onboarding-time-zone"), { target: { value: "America/La_Paz" } });
+    choose("onboarding-time-zone", "America/La_Paz");
     fireEvent.click(screen.getByTestId("onboarding-create"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
     const created = calls.find((call) => call.method === "POST");
