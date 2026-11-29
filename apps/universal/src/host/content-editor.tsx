@@ -296,7 +296,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
         <ListEditor t={t} items={rows(draft["venues"], ["key", "kind", "name", "address"])} onChange={(items) => set("venues", items.map((item, index) => ({ ...item, key: item["key"] || newItemId(`venue${index}`) })))}
           itemLabel={(n) => t("host.editor.venues.item", { n })} addLabel={t("host.editor.venues.add")}
           fields={[{ key: "name", label: t("host.editor.venues.name"), max: LIMITS.venueName, render: (item, update, index) => (
-            <LocationField name={item["name"] ?? ""} onName={(value) => update("name", value)} nameLabel={t("host.editor.venues.name")} testID={`field-venue-${item["key"] || "new"}`}
+            <LocationField referenceHelp={copy("referenceHelp")} referencePlaceholder={copy("referencePlaceholder")} name={item["name"] ?? ""} onName={(value) => update("name", value)} nameLabel={t("host.editor.venues.name")} testID={`field-venue-${item["key"] || "new"}`}
               location={item["key"] ? resolveLocation({ saved: locations[item["key"]], name: item["name"] ?? "" }) ?? (locations[item["key"]] ?? null) : null}
               onLocation={(location) => setDraft((current) => {
                 // A venue saved before keys existed has none: it gets one now, so its point is never lost.

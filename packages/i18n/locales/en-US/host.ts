@@ -32,7 +32,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   location: {
     mark: "Mark on the map", change: "Change the point", remove: "Remove the point", marked: "Point marked on the map. Your guests will see the map and “Get directions”.",
     markedNear: "Point marked near “{{address}}”.", unmarked: "No point: your guests will see only the name and address.", unmarkedNoSearch: "No point: your guests will see only the name and address.",
-    needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)",
+    needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)", referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".", referencePlaceholder: "Across from the square, second floor",
     privacy: "Anyone with the link will see the exact point. If it is a home, do not mark it.",
     pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Venue name or street", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.",
     results: "Search results", noResults: "We could not find that place. Try the street or area, or mark it on the map.", searchError: "We could not search right now. Try again or mark it on the map.",
@@ -80,8 +80,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "Ana and Luis",
       hostsHelp: "Write the names the way you want them to read on the invitation.",
       venuePlaceholder: "Church, estate or hall",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "Your story's photos go here"
     },
     anniversary: {
@@ -93,8 +93,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "Ana and Luis's anniversary",
       hostsHelp: "Write the names the way you want them to read on the invitation.",
       venuePlaceholder: "Restaurant, home or hall",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "Photos of your road together go here"
     },
     quince: {
@@ -106,8 +106,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "Luciana's quinceañera",
       hostsHelp: "Write the name the way you want it to read on the invitation.",
       venuePlaceholder: "Event hall or church",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "The quinceañera's photos go here"
     },
     birthday: {
@@ -119,8 +119,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "Mateo's birthday",
       hostsHelp: "Write the name the way you want it to read on the invitation.",
       venuePlaceholder: "Home, hall or restaurant",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "The party's photos go here"
     },
     baptism: {
@@ -132,8 +132,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "Mateo's baptism",
       hostsHelp: "Write the names the way you want them to read on the invitation.",
       venuePlaceholder: "Church or hall",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "The baptism's photos go here"
     },
     corporate: {
@@ -158,8 +158,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       titlePlaceholder: "My celebration",
       hostsHelp: "Write the names the way you want them to read on the invitation.",
       venuePlaceholder: "Venue name",
-      referenceHelp: "A hint to find it: \"green gate\", \"across from the square\".",
-      referencePlaceholder: "Green gate, second floor",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
       galleryEmptyTitle: "Your photos go here"
     }
   },

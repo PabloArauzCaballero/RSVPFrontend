@@ -73,8 +73,12 @@ describe("the matrix", () => {
       const tr = createTranslator(locale);
       for (const code of ["WEDDING", "ANNIVERSARY", "QUINCEANERA", "BIRTHDAY", "BAUTIZO", "CORPORATE", "OTHER", undefined]) {
         for (const key of keys) expect(eventCopy(tr, code, key), `${locale} ${code} ${key}`).not.toMatch(/^host\./);
+        for (const key of ["referenceHelp", "referencePlaceholder", "venuePlaceholder", "titlePlaceholder"] as const) expect(eventCopy(tr, code, key), `${locale} ${code} ${key}`).not.toMatch(/verde|green gate|Las Palmas/i);
       }
     }
+    // the generic keys the location field falls back to (a venue row without family copy) exist too
+    expect(t("host.location.referenceHelp")).not.toBe("host.location.referenceHelp");
+    expect(createTranslator("en-US")("host.location.referencePlaceholder")).not.toBe("host.location.referencePlaceholder");
     expect(eventFamily("SOMETHING_NEW")).toBe("generic");
     expect(eventCopy(t, "BIRTHDAY", "venuePlaceholder")).not.toMatch(/Las Palmas/);
   });

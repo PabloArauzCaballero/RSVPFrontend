@@ -29,7 +29,7 @@ export const hostEsBO = {
   location: {
     mark: "Marcar en el mapa", change: "Cambiar el punto", remove: "Quitar el punto", marked: "Punto marcado en el mapa. Tus invitados verán el mapa y «Cómo llegar».",
     markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto: tus invitados verán solo el nombre y la dirección.", unmarkedNoSearch: "Sin punto: tus invitados verán solo el nombre y la dirección.",
-    needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)",
+    needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)", referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».", referencePlaceholder: "Frente a la plaza, segundo piso",
     privacy: "Quien tenga el enlace verá el punto exacto. Si es una casa, no lo marques.",
     pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Nombre del lugar o la calle", searchButton: "Buscar", searchPrivacy: "Se busca en OpenStreetMap. No escribas datos personales.",
     results: "Resultados de la búsqueda", noResults: "No encontramos ese lugar. Prueba con la calle o la zona, o márcalo en el mapa.", searchError: "No pudimos buscar ahora. Inténtalo de nuevo o márcalo en el mapa.",
@@ -77,8 +77,8 @@ export const hostEsBO = {
       titlePlaceholder: "Ana y Luis",
       hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
       venuePlaceholder: "Iglesia, hacienda o salón",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van las fotos de su historia"
     },
     anniversary: {
@@ -90,8 +90,8 @@ export const hostEsBO = {
       titlePlaceholder: "Aniversario de Ana y Luis",
       hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
       venuePlaceholder: "Restaurante, casa o salón",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van las fotos de su camino"
     },
     quince: {
@@ -103,8 +103,8 @@ export const hostEsBO = {
       titlePlaceholder: "Los quince de Luciana",
       hostsHelp: "Escribe el nombre como quieres que se lea en la invitación.",
       venuePlaceholder: "Salón de eventos o iglesia",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van las fotos de la quinceañera"
     },
     birthday: {
@@ -116,8 +116,8 @@ export const hostEsBO = {
       titlePlaceholder: "Cumpleaños de Mateo",
       hostsHelp: "Escribe el nombre como quieres que se lea en la invitación.",
       venuePlaceholder: "Casa, salón o restaurante",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van las fotos del festejo"
     },
     baptism: {
@@ -129,8 +129,8 @@ export const hostEsBO = {
       titlePlaceholder: "Bautizo de Mateo",
       hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
       venuePlaceholder: "Parroquia o salón",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van las fotos del bautizo"
     },
     corporate: {
@@ -155,8 +155,8 @@ export const hostEsBO = {
       titlePlaceholder: "Mi celebración",
       hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
       venuePlaceholder: "Nombre del lugar",
-      referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».",
-      referencePlaceholder: "Portón verde, segundo piso",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
       galleryEmptyTitle: "Aquí van tus fotos"
     }
   },
