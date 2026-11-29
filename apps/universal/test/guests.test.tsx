@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, MOCK_VALID_TOKEN, type ContractMock } from "@rsvp/testing/contract-mock";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
@@ -17,6 +17,10 @@ import { enablePush } from "../src/push/register";
 import { clipboard } from "./stubs/expo-clipboard";
 import { push } from "./stubs/expo-notifications";
 import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
+import { toApiError } from "@rsvp/api-client";
+import { QueryClient } from "@tanstack/react-query";
+import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
+import { AppProviders } from "../src/platform/providers";
 import { contractClient, HOST, renderApp } from "./support";
 
 const saved = vi.hoisted(() => ({ files: [] as { name: string; text: string }[] }));
@@ -212,12 +216,26 @@ describe("REQ-F16-05/06 · C23 detail and personal link", () => {
     return screen.findByTestId("issue-link");
   };
 
-  it("decision 15: with an unverified e-mail «Generar enlace» opens the code sheet and issues nothing; a verified one issues as before", async () => {
+  it("decision 15, server requirement OFF: with a token that says email_verified=false «Generar enlace» still goes straight to the server and issues the link, no sheet", async () => {
     const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: "00000000-0000-4000-8000-0000000000aa" }); });
-    renderApp(<GuestDetailScreen celebrationId={mock.celebrationId} guestId="00000000-0000-4000-8000-0000000000aa" onNavigate={navigate} />, client, { ...HOST, emailVerified: false });
+    const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const accessToken = `${b64({ alg: "RS256" })}.${b64({ sub: "u-host", roles: ["HOST"], organizationIds: [], exp: Math.floor(Date.now() / 1000) + 900, email_verified: false })}.sig`;
+    const manager = new SessionManager(createMemorySessionStore(), new IdentityClient(client));
+    await manager.establish(sessionFromTokens({ accessToken, refreshToken: "r".repeat(40), expiresIn: 900 }));
+    render(<AppProviders runtime={{ manager, client, identityClient: client }} locale="es-BO" queryClient={new QueryClient()}><GuestDetailScreen celebrationId={mock.celebrationId} guestId="00000000-0000-4000-8000-0000000000aa" onNavigate={navigate} /></AppProviders>);
     fireEvent.click(await screen.findByTestId("issue-link"));
+    await screen.findByTestId("masked-link");
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    expect(mock.listGuests()[0]!.token).toBeTruthy();
+  });
+
+  it("decision 15, server requirement ON: the 403 EMAIL_VERIFICATION_REQUIRED opens the code sheet instead of an error", async () => {
+    const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: "00000000-0000-4000-8000-0000000000aa" }); });
+    const refusing: typeof client = { request: async (path, options) => { if (options?.method === "POST" && path.endsWith("/access-token")) throw toApiError(403, "t", { title: "Verify", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" }); return client.request(path, options); } };
+    await detail(mock, refusing, "00000000-0000-4000-8000-0000000000aa");
+    fireEvent.click(screen.getByTestId("issue-link"));
     expect(await screen.findByTestId("email-verification-dialog")).toBeTruthy();
-    expect(mock.state.log.some((call) => call.method === "POST" && call.path.endsWith("/access-token"))).toBe(false);
+    expect(screen.queryByText(/permiso|No puedes/i)).toBeNull();
     expect(mock.listGuests()[0]!.token).toBeFalsy();
   });
 

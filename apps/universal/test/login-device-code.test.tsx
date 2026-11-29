@@ -5,7 +5,7 @@ import { IdentityClient, SessionManager, createMemorySessionStore, type Role } f
 import { LoginScreen } from "../src/auth/screens";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { clearLoginEmail } from "../src/auth/registration-draft";
-import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
+import { failSecureStoreReads, resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
 import { fakeClient, HttpFailure, type Handler } from "./support";
 
 /** Sign-in from a new device (decision 13): the password is accepted, Identity e-mails a code and the screen asks for it. */
@@ -160,5 +160,42 @@ describe("login · code on a new device", () => {
     type("Email", EMAIL); type("Password", PASSWORD); fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Confirm it's you")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Remember this device" })).toBeTruthy();
+  });
+
+  describe("normal sign-in is untouched when Identity never asks for a code (the server flag is off)", () => {
+    const signInPlain = async (): Promise<{ readonly manager: SessionManager; readonly calls: ReturnType<typeof setup>["calls"] }> => {
+      const result = setup({ "POST /identity/auth/login": () => session() });
+      type("Correo", EMAIL); type("Contraseña", PASSWORD); press("Entrar");
+      await waitFor(() => expect(result.manager.getState().status).toBe("authenticated"));
+      return result;
+    };
+    it("native, empty keychain: the body is exactly the credentials and nothing is stored", async () => {
+      const { calls } = await signInPlain();
+      expect(calls.map((call) => [call.method, call.path])).toEqual([["POST", "/identity/auth/login"]]);
+      expect(calls[0]?.body).toEqual({ email: EMAIL, password: PASSWORD });
+      expect(secureStoreSnapshot().get("rsvp.device-tokens")).toBeUndefined();
+      expect(screen.queryByText("Confirma que eres tú")).toBeNull();
+    });
+    it("native, keychain that fails to read: signs in with the plain credentials, no crash, no code screen", async () => {
+      failSecureStoreReads(true);
+      const { calls } = await signInPlain();
+      expect(calls[0]?.body).toEqual({ email: EMAIL, password: PASSWORD });
+      expect(screen.queryByText("Confirma que eres tú")).toBeNull();
+    });
+    it("native, a corrupt device-token entry is ignored the same way", async () => {
+      await (await import("./stubs/expo-secure-store")).setItemAsync("rsvp.device-tokens", "{broken");
+      const { calls } = await signInPlain();
+      expect(calls[0]?.body).toEqual({ email: EMAIL, password: PASSWORD });
+    });
+    it("web (cookie transport): the body is exactly the credentials, the device travels only as the browser's cookie, and the transport header is the web one", async () => {
+      const { client, calls } = fakeClient({ "POST /identity/auth/login": () => session(), "POST /identity/auth/refresh": () => new HttpFailure(401) });
+      const manager = new SessionManager(createMemorySessionStore(), new IdentityClient(client, "cookie"));
+      render(<AppProviders runtime={{ manager, client, identityClient: client }} locale="es-BO" queryClient={new QueryClient()}><LoginScreen onNavigate={navigate} /></AppProviders>);
+      type("Correo", EMAIL); type("Contraseña", PASSWORD); press("Entrar");
+      await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
+      const login = calls.find((call) => call.path === "/identity/auth/login");
+      expect(login?.body).toEqual({ email: EMAIL, password: PASSWORD });
+      expect(login?.headers.get("x-session-transport")).toBe("cookie");
+    });
   });
 });

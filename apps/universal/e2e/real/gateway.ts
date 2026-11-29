@@ -30,18 +30,21 @@ const draft = {
 };
 const WEDDING = { code: "WEDDING", locale: "es-BO", name: "Boda", description: "Ceremonia", hostRoles: [{ role: "BRIDE", label: "Novia" }, { role: "GROOM", label: "Novio" }], enabledSections: ["story", "schedule", "venues", "gallery", "dressCode", "faq", "recommendations", "rsvp"], requiredFieldsForPublish: ["title", "eventDate", "venueName", "hosts.BRIDE", "hosts.GROOM"], compatibleTemplateTags: ["wedding"] };
 const publishRefusals: string[] = [];
-const stub = (method: string, path: string, verified: boolean | undefined): { status: number; body: unknown } | null => {
+/** REQUIRE_VERIFIED_EMAIL_FOR_PUBLISH of the simulated Celebration service; the e2e flips it with POST /__e2e/require?on=0|1. */
+let requireVerified = true;
+const stub = (method: string, path: string, verified: boolean | undefined, query = ""): { status: number; body: unknown } | null => {
   if (method === "GET" && path === "/celebrations/c-1") return { status: 200, body: draft };
   if (method === "GET" && path === "/celebrations/event-types") return { status: 200, body: { items: [WEDDING] } };
   if (method === "GET" && path === "/celebrations/c-1/publish-check") return { status: 200, body: { ready: true, missingFields: [], status: draft.status, version: draft.version } };
   if (method === "GET" && path === "/media/celebrations/c-1/assets") return { status: 200, body: { items: [] } };
   if (method === "GET" && path === "/celebrations/c-1/public-page") return { status: 200, body: { celebrationId: "c-1", status: draft.status, state: draft.status === "PUBLISHED" ? "LIVE" : "OFFLINE", version: draft.version, publicVersion: draft.status === "PUBLISHED" ? draft.version : null } };
   if (method === "POST" && path === "/celebrations/c-1/publish") {
-    if (verified === false) { publishRefusals.push(new Date().toISOString()); return { status: 403, body: { type: "https://rsvp.local/problems/email-verification-required", title: "Verify your e-mail", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" } }; }
+    if (requireVerified && verified === false) { publishRefusals.push(new Date().toISOString()); return { status: 403, body: { type: "https://rsvp.local/problems/email-verification-required", title: "Verify your e-mail", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" } }; }
     draft.status = "PUBLISHED"; draft.version += 1;
     return { status: 200, body: draft };
   }
-  if (method === "POST" && path === "/__e2e/reset") { draft.status = "DRAFT"; draft.version = 3; return { status: 204, body: undefined }; }
+  if (method === "POST" && path === "/__e2e/require") { requireVerified = new URLSearchParams(query).get("on") !== "0"; return { status: 204, body: undefined }; }
+  if (method === "POST" && path === "/__e2e/reset") { draft.status = "DRAFT"; draft.version = 3; requireVerified = true; return { status: 204, body: undefined }; }
   if (method === "GET" && path === "/__e2e/state") return { status: 200, body: { status: draft.status, publishRefusals } };
   return null;
 };
@@ -64,7 +67,7 @@ createServer((req, res) => {
   req.on("data", (chunk: Buffer) => chunks.push(chunk));
   req.on("end", () => {
     const verified = claimsOf(req.headers.authorization).email_verified;
-    const stubbed = stub(req.method ?? "GET", url.split("?")[0] ?? url, verified);
+    const stubbed = stub(req.method ?? "GET", url.split("?")[0] ?? url, verified, url.split("?")[1] ?? "");
     if (stubbed) { res.writeHead(stubbed.status, { ...cors, "content-type": stubbed.status >= 400 ? "application/problem+json" : "application/json" }); res.end(stubbed.body === undefined ? undefined : JSON.stringify(stubbed.body)); return; }
     const text = Buffer.concat(chunks).toString("utf8");
     const headers: Record<string, string | undefined> = {};

@@ -145,26 +145,48 @@ test.describe("sign-in from a new device", () => {
   });
 });
 
-test.describe("publishing needs a verified e-mail", () => {
-  test("«Publicar» explains why, verifies the code and comes back to the confirmation; the invitation is published", async ({ browser }, info) => {
-    const email = unique("publicar");
+test.describe("publishing and the verified e-mail (the server decides)", () => {
+  async function signedInHost(browser: Browser, project: { viewport: { width: number; height: number } | null; deviceScaleFactor?: number | undefined }, tag: string): Promise<{ page: Page; context: BrowserContext; email: string }> {
+    const email = unique(tag);
     await createAccount(email);
     sql(`update identity_user set email_verified_at = null where email = '${email}'`);
-    await fetch(`${API}/__e2e/reset`, { method: "POST" });
-    const context = await newContext(browser, info.project.use);
+    const context = await newContext(browser, project);
     const page = await context.newPage();
-    page.on("pageerror", (error) => { console.warn("pageerror", error.message); });
-    page.on("console", (message) => { if (message.type() === "error") console.warn("console", message.text()); });
     await signInForm(page, email);
     // new browser: the sign-in code first, as decision 13 says
     await expect(codeBox(page)).toBeVisible();
     await codeBox(page).fill(lastCode(DEVICE, email));
     await expect(page).not.toHaveURL(/login/, { timeout: 30_000 });
+    return { page, context, email };
+  }
+  const confirmPublish = async (page: Page): Promise<void> => {
+    await page.getByTestId("publish").click();
+    await page.getByRole("button", { name: "Publicar celebración" }).last().click();
+  };
+
+  test("requirement OFF: an account with an unverified e-mail publishes at once, no sheet and no notice", async ({ browser }, info) => {
+    await fetch(`${API}/__e2e/reset`, { method: "POST" });
+    await fetch(`${API}/__e2e/require?on=0`, { method: "POST" });
+    const { page, context } = await signedInHost(browser, info.project.use, "sinexigir");
     await page.goto("/publicar?c=c-1");
     await expect(page.getByText("Tu celebración está lista para publicar.")).toBeVisible();
-    await expect(page.getByTestId("email-unverified-notice")).toBeInViewport();
-    await shot(page, "publicar-1-aviso", info.project.name);
-    await page.getByTestId("publish").click();
+    await expect(page.getByTestId("email-unverified-notice")).toHaveCount(0);
+    await confirmPublish(page);
+    await expect(page.getByTestId("published-moment")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("email-verification-dialog")).toHaveCount(0);
+    await shot(page, "publicar-0-sin-exigencia-publicada", info.project.name);
+    await context.close();
+    await fetch(`${API}/__e2e/reset`, { method: "POST" });
+  });
+
+  test("requirement ON: the 403 opens the sheet, the code is verified and the publish completes by itself", async ({ browser }, info) => {
+    await fetch(`${API}/__e2e/reset`, { method: "POST" });
+    const { page, context, email } = await signedInHost(browser, info.project.use, "publicar");
+    page.on("pageerror", (error) => { console.warn("pageerror", error.message); });
+    await page.goto("/publicar?c=c-1");
+    await expect(page.getByText("Tu celebración está lista para publicar.")).toBeVisible();
+    await shot(page, "publicar-1-lista", info.project.name);
+    await confirmPublish(page);
     await expect(page.getByTestId("email-verification-dialog")).toBeVisible();
     await noOverflow(page);
     await shot(page, "publicar-2-hoja", info.project.name);
@@ -176,15 +198,13 @@ test.describe("publishing needs a verified e-mail", () => {
     await expect(page.getByText("El código es incorrecto o venció. Revísalo o pide uno nuevo.")).toBeVisible();
     await shot(page, "publicar-4-incorrecto", info.project.name);
     await codeBox(page).fill(lastCode(VERIFY, email));
-    await expect(page.getByTestId("email-verification-dialog")).toHaveCount(0);
-    await expect(page.getByText(/Tu invitación será visible/)).toBeVisible();
-    await shot(page, "publicar-5-confirmar", info.project.name);
-    expect(sql(`select email_verified_at is not null from identity_user where email = '${email}'`)).toBe("t");
-    await page.getByRole("button", { name: "Publicar celebración" }).last().click();
     await expect(page.getByTestId("published-moment")).toBeVisible({ timeout: 30_000 });
-    await shot(page, "publicar-6-publicada", info.project.name);
-    const state = (await (await fetch(`${API}/__e2e/state`)).json()) as { status: string };
+    await expect(page.getByTestId("email-verification-dialog")).toHaveCount(0);
+    expect(sql(`select email_verified_at is not null from identity_user where email = '${email}'`)).toBe("t");
+    await shot(page, "publicar-5-publicada", info.project.name);
+    const state = (await (await fetch(`${API}/__e2e/state`)).json()) as { status: string; publishRefusals: string[] };
     expect(state.status).toBe("PUBLISHED");
+    expect(state.publishRefusals.length).toBeGreaterThanOrEqual(1);
     await context.close();
   });
 });

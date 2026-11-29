@@ -73,7 +73,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
     if (action === "revoke" && flight.begin()) { setMessage(""); revoke.mutate(guestId, { onSuccess: () => { setIssued(null); setMessage(t("guests.detail.link.revoked")); }, onSettled: flight.end }); }
   };
   /** The primary action: a first link is generated at once; replacing a working one always asks first. */
-  const start = (): void => { gate.guard(() => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); }); };
+  const start = (): void => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); };
   return { gate, issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
 }
 type GuestLink = ReturnType<typeof useGuestLink>;

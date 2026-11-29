@@ -15,7 +15,6 @@ import { LIMITS, overLimit } from "./limits";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Enter, SkeletonList, Stagger, SwitchRow, useColors } from "@rsvp/ui";
 import { Row, RowList } from "./gifts/offer-row";
-import { useAuth } from "../auth/auth-context";
 import { isEmailVerificationRequired } from "@rsvp/auth";
 import { useEmailGate } from "./email-verification";
 import { ActionButton, Celebrate, CheckMark, ConfirmDialog, Field, Notice, OverflowMenu, useStyles } from "./ui";
@@ -66,7 +65,6 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
   }, [inTransition]);
   const once = useSingleFlight();
   const gate = useEmailGate();
-  const unverified = useAuth().emailVerified === false;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
@@ -112,19 +110,13 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
   ];
   useScreenHeader({
     actions: draft
-      ? <ActionButton icon="check" label={t("host.publish.publish")} disabled={Boolean(missing.length) || !check.isSuccess} busy={action.isPending} onPress={() => gate.guard(() => setDialog("publish"))} testID="publish" />
+      ? <ActionButton icon="check" label={t("host.publish.publish")} disabled={Boolean(missing.length) || !check.isSuccess} busy={action.isPending} onPress={() => setDialog("publish")} testID="publish" />
       : live ? <ActionButton icon="copy" label={t("host.publish.copy")} onPress={() => { void share(); }} testID="copy-link" />
         : publishing ? <ActionButton icon="copy" label={t("host.publish.copy")} disabled busy={!page.isError} onPress={() => undefined} testID="copy-link" /> : null,
     menu: celebration.status !== "ARCHIVED" ? <OverflowMenu testID="more-publish" items={menuItems} /> : null
   });
   return (
     <View style={{ gap: spacing[6] }}>
-      {draft && unverified ? (
-        <View testID="email-unverified-notice" style={{ gap: spacing[2], maxWidth: 720 }}>
-          <Notice kind="info">{t("host.publish.emailPending.body")}</Notice>
-          <ActionButton icon="check" variant="secondary" label={t("host.publish.emailPending.action")} onPress={() => gate.guard(() => undefined)} testID="verify-email-open" />
-        </View>
-      ) : null}
       {check.isPending && draft ? <SkeletonList count={3} row={{ minHeight: 64, avatar: false, trailing: false }} label={t("host.common.loading")} /> : null}
       {justPublished ? (
         <Enter from="none">

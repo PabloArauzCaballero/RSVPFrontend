@@ -13,9 +13,9 @@ import { ActionButton, Notice, useStyles } from "./ui";
 
 /**
  * Decision 15: publishing and sending to guests need a verified e-mail; building the invitation does not. When the account's e-mail
- * is not verified (the `email_verified` claim, or the structured 403 EMAIL_VERIFICATION_REQUIRED when the claim is stale) the action
- * does not leave the screen: this sheet explains why, e-mails a 6-digit code and, once it is right, gives the action back so
- * nothing the host built is lost. `unverified` is false while the session does not say (the API still decides).
+ * is not verified AND the server demands it (it answers the structured 403 EMAIL_VERIFICATION_REQUIRED) the action does not leave the
+ * screen: this sheet explains why, e-mails a 6-digit code and, once it is right, gives the action back so nothing the host built is
+ * lost. The client never decides from the `email_verified` claim: with the server's requirement off, every account keeps publishing.
  */
 
 const RESEND_SECONDS = 60;
@@ -118,20 +118,16 @@ export function EmailVerificationDialog({ visible, onClose, onVerified }: EmailV
 }
 
 export interface EmailGate {
-  /** Runs `action` now when the e-mail is verified (or unknown); otherwise opens the sheet and runs it once the code is right. */
-  readonly guard: (action: () => void) => void;
   /** For a refused request: true (and the sheet opens, `retry` runs after the code) when the answer was EMAIL_VERIFICATION_REQUIRED. */
   readonly intercept: (error: unknown, retry: () => void) => boolean;
   readonly dialog: ReactNode;
 }
 
-/** The sheet plus the two ways into it: ask before acting (`guard`) or react to the structured 403 (`intercept`). */
+/** The sheet plus its only way in: the structured 403 of a refused request (`intercept`). The action itself always goes to the server first. */
 export function useEmailGate(): EmailGate {
-  const auth = useAuth();
   const [open, setOpen] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   const ask = useCallback((action: () => void): void => { pending.current = action; setOpen(true); }, []);
-  const guard = useCallback((action: () => void): void => { if (auth.emailVerified === false) ask(action); else action(); }, [auth.emailVerified, ask]);
   const intercept = useCallback((error: unknown, retry: () => void): boolean => {
     if (!isEmailVerificationRequired(error)) return false;
     ask(retry);
@@ -141,5 +137,5 @@ export function useEmailGate(): EmailGate {
     <EmailVerificationDialog visible={open} onClose={() => { pending.current = null; setOpen(false); }}
       onVerified={() => { const action = pending.current; pending.current = null; setOpen(false); action?.(); }} />
   );
-  return { guard, intercept, dialog };
+  return { intercept, dialog };
 }
