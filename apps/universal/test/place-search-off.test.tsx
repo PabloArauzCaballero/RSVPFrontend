@@ -35,15 +35,15 @@ describe("búsqueda de lugares apagada en el backend (searchEnabled: false)", ()
     expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
     expect(searched(calls)).toBe(false);
     // The text no longer promises a search: only the pin on the map is offered.
-    expect(screen.getByText(/Puedes marcarlo en el mapa\./)).toBeTruthy();
-    expect(screen.queryByText(/Puedes buscarlo/)).toBeNull();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
+    expect(screen.queryByText(/Buscar un lugar o dirección/)).toBeNull();
     // The pin on the map keeps working: only the search goes away.
     expect(screen.getByTestId("location-map")).toBeTruthy();
   });
 
   it("con la búsqueda encendida el botón sigue ahí y busca solo al pulsarlo", async () => {
     const calls = field({ ...config(true), "GET /providers/geo/search": () => ({ items: [], attribution: "© OpenStreetMap contributors" }) });
-    expect(screen.getByText(/Puedes buscarlo o marcarlo en el mapa\./)).toBeTruthy();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.change(await screen.findByTestId("location-name"), { target: { value: "floresta" } });
     expect(searched(calls)).toBe(false);
     fireEvent.click(await screen.findByTestId("location-search"));
