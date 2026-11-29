@@ -26,14 +26,25 @@ describe("deploy/render-well-known.sh (app domain)", () => {
     expect(readFileSync(join(root, ".well-known/apple-app-site-association"), "utf8")).toBe(appleAssociation(config!));
     expect(readFileSync(join(root, ".well-known/assetlinks.json"), "utf8")).toBe(androidAssetLinks(config!));
   });
+  const exists = (root: string, f: string) => existsSync(join(root, ".well-known", f));
+  it("Apple needs only RSVP_APPLE_APP_ID", () => {
+    const root = render({ RSVP_APPLE_APP_ID: env.RSVP_APPLE_APP_ID });
+    expect(exists(root, "apple-app-site-association")).toBe(true);
+    expect(exists(root, "assetlinks.json")).toBe(false);
+  });
+  it("Android needs only package and fingerprints", () => {
+    const root = render({ RSVP_ANDROID_PACKAGE: env.RSVP_ANDROID_PACKAGE, RSVP_ANDROID_SHA256_FINGERPRINTS: FP });
+    expect(exists(root, "apple-app-site-association")).toBe(false);
+    expect(exists(root, "assetlinks.json")).toBe(true);
+  });
   it.each([
-    ["missing variables", {}],
-    ["no fingerprints", { ...env, RSVP_ANDROID_SHA256_FINGERPRINTS: "" }],
-    ["malformed Apple ID", { ...env, RSVP_APPLE_APP_ID: 'x"y' }],
-    ["malformed fingerprint", { ...env, RSVP_ANDROID_SHA256_FINGERPRINTS: "abc" }],
-  ])("writes nothing with %s", (_name, bad) => {
+    ["missing variables", {}, false, false],
+    ["no fingerprints", { ...env, RSVP_ANDROID_SHA256_FINGERPRINTS: "" }, true, false],
+    ["malformed Apple ID", { ...env, RSVP_APPLE_APP_ID: 'x"y' }, false, true],
+    ["malformed fingerprint", { ...env, RSVP_ANDROID_SHA256_FINGERPRINTS: "abc" }, true, false],
+  ])("%s publishes only the valid file", (_name, bad, apple, android) => {
     const root = render(bad);
-    expect(existsSync(join(root, ".well-known/apple-app-site-association"))).toBe(false);
-    expect(existsSync(join(root, ".well-known/assetlinks.json"))).toBe(false);
+    expect(exists(root, "apple-app-site-association")).toBe(apple);
+    expect(exists(root, "assetlinks.json")).toBe(android);
   });
 });
