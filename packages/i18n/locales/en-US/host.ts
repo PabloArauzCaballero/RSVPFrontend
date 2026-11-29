@@ -140,6 +140,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     progress: "{{done}} of {{total}} texts translated", original: "Original: {{text}}",
     fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}"
   },
+  customize: { accessible: "Customize my invitation", applyAndOpen: "Use and customize", action: "Customize", failed: "We couldn't open the editor. Try again." },
   templates: {
     title: "Pick the style", intro: "Tap one and see it right away with your details.", current: "In use", apply: "Use this style",
     applied: "Done, your invitation now uses {{name}}.", preserved: "Changing style doesn't erase anything you wrote.", emptyTitle: "No styles for this event type yet", emptyBody: "Meanwhile your invitation uses the basic design. Check back in a few days.",
