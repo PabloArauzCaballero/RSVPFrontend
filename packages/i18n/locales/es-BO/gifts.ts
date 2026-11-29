@@ -70,7 +70,7 @@ export const giftsEsBO = {
     }
   },
   host: {
-    title: "Regalos", intro: "Lo que agregues aquí lo ven tus invitados y lo reservan con un toque.", nav: "Regalos",
+    title: "Regalos", intro: "Tus invitados ven y reservan estos regalos.", nav: "Regalos",
     figures: { gifts: "Regalos", available: "Disponibles", reserved: "Reservados", review: "Por revisar" }, list: {
       emptyTitle: "Tu lista empieza con un regalo", emptyBody: "Elige productos de nuestros aliados o enlaza uno de tu tienda favorita. Tus invitados lo reservan y nadie regala lo mismo dos veces.",
       add: "Agregar regalo", fromPartner: "De un aliado", external: "De una tienda", reservedBy: "Reservado por {{name}}",
@@ -91,9 +91,9 @@ export const giftsEsBO = {
     release: { action: "Liberar regalo", confirmTitle: "¿Liberar este regalo?", confirmBody: "Se cancela la reserva de «{{title}}» y el regalo vuelve a estar disponible para tus invitados. Quien lo reservó verá su reserva como cancelada.", confirm: "Sí, liberar", keep: "No, mantener la reserva", done: "Liberaste «{{title}}». Ya está disponible otra vez.", confirmBodyUnavailable: "Se cancela la reserva de «{{title}}». El regalo sigue como no disponible: tus invitados no lo ven.", doneUnavailable: "Liberaste «{{title}}». Sigue como no disponible: tus invitados no lo ven." },
     inbox: { title: "Reservas por revisar", intro: "Tus invitados quieren estos regalos. Tú decides.", emptyTitle: "No hay reservas pendientes", emptyBody: "Cuando un invitado reserve un regalo y necesites aprobarlo, lo verás aquí.", emptyAction: "Volver a mi lista", signedAs: "Se anotó como: {{name}}", group: "Grupo: {{group}}", requester: "Solicitó: {{name}}", hidden: "Nombre oculto por tu ajuste", hiddenHelp: "Puedes volver a mostrar los nombres en Mi lista, «Más opciones».", anonymous: "Un invitado", approve: "Aprobar", reject: "Rechazar", approved: "Reserva aprobada.", rejected: "Reserva rechazada.", stale: "Esta reserva ya no estaba pendiente. Actualizamos la lista.", gift: "Regalo: {{title}}", requestedAt: "Solicitada el {{date}}" },
     add: {
-      title: "Agregar regalo", intro: "Elige de dónde viene el regalo. Los aliados van primero.", originLabel: "¿De dónde viene el regalo?",
+      title: "Agregar regalo", intro: "Elige de dónde viene el regalo.", originLabel: "¿De dónde viene el regalo?",
       origin: { catalog: "Del catálogo", store: "De una tienda" },
-      hint: { catalog: "Productos de proveedores verificados, listos para agregar.", store: "Un enlace de cualquier tienda. Antes te mostramos opciones de aliados." },
+      hint: { catalog: "Productos de proveedores verificados.", store: "Un enlace de cualquier tienda. Antes te mostramos opciones de aliados." },
       seeList: "Ver mi lista"
     },
     catalog: { added: "Agregado: {{title}}" },
