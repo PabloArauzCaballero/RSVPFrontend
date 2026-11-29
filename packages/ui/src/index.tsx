@@ -189,9 +189,10 @@ export function Card({ children, state = 'default', style, className }: PropsWit
 
 /**
  * Web draws the opening with `Enter` (opacity + a short rise, reduced-motion aware) and turns the platform animation off;
- * native keeps its own (slide for a sheet, fade for a dialog), which already follows the system's Reduce Motion.
+ * native has NO opening motion either (user decision after BUG-18): the sheet or dialog appears at once. The argument is kept
+ * so call sites still say what the overlay is.
  */
-export const overlayAnimation = (native: 'slide' | 'fade'): 'none' | 'slide' | 'fade' => (Platform.OS === 'web' ? 'none' : native);
+export const overlayAnimation = (_native: 'slide' | 'fade'): 'none' => 'none';
 
 /** Opening motion of a sheet or dialog on web; a plain wrapper on native. Keeps the width of a sheet (full) and of a dialog (centred). */
 export function OverlayEnter({ from, children }: PropsWithChildren<{ from: 'down' | 'none' }>) {

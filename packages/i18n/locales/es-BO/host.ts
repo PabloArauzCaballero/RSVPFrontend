@@ -28,14 +28,14 @@ export const hostEsBO = {
   },
   location: {
     mark: "Marcar en el mapa", change: "Cambiar el punto", remove: "Quitar el punto", marked: "Punto marcado en el mapa. Tus invitados verán el mapa y «Cómo llegar».",
-    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes buscarlo o marcarlo en el mapa.", unmarkedNoSearch: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes marcarlo en el mapa.",
+    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto: tus invitados verán solo el nombre y la dirección.", unmarkedNoSearch: "Sin punto: tus invitados verán solo el nombre y la dirección.",
     needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)", referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».", referencePlaceholder: "Portón verde, segundo piso",
-    privacy: "Quien tenga el enlace de la invitación verá el punto exacto. Si es una casa, deja solo la zona o una referencia y no marques el punto.",
-    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Salón Las Palmas, Santa Cruz", searchButton: "Buscar", searchPrivacy: "La búsqueda envía lo que escribes a OpenStreetMap. No escribas datos personales.",
+    privacy: "Quien tenga el enlace verá el punto exacto. Si es una casa, no lo marques.",
+    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Salón Las Palmas, Santa Cruz", searchButton: "Buscar", searchPrivacy: "Se busca en OpenStreetMap. No escribas datos personales.",
     results: "Resultados de la búsqueda", noResults: "No encontramos ese lugar. Prueba con la calle o la zona, o márcalo en el mapa.", searchError: "No pudimos buscar ahora. Inténtalo de nuevo o márcalo en el mapa.",
     searchBusy: "Hay muchas búsquedas ahora. Espera unos segundos e inténtalo de nuevo.", searchOff: "La búsqueda no está disponible ahora. Marca el punto en el mapa o escribe el lugar como texto.", searching: "Buscando lugares…",
     resultsCount_one: "Encontramos un lugar", resultsCount_other: "Encontramos {{count}} lugares", attribution: "© OpenStreetMap", locationError: "No pudimos obtener tu ubicación. Revisa el permiso del navegador o busca el lugar por su nombre.",
-    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta que el pin quede justo sobre el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
+    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta poner el pin en el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
   },
   limits: {
     requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.",
@@ -56,7 +56,7 @@ export const hostEsBO = {
     typeLabel: "Elige una opción",
     typeTitle: "¿Qué vas a celebrar?", typeHelp: "Con esto preparamos los textos y las secciones que mejor le quedan.",
     whoTitle: "¿Quiénes son, cuándo y dónde es?", hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
-    dateLabel: "Fecha", timeLabel: "Hora", venuePlaceholder: "Salón Las Palmas", dateHelp: "Con estos datos tu invitación queda lista para publicar. Podrás cambiarlos cuando quieras. Si hay más de un lugar, agrégalos después en Dónde.",
+    dateLabel: "Fecha", timeLabel: "Hora", venuePlaceholder: "Salón Las Palmas", dateHelp: "Tu invitación queda lista. Puedes cambiarla cuando quieras. ¿Más de un lugar? Agrégalos después en Dónde.",
     nameTitle: "Ponle nombre y enlace", titleLabel: "Nombre de la celebración", titlePlaceholder: "Ana y Luis", titleHelp: "Es lo primero que verán tus invitados.",
     slugLabel: "Enlace de tu invitación", slugHelp: "Así lo recibirán tus invitados: {{url}}. Solo minúsculas, números y guiones.",
     defaultsSummary: "Ya lo dejamos listo: hora de {{timeZone}}, {{language}} y {{currency}}.",

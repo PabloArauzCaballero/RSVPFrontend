@@ -58,6 +58,7 @@ function createAuthStyles(palette: (typeof colors)[ColorTheme]) {
   primaryText: { color: palette.onPrimary, fontSize: typography.fontSize.base, fontWeight: "500", fontFamily: textFamily },
   link: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start" },
   linkText: { color: palette.text, fontSize: typography.fontSize.sm, fontWeight: "500", textDecorationLine: "underline", fontFamily: textFamily },
+  forgotRow: { alignItems: "flex-end", marginTop: -spacing[3] },
   switchRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[1] },
   switchLead: { color: palette.textMuted, fontSize: typography.fontSize.sm, fontFamily: textFamily },
   banner: { borderRadius: radius.md, padding: spacing[4], backgroundColor: palette.dangerBg, borderWidth: 1, borderColor: palette.danger },

@@ -10,6 +10,8 @@ export interface RequestOptions<TBody = unknown> {
   auth?: boolean;
   /** `text` returns the body untouched (a CSV export) and asks for `text/csv`; the default parses JSON. */
   responseType?: "json" | "text";
+  /** `no-store` for answers that must never be reused (a single-use challenge); the default follows the browser. */
+  cache?: RequestCache;
 }
 
 export interface TokenPair {

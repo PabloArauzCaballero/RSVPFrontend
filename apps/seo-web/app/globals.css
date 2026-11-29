@@ -481,6 +481,11 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 .guest-intro > p { margin: 0; }
 .guest-actions { justify-content: center; }
 .guest-actions .rsvp-button { flex: 1 1 14rem; max-width: 22rem; }
+/* Phone: the main action stays pinned to the bottom of the screen while the form scrolls, above the safe area. */
+@media (max-width: 640px) {
+  .rsvp-form .guest-actions { position: sticky; bottom: 0; z-index: 5; flex-direction: column-reverse; align-items: stretch; margin-inline: -1.5rem; padding: .75rem 1.5rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .rsvp-form .guest-actions .rsvp-button { flex: 0 0 auto; max-width: none; width: 100%; min-height: 48px; }
+}
 /* "Voy" / "No puedo": two large choices. Both fill with ink when chosen; the mark (a drawn tick or a ring) tells them apart, never the colour. */
 .answer-choice { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .5rem; }
 .answer-choice__options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }

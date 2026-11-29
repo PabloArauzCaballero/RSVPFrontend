@@ -1,8 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, findNodeHandle } from 'react-native';
-import { MOTION } from './motion';
+import { AccessibilityInfo, findNodeHandle, View } from 'react-native';
 import { commitScreenChange, peekScreenChange } from './motion-history';
-import { Enter } from './enter';
 import type { ScreenTransitionProps } from './screen-transition';
 
 export { resetScreenHistory } from './motion-history';
@@ -36,9 +34,9 @@ function Panel({ groupKey, title, headingRef, scrollRef, focusHeading, resetScro
     }
     commitScreenChange(groupKey);
   }, [change.initial, groupKey, title, headingRef, scrollRef, focusHeading, resetScroll]);
+  // No rise or fade on native (user decision after BUG-18): the screen is laid out immediately; only focus/scroll handling remains.
   if (change.initial) return <>{children}</>;
-  const rise = change.kind === 'screen';
-  return <Enter grow from={rise ? 'down' : 'none'} distance={MOTION.screenDistance} durationMs={rise ? MOTION.screenMs : MOTION.sectionMs}>{children}</Enter>;
+  return <View style={{ flexGrow: 1 }}>{children}</View>;
 }
 
 /** Native: same contract as web. Heading focus uses VoiceOver/TalkBack (`setAccessibilityFocus`), falling back to announcing the title. */

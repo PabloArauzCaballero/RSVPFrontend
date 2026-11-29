@@ -74,7 +74,7 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
       ) : (
         <View style={[styles.card, { maxWidth: 720 }]}>
           <Text style={styles.body}>{t("guests.import.steps")}</Text>
-          <Text selectable style={[styles.body, { fontFamily: fonts.mono, fontWeight: "600" }]}>{t("guests.import.header")}</Text>
+          <Text selectable style={[styles.muted, { fontFamily: fonts.mono, fontWeight: "600" }]}>{t("guests.import.header").split(",").join(",\u200b")}</Text>
           <Text style={styles.muted}>{t("guests.import.headerNote")}</Text>
           {canPickTextFile ? <ActionButton icon="plus" variant="secondary" label={t("guests.import.chooseFile")} onPress={() => { void choose(); }} /> : null}
           <Field label={t("guests.import.csvLabel")} multiline mono value={csv} onChange={(value) => { setCsv(value); setProblem(""); }} error={problem || undefined} testID="csv-input" />

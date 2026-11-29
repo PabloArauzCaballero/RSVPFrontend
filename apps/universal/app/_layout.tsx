@@ -1,6 +1,7 @@
 import '../global.css';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
+import { stackScreenOptions } from '../src/platform/stack-options';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -31,7 +32,7 @@ function AppNavigation() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <SafeFrame><Stack screenOptions={{ headerShown: false }} /></SafeFrame>
+      <SafeFrame><Stack screenOptions={stackScreenOptions} /></SafeFrame>
     </ThemeProvider>
   );
 }
