@@ -1,6 +1,7 @@
 import { createElement, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import "leaflet/dist/leaflet.css";
+import type * as Leaflet from "leaflet";
 import type { Map as LeafletMap } from "leaflet";
 import type { MapPlace } from "@rsvp/api-client";
 import type { MapPoint } from "@rsvp/celebration-theme/model";
@@ -62,7 +63,7 @@ export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): 
   const map = useRef<LeafletMap | null>(null);
   const startPoint = useRef(initial);
   const { config, settled } = useMapConfigState();
-  const leaflet$ = useRef<typeof import("leaflet") | null>(null);
+  const leaflet$ = useRef<typeof Leaflet | null>(null);
   const shownPlace = useRef<MapPlace | null>(null);
   const [text, setText] = useState(query);
   const [locating, setLocating] = useState(false);
