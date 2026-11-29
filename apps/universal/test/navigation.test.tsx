@@ -17,7 +17,7 @@ describe("two-level navigation", () => {
     expect(nav.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation", "alerts", "settings"]);
     const keys = tabKeys(nav);
     expect(new Set(keys).size).toBe(keys.length);
-    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "preview", "publish", "settings", "modes", "celebrations", "organizations"];
+    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "design", "preview", "publish", "settings", "modes", "celebrations", "organizations"];
     expect([...keys].sort()).toEqual([...formerEntries].sort());
     expect(Object.keys(HOST_ROUTES).length).toBeGreaterThan(keys.length); // sub-routes (import, groups…) report their parent tab
   });
@@ -28,6 +28,8 @@ describe("two-level navigation", () => {
     expect(guests?.href).toBe("/invitados?c=c%201");
     expect(guests?.tabs?.map((tab) => tab.href)).toEqual(["/invitados?c=c%201", "/rsvp/reporte?c=c%201", "/bandeja/acompanantes?c=c%201"]);
     expect(nav.find((item) => item.key === "invitation")?.tabs?.[0]?.href).toBe("/editor/general?c=c%201");
+    // «Personalizar» opens the invitation editor from the invitation destination (T1: nothing used to link to /diseno).
+    expect(nav.find((item) => item.key === "invitation")?.tabs?.find((tab) => tab.key === "design")).toMatchObject({ label: "host.tabs.design", href: "/diseno?c=c%201" });
     const settings = nav.find((item) => item.key === "settings")?.tabs ?? [];
     expect(settings.find((tab) => tab.key === "celebrations")?.href).toBe("/celebraciones");
     expect(settings.find((tab) => tab.key === "organizations")?.href).toBe("/organizaciones");

@@ -66,7 +66,7 @@ const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: rea
   { key: "home", tabs: ["summary"] },
   { key: "guests", tabs: ["guests", "report", "requests"] },
   { key: "gifts", tabs: ["gifts", "giftInbox"] },
-  { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "preview"] },
+  { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "design", "preview"] },
   { key: "alerts", tabs: ["notifications", "preferences"] },
   // "Ajustes" opens on Configuración (the first tab is the destination's landing); publishing keeps its own tab and header action.
   { key: "settings", tabs: ["settings", "publish", "modes", "celebrations", "organizations"] }
