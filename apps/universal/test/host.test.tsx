@@ -1,9 +1,9 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { contentPatch, scheduleContent, scheduleDraft, slugify, toWallClock } from "../src/host/content-draft";
-import { CelebrationsScreen, forgetAutoOpen } from "../src/host/celebrations";
+import { CelebrationsScreen } from "../src/host/celebrations";
 import { GalleryEditorScreen } from "../src/host/gallery-editor";
 import { ModesScreen } from "../src/host/modes-screen";
 import { defaultCurrency, OnboardingScreen, suggestedTitle, zoneLabel } from "../src/host/onboarding";
@@ -83,11 +83,11 @@ describe("C2–C5 · picker and onboarding", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("lists celebrations and opens the editor", async () => {
+  it("lists celebrations and opens the Inicio of the one chosen", async () => {
     const { client } = fakeClient({ "GET /celebrations": () => ({ items: [CELEBRATION] }) });
     renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByLabelText("Abrir Ana y Luis"));
-    expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
+    expect(navigate).toHaveBeenCalledWith("/inicio?c=c-1");
   });
 
   it("REQ-F11-04 · three short steps: host fields come from the event type, the title and link are suggested from them, and nothing is sent until the last step", async () => {
@@ -396,17 +396,13 @@ describe("C7–C11 · content editor", () => {
     expect(await screen.findByLabelText("El nombre de quien se bautiza")).toBeTruthy();
   });
 
-  it("arriving with exactly one celebration opens its Inicio once; coming back to the list on purpose shows the list", async () => {
-    forgetAutoOpen();
+  it("with exactly one celebration the list still shows it as a table row: nothing jumps away from it", async () => {
     const only = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION] }) });
     const go = vi.fn();
     renderApp(<CelebrationsScreen onNavigate={go} />, only.client);
-    await waitFor(() => expect(go).toHaveBeenCalledWith(`/inicio?c=${CELEBRATION.id}`));
-    cleanup();
-    const back = vi.fn();
-    renderApp(<CelebrationsScreen onNavigate={back} />, only.client);
-    expect(await screen.findAllByText(/Mis celebraciones/)).not.toHaveLength(0);
-    expect(back).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("celebration-c-1")).toBeTruthy();
+    expect(screen.getAllByText("Mis celebraciones").length).toBeGreaterThan(0);
+    expect(go).not.toHaveBeenCalled();
   });
   it("with exactly one celebration and none chosen, goes straight to it instead of asking to choose", async () => {
     const only = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION] }) });

@@ -10,12 +10,13 @@ import type { EditorSection } from "./routes";
  * A part an old invitation already filled stays visible even if its type no longer enables it, so nothing is hidden with content in it.
  */
 
-export type EventFamily = "wedding" | "anniversary" | "quince" | "birthday" | "baptism" | "corporate" | "generic";
+export type EventFamily = "wedding" | "anniversary" | "quince" | "birthday" | "baptism" | "corporate" | "graduation" | "babyShower" | "party" | "generic";
 
 /** Event type code -> copy family. Codes with no entry (OTHER, a type an admin adds) read with the neutral `generic` copy. */
 const FAMILY_OF_CODE: Readonly<Record<string, EventFamily>> = {
   WEDDING: "wedding", ENGAGEMENT: "wedding", GOLDEN_WEDDING: "anniversary", SILVER_WEDDING: "anniversary", ANNIVERSARY: "anniversary",
-  QUINCEANERA: "quince", BIRTHDAY: "birthday", ADULT_BIRTHDAY: "birthday", BAUTIZO: "baptism", FIRST_COMMUNION: "baptism", CORPORATE: "corporate"
+  QUINCEANERA: "quince", BIRTHDAY: "birthday", ADULT_BIRTHDAY: "birthday", BAUTIZO: "baptism", FIRST_COMMUNION: "baptism", CORPORATE: "corporate", OPENING: "corporate",
+  GRADUATION: "graduation", BABY_SHOWER: "babyShower", PATRONAL_FEAST: "party", BACHELOR_PARTY: "party", THEMED_PARTY: "party", NEW_YEAR: "party", REUNION: "party"
 };
 
 export const eventFamily = (code: string | undefined): EventFamily => (code ? FAMILY_OF_CODE[code] : undefined) ?? "generic";

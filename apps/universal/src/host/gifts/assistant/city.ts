@@ -1,4 +1,4 @@
-import type { ProviderGeoCity } from "@rsvp/query-hooks";
+import { cityFromVenueAddress, type ProviderGeoCity } from "@rsvp/query-hooks";
 
 const fold = (text: string): string => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 /** The keys of `celebration.content` a host may have used for the city; the contract has no city field yet (open decision in the PR). */
@@ -19,5 +19,5 @@ export function celebrationCityHint(content: Readonly<Record<string, unknown>>, 
     const found = cities.find((city) => city.slug === wanted || fold(city.name) === wanted || fold(city.name).replace(KNOWN_TAIL, "") === wanted);
     if (found) return found.slug;
   }
-  return "";
+  return cityFromVenueAddress(content, cities) ?? "";
 }

@@ -371,6 +371,29 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .directory-search .directory-check { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 400; }
 .directory-search .directory-check input { min-height: auto; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }
 .directory-search .rsvp-button { justify-self: start; }
+.directory-more { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: .25rem; }
+.directory-more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; }
+.directory-more > summary { list-style: none; justify-content: space-between; gap: .5rem; }
+.directory-more > summary::-webkit-details-marker { display: none; }
+.directory-more > summary::after { content: ""; width: .55rem; height: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: none; }
+.directory-more[open] > summary::after { transform: rotate(-135deg); }
+.directory-more > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Desktop: the folded filters stay in view (only where the browser can show a closed <details> body). */
+@supports selector(::details-content) {
+  @media (min-width: 768px) {
+    .directory-more { display: contents; }
+    .directory-more::details-content { content-visibility: visible; display: contents; }
+    .directory-more > summary { display: none; }
+    .directory-more__body { grid-column: 1 / -1; }
+  }
+}
+.directory-more__body { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; padding: .5rem 0 .25rem; }
+/* Teléfono: lo que se busca más (categorías y ciudades) va antes que el formulario de filtros, y «Buscar» ocupa el ancho. */
+@media (max-width: 767px) {
+  .dir-body--home .directory-search { order: 2; }
+  .dir-body--home > :last-child { order: 3; }
+  .dir-body--home .directory-search .rsvp-button { justify-self: stretch; width: 100%; min-height: 44px; }
+}
 .directory-nearme { display: grid; gap: .35rem; align-self: end; }
 .directory-nearme-status:empty { display: none; }
 .directory-nearme-status, .directory-nearme-active { margin: 0; color: var(--text-muted); font-size: .9rem; }
@@ -386,6 +409,10 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .quote-steps h3 { margin: 0; font-size: 1.35rem; } .quote-steps p { margin: 0; color: var(--text-muted); }
 .quote-steps__trust { max-width: 46rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--text-muted); }
 @media (min-width: 52rem) { .quote-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .quote-steps li { grid-template-columns: 2rem 1fr; column-gap: .75rem; padding: 1rem; }
+  .quote-steps li::before { grid-row: 1 / span 2; margin-bottom: 0; }
+}
 
 /* ===== Partner microsite ===== */
 .partner-top .top__inner { padding-bottom: clamp(2.5rem, 6vw, 4rem); }
