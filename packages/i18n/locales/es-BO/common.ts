@@ -27,6 +27,7 @@ export const esBO = {
       access: { title: "Crea tu contraseña", intro: "Es el último paso. Con ella entras la próxima vez." },
       verified: "Correo verificado"
     },
+    resend: { soon: "Podrás pedir otro código en {{seconds}} segundos.", ready: "Ya puedes pedir otro código." },
     device: {
       title: "Confirma que eres tú", intro: "Entraste desde un dispositivo nuevo. Te enviamos un código de 6 dígitos a {{email}}.",
       label: "Código de 6 dígitos", verify: "Confirmar y entrar", verifying: "Confirmando…", invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.",
@@ -36,9 +37,9 @@ export const esBO = {
       notYou: "Si no fuiste tú, cambia tu contraseña"
     },
     emailCode: {
-      title: "Verifica tu correo", intro: "Para publicar y enviar tu invitación necesitamos comprobar que este correo es tuyo. Puedes seguir armándola mientras tanto.",
+      title: "Verifica tu correo", intro: "Para publicar y enviar tu invitación necesitamos comprobar que el correo de tu cuenta es tuyo. Puedes seguir armándola mientras tanto.",
       send: "Enviar código", sending: "Enviando…", sentTo: "Te enviamos un código de 6 dígitos. Escríbelo aquí.", label: "Código de 6 dígitos", verify: "Verificar y continuar", verifying: "Verificando…",
-      invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.", resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Te enviamos un código nuevo.",
+      invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.", verifyFailed: "No pudimos verificar el código. Revisa tu conexión e inténtalo de nuevo.", sessionFailed: "Tu correo quedó verificado, pero no pudimos renovar tu sesión. Cierra sesión y vuelve a entrar para publicar.", resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Te enviamos un código nuevo.",
       later: "Ahora no", done: "Correo verificado", failed: "No pudimos enviar el código. Inténtalo de nuevo en un momento."
     },
     validation: { invalidCode: "Escribe los 6 dígitos del código.", invalidPhone: "Revisa el celular: escribe el código de país, por ejemplo +591 71234567.", passwordMismatch: "Las contraseñas no coinciden.", required: "Falta este dato.", invalidEmail: "Revisa el correo: debe verse como nombre@correo.com.", passwordShort: "Usa al menos 12 caracteres. Una frase corta funciona bien.", passwordBytes: "Esa contraseña es muy larga. Prueba con una más corta.", tooLong: "Es demasiado largo.", linkInvalid: "Este enlace ya no sirve." },

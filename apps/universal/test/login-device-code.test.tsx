@@ -112,20 +112,23 @@ describe("login · code on a new device", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { calls } = setup({ "POST /identity/auth/login": () => NEW_DEVICE(), "POST /identity/auth/login/device-code": () => undefined });
     await toCodeStep();
-    expect(screen.getByRole("link", { name: "Pedir otro código en 60 s" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Pedir otro código en 60 s" }));
+    expect(screen.getByText("Pedir otro código en 60 s")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pedir otro código" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("link", { name: "Pedir otro código" }));
     expect(calls.some((call) => call.path.endsWith("/login/device-code"))).toBe(false);
     await act(async () => { vi.advanceTimersByTime(61_000); });
-    fireEvent.click(await screen.findByRole("link", { name: "Pedir otro código" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Pedir otro código" }).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(screen.getByText("Ya puedes pedir otro código.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Pedir otro código" }));
     await screen.findByText("Te enviamos un código nuevo. El anterior ya no sirve.");
     expect(calls.find((call) => call.path.endsWith("/login/device-code"))?.body).toEqual({ email: EMAIL, password: PASSWORD });
-    expect(screen.getByRole("link", { name: "Pedir otro código en 60 s" })).toBeTruthy();
+    expect(screen.getByText("Pedir otro código en 60 s")).toBeTruthy();
   });
 
   it("starts the resend countdown from the wait Identity announced", async () => {
     setup({ "POST /identity/auth/login": () => new HttpFailure(403, { code: "DEVICE_VERIFICATION_REQUIRED", resendAfter: 45, codeExpiresIn: 600 }) });
     await toCodeStep();
-    expect(screen.getByRole("link", { name: "Pedir otro código en 45 s" })).toBeTruthy();
+    expect(screen.getByText("Pedir otro código en 45 s")).toBeTruthy();
   });
 
   it("'Usar otra cuenta' goes back to the form with the password cleared", async () => {

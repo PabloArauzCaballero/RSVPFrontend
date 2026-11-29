@@ -43,7 +43,7 @@ async function askForCode(email = EMAIL): Promise<void> {
 /** Steps 1 to 2: asks for the code, types it and lands on "Cuéntanos quién eres". */
 async function verified(email = EMAIL): Promise<void> {
   await askForCode(email);
-  type("Código de 6 dígitos", "123456"); press("Verificar código");
+  type("Código de 6 dígitos", "123456"); // the sixth digit sends it
   await screen.findByText("Cuéntanos quién eres");
 }
 const fillAccount = (): void => { type("Nombre", "Ana"); type("Apellido", "Rojas"); press("Siguiente"); };
@@ -105,7 +105,7 @@ describe("MV-D2 · step 1: e-mail, then the 6-digit code", () => {
   it("MV-D3: a wrong, expired or exhausted code is one neutral message, and the same for a correct code of an address with an account", async () => {
     setup(undefined, { "POST /identity/auth/registration/email-code/verify": () => new HttpFailure(422, { errors: [{ field: "code", message: "invalid" }] }) });
     await askForCode();
-    type("Código de 6 dígitos", "654321"); press("Verificar código");
+    type("Código de 6 dígitos", "654321");
     expect(await screen.findByText("Código incorrecto o vencido. Pide otro.")).toBeTruthy();
     expect(step()).toBe("1");
     expect((screen.getByLabelText("Código de 6 dígitos") as HTMLInputElement).value).toBe("654321");
@@ -127,8 +127,12 @@ describe("MV-D2 · step 1: e-mail, then the 6-digit code", () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     const { calls } = setup(); type("Correo", EMAIL); press("Enviar código");
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
-    expect(screen.getByRole("link", { name: "Pedir otro código en 60 s" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Pedir otro código en 60 s" }));
+    expect(screen.getByText("Pedir otro código en 60 s")).toBeTruthy();
+    // while it waits it is not a control: stable name, aria-disabled, out of the tab order
+    const waiting = screen.getByRole("link", { name: "Pedir otro código" });
+    expect(waiting.getAttribute("aria-disabled")).toBe("true");
+    expect(waiting.getAttribute("tabindex")).toBe("-1");
+    fireEvent.click(waiting);
     expect(calls).toHaveLength(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
     fireEvent.click(screen.getByRole("link", { name: "Pedir otro código" }));

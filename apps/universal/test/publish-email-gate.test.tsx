@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityClient, SessionManager, createMemorySessionStore, type Role } from "@rsvp/auth";
@@ -30,7 +30,7 @@ const type = (label: string, value: string): void => { fireEvent.change(screen.g
 const published = { ...CELEBRATION, status: "PUBLISHED" };
 
 beforeEach(() => { resetSecureStore(); navigate.mockReset(); });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("publish · verified e-mail (decision 15)", () => {
   it("with an unverified e-mail «Publicar» explains why, sends the code, verifies it and brings the host back to the publish confirmation", async () => {
@@ -43,7 +43,7 @@ describe("publish · verified e-mail (decision 15)", () => {
     await screen.findByText("Tu celebración está lista para publicar.");
     expect(screen.getByTestId("email-unverified-notice")).toBeTruthy();
     fireEvent.click(screen.getByTestId("publish"));
-    expect(await screen.findByText(/necesitamos comprobar que este correo es tuyo/)).toBeTruthy();
+    expect(await screen.findByText(/el correo de tu cuenta es tuyo/)).toBeTruthy();
     expect(calls.some((call) => call.path.endsWith("/publish"))).toBe(false);
     fireEvent.click(screen.getByTestId("email-code-send"));
     await screen.findByLabelText("Código de 6 dígitos");
@@ -52,7 +52,7 @@ describe("publish · verified e-mail (decision 15)", () => {
     // right code: the sheet closes and the publish confirmation is what the host sees next; nothing was published behind their back
     await screen.findByText("Tu invitación será visible", { exact: false });
     expect(calls.find((call) => call.path.endsWith("/code/verify"))?.body).toEqual({ code: "123456" });
-    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull(), { timeout: 5000 });
     expect(screen.queryByTestId("email-unverified-notice")).toBeNull();
     fireEvent.click(screen.getAllByText("Publicar celebración").at(-1) as HTMLElement);
     await waitFor(() => expect(calls.some((call) => call.method === "POST" && call.path === "/celebrations/c-1/publish")).toBe(true));
@@ -99,5 +99,76 @@ describe("publish · verified e-mail (decision 15)", () => {
     type("Código de 6 dígitos", "123456");
     await waitFor(() => expect(calls.filter((call) => call.path === "/celebrations/c-1/publish").length).toBe(2));
     await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull());
+  });
+
+  const openSheet = async (): Promise<void> => {
+    await screen.findByText("Tu celebración está lista para publicar.");
+    fireEvent.click(screen.getByTestId("publish"));
+    await screen.findByTestId("email-verification-dialog");
+  };
+
+  it("«Ahora no» closes the sheet even while a request is in flight, and its late answer does nothing", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const { calls } = await setup(false, { "POST /identity/auth/email-verification/code": () => new Promise((resolve) => { release = resolve; }), "POST /celebrations/c-1/publish": () => published });
+    await openSheet();
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await waitFor(() => expect(calls.some((call) => call.path.endsWith("/email-verification/code"))).toBe(true));
+    fireEvent.click(screen.getByTestId("email-code-later"));
+    await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull());
+    await act(async () => { release(undefined); });
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    expect(calls.some((call) => call.path === "/celebrations/c-1/publish")).toBe(false);
+  });
+
+  it("a 429 on the send (a code went out a moment ago) lands on the code field with the wait; closing and reopening keeps it", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const { calls } = await setup(false, { "POST /identity/auth/email-verification/code": () => new HttpFailure(429) });
+    await openSheet();
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    expect(screen.getByText("Pedir otro código en 60 s")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("email-code-later"));
+    await waitFor(() => expect(screen.queryByTestId("email-verification-dialog")).toBeNull());
+    fireEvent.click(screen.getByTestId("publish"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    expect(screen.queryByTestId("email-code-send")).toBeNull();
+    expect(calls.filter((call) => call.path.endsWith("/email-verification/code")).length).toBe(1);
+  });
+
+  it("another code can be asked for from the sheet only after the wait, and then it is sent", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const { calls } = await setup(false, { "POST /identity/auth/email-verification/code": () => undefined });
+    await openSheet();
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    const link = screen.getByRole("link", { name: "Pedir otro código" });
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(link);
+    expect(calls.filter((call) => call.path.endsWith("/email-verification/code")).length).toBe(1);
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    fireEvent.click(await screen.findByRole("link", { name: "Pedir otro código" }));
+    await waitFor(() => expect(calls.filter((call) => call.path.endsWith("/email-verification/code")).length).toBe(2));
+    expect(await screen.findByText("Te enviamos un código nuevo.")).toBeTruthy();
+  });
+
+  it("a network failure while verifying says so (its own message, not «could not send»)", async () => {
+    await setup(false, { "POST /identity/auth/email-verification/code": () => undefined, "POST /identity/auth/email-verification/code/verify": () => new HttpFailure(503) });
+    await openSheet();
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    type("Código de 6 dígitos", "123456");
+    expect(await screen.findByText("No pudimos verificar el código. Revisa tu conexión e inténtalo de nuevo.")).toBeTruthy();
+    expect(screen.queryByText(/No pudimos enviar el código/)).toBeNull();
+  });
+
+  it("if the e-mail is verified but the session cannot be renewed it says so instead of looping back to the sheet", async () => {
+    const { calls } = await setup(false, { "POST /identity/auth/email-verification/code": () => undefined, "POST /identity/auth/email-verification/code/verify": () => ({}), "POST /identity/auth/refresh": () => new HttpFailure(503) });
+    await openSheet();
+    fireEvent.click(screen.getByTestId("email-code-send"));
+    await screen.findByLabelText("Código de 6 dígitos");
+    type("Código de 6 dígitos", "123456");
+    expect(await screen.findByText(/no pudimos renovar tu sesión/)).toBeTruthy();
+    expect(screen.queryByText(/Tu invitación será visible/)).toBeNull();
+    expect(calls.some((call) => call.path === "/celebrations/c-1/publish")).toBe(false);
   });
 });

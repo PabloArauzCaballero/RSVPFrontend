@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Modal, Text, View } from "react-native";
+import { Modal, Text, View, useWindowDimensions } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { isEmailVerificationRequired, validate, verificationCodeSchema } from "@rsvp/auth";
 import { OverlayEnter, overlayAnimation } from "@rsvp/ui";
@@ -8,7 +8,8 @@ import { useT } from "../platform/providers";
 import { useAuth } from "../auth/auth-context";
 import { CodeInput } from "../auth/code-input";
 import { useSecondsUntil } from "../auth/use-seconds-until";
-import { ActionButton, Notice, errorMessage, useStyles } from "./ui";
+import { ResendLink } from "../auth/auth-ui";
+import { ActionButton, Notice, useStyles } from "./ui";
 
 /**
  * Decision 15: publishing and sending to guests need a verified e-mail; building the invitation does not. When the account's e-mail
@@ -19,6 +20,9 @@ import { ActionButton, Notice, errorMessage, useStyles } from "./ui";
 
 const RESEND_SECONDS = 60;
 const MS = 1000;
+const STATUS_TOO_MANY = 429;
+/** Under this width the sheet's buttons are full width, one under the other. */
+const NARROW = 480;
 /** The code is refused with the same answer whatever the reason (wrong, expired, used up). */
 const NEUTRAL_STATUSES: readonly number[] = [400, 401, 403, 404, 410, 422];
 
@@ -35,37 +39,59 @@ export function EmailVerificationDialog({ visible, onClose, onVerified }: EmailV
   const styles = useStyles();
   const t = useT();
   const auth = useAuth();
+  const narrow = useWindowDimensions().width < NARROW;
   const [phase, setPhase] = useState<Phase>("ask");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  /** Bumped whenever the sheet is closed: an answer that arrives for an earlier opening is dropped, so closing is never refused. */
+  const opening = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const [failure, setFailure] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ readonly kind: "send" | "verify" | "session" | "limit"; readonly cause: unknown } | null>(null);
   const [resent, setResent] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const wait = useSecondsUntil(resendAt);
 
-  const close = (): void => { if (busy) return; setPhase("ask"); setCode(""); setError(null); setFailure(null); setResent(false); onClose(); };
+  // Closing keeps the phase and the resend clock: reopening within the minute lands on the code field, not on a send that Identity would not honour.
+  const close = (): void => { opening.current += 1; inFlight.current = false; setBusy(false); setCode(""); setError(null); setFailure(null); setResent(false); onClose(); };
   const send = async (again: boolean): Promise<void> => {
     if (inFlight.current || (again && wait > 0)) return;
+    const mine = opening.current;
     inFlight.current = true; setBusy(true); setFailure(null); setError(null);
-    try { await auth.requestEmailCode(); setPhase("code"); setCode(""); setResent(again); setResendAt(Date.now() + RESEND_SECONDS * MS); }
-    catch (cause) { setFailure(cause); }
-    finally { inFlight.current = false; setBusy(false); }
+    try { await auth.requestEmailCode(); if (mine !== opening.current) return; setPhase("code"); setCode(""); setResent(again); setResendAt(Date.now() + RESEND_SECONDS * MS); }
+    catch (cause) {
+      if (mine !== opening.current) return;
+      // A 429 means a code went out less than a minute ago: go to the field with the wait Identity announced instead of a dead end.
+      if (cause instanceof ApiError && cause.status === STATUS_TOO_MANY) { setPhase("code"); setCode(""); setResendAt(Date.now() + (cause.retryAfterSeconds && cause.retryAfterSeconds > 0 ? Math.ceil(cause.retryAfterSeconds) : RESEND_SECONDS) * MS); }
+      else setFailure({ kind: "send", cause });
+    } finally { if (mine === opening.current) { inFlight.current = false; setBusy(false); } }
   };
   const verify = async (typed: string = code): Promise<void> => {
     if (inFlight.current) return;
     const checked = validate(verificationCodeSchema, { code: typed });
     if (!checked.ok) { setError(t("auth.validation.invalidCode")); return; }
+    const mine = opening.current;
     inFlight.current = true; setBusy(true); setFailure(null); setError(null); setResent(false);
     try {
-      await auth.verifyEmailCode(checked.value.code);
+      const renewed = await auth.verifyEmailCode(checked.value.code);
+      if (mine !== opening.current) return;
+      if (!renewed) { setPhase("ask"); setCode(""); setFailure({ kind: "session", cause: null }); return; }
       setPhase("ask"); setCode(""); onVerified();
     } catch (cause) {
-      if (cause instanceof ApiError && NEUTRAL_STATUSES.includes(cause.status)) { setError(t("auth.emailCode.invalid")); setCode(""); } else setFailure(cause);
-    } finally { inFlight.current = false; setBusy(false); }
+      if (mine !== opening.current) return;
+      if (cause instanceof ApiError && NEUTRAL_STATUSES.includes(cause.status)) { setError(t("auth.emailCode.invalid")); setCode(""); } else setFailure({ kind: "verify", cause });
+    } finally { if (mine === opening.current) { inFlight.current = false; setBusy(false); } }
   };
 
+  const failureText = failure === null ? null : failure.kind === "session" ? t("auth.emailCode.sessionFailed") : failure.kind === "verify" ? t("auth.emailCode.verifyFailed") : t("auth.emailCode.failed");
+  const buttons = (
+    <View style={narrow ? { gap: spacing[3], alignItems: "stretch" } : styles.row}>
+      {phase === "ask"
+        ? <ActionButton label={busy ? t("auth.emailCode.sending") : t("auth.emailCode.send")} busy={busy} onPress={() => { void send(false); }} testID="email-code-send" />
+        : <ActionButton label={busy ? t("auth.emailCode.verifying") : t("auth.emailCode.verify")} busy={busy} disabled={code.length < 6} onPress={() => { void verify(); }} testID="email-code-verify" />}
+      <ActionButton label={t("auth.emailCode.later")} variant="secondary" onPress={close} testID="email-code-later" />
+    </View>
+  );
   return (
     <Modal visible={visible} accessibilityLabel={t("auth.emailCode.title")} transparent animationType={overlayAnimation("fade")} onRequestClose={close}>
       <View style={styles.overlay}>
@@ -79,17 +105,10 @@ export function EmailVerificationDialog({ visible, onClose, onVerified }: EmailV
                 {resent ? <View accessibilityLiveRegion="polite" role="status"><Notice kind="success">{t("auth.emailCode.resent")}</Notice></View> : null}
               </>
             ) : null}
-            {failure ? <Notice kind="error">{failure instanceof ApiError && failure.status === 429 ? errorMessage(failure, t) : t("auth.emailCode.failed")}</Notice> : null}
-            <View style={styles.row}>
-              {phase === "ask"
-                ? <ActionButton label={busy ? t("auth.emailCode.sending") : t("auth.emailCode.send")} busy={busy} onPress={() => { void send(false); }} testID="email-code-send" />
-                : <ActionButton label={busy ? t("auth.emailCode.verifying") : t("auth.emailCode.verify")} busy={busy} disabled={code.length < 6} onPress={() => { void verify(); }} testID="email-code-verify" />}
-              <ActionButton label={t("auth.emailCode.later")} variant="secondary" disabled={busy} onPress={close} testID="email-code-later" />
-            </View>
+            {failureText ? <View accessibilityLiveRegion="polite" role="alert"><Notice kind="error">{failureText}</Notice></View> : null}
+            {buttons}
             {phase === "code" ? (
-              <View style={{ paddingTop: spacing[1] }}>
-                <ActionButton variant="secondary" label={wait > 0 ? t("auth.emailCode.resendIn", { seconds: wait }) : t("auth.emailCode.resend")} disabled={busy || wait > 0} onPress={() => { void send(true); }} testID="email-code-resend" />
-              </View>
+              <ResendLink label={t("auth.emailCode.resend")} seconds={wait} countdownLabel={t("auth.emailCode.resendIn", { seconds: wait })} soonLabel={(seconds) => t("auth.resend.soon", { seconds })} readyLabel={t("auth.resend.ready")} onPress={() => { void send(true); }} />
             ) : null}
           </View>
         </OverlayEnter>

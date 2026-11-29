@@ -8,7 +8,7 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
 import { StepProgress } from "../host/step-progress";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, AuthPair, Banner, FormActions, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthLayout, AuthPair, Banner, FormActions, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type FieldErrors } from "./auth-shared";
 import { EMPTY_REGISTRATION_DRAFT, clearRegistrationDraft, readRegistrationDraft, rememberLoginEmail, writeRegistrationDraft, type RegistrationDraft } from "./registration-draft";
 import { loginHref } from "./routes";
@@ -191,7 +191,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
         {codeStage ? (
           <>
             <Text style={authStyles.hint} testID="register-code-email">{t("auth.signup.code.forEmail", { email: draft.email.trim() })}</Text>
-            <CodeInput label={t("auth.signup.code.label")} value={code} onChange={setCode} error={errors["code"]} editable={!busy} autoFocus testID="register-code" />
+            <CodeInput label={t("auth.signup.code.label")} value={code} onChange={setCode} onComplete={(digits) => { void verifyCode(digits); }} error={errors["code"]} editable={!busy} autoFocus testID="register-code" />
           </>
         ) : (
           <AuthField label={t("auth.email")} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={() => { void nextFromEmail(); }} {...field("email")} onChange={(value) => setDraftState((current) => ({ ...current, email: value }))} />
@@ -202,7 +202,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
         </FormActions>
         {codeStage ? (
           <View style={{ gap: spacing[1] }}>
-            <TextLink label={wait > 0 ? t("auth.signup.code.resendIn", { seconds: wait }) : t("auth.signup.code.resend")} onPress={() => { void sendCode(true); }} />
+            <ResendLink label={t("auth.signup.code.resend")} seconds={wait} countdownLabel={t("auth.signup.code.resendIn", { seconds: wait })} soonLabel={(seconds) => t("auth.resend.soon", { seconds })} readyLabel={t("auth.resend.ready")} onPress={() => { void sendCode(true); }} />
             <TextLink label={t("auth.signup.code.change")} onPress={changeEmail} />
           </View>
         ) : null}

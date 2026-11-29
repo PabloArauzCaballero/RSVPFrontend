@@ -60,11 +60,9 @@ test.describe("sign-up with the e-mail code (the build has EXPO_PUBLIC_REGISTRAT
     await noOverflow(page);
     // a wrong code: one neutral message
     await codeBox(page).fill("000000");
-    await page.getByRole("button", { name: "Verificar código" }).click();
     await expect(page.getByText("Código incorrecto o vencido. Pide otro.")).toBeVisible();
     await shot(page, "registro-2-codigo-incorrecto", info.project.name);
     await codeBox(page).fill(lastCode(REGISTRATION, email));
-    await page.getByRole("button", { name: "Verificar código" }).click();
     await expect(page.getByText("Cuéntanos quién eres")).toBeVisible();
     await page.getByLabel("Nombre", { exact: true }).fill("Ana");
     await page.getByLabel("Apellido", { exact: true }).fill("Rojas");
@@ -164,7 +162,7 @@ test.describe("publishing needs a verified e-mail", () => {
     await expect(page).not.toHaveURL(/login/, { timeout: 30_000 });
     await page.goto("/publicar?c=c-1");
     await expect(page.getByText("Tu celebración está lista para publicar.")).toBeVisible();
-    await expect(page.getByTestId("email-unverified-notice")).toBeVisible();
+    await expect(page.getByTestId("email-unverified-notice")).toBeInViewport();
     await shot(page, "publicar-1-aviso", info.project.name);
     await page.getByTestId("publish").click();
     await expect(page.getByTestId("email-verification-dialog")).toBeVisible();

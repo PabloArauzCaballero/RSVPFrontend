@@ -21,8 +21,8 @@ export interface AuthApi {
   readonly emailVerified: boolean | null;
   /** Sends the 6-digit code that verifies the signed-in e-mail (needed to publish and to send to guests). */
   requestEmailCode(): Promise<void>;
-  /** Checks that code; the session is renewed so it carries the verified e-mail. */
-  verifyEmailCode(code: string): Promise<void>;
+  /** Checks that code and renews the session so it carries the verified e-mail. Resolves false when the e-mail is verified but the session could not be renewed (the next publish would be refused with a stale claim). */
+  verifyEmailCode(code: string): Promise<boolean>;
   register(input: RegisterInput, prepare?: (session: Session) => Promise<void>): Promise<Session>;
   /** Sign-up step 1 (Identity 2.3.0): always resolves for a well-formed address, whether or not it has an account. */
   requestRegistrationEmailCode(email: string, locale?: RegistrationLocale): Promise<void>;
@@ -75,7 +75,7 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
       verifyEmailCode: async (code) => {
         await identity.verifyEmailVerificationCode(await accessToken(), code);
         if (session) setVerifiedUser(session.userId);
-        await manager.refresh().catch(() => undefined);
+        return manager.refresh().then(() => true, () => false);
       },
       register: (input, prepare) => manager.register(input, prepare),
       requestRegistrationEmailCode: (email, locale) => identity.requestRegistrationEmailCode(email, locale),

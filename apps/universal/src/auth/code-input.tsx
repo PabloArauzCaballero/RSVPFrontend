@@ -8,7 +8,7 @@ import { useAuthStyles } from "./auth-ui";
 const BOX_HEIGHT = 56;
 const BOX_MAX_WIDTH = 56;
 /** What can only be typed on the web: the text of the real field is invisible, the boxes show it. */
-const hiddenInk = Platform.select({ web: { caretColor: "transparent", outlineStyle: "none" }, default: {} }) as object;
+const hiddenInk = Platform.select({ web: { caretColor: "transparent", outlineStyle: "none", boxShadow: "none" }, default: {} }) as object;
 
 export interface CodeInputProps {
   readonly label: string;

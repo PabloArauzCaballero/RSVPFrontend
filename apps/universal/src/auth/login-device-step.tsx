@@ -6,7 +6,7 @@ import { validate, verificationCodeSchema } from "@rsvp/auth";
 import { Checkbox } from "@rsvp/ui";
 import { useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
-import { AuthLayout, Banner, FormActions, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthLayout, Banner, FormActions, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { CodeInput } from "./code-input";
 import { FailureBanner, type Navigate } from "./auth-shared";
 import { AUTH_ROUTES } from "./routes";
@@ -86,7 +86,7 @@ export function LoginDeviceStep({ email, password, resendAfter = null, onNavigat
           <SubmitButton label={t("auth.device.verify")} busyLabel={t("auth.device.verifying")} busy={busy} blocked={submitState.waitSeconds > 0 || exhausted || code.length < 6} onPress={() => { void verify(); }} testID="login-code-submit" />
         </FormActions>
         <View style={{ gap: spacing[1] }}>
-          <TextLink label={wait > 0 ? t("auth.device.resendIn", { seconds: wait }) : t("auth.device.resend")} onPress={() => { void resend(); }} />
+          <ResendLink label={t("auth.device.resend")} seconds={wait} countdownLabel={t("auth.device.resendIn", { seconds: wait })} soonLabel={(seconds) => t("auth.resend.soon", { seconds })} readyLabel={t("auth.resend.ready")} onPress={() => { void resend(); }} />
           <TextLink label={t("auth.device.change")} onPress={onCancel} />
           {exhausted || blockedByLimit ? <TextLink label={t("auth.device.notYou")} onPress={() => onNavigate(AUTH_ROUTES.recover)} /> : null}
         </View>
