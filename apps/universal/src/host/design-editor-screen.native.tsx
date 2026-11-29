@@ -28,6 +28,13 @@ const SECURE_WEBVIEW = {
   allowsInlineMediaPlayback: true
 } as const;
 
+/**
+ * The library sends to the system browser EVERY address outside this list, inner frames included and before asking `onShould`: with only
+ * the app's origin, the preview the editor embeds from the public site opened Safari on its own. `onShould` is the one that decides:
+ * the page itself never leaves the app's origin and an inner frame loads in place.
+ */
+const EDITOR_WHITELIST = ["https://*", "http://*"];
+
 type Phase = "loading" | "ready" | "failed" | "signedOut";
 
 /**
@@ -106,7 +113,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
             accessible
             accessibilityLabel={t("designEditor.native.frame")}
             source={{ uri: editorUrl(origin, celebrationId) }}
-            originWhitelist={[origin]}
+            originWhitelist={EDITOR_WHITELIST}
             onShouldStartLoadWithRequest={onShould}
             {...(before ? { injectedJavaScriptBeforeContentLoaded: before } : {})}
             injectedJavaScriptForMainFrameOnly

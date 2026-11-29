@@ -73,7 +73,7 @@ function RowActions({ row, archivedView, operation, onAction, layout }: { readon
   const busy = operation?.state === "pending";
   const id = row.celebration.id;
   const button = (kind: RowActionKind, variant: "primary" | "secondary"): ReactNode => (
-    <View key={kind} style={layout === "cards" ? { flexGrow: 1, flexBasis: 104, minHeight: TOUCH } : { minHeight: TOUCH }}>
+    <View key={kind} style={layout === "cards" ? { flexGrow: 1, flexBasis: 132, minHeight: TOUCH } : { minHeight: TOUCH }}>
       <ActionButton icon={ICON[kind]} variant={variant} label={t(`host.picker.actions.${kind}`)} accessibilityLabel={t(`host.picker.actionLabels.${kind}`, { title: row.title })} disabled={busy && kind !== "open"} busy={operation?.state === "pending" && operation.kind === kind} onPress={() => onAction(kind, row)} testID={`${kind}-${id}`} />
     </View>
   );
