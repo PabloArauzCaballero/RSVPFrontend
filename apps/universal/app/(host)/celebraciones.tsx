@@ -1,13 +1,11 @@
 import { loadHostScreens } from '../../src/host/load';
 import { lazyScreen } from '../../src/platform/lazy-screen';
-import { useLocalSearchParams } from 'expo-router';
 import { useHostRoute } from '../../src/platform/route';
 
 const CelebrationsScreen = lazyScreen(loadHostScreens, (zone) => zone.CelebrationsScreen);
 
-/** C2 · Mis celebraciones. `?lista=1` shows the list even when there is only one celebration (a link that means "the list", not "my event"). */
+/** C2 · Mis celebraciones: la tabla de eventos. Siempre muestra la lista (también con una sola celebración); `?lista=1` solo se conserva por los enlaces que ya existen. */
 export default function CelebrationsRoute() {
   const { onNavigate } = useHostRoute();
-  const { lista } = useLocalSearchParams<{ lista?: string }>();
-  return <CelebrationsScreen onNavigate={onNavigate} autoOpen={lista !== '1'} />;
+  return <CelebrationsScreen onNavigate={onNavigate} />;
 }
