@@ -4,6 +4,7 @@ import { formatMinor } from "@rsvp/i18n/server";
 import { zoneName } from "@rsvp/query-hooks";
 import { siteI18n } from "../../../../lib/site-locale";
 import { Breadcrumbs } from "../../../../components/provider-directory";
+import { ProviderImage } from "../../../../components/brand/provider-image";
 import "../../../../components/provider/provider.css";
 import { loadPartner } from "../../../../lib/partner";
 import { isSupported } from "../../../../lib/locale-negotiation";
@@ -30,21 +31,47 @@ export default async function CatalogPage({ params }: Props) {
   if (lookup.state === "not-found") notFound();
   if (lookup.state === "unavailable") return <main className="directory partner"><h1>{t("partner.unavailable.title")}</h1><p role="status">{t("partner.unavailable.body")}</p></main>;
   const { partner } = lookup;
+  const base = `/p/${encodeURIComponent(slug)}/catalogo`;
   return (
     <main className="directory partner">
       <Breadcrumbs t={t} items={[{ label: partner.name, href: `/p/${encodeURIComponent(slug)}` }, { label: t("partner.services") }]} />
       <h1>{t("catalog.title", { name: partner.name })}</h1>
       <p>{t("catalog.intro")}</p>
       {partner.listings.length === 0 ? <p role="status" className="directory-status">{t("catalog.empty")}</p> : (
-        <ul className="directory-results">
-          {partner.listings.map((listing) => (
-            <li key={listing.listingId}>
-              <h2 style={{ fontSize: "1.1rem", margin: 0 }}>{listing.summary ?? listing.name}</h2>
-              {listing.priceFrom ? <p><strong>{t("detail.priceFrom", { price: formatMinor(listing.priceFrom.amountMinor, listing.priceFrom.currency, locale) })}</strong></p> : null}
-              {listing.fulfillment ? <p>{t(`fulfillment.responsibleValue.${listing.fulfillment.responsible === "CUSTOMER" ? "CUSTOMER" : "PROVIDER"}`)} · {listing.fulfillment.coverageZones.map(zoneName).join(", ")}</p> : null}
-              <a className="rsvp-button rsvp-button--secondary" href={`/p/${encodeURIComponent(slug)}/catalogo/${listing.listingId}`}>{t("catalog.open")}</a>
-            </li>
-          ))}
+        <ul className="catalog-list">
+          {partner.listings.map((listing) => {
+            const responsible = listing.fulfillment
+              ? t(`fulfillment.responsibleValue.${listing.fulfillment.responsible === "CUSTOMER" ? "CUSTOMER" : "PROVIDER"}`)
+              : null;
+            const coverage = listing.fulfillment?.coverageZones.map(zoneName).filter(Boolean).join(", ");
+            const openLabel = `${t("catalog.open")}: ${listing.name}`;
+            return (
+              <li key={listing.listingId} className="catalog-row">
+                <div className="catalog-row__media">
+                  <ProviderImage src={listing.imageUrl} alt="" name={listing.name} width={160} height={160} loading="lazy" />
+                </div>
+                <div className="catalog-row__body">
+                  <h2 className="catalog-row__title">{listing.name}</h2>
+                  {listing.summary ? <p className="catalog-row__summary">{listing.summary}</p> : null}
+                  {responsible ? (
+                    <p className="catalog-row__meta">
+                      {coverage ? `${responsible} · ${coverage}` : responsible}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="catalog-row__side">
+                  {listing.priceFrom ? (
+                    <p className="catalog-row__price">
+                      {t("detail.priceFrom", { price: formatMinor(listing.priceFrom.amountMinor, listing.priceFrom.currency, locale) })}
+                    </p>
+                  ) : null}
+                  <a className="rsvp-button rsvp-button--secondary catalog-row__action" href={`${base}/${encodeURIComponent(listing.listingId)}`} aria-label={openLabel}>
+                    {t("catalog.open")}
+                  </a>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>
