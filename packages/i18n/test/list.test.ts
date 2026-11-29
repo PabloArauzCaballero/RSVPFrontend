@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { joinList } from "../src/format/list.js";
 
@@ -18,9 +18,10 @@ describe("joinList", () => {
     expect(joinList(["a", "b", "c"], "en-US")).toBe("a, b, and c");
   });
 
-  it("no native screen constructs an Intl class that Hermes does not have", () => {
-    const root = join(__dirname, "../../../apps/universal/src");
+  it("no native screen, nor a package it uses, constructs an Intl class that Hermes does not have", () => {
+    const repo = join(__dirname, "../../..");
+    const roots = [join(repo, "apps/universal"), ...readdirSync(join(repo, "packages")).map((name) => join(repo, "packages", name))].map((dir) => join(dir, "src")).filter((dir) => existsSync(dir));
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(name) ? [path] : []; });
-    expect(files(root).filter((path) => /new Intl\.(ListFormat|RelativeTimeFormat|DisplayNames|Segmenter)/.test(readFileSync(path, "utf8")))).toEqual([]);
+    expect(roots.flatMap(files).filter((path) => !/\.test\.tsx?$/.test(path)).filter((path) => /new Intl\.(ListFormat|RelativeTimeFormat|DisplayNames|Segmenter)/.test(readFileSync(path, "utf8")))).toEqual([]);
   });
 });
