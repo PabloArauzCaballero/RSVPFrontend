@@ -4,7 +4,7 @@ import type { designEditorEsBO } from "../es-BO/design-editor.js";
 /** Invitation editor (templates F5): canvas, levels, history, saving and publishing. */
 export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   title: "Invitation design",
-  create: { title: "Customize your invitation", body: "You haven't customized it yet. Start from the style you picked.", action: "Customize my invitation", failed: "We couldn't open the editor. Try again; nothing was lost." },
+  create: { title: "Customize your invitation", body: "Start from a style for your event.", action: "Customize my invitation", failed: "We couldn't open the editor. Try again; nothing was lost." },
   noCelebration: "Choose a celebration to design its invitation.",
   loading: "Opening your design…",
   loadFailed: "We couldn't open the design. Check your connection and try again.",

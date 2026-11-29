@@ -34,7 +34,7 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   const { width } = useWindowDimensions();
   const templates = useCompatibleTemplates(client, eventType?.compatibleTemplateTags ?? []);
   const select = useSelectTemplate(client, celebration.id);
-  const customize = useCustomize(celebration, onNavigate ?? (() => undefined));
+  const customize = useCustomize(celebration, eventType?.compatibleTemplateTags ?? [], onNavigate ?? (() => undefined));
   const items = templates.data?.items ?? [];
   const [focused, setFocused] = useState<string | null>(celebration.templateId);
   const [applied, setApplied] = useState<string | null>(null);
@@ -45,6 +45,7 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   const personalize = (): void => {
     if (!candidate) return;
     if (candidate.id === celebration.templateId) { void customize.open(candidate.id); return; }
+    if (select.isPending || customize.busy) return;
     select.mutate({ target: celebration, templateId: candidate.id }, { onSuccess: () => { onApplied?.(); void customize.open(candidate.id); } });
   };
   // «Aplicar este estilo» is the screen's one action (top right; a fixed bar on a phone); the full preview is a secondary one.
@@ -82,7 +83,8 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   const stage = candidate ? (
     <View style={{ gap: spacing[3], width: wide ? PREVIEW_WIDTH : "100%" }}>
       <PreviewFrame device="mobile" theme={themeFromTemplate(asTemplateDocument(candidate), eventType?.enabledSections ?? [])} view={previewView(celebration, eventType, locale)} label={t("host.templates.preview", { name: candidate.name })} height={wide ? PREVIEW_HEIGHT : PREVIEW_HEIGHT_NARROW} />
-      {onNavigate && canApply ? <ActionButton icon="edit" variant="secondary" label={t("host.customize.action")} busy={customize.busy || select.isPending} testID="customize-style" onPress={personalize} /> : null}
+      {onNavigate && canApply ? <ActionButton icon="edit" variant="secondary" label={t("host.customize.applyAndOpen")} busy={customize.busy || select.isPending} testID="customize-style" onPress={personalize} /> : null}
+      <CelebrationErrorNotice error={select.error} />
       {customize.failed ? <Notice kind="error">{t("host.customize.failed")}</Notice> : null}
     </View>
   ) : null;

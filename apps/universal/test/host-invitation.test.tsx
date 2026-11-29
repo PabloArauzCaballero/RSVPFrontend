@@ -5,6 +5,7 @@ import { ContentEditorScreen } from "../src/host/content-editor";
 import { readyCount, sectionStates } from "../src/host/editor-sections";
 import { GalleryEditorScreen } from "../src/host/gallery-editor";
 import { fitScale } from "../src/host/preview-stage";
+import { CustomizeAction } from "../src/host/customize";
 import { TemplatesScreen } from "../src/host/templates-screen";
 import { TranslationEditorScreen, translationProgress } from "../src/host/translation-editor";
 import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, TEMPLATES, WEDDING, pickTime } from "./support";
@@ -293,5 +294,14 @@ describe("Personalizar: camino claro hacia el editor", () => {
     fireEvent.click(await screen.findByTestId("customize-current"));
     expect(await screen.findByText("No pudimos abrir el editor. Inténtalo de nuevo.")).toBeTruthy();
     expect(go).not.toHaveBeenCalled();
+  });
+
+  it("sin estilo elegido usa el primero que cabe en el evento, y si otra pestaña ya creó el diseño (409) abre igual", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(409) });
+    renderApp(<CustomizeAction celebration={{ id: "c-1", templateId: null, eventTypeCode: "WEDDING" }} tags={["wedding"]} onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect((calls.find((call) => call.method === "POST")?.body as { templateId: string }).templateId).toBe("t-classic");
   });
 });

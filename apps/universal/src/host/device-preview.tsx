@@ -42,7 +42,7 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
   const theme = usePreviewTheme(celebration, eventType);
   const images = gallery.filter((asset) => asset.status === "PROCESSED").map((asset) => ({ id: asset.id, width: asset.width, height: asset.height, isCover: asset.isCover, ...(asset.purpose ? { purpose: asset.purpose } : {}), variants: asset.variants }));
   const published = celebration.status === "PUBLISHED";
-  const customize = useCustomize(celebration, onNavigate);
+  const customize = useCustomize(celebration, eventType?.compatibleTemplateTags ?? [], onNavigate);
   // One action: open the public page once it exists, otherwise go and publish. Changing the style is secondary.
   useScreenHeader({
     actions: published
@@ -54,9 +54,9 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
     <View style={{ gap: spacing[4] }}>
       {template.isError ? <Notice><Text style={styles.body}>{t("host.preview.templateFallback")}</Text><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void template.refetch(); }} testID="retry-template" /></Notice> : null}
       {celebration.status === "PUBLISHED" ? null : <Enter from="up"><Notice>{t("host.preview.notPublished")}</Notice></Enter>}
-      {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
-      <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[4], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>
       <PreviewStage theme={theme} view={previewView(celebration, eventType, locale)} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
+      {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
+      <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[3], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>
     </View>
   );
 }
