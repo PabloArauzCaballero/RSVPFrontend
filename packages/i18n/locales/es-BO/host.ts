@@ -240,7 +240,8 @@ export const hostEsBO = {
   },
   preview: {
     title: "Vista previa", intro: "Así ven tu invitación en cada pantalla.", devices: { mobile: "Móvil", tablet: "Tableta", desktop: "Escritorio" }, device: "Tamaño", frame: "Vista previa de tu invitación",
-    openPublic: "Abrir mi invitación publicada", templateFallback: "Mientras tanto usamos el diseño básico, no el estilo que elegiste.", notPublished: "Aún no está publicada: así la verán cuando la publiques.", changeStyle: "Cambiar estilo"
+    openPublic: "Abrir mi invitación publicada", templateFallback: "Mientras tanto usamos el diseño básico, no el estilo que elegiste.", notPublished: "Aún no está publicada: así la verán cuando la publiques.", changeStyle: "Cambiar estilo",
+    guestProviders: { title: "Proveedores para tus invitados", body: "Así ven tus invitados «Proveedores para mi evento». Se abre en el sitio público, sin tus datos de acceso.", open: "Ver proveedores como mis invitados" }
   },
   publish: {
     title: "Publicar", intro: "Completa lo que falta, publica y comparte el enlace.", ready: "Tu celebración está lista para publicar.", readyBody: "Todo lo necesario está completo. Publícala cuando quieras.", missing: "Antes de publicar, completa:", pending: "Datos pendientes: {{count}}",
