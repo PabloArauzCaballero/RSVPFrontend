@@ -28,7 +28,7 @@ interface Issued { readonly url: string; readonly masked: string; readonly expir
 /** State and actions of the guest's link, shared by the link block (copy, share) and the "Más opciones" block (reissue, revoke). */
 function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   const t = useT();
-  // Decision 15: handing a guest their link needs a verified e-mail; the sheet explains it and the action resumes after the code.
+  // Decision 15: handing a guest their link needs a verified e-mail only when the server says so (403); the sheet explains it and the action repeats after the code.
   const gate = useEmailGate();
   const client = useApiClient();
   const issue = useIssueGuestToken(client, celebration?.id ?? "");
@@ -73,7 +73,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
     if (action === "revoke" && flight.begin()) { setMessage(""); revoke.mutate(guestId, { onSuccess: () => { setIssued(null); setMessage(t("guests.detail.link.revoked")); }, onSettled: flight.end }); }
   };
   /** The primary action: a first link is generated at once; replacing a working one always asks first. */
-  const start = (): void => { gate.guard(() => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); }); };
+  const start = (): void => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); };
   return { gate, issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
 }
 type GuestLink = ReturnType<typeof useGuestLink>;

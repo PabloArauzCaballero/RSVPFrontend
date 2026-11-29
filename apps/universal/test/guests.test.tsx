@@ -1,3 +1,4 @@
+import { toApiError } from "@rsvp/api-client";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, MOCK_VALID_TOKEN, type ContractMock } from "@rsvp/testing/contract-mock";
@@ -212,12 +213,28 @@ describe("REQ-F16-05/06 · C23 detail and personal link", () => {
     return screen.findByTestId("issue-link");
   };
 
-  it("decision 15: with an unverified e-mail «Generar enlace» opens the code sheet and issues nothing; a verified one issues as before", async () => {
-    const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: "00000000-0000-4000-8000-0000000000aa" }); });
-    renderApp(<GuestDetailScreen celebrationId={mock.celebrationId} guestId="00000000-0000-4000-8000-0000000000aa" onNavigate={navigate} />, client, { ...HOST, emailVerified: false });
+  const GUEST_ID = "00000000-0000-4000-8000-0000000000aa";
+  const refusing = (client: ReturnType<typeof contractClient>["client"], refuse: () => boolean) => ({
+    request: async <T,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<T> => {
+      if (path.endsWith("/access-token") && refuse()) throw toApiError(403, "test", { title: "Forbidden", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" });
+      return client.request<T>(path, options);
+    }
+  });
+
+  it("decision 15: the SERVER decides: with its requirement off an account whose claim says email_verified=false issues the link, no sheet", async () => {
+    const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: GUEST_ID }); });
+    renderApp(<GuestDetailScreen celebrationId={mock.celebrationId} guestId={GUEST_ID} onNavigate={navigate} />, client, { ...HOST, emailVerified: false });
+    fireEvent.click(await screen.findByTestId("issue-link"));
+    expect(await screen.findByTestId("masked-link")).toBeTruthy();
+    expect(screen.queryByTestId("email-verification-dialog")).toBeNull();
+    expect(mock.listGuests()[0]!.token).toBeTruthy();
+  });
+
+  it("decision 15: when the server answers 403 EMAIL_VERIFICATION_REQUIRED «Generar enlace» opens the code sheet and nothing is issued", async () => {
+    const { mock, client } = world((m) => { m.addGuest({ name: "Marta Quispe", id: GUEST_ID }); });
+    renderApp(<GuestDetailScreen celebrationId={mock.celebrationId} guestId={GUEST_ID} onNavigate={navigate} />, refusing(client, () => true), { ...HOST, emailVerified: false });
     fireEvent.click(await screen.findByTestId("issue-link"));
     expect(await screen.findByTestId("email-verification-dialog")).toBeTruthy();
-    expect(mock.state.log.some((call) => call.method === "POST" && call.path.endsWith("/access-token"))).toBe(false);
     expect(mock.listGuests()[0]!.token).toBeFalsy();
   });
 
