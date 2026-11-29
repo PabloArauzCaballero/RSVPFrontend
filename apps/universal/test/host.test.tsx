@@ -49,6 +49,16 @@ describe("editing helpers", () => {
     expect(scheduleContent([{ ...activity, time: "" }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "format" });
   });
 
+  it("gives an activity with no date the event day and checks it against the event days in the celebration zone", () => {
+    const bare = { ...activity, date: "" };
+    const days = { start: "2026-12-19" };
+    expect(scheduleContent([{ ...bare, time: "20:01" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
+    // Before midnight in La Paz is already the next day in UTC: the day is read in the celebration zone, never shifted.
+    expect(scheduleContent([{ ...bare, time: "23:59" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T23:59" }] });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, days)).toEqual({ ok: false, id: "s", reason: "range" });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, { start: "2026-12-19", end: "2026-12-20" })).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-20T01:00" }] });
+  });
+
   it("keeps seconds and original legacy IDs when renaming, reordering and omitting blank rows", () => {
     const first = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T22:00:15.123Z" };
     const legacy = { title: "Recepción", startsAt: "2026-12-19T23:00:42.456Z", venueKey: "reception" };
@@ -300,8 +310,8 @@ describe("guided sign-up defaults", () => {
 
 describe("C7–C11 · content editor", () => {
   it.each([
-    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "No se admite esta fecha" },
-    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "This date is not allowed" }
+    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "Esa hora ya pasó. Elige una futura." },
+    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "That time has passed. Pick a later one." }
   ] as const)("places a 422 from the submitted schedule after an in-flight reorder or removal ($locale)", async ({ remove, locale, activityLabel, move, expected }) => {
     let rejectSave!: (error: Error) => void;
     const pending = new Promise<never>((_resolve, reject) => { rejectSave = reject; });
