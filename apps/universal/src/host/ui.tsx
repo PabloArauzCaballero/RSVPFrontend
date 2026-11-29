@@ -8,6 +8,7 @@ import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/desi
 import type { AppLocale } from "@rsvp/i18n/server";
 import { loginHref } from "../auth/routes";
 import { useT } from "../platform/providers";
+import { saveProblem } from "./save-problems";
 
 /** Building blocks shared by the host and admin screens. No copy lives here: callers pass translated text. */
 
@@ -141,7 +142,7 @@ export function TimeInput({ label, value, onChange, help, error, testID }: Picke
 
 export interface Choice<TValue extends string> { readonly value: TValue; readonly label: string; readonly description?: string; /** Language-independent handle for browser and device tests. */ readonly testID?: string }
 
-export function ChoiceGroup<TValue extends string>({ label, choices, value, onChange, disabled = false }: { readonly label: string; readonly choices: readonly Choice<TValue>[]; readonly value: TValue | null; readonly onChange: (value: TValue) => void; /** Blocks changes while a request that depends on the choice is in flight. */ readonly disabled?: boolean }): ReactNode {
+export function ChoiceGroup<TValue extends string>({ label, choices, value, onChange, disabled = false, fill = false }: { /** Short options share the row evenly instead of leaving a ragged edge (admin filters). */ readonly fill?: boolean; readonly label: string; readonly choices: readonly Choice<TValue>[]; readonly value: TValue | null; readonly onChange: (value: TValue) => void; /** Blocks changes while a request that depends on the choice is in flight. */ readonly disabled?: boolean }): ReactNode {
   const styles = useStyles();
   // Short labels read as one wrapped row of options; a choice that needs an explanation gets its own row.
   const described = choices.some((choice) => choice.description);
@@ -152,7 +153,7 @@ export function ChoiceGroup<TValue extends string>({ label, choices, value, onCh
         {choices.map((choice) => {
           const selected = choice.value === value;
           return (
-            <Pressable key={choice.value} {...(choice.testID ? { testID: choice.testID } : {})} accessibilityRole="radio" aria-checked={selected} aria-disabled={disabled} disabled={disabled} accessibilityLabel={choice.label} onPress={() => onChange(choice.value)} style={[described ? styles.option : styles.choice, selected && (described ? styles.optionSelected : styles.choiceSelected), disabled && styles.buttonDisabled]}>
+            <Pressable key={choice.value} {...(choice.testID ? { testID: choice.testID } : {})} accessibilityRole="radio" aria-checked={selected} aria-disabled={disabled} disabled={disabled} accessibilityLabel={choice.label} onPress={() => onChange(choice.value)} style={[described ? styles.option : styles.choice, !described && fill ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: "center", paddingHorizontal: spacing[2] } : null, selected && (described ? styles.optionSelected : styles.choiceSelected), disabled && styles.buttonDisabled]}>
               <Text style={[styles.body, selected && { fontWeight: "600" }]}>{choice.label}</Text>
               {choice.description ? <Text style={styles.muted}>{choice.description}</Text> : null}
             </Pressable>
@@ -205,6 +206,8 @@ export function errorMessage(error: unknown, t: ReturnType<typeof useT>): string
   const conflictKey = error.status === STATUS_CONFLICT ? CONFLICT_CODE_KEY[error.problem?.code ?? ""] : undefined;
   if (conflictKey) return t(`host.errors.${conflictKey}`);
   if (isServerError(error.status)) return t("host.errors.server");
+  const problem = saveProblem(error);
+  if (problem && !problem.generic) return t(problem.key);
   const byStatus: Readonly<Record<number, () => string>> = {
     [STATUS_UNAUTHORIZED]: () => t("errors.unauthorized"),
     [STATUS_CONFLICT]: () => t("host.common.conflict"),

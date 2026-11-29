@@ -52,9 +52,9 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
     approve: "Approve", reject: "Reject", rejectTitle: "Reject {{name}}", rejectBody: "Whoever submitted it will see the reason. Make it clear."
   },
   products: {
-    title: "Products", intro: "What providers published recently and what is already hidden. If a product breaks the rules, hide it: it stops being recommended and accepted as a gift, and its owner sees the reason.",
+    title: "Products", intro: "New and hidden products. If one breaks the rules, hide it and its owner will see the reason.",
     views: { label: "Product view", RECENT: "Recent", HIDDEN: "Hidden" },
-    filters: { label: "Product filters", days: "Published in the last", daysOption_one: "{{count}} day", daysOption_other: "{{count}} days", category: "Category", all: "All", featured: "Featured", allFeatured: "All", featuredOn: "Featured", featuredOff: "Not featured", completeness: "Sheet", provider: "Provider", providerHelp: "Paste the provider's identifier (UUID). Leave it empty to see everyone.", providerInvalid: "Use a valid identifier, for example 3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b.", apply: "Filter", clear: "Clear filters" },
+    filters: { label: "Product filters", toggle: "Filters", toggleActive: "Filters ({{count}})", days: "Published in the last", daysOption_one: "{{count}} day", daysOption_other: "{{count}} days", category: "Category", all: "All", featured: "Featured", allFeatured: "All", featuredOn: "Featured", featuredOff: "Not featured", completeness: "Sheet", provider: "Provider", providerHelp: "Provider identifier (UUID). Empty shows everyone.", providerInvalid: "Use a valid identifier, for example 3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b.", apply: "Filter", clear: "Clear filters" },
     completeness: { COMPLETE: "Complete sheet", INCOMPLETE: "Incomplete sheet", HIDDEN_BY_ADMIN: "Hidden" },
     empty: { RECENT: "No products were published in the last {{days}} days with these filters.", HIDDEN: "There are no hidden products with these filters." },
     row: { provider: "Provider: {{name}}", noPrice: "No price", published: "Published on {{when}}", unpublished: "Not published", featured: "Featured", ownCatalog: "Own catalog", noReason: "No reason recorded.", hiddenOn: "Hidden on {{when}}", featuredNamed: "Feature {{name}}", featuredHint: "Prepared and off by default. No charge.", featuredHidden: "A hidden product cannot be featured. Show it first." },
@@ -80,8 +80,8 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
   },
   operations: {
     title: "Operational status", intro: "If something stops answering, you see it here first.", services: "Services", allUpTitle: "Everything works", allUpBody: "All services are responding normally.", someDownTitle: "Something is not responding", someDownBody: "Check the services listed below; the rest is still available.", healthy: "Available", down: "Not responding",
-    replay: "Rebuild the public projection", replayConfirm: "It will be dropped and rebuilt from the event history. Sites stay available meanwhile.",
-    replayDone: "Projection rebuilt: {{count}} events applied.", grafana: "Open Grafana", rabbit: "Open RabbitMQ"
+    replay: "Rebuild public sites", replayConfirm: "They are rebuilt from the history. Sites stay available.",
+    replayDone: "Done: {{count}} events applied.", grafana: "Open Grafana", rabbit: "Open RabbitMQ"
   },
   table: {
     pagination: "Result pages", range: "{{from}}–{{to}} of {{total}}", page: "Page {{page}} of {{pages}}", prev: "Previous", next: "Next",

@@ -274,6 +274,9 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(document.querySelector('[data-illustration^="moment-"]')).toBeNull();
     fireEvent.click(screen.getByTestId("onboarding-finish"));
     expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
+    // Varias celebraciones: desde aquí se puede crear otra, sin pasar por Ajustes.
+    fireEvent.click(screen.getByTestId("onboarding-another"));
+    expect(navigate).toHaveBeenCalledWith("/onboarding/1");
   });
 
   it("a gallery that fails with a server error shows the cracked-server drawing and a retry", async () => {

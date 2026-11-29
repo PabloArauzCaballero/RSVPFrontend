@@ -25,7 +25,7 @@ export const rsvpEsBO = {
     closedTitle: "El plazo para responder terminó", closedOn: "Las respuestas cerraron el {{date}} (hora de {{timeZone}}).", closedGeneric: "Quien te invitó cerró las respuestas.",
     closedHelp: "Ya no se puede cambiar desde aquí, pero quien te invitó puede ayudarte.", contact: "¿Necesitas cambiar algo? Escríbele a {{hosts}}.", contactGeneric: "¿Necesitas cambiar algo? Escríbele a quien te invitó.", contactEmail: "Correo:", contactPhone: "Teléfono:", yourAnswer: "Tu última respuesta:",
     invalidTitle: "Este enlace ya no funciona", invalidBody: "Puede que haya vencido o que le falte un pedazo. No pasó nada grave.", invalidAction: "Pídele un nuevo enlace a quien te invitó.",
-    offlineTitle: "Sin conexión por ahora", offlineBody: "Revisa tu internet y vuelve a intentarlo.", unavailableTitle: "No pudimos abrir tu invitación", unavailableBody: "Inténtalo de nuevo en unos minutos.", retry: "Reintentar",
+    offlineTitle: "Sin conexión por ahora", offlineBody: "Revisa tu internet y vuelve a intentarlo.", unavailableTitle: "No pudimos abrir tu invitación", unavailableBody: "Inténtalo de nuevo en unos minutos.", retry: "Reintentar", partnerTitle: "Abriendo al proveedor", partnerBody: "Te llevamos a su página. Si no se abre, toca el botón.", partnerOpen: "Abrir al proveedor",
     kept: "Tu respuesta sigue aquí.",
     errors: {
       summary: "Revisa los campos marcados.", companions: "Escribe un número de 0 en adelante.", tooLong: "Es demasiado largo.", required: "Falta este dato.", email: "Revisa el correo: debe verse como nombre@correo.com.", consent: "Necesitamos tu permiso para guardar tu respuesta.",
