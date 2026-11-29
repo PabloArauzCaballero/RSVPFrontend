@@ -5,6 +5,7 @@ import { createTranslator } from "@rsvp/i18n/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { publicImageUrl } from "../components/brand/provider-image";
 import { PartnerMicrosite } from "../components/partner-microsite";
+import { ProviderResults } from "../components/provider-directory";
 import { partnerFromListings } from "../lib/partner";
 
 afterEach(() => cleanup());
@@ -35,10 +36,22 @@ describe("publicImageUrl", () => {
 });
 
 describe("partner page · pictures that are missing or do not load", () => {
-  it("serves the same markup as before when the pictures are there (the server renders a plain image)", () => {
+  it("uses the published logo as the only image in the profile header", () => {
     const html = renderToStaticMarkup(<PartnerMicrosite partner={partner({ imageUrl: "https://media.test/hero.webp", logoUrl: "https://media.test/logo.webp" })} t={t} locale="es-BO" />);
-    expect(html).toContain('src="https://media.test/hero.webp"');
-    expect(html).toContain('class="partner-logo"');
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect([...doc.querySelectorAll(".partner-hero img")].map((image) => image.getAttribute("src"))).toEqual(["https://media.test/logo.webp"]);
+    expect(doc.querySelector(".partner-hero__media img.partner-logo")?.getAttribute("alt")).toBe("Logo de Eventos Andinos");
+  });
+
+  it("keeps each listing's own photo in search results even when the provider has a logo", () => {
+    const logoUrl = "https://media.test/logo.webp";
+    const items = [
+      { ...LISTING, imageUrl: "https://media.test/catering.webp", logoUrl },
+      { ...LISTING, listingId: "loza", name: "Vajilla", imageUrl: "https://media.test/vajilla.webp", logoUrl }
+    ];
+    const html = renderToStaticMarkup(<ProviderResults page={{ items, total: 2, page: 1, pageSize: 12, available: true }} t={t} locale="es-BO" path="/proveedores/buscar" />);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect([...doc.querySelectorAll(".result__thumb img")].map((image) => image.getAttribute("src"))).toEqual(items.map((item) => item.imageUrl));
   });
 
   it("a logo that does not load (not approved: 403/404) is the provider's initial, not a broken image; the name stays written", () => {
@@ -47,7 +60,7 @@ describe("partner page · pictures that are missing or do not load", () => {
     expect(logo).not.toBeNull();
     act(() => { fireEvent.error(logo!); });
     expect(document.querySelector("img.partner-logo")).toBeNull();
-    const stand = document.querySelector(".partner-logo--initial");
+    const stand = document.querySelector(".partner-hero__media .monogram");
     expect(stand?.getAttribute("aria-hidden")).toBe("true");
     expect(stand?.textContent).toBe("E");
     expect(document.querySelector("h1")?.textContent).toBe("Eventos Andinos");
@@ -56,6 +69,7 @@ describe("partner page · pictures that are missing or do not load", () => {
   it("a hero photo that does not load, or an address that is not a web address, is the initial as well; no photo at all too", () => {
     page(partner({ imageUrl: "https://media.test/hero.webp" }));
     const hero = document.querySelector<HTMLImageElement>(".partner-hero__media img");
+    expect(hero?.getAttribute("src")).toBe("https://media.test/hero.webp");
     act(() => { fireEvent.error(hero!); });
     expect(document.querySelector(".partner-hero__media img")).toBeNull();
     expect(initials(document.querySelector(".partner-hero__media")!)).toHaveLength(1);
@@ -66,7 +80,7 @@ describe("partner page · pictures that are missing or do not load", () => {
     cleanup();
     page(partner());
     expect(initials(document.querySelector(".partner-hero__media")!)).toHaveLength(1);
-    expect(document.querySelector(".partner-logo, .partner-logo--initial")).toBeNull();
+    expect(document.querySelector("img.partner-logo")).toBeNull();
   });
 
   it("a gallery tile that does not load disappears (no blank cell); with none left the whole section goes", () => {

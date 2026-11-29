@@ -335,7 +335,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .partner-section .directory-results li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "body" "side"; }
 .directory-results li:hover h2 a, .directory-results li:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 .result__thumb { grid-area: thumb; width: 5rem; height: 5rem; border-radius: var(--radius-inner); overflow: hidden; background: var(--surface-muted); border: 1px solid var(--border); }
-.result__thumb img, .partner-hero__media img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.72) sepia(.14) contrast(.98); }
+.result__thumb img, .partner-hero__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.result__thumb img, .partner-hero__media img:not(.partner-logo) { filter: saturate(.72) sepia(.14) contrast(.98); }
 .result__body { grid-area: body; display: grid; gap: .15rem; min-width: 0; }
 .result__side { grid-area: side; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
 .directory-results h2, .directory-results h3 { margin: 0; font-size: 1.45rem; letter-spacing: -.02em; }
@@ -420,11 +421,10 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .partner-back { margin: 0 0 .25rem; }
 .partner-back a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .partner-hero { display: grid; gap: 2rem; align-items: center; }
-.partner-logo { width: 4.5rem; height: 4.5rem; object-fit: contain; border-radius: var(--radius-cell); border: 1px solid var(--border); background: var(--surface); padding: .25rem; display: block; }
-.partner-logo--initial { display: grid; place-items: center; padding: 0; width: 4.5rem; height: 4.5rem; font-size: 1.75rem; border: 1px solid var(--border); border-radius: var(--radius-cell); }
 .partner-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
 .partner-gallery img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: var(--radius-cell); border: 1px solid var(--border); background: var(--surface-muted); }
 .partner-hero__media { border-radius: var(--radius-cell); overflow: hidden; border: 1px solid var(--border); background: var(--surface-muted); aspect-ratio: 16 / 10; }
+.partner-hero__media .partner-logo { object-fit: contain; padding: clamp(1rem, 4vw, 2rem); }
 .partner-hero__media .monogram { font-size: clamp(3.5rem, 12vw, 6rem); }
 .partner-hero__text { display: grid; gap: .75rem; justify-items: start; }
 .partner-hero h1 { margin: 0; font-size: clamp(2.2rem, 5.5vw, 3.75rem); }
@@ -583,8 +583,8 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .check__stroke { stroke-dashoffset: 0 !important; } }
 
 /* Dark scheme: images sit back a little so a bright photo does not outshine the page. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .result__thumb img, :root:not([data-theme="light"]) .partner-hero__media img { filter: saturate(.65) sepia(.14) brightness(.88); } }
-[data-theme="dark"] .result__thumb img, [data-theme="dark"] .partner-hero__media img { filter: saturate(.65) sepia(.14) brightness(.88); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .result__thumb img, :root:not([data-theme="light"]) .partner-hero__media img:not(.partner-logo) { filter: saturate(.65) sepia(.14) brightness(.88); } }
+[data-theme="dark"] .result__thumb img, [data-theme="dark"] .partner-hero__media img:not(.partner-logo) { filter: saturate(.65) sepia(.14) brightness(.88); }
 
 /* Invitation pages: no sales navigation or pitch around a guest's invitation; the logo and the footer link stay. */
 /* The invitation's own bar (gifts and reply, sticky on the desktop) takes the top: the site header scrolls away instead of sharing it. */
