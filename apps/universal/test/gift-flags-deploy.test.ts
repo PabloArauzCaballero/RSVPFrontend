@@ -12,6 +12,6 @@ describe("PF-5 · the quantity flag reaches every real build", () => {
     expect(docker).toMatch(/ENV [^\n]*EXPO_PUBLIC_GIFT_QUANTITY=\$EXPO_PUBLIC_GIFT_QUANTITY/);
     expect(read("docker-compose.coolify.yml")).toMatch(/EXPO_PUBLIC_GIFT_QUANTITY: \$\{EXPO_PUBLIC_GIFT_QUANTITY:-\}/);
     const eas = JSON.parse(read("apps/universal/eas.json")) as { build: { base: { env: Record<string, string> } } };
-    expect(eas.build.base.env["EXPO_PUBLIC_GIFT_QUANTITY"]).toBe("");
+    expect(eas.build.base.env["EXPO_PUBLIC_GIFT_QUANTITY"]).toBe("false");
   });
 });
