@@ -91,7 +91,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     save: "Save changes", dirty: "You have unsaved changes.", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "Story", schedule: "Schedule", sections: "More details" },
     about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens. If the ceremony and the party are in different places, add each one.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
-    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", venueName: "Location", extraField: "Extra detail: {{field}}" },
+    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", endDate: "Last day", multiDay: "Lasts more than one day", venueName: "Location", extraField: "Extra detail: {{field}}" },
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     story: { label: "Your story", help: "Separate paragraphs with a blank line." },
@@ -99,7 +99,10 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}",
       zoneHelp: "Write the event's local time ({{timeZone}}).", venue: "Venue (optional)", noVenue: "No venue",
       startInvalid: "Choose a valid date and time for this activity.",
-      startNotFuture: "This date is not allowed"
+      startNotFuture: "That time has passed. Pick a later one.",
+      outOfRange: "Pick a day within the event dates.",
+      endBeforeStart: "The last day can't be before the first.",
+      day: "Day (optional)"
     },
     extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "Partner code (optional)", listingHelp: "If it's a partner, its link goes through our redirector.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
   },

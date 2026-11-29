@@ -71,7 +71,7 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(venues[0]).toMatchObject({ name: "Iglesia San Francisco", address: "Plaza San Francisco", kind: "reception" });
   });
 
-  it("C10 schedule: rows in the celebration's wall clock, reorder, and an activity with a day but no time is refused before any request", async () => {
+  it("C10 schedule: a one-day event asks for no date, reorder, and an activity with no time is refused before any request", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
     const historical = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:27.145Z" };
@@ -86,8 +86,7 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(titles).toHaveLength(2);
     fireEvent.change(titles[1] as HTMLElement, { target: { value: "Fiesta" } });
     const newActivity = within(screen.getByLabelText("Actividad 2"));
-    fireEvent.click(newActivity.getByRole("button", { name: /^Fecha:/ }));
-    fireEvent.click(screen.getByTestId("calendar-day-2026-12-19"));
+    expect(newActivity.queryByRole("button", { name: /^(Fecha|Día)/ })).toBeNull();
     expect(timeField("Hora", 1).getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.click(screen.getByTestId("save-content"));
     expect(newActivity.getByRole("alert").textContent).toBe("Elige una fecha y una hora válidas para esta actividad.");
@@ -101,6 +100,43 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
       { id: expect.stringMatching(/^s-/), title: "Fiesta", startsAt: "2026-12-19T23:30" },
       historical
     ] } });
+  });
+
+  it("C10 schedule: «Dura más de un día» opens the last day, then each activity may pick its day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T23:59" } }));
+  });
+
+  it("C10 schedule: the last day cannot be before the first and the error sits by its field", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    fireEvent.click(screen.getByRole("button", { name: /^Fecha:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-22"));
+    expect(await screen.findByText("El último día no puede ser antes del primero.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    expect(screen.getAllByText("El último día no puede ser antes del primero.")).toHaveLength(1);
+  });
+
+  it("C10 schedule: a multi-day event shows the day of each activity", async () => {
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, eventEndsAt: "2026-12-21T23:59:00.000Z" },
+      localTimes: { ...CELEBRATION.localTimes, eventEndsAt: { date: "2026-12-21", time: "19:59", timeZone: "America/La_Paz", utcOffset: "-04:00" } } };
+    const { client } = fakeClient(baseHandlers(stored));
+    renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
+    const first = within(await screen.findByLabelText("Actividad 1"));
+    expect(first.getByRole("button", { name: /^Día \(opcional\):/ })).toBeTruthy();
   });
 
   it("C11 sections: dress code, FAQ and recommendations (with partner code) are saved together", async () => {
