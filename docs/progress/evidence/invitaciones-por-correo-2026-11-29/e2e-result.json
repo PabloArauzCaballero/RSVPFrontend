@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T05:09:24.221Z",
+  "date": "2026-11-29T08:45:36.373Z",
   "status": "PASS",
   "surface": "Expo web export in real Chrome (360 and 1280 px), contract mock of the agreed preview/send/status contract. NOT the real backend; NOT iOS/Android.",
   "checks": [
@@ -35,7 +35,7 @@
     },
     {
       "id": "decision-15",
-      "text": "403 EMAIL_VERIFICATION_REQUIRED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)",
+      "text": "403 EMAIL_VERIFICATION_REQUIRED on send opens the app's code sheet over the summary, a right code repeats the send. The code endpoints are a stub of Identity in this script, not the real service",
       "status": "PASS"
     },
     {
@@ -46,6 +46,11 @@
     {
       "id": "csv",
       "text": "template example shown; an invalid e-mail is reported per line before sending",
+      "status": "PASS"
+    },
+    {
+      "id": "correo-apagado",
+      "text": "with the e-mail routes answering 503 DependencyUnavailable the list has no button, no per-row line, no selection, no notice (capture 13 vs 01); 32 status requests in total for this whole run",
       "status": "PASS"
     },
     {

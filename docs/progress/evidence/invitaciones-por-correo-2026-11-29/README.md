@@ -15,8 +15,9 @@ acceso contra un Identity mínimo del propio script, y escribe `e2e-result.json`
 | `04-movimiento-reducido-360` | La hoja con `prefers-reduced-motion: reduce` (0 animaciones en curso) |
 | `05-uno-por-uno-*` | Modo de selección con casillas de 44 px; sin correo = no elegible |
 | `06-enviado-1280` | Confirmación «N correos en cola» |
-| `07-bloqueo-correo-sin-verificar-*` | Decisión 15: 403 `EMAIL_VERIFICATION_REQUIRED` → aviso con «Verificar mi correo» |
-| `08-pagina-verificar-correo-*` | `/verificar-correo?returnTo=…` con «Enviar un enlace nuevo» y «Volver a mi lista» |
+| `07-bloqueo-correo-sin-verificar-*` | Decisión 15: 403 `EMAIL_VERIFICATION_REQUIRED` → hoja de código de la app (#225) sobre el resumen |
+| `08-hoja-codigo-*` | La hoja de código lista para escribir los 6 dígitos |
+| `13-correo-apagado-*` | Correo apagado (503 `DependencyUnavailable`): la lista sin botón, sin pie por fila, sin aviso; compárese con `01-lista-estados-*` (encendido) |
 | `09-error-limite-*`, `10-error-sin-conexion-360` | 429 genérico (Kong) con espera y reintento con la misma llave; sin conexión (texto sin «lo que escribiste») |
 | `09b-error-cuota-360` | 429 `INVITATION_LIMIT_REACHED`: cuota restante, sin «Reintentar» |
 | `09c-error-sin-publicar-360` | 409 `CELEBRATION_NOT_PUBLISHED`: mensaje y «Publicar invitación» (lleva a `/publicar`) |

@@ -58,6 +58,7 @@ export function guestEmailProblem(value: string): 'tooLong' | 'email' | null {
   if (/[/\\?#:[\]%]/u.test(domain)) return 'email';
   const ascii = domain.toLowerCase();
   const labels = ascii.split('.');
+  // eslint-disable-next-line no-control-regex -- the range is «outside ASCII»: that is exactly what marks an IDN
   const unicode = /[^\x00-\x7f]/u.test(ascii);
   if (labels.length < 2 || labels.some((label) => label.length === 0)) return 'email';
   if (!unicode && (ascii.length > 253 || !labels.every((label) => LABEL.test(label)) || !TLD.test(labels[labels.length - 1] ?? ''))) return 'email';

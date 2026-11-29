@@ -59,11 +59,29 @@ describe("routes and bodies", () => {
     await waitFor(() => expect(h.calls.filter((call) => call.method === "GET").length).toBeGreaterThanOrEqual(2));
   });
 
-  it("EMAIL_VERIFICATION_REQUIRED is recognised only for 403 with that code", () => {
-    expect(hooks.isEmailVerificationRequired(toApiError(403, "c", { title: "x", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" }))).toBe(true);
-    expect(hooks.isEmailVerificationRequired(toApiError(403, "c", { title: "x", status: 403, code: "FORBIDDEN" }))).toBe(false);
-    expect(hooks.isEmailVerificationRequired(toApiError(422, "c", { title: "x", status: 422, code: "EMAIL_VERIFICATION_REQUIRED" }))).toBe(false);
-    expect(hooks.isEmailVerificationRequired(new Error("EMAIL_VERIFICATION_REQUIRED"))).toBe(false);
+  it("the e-mail invitation is OFF only for a 404 or a 503 with the DependencyUnavailable code; every other failure is a real one", () => {
+    const off = (status: number, code?: string): boolean => hooks.isEmailInvitationOff(toApiError(status, "c", { title: "x", status, ...(code ? { code } : {}) }));
+    expect(off(503, "DependencyUnavailable")).toBe(true);
+    expect(off(404)).toBe(true);
+    expect(off(503)).toBe(false); // the gateway's own 503
+    expect(off(500, "Internal")).toBe(false);
+    expect(off(502)).toBe(false);
+    expect(off(504)).toBe(false);
+    expect(off(403, "DependencyUnavailable")).toBe(false);
+    expect(hooks.isEmailInvitationOff(new TypeError("Failed to fetch"))).toBe(false);
+  });
+
+  it("an OFF status is neither retried nor polled; a 500 is retried once", async () => {
+    const off = harness(() => ({ status: 503, problem: { code: "DependencyUnavailable" } }));
+    const view = renderHook(() => hooks.useEmailInvitationStatus(off.client, "c-1"), { wrapper: off.wrapper });
+    await waitFor(() => expect(view.result.current.isError).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(off.calls).toHaveLength(1);
+    const broken = harness(() => ({ status: 500, problem: { code: "Internal" } }));
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    renderHook(() => hooks.useEmailInvitationStatus(broken.client, "c-2"), { wrapper });
+    await waitFor(() => expect(broken.calls.length).toBeGreaterThanOrEqual(2), { timeout: 4000 });
   });
 });
 

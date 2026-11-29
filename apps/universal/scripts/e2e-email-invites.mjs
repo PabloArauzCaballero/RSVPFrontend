@@ -48,6 +48,8 @@ mock.handle = (request) => {
   const path = request.path.split("?")[0];
   if (path === "/identity/auth/login" && request.method === "POST") return { status: 200, headers: { "content-type": "application/json", "set-cookie": "rsvp_rt=e2e; Path=/; SameSite=Lax" }, body: { accessToken: tokenFor(mock.state.email.verified), expiresIn: 900, tokenType: "Bearer" } };
   if (path === "/identity/auth/refresh" && request.method === "POST") return String(request.headers.cookie ?? "").includes("rsvp_rt=e2e") ? { status: 200, headers: { "content-type": "application/json" }, body: { accessToken: tokenFor(mock.state.email.verified), expiresIn: 900, tokenType: "Bearer" } } : { status: 401, headers: { "content-type": "application/problem+json" }, body: { title: "Unauthorized", status: 401 } };
+  if (path === "/identity/auth/email-verification/code" && request.method === "POST") return { status: 204, headers: {} };
+  if (path === "/identity/auth/email-verification/code/verify" && request.method === "POST") { mock.state.email.verified = true; return { status: 200, headers: { "content-type": "application/json" }, body: {} }; }
   return identity(request);
 };
 // A release build only accepts https or a same-origin `/api`, so the static server also answers `/api/*` from the mock.
@@ -257,30 +259,25 @@ try {
     await page.getByTestId(`email-send-${guests[8].id}`).click();
     await page.getByTestId("summary-count").waitFor();
     await page.getByTestId("send-confirm").click();
-    await page.getByTestId("verify-gate").waitFor();
+    // The app's own code sheet (never the link page): the 403 opens it over the summary.
+    await page.getByTestId("email-verification-dialog").waitFor();
+    assert.ok(!page.url().includes("verificar-correo"), "the host is not sent to the link page");
     await noOverflow(page, `bloqueo-${width}`);
-    await targetSizes(page, '[data-testid="verify-email"], [data-testid="verify-retry"], [data-testid="verify-later"]', `bloqueo-${width}`);
+    await targetSizes(page, '[data-testid="email-code-send"], [data-testid="email-code-later"]', `bloqueo-${width}`);
     await shot("07-bloqueo-correo-sin-verificar", width, page);
     if (width === 360) await axe(page, "bloqueo-360");
-    await page.getByTestId("verify-email").click();
-    await page.waitForURL(/verificar-correo/);
-    assert.match(page.url(), /returnTo=/);
-    await page.getByText("Verifica tu correo").first().waitFor();
-    await noOverflow(page, `verificar-${width}`);
-    await shot("08-pagina-verificar-correo", width, page);
-    // verified in the meantime (the link in the e-mail was opened): back to the list, the summary reopens with the same guest.
-    mock.state.email.verified = true;
-    await page.getByText("Volver a mi lista").click();
-    await page.getByTestId("summary-count").waitFor();
-    assert.match(await page.getByTestId("summary-recipients").textContent(), /\u2022\u2022\u2022@/);
-    await page.getByTestId("send-confirm").click();
-    await page.getByTestId("send-done").waitFor();
+    await page.getByTestId("email-code-send").click();
+    const code = page.getByLabel("Código de 6 dígitos");
+    await code.waitFor();
+    await shot("08-hoja-codigo", width, page);
+    await code.fill("123456");
+    await page.getByTestId("send-done").waitFor({ timeout: 15_000 });
     mock.state.email.verified = false;
     resetMail(guests[8]);
     await context.close();
   }
   mock.state.email.verified = true;
-  record("decision-15", "403 EMAIL_VERIFICATION_REQUIRED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)");
+  record("decision-15", "403 EMAIL_VERIFICATION_REQUIRED on send opens the app's code sheet over the summary, a right code repeats the send. The code endpoints are a stub of Identity in this script, not the real service");
 
   step("errores: sin conexión, límite de peticiones y reintento con la misma llave");
   resetMail(guests[8]);
@@ -350,6 +347,23 @@ try {
     await context.close();
   }
   record("csv", "template example shown; an invalid e-mail is reported per line before sending");
+
+  step("correo apagado (503 DependencyUnavailable): la lista es la de antes de la función");
+  mock.state.email.off = "503";
+  for (const width of WIDTHS) {
+    const { page, context } = await open(width, list, { tall: true });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const nodes = await page.locator('[data-testid^="email-"], [data-testid="send-email"], [data-testid="selection-bar"], [data-testid^="select-"]').count();
+    assert.equal(nodes, 0, "no e-mail control with the feature off");
+    assert.equal(await page.getByText(/Enviar por correo|No pudimos actualizar el estado/).count(), 0);
+    await noOverflow(page, `apagado-${width}`);
+    await shot("13-correo-apagado", width, page);
+    await context.close();
+  }
+  const asked = mock.state.log.filter((call) => call.path.includes("/invitations/email/status")).length;
+  mock.state.email.off = null;
+  record("correo-apagado", `with the e-mail routes answering 503 DependencyUnavailable the list has no button, no per-row line, no selection, no notice (capture 13 vs 01); ${asked} status requests in total for this whole run`);
 
   step("inglés");
   { const { page, context } = await open(360, list, { locale: "en-US" });
