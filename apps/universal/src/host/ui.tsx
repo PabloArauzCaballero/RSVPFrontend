@@ -8,6 +8,7 @@ import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/desi
 import type { AppLocale } from "@rsvp/i18n/server";
 import { loginHref } from "../auth/routes";
 import { useT } from "../platform/providers";
+import { saveProblem } from "./save-problems";
 
 /** Building blocks shared by the host and admin screens. No copy lives here: callers pass translated text. */
 
@@ -205,6 +206,8 @@ export function errorMessage(error: unknown, t: ReturnType<typeof useT>): string
   const conflictKey = error.status === STATUS_CONFLICT ? CONFLICT_CODE_KEY[error.problem?.code ?? ""] : undefined;
   if (conflictKey) return t(`host.errors.${conflictKey}`);
   if (isServerError(error.status)) return t("host.errors.server");
+  const problem = saveProblem(error);
+  if (problem && !problem.generic) return t(problem.key);
   const byStatus: Readonly<Record<number, () => string>> = {
     [STATUS_UNAUTHORIZED]: () => t("errors.unauthorized"),
     [STATUS_CONFLICT]: () => t("host.common.conflict"),

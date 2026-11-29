@@ -27,7 +27,23 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     server: "The server did not respond as expected. Try again in a few minutes; your changes are still here.",
     network: "Cannot reach the server. Check your internet and try again; your changes are still here.",
     serverLoad: "The server did not respond as expected. Try again in a few minutes.",
-    networkLoad: "Cannot reach the server. Check your internet and try again."
+    networkLoad: "Cannot reach the server. Check your internet and try again.",
+    save: {
+      INVALID: "A value is not valid. Check what you wrote and try again.",
+      BAD_REQUEST: "A value is not in the expected format. Check what you wrote and try again.",
+      INVALID_SLUG: "The link must have 3 to 80 characters: lowercase letters, numbers and single hyphens.",
+      RESERVED_SLUG: "That link is reserved. Try another one.",
+      CONTENT_TOO_LARGE: "Your invitation has too much content. Shorten texts or remove items.",
+      INVALID_HOSTS: "Check the host names: we could not save them.",
+      INVALID_LOCATIONS: "We could not save a place on the map. Mark it again or remove it.",
+      INVALID_HOST_CONTACT: "Check the host contact: enter a valid email or phone.",
+      HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
+      INVALID_LOCALES: "Check the languages: we could not save them.",
+      INVALID_TRANSLATION: "Translations cannot include dates or times.",
+      INVALID_TIME_ZONE: "That time zone is not valid.",
+      UNSUPPORTED_CURRENCY: "That currency is not available.",
+      PRECONDITION_REQUIRED: "We could not confirm your invitation's version. Reload the page and try again."
+    }
   },
   location: {
     mark: "Mark on the map", change: "Change the point", remove: "Remove the point", marked: "Point marked on the map. Your guests will see the map and “Get directions”.",
@@ -41,7 +57,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     mapLabel: "Map: move it until the pin sits on the place", mapUnavailable: "We could not load the map. You can search for the place by name.", mapUnavailableNoSearch: "We could not load the map. Write the place as text.", hint: "Move the map until the pin sits right on the place.", myLocation: "Use my location", use: "Done", cancel: "Cancel"
   },
   limits: {
-    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.",
+    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.", fieldsTooLongIn: "Some texts are too long in: {{sections}}. Shorten them to save.",
     tooLong_one: "Remove {{count}} character: the maximum is {{max}}.",
     tooLong_other: "Remove {{count}} characters: the maximum is {{max}}.",
     slugLength: "The link must be between 3 and 80 characters.",
@@ -72,7 +88,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   editor: {
     title: "Your invitation", intro: "Fill in each part at your own pace and see how it looks without leaving.",
-    progress: "{{done}} of {{total}} parts ready", list: "Parts of your invitation", status: { ready: "Ready", missing: "Something's missing", optional: "Optional" },
+    progress: "{{done}} of {{total}} parts ready", list: "Parts of your invitation", status: { ready: "Ready", missing: "Something's missing", optional: "Optional", review: "Review" },
     save: "Save changes", dirty: "You have unsaved changes.", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "Story", schedule: "Schedule", sections: "More details" },
     about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens: ceremony, reception or another place.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
