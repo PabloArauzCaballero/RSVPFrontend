@@ -120,6 +120,25 @@ export function celebrationCityHint(content: Readonly<Record<string, unknown>> |
     const found = cities.find((city) => city.slug === wanted || slugify(city.name) === wanted);
     if (found) return found.slug;
   }
+  return cityFromVenueAddress(content, cities);
+}
+
+/**
+ * The city the host already gave when marking the venue: the address saved with the point (`locations.main.address`, «Calle X, Sopocachi, La Paz, Bolivia»)
+ * is split by commas and a WHOLE segment must be a city of the catalogue (slug or name, without accents). The venue's free-text name is never read, and a
+ * partial match («Salón La Paz») or an address without a catalogue city gives nothing, so the host is asked only when the app really does not know.
+ */
+export function cityFromVenueAddress(content: Readonly<Record<string, unknown>> | undefined, cities: readonly { readonly slug: string; readonly name: string }[]): string | undefined {
+  const locations = content?.["locations"];
+  const main = locations && typeof locations === "object" ? (locations as Record<string, unknown>)["main"] : undefined;
+  const address = main && typeof main === "object" ? (main as Record<string, unknown>)["address"] : undefined;
+  if (typeof address !== "string") return undefined;
+  const segments = address.split(",").map(slugify).filter(Boolean);
+  // From the first segment: «El Alto, La Paz» (city, department) answers El Alto, the narrower place.
+  for (const segment of segments) {
+    const found = cities.find((city) => city.slug === segment || slugify(city.name) === segment || slugify(city.name).replace(/-de-la-sierra$/, "") === segment);
+    if (found) return found.slug;
+  }
   return undefined;
 }
 

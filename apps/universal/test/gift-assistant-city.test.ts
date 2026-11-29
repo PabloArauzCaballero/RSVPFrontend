@@ -22,4 +22,13 @@ describe("R4 · the delivery city that starts the assistant", () => {
     expect(celebrationCityHint({ venue: "Salón La Paz" }, cities)).toBe("");
     expect(celebrationCityHint({}, cities)).toBe("");
   });
+  it("F4: the city the host marked with the venue is not asked again; only a whole address segment counts", () => {
+    const at = (address: string) => ({ locations: { main: { lat: -16.5, lng: -68.1, address, source: "search" } } });
+    expect(celebrationCityHint(at("Calle 21, Calacoto, La Paz, Bolivia"), cities)).toBe("la-paz");
+    expect(celebrationCityHint(at("Av. Banzer, Santa Cruz de la Sierra, Bolivia"), cities)).toBe("santa-cruz");
+    expect(celebrationCityHint(at("Ceja, El Alto, La Paz, Bolivia"), cities)).toBe("el-alto");
+    expect(celebrationCityHint(at("Salón La Paz 123"), cities)).toBe("");
+    expect(celebrationCityHint(at("Calle sin ciudad, Bolivia"), cities)).toBe("");
+    expect(celebrationCityHint({ city: "el alto", ...at("Calacoto, La Paz") }, cities)).toBe("el-alto");
+  });
 });

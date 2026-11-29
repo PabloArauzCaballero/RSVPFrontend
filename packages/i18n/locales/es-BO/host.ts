@@ -161,6 +161,45 @@ export const hostEsBO = {
       referencePlaceholder: "Piso 3, sala Illimani",
       galleryEmptyTitle: "Aquí van las fotos del evento"
     },
+    graduation: {
+      storyName: "Sobre la graduación",
+      storyLabel: "Sobre la graduación",
+      storyHelp: "Cuenta qué se celebra y quién se gradúa. Separa los párrafos con una línea en blanco.",
+      storyAbout: "Cuenta qué se celebra.",
+      venuesAbout: "Dónde será: acto, fiesta u otro lugar.",
+      titlePlaceholder: "Graduación de Camila",
+      hostsHelp: "Escribe el nombre como quieres que se lea en la invitación.",
+      venuePlaceholder: "Auditorio, salón o casa",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
+      galleryEmptyTitle: "Aquí van las fotos de la graduación"
+    },
+    babyShower: {
+      storyName: "Sobre el baby shower",
+      storyLabel: "Sobre el baby shower",
+      storyHelp: "Cuenta algo de la espera del bebé. Separa los párrafos con una línea en blanco.",
+      storyAbout: "Cuenta algo de la espera del bebé.",
+      venuesAbout: "Dónde será el festejo.",
+      titlePlaceholder: "Baby shower de Valeria",
+      hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
+      venuePlaceholder: "Casa, salón o restaurante",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
+      galleryEmptyTitle: "Aquí van las fotos del festejo"
+    },
+    party: {
+      storyName: "Sobre la fiesta",
+      storyLabel: "Sobre la fiesta",
+      storyHelp: "Cuenta de qué se trata la fiesta. Separa los párrafos con una línea en blanco.",
+      storyAbout: "Cuenta de qué se trata la fiesta.",
+      venuesAbout: "Dónde será la fiesta.",
+      titlePlaceholder: "Fiesta de fin de año",
+      hostsHelp: "Escribe quién invita como quieres que se lea en la invitación.",
+      venuePlaceholder: "Casa, salón o local",
+      referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».",
+      referencePlaceholder: "Frente a la plaza, segundo piso",
+      galleryEmptyTitle: "Aquí van las fotos de la fiesta"
+    },
     generic: {
       storyName: "Sobre el evento",
       storyLabel: "Sobre el evento",
