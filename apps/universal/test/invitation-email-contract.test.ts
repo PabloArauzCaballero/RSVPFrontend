@@ -26,7 +26,7 @@ const specPath = (url: string, id: string): string => url.split("?")[0]!.replace
 describe("client routes are the published routes", () => {
   it("goes through Kong's /guests prefix, like every host call of guest-rsvp", () => {
     expect(EMAIL_INVITATION_PREFIX).toBe("/guests");
-    expect(invitationEmailSpec.info.version).toBe("1.15.0");
+    expect(invitationEmailSpec.info.version).toBe("1.15.1");
   });
 
   it("preview, send and status hit operations that exist with that method, and their bodies validate against the request schemas", async () => {

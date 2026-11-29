@@ -324,8 +324,8 @@
  },
  "info": {
   "title": "guest-rsvp (invitation e-mail operations only)",
-  "version": "1.15.0",
-  "x-source": "RSVPBackend origin/feat/invitaciones-por-correo @ b9d893f290def81260fb65a41aec1b85add7b9e6, packages/contracts-openapi/specs/guest-rsvp.openapi.json"
+  "version": "1.15.1",
+  "x-source": "RSVPBackend origin/feat/invitaciones-por-correo @ f0958c11ebb749b3c15c6c06a8c4a0914785e2d6, packages/contracts-openapi/specs/guest-rsvp.openapi.json"
  },
  "openapi": "3.1.0",
  "paths": {
