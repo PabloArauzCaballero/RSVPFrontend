@@ -4,6 +4,7 @@ import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
 import { emailStatusByGuest, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type RsvpStatus } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
+import { useAuth } from "../../auth/auth-context";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, FilterSelect, Notice, OverflowMenu, useStyles } from "../ui";
@@ -100,23 +101,28 @@ function ListBody({ celebrationId, timeZone, onNavigate, resumeSend = false }: {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [sentNote, setSentNote] = useState<number | null>(null);
   const emailStatus = useEmailInvitationStatus(client, celebrationId);
-  const statusByGuest = emailStatusByGuest(emailStatus.data);
+  const statusPage = emailStatus.data;
+  const statusByGuest = emailStatusByGuest(statusPage?.rows);
+  // «Sin enviar» is only said of someone the server listed as NONE (or, with the whole status read, someone it never listed). Otherwise it is unknown.
+  const knownFor = (guestId: string): "pending" | "known" | "unknown" => (statusByGuest.has(guestId) || statusPage?.complete ? "known" : emailStatus.isPending ? "pending" : "unknown");
   const cooldownSeconds = useEmailResendCooldown(celebrationId);
-  const waiting = cooldownSeconds !== null && (emailStatus.data ?? []).some((row) => row.lastSentAt !== null && Date.parse(row.lastSentAt) + cooldownSeconds * 1000 > Date.now());
+  const waiting = cooldownSeconds !== null && (statusPage?.rows ?? []).some((row) => row.lastSentAt !== null && Date.parse(row.lastSentAt) + cooldownSeconds * 1000 > Date.now());
   const now = useNow(waiting);
   const toggle = (guestId: string): void => setSelected((current) => { const next = new Set(current); if (next.has(guestId)) next.delete(guestId); else next.add(guestId); return next; });
   const review = (guestIds: readonly string[]): void => { setSentNote(null); setSheet({ target: { audience: "SELECTED", guestIds } }); };
   // Back from verifying the e-mail (decision 15): the summary reopens with the same choice.
+  const auth = useAuth();
   const resumed = useRef(false);
   useEffect(() => {
     if (!resumeSend || resumed.current) return;
     resumed.current = true;
-    void takeSendIntent(celebrationId).then((intent) => {
+    // The token issued before verifying still says `email_verified: false`: renew the session before reopening the send.
+    void auth.refreshSession().then(() => takeSendIntent(celebrationId)).then((intent) => {
       if (!intent) return;
       if (intent.audience === "SELECTED") setSelected(new Set(intent.guestIds));
       setSheet({ target: intent.audience === "SELECTED" ? { audience: "SELECTED", guestIds: intent.guestIds } : { audience: intent.audience } });
     });
-  }, [resumeSend, celebrationId]);
+  }, [resumeSend, celebrationId, auth]);
   const verifyEmail = (target: EmailInvitationTarget): void => {
     const back = withCelebration(HOST_ROUTES.guests, celebrationId) + "&enviar=1";
     void Promise.all([rememberSendIntent(celebrationId, { audience: target.audience, guestIds: target.guestIds ?? [] }), rememberVerifyReturn(back)]).then(() => {
@@ -148,11 +154,12 @@ function ListBody({ celebrationId, timeZone, onNavigate, resumeSend = false }: {
       {empty || !summary || summary.total === 0 ? null : <TotalsStrip total={summary.total} confirmed={summary.confirmed} pending={summary.pending} declined={summary.declined} />}
       {empty ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
-          <ActionButton icon="invitation" label={t("guests.email.action")} onPress={() => { setSentNote(null); setSheet({ target: null }); }} testID="send-email" />
+          <ActionButton icon="invitation" variant="secondary" label={t("guests.email.action")} onPress={() => { setSentNote(null); setSheet({ target: null }); }} testID="send-email" />
         </View>
       )}
       {selecting ? <SelectionBar count={selected.size} onReview={() => review([...selected])} onCancel={() => { setSelecting(false); setSelected(new Set()); }} /> : null}
       {sentNote !== null ? <Notice kind="success"><Text testID="sent-note" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.sent", { count: sentNote })}</Text></Notice> : null}
+      {statusPage && !statusPage.complete ? <Notice><Text testID="status-truncated" style={styles.body}>{t("guests.email.statusTruncated")}</Text></Notice> : null}
       {emailStatus.isError && !emailStatus.data ? <Notice kind="error"><Text style={styles.body}>{t("guests.email.statusError")}</Text><ActionButton icon="refresh" variant="secondary" label={t("guests.email.statusRetry")} onPress={() => { void emailStatus.refetch(); }} testID="email-status-retry" /></Notice> : null}
       {empty ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
@@ -187,7 +194,7 @@ function ListBody({ celebrationId, timeZone, onNavigate, resumeSend = false }: {
                       onPress={() => { if (!selecting) onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId)); else if (guest.email) toggle(guest.guestId); }}
                       detail={[guest.email ?? guest.phone, guest.allowedCompanions > 0 ? t("guests.list.companions", { count: guest.allowedCompanions }) : null].filter(Boolean).join(" · ")}
                       {...(selecting ? { select: <SelectBox checked={selected.has(guest.guestId)} disabled={!guest.email} label={guest.email ? t("guests.email.select.row", { name: guest.name }) : t("guests.email.select.noEmail", { name: guest.name })} onPress={() => toggle(guest.guestId)} testID={`select-${guest.guestId}`} /> } : {})}
-                      footer={<RowEmailFooter guestId={guest.guestId} name={guest.name} hasEmail={Boolean(guest.email)} row={statusByGuest.get(guest.guestId)} cooldownSeconds={cooldownSeconds} now={now} timeZone={timeZone} onSend={(id) => review([id])} />} />
+                      footer={<RowEmailFooter guestId={guest.guestId} name={guest.name} hasEmail={Boolean(guest.email)} row={statusByGuest.get(guest.guestId)} known={knownFor(guest.guestId)} cooldownSeconds={cooldownSeconds} now={now} timeZone={timeZone} onSend={(id) => review([id])} />} />
                   </View>
                 ))}
               </Stagger>
@@ -204,7 +211,7 @@ function ListBody({ celebrationId, timeZone, onNavigate, resumeSend = false }: {
         </View>
       ) : null}
       {sheet ? (
-        <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => setSheet(null)} onVerify={verifyEmail}
+        <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => setSheet(null)} onVerify={verifyEmail} onPublish={() => { setSheet(null); onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId)); }}
           onChoose={(choice) => { if (choice === "oneByOne") { setSheet(null); setSelecting(true); setSelected(new Set()); } else setSheet({ target: choice }); }}
           onSent={(queued) => { setSentNote(queued); setSelecting(false); setSelected(new Set()); }} />
       ) : null}

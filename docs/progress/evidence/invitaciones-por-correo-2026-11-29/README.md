@@ -2,8 +2,7 @@
 
 Fecha: 2026-11-29. Superficie: app universal (Expo Router) compilada para web, en Chrome real a 360 y 1280 px.
 **Contra qué se probó:** un mock fiel del contrato acordado (`packages/testing/src/contract-mock.ts`) servido en el mismo
-origen que la app (`/api`). **NO contra el backend real:** cuando se corrió, la rama del backend (`feat/invitaciones-por-correo`)
-no estaba publicada y este entorno no tiene Docker. **NO iOS ni Android.**
+origen que la app (`/api`). **NO contra el backend real** (BE #192): este entorno tiene PostgreSQL 16 y RabbitMQ pero no Docker ni Identity (Java) ni Kong, y el backend verificó Guest con su propia prueba HTTP+PostgreSQL, no por gateway; levantar Celebration, Identity y Guest reales para el navegador no se logró aquí. **NO iOS ni Android.**
 
 Reproducir: `CHROMIUM_PATH=<chrome> node apps/universal/scripts/e2e-email-invites.mjs` (exporta la app en producción, inicia sesión por la pantalla de
 acceso contra un Identity mínimo del propio script, y escribe `e2e-result.json` y las capturas aquí).
@@ -18,7 +17,9 @@ acceso contra un Identity mínimo del propio script, y escribe `e2e-result.json`
 | `06-enviado-1280` | Confirmación «N correos en cola» |
 | `07-bloqueo-correo-sin-verificar-*` | Decisión 15: 403 `EMAIL_NOT_VERIFIED` → aviso con «Verificar mi correo» |
 | `08-pagina-verificar-correo-*` | `/verificar-correo?returnTo=…` con «Enviar un enlace nuevo» y «Volver a mi lista» |
-| `09-error-limite-*`, `10-error-sin-conexion-360` | 429 con espera y reintento con la misma llave; sin conexión |
+| `09-error-limite-*`, `10-error-sin-conexion-360` | 429 genérico (Kong) con espera y reintento con la misma llave; sin conexión (texto sin «lo que escribiste») |
+| `09b-error-cuota-360` | 429 `INVITATION_LIMIT_REACHED`: cuota restante, sin «Reintentar» |
+| `09c-error-sin-publicar-360` | 409 `CELEBRATION_NOT_PUBLISHED`: mensaje y «Publicar invitación» (lleva a `/publicar`) |
 | `11-csv-correos-por-fila-*` | Importación CSV: línea y motivo por fila antes de enviar |
 | `12-english-summary-360` | Resumen en en-US |
 
@@ -29,3 +30,5 @@ resumen 360/1280 y bloqueo 360; Enter abre la hoja, Tab se queda dentro y Escape
 ## Lo que NO cubre
 Backend real (preview/send/status, 403 real, entrega, rebote, límites del servidor); lector de pantalla real (VoiceOver/TalkBack/NVDA);
 iOS y Android; modo oscuro y 768 px; reenviar el enlace de verificación (Identity no está en el mock); correos HTML (son del backend).
+
+Las capturas 02, 08 y 09 se toman 700 ms después de abrir (animación de la hoja terminada). Las capturas de la primera versión del PR (ruta `/notifications` equivocada) fueron reemplazadas.

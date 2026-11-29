@@ -4,16 +4,17 @@ import { cachePolicy, retryTransient } from "../policy.js";
 import { queryKeys } from "../keys.js";
 
 /**
- * Invitation by e-mail (decisions 14 and 15), host surface of the notification service:
- * `/celebrations/{celebrationId}/invitations/email/{preview|send|status}`.
+ * Invitation by e-mail (decisions 14 and 15), host surface of guest-rsvp 1.14.0:
+ * `/celebrations/{celebrationId}/invitations/email/{preview|send|status}`, reached through Kong's `/guests` prefix like every host call of this service.
  *
- * INTERIM TYPES: the backend has not published its OpenAPI for these three operations yet, so the shapes below are
- * written from the agreed contract and must be replaced by `NotificationComponents["schemas"]` as soon as
- * `packages/contracts` carries them (the screens only import these names, never the shapes).
+ * INTERIM TYPES: `packages/contracts/backend.lock.json` pins the DEPLOYED backend, which does not carry guest-rsvp 1.14.0 yet, so these three
+ * operations cannot be generated. The shapes below are checked against a vendored copy of the real OpenAPI operations
+ * (`packages/testing/src/fixtures/invitation-email.openapi.json`, backend commit 4ff17f0a) by `apps/universal/test/invitation-email-contract.test.ts`.
+ * When the lock moves to a backend that carries 1.14.0, replace them with `GuestRsvpComponents["schemas"]`, route through `hostGuestsApi` and delete the fixture.
  */
 
-/** Gateway prefix of the service that owns the operations; one place to change if the published contract routes them elsewhere. */
-export const EMAIL_INVITATION_PREFIX = "/notifications";
+/** Same gateway prefix as every other host call of guest-rsvp (see api.ts `HOST_PREFIX`; Kong strips it). */
+export const EMAIL_INVITATION_PREFIX = "/guests";
 
 export type EmailAudience = "ALL" | "PENDING" | "SELECTED";
 /** Who a send or a preview is about. `guestIds` is required for SELECTED and never sent for the other audiences. */
@@ -31,7 +32,12 @@ export interface EmailInvitationBatch { readonly batchId: string; readonly queue
 export type EmailDeliveryStatus = "NONE" | "QUEUED" | "SENT" | "DELIVERED" | "BOUNCED" | "FAILED" | "UNSUBSCRIBED";
 export interface EmailInvitationStatus { readonly guestId: string; readonly status: EmailDeliveryStatus; readonly lastSentAt: string | null; readonly sendCount: number }
 
-/** Problem code the server answers (403) when the host has not verified their own e-mail. Decision 15: only sending needs it. */
+/** Problem codes of the send: 403 (host's token has `email_verified` false), 409 (invitation not published) and 429 (quota left no room). */
+export const EMAIL_NOT_PUBLISHED = "CELEBRATION_NOT_PUBLISHED";
+export const EMAIL_LIMIT_REACHED = "INVITATION_LIMIT_REACHED";
+export const isEmailNotPublished = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && error.problem?.code === EMAIL_NOT_PUBLISHED;
+export const isEmailLimitReached = (error: unknown): boolean => error instanceof ApiError && error.status === 429 && error.problem?.code === EMAIL_LIMIT_REACHED;
+/** Problem code the server answers (403) when the host has not verified their own e-mail. Decision 15: only SENDING needs it (the access token must carry `email_verified`). */
 export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
 export const isEmailNotVerified = (error: unknown): boolean => error instanceof ApiError && error.status === 403 && error.problem?.code === EMAIL_NOT_VERIFIED;
 
@@ -43,7 +49,8 @@ export function emailInvitationsApi(client: ApiClient) {
     preview: (celebrationId: string, target: EmailInvitationTarget, signal?: AbortSignal) => client.request<EmailInvitationPreview, ReturnType<typeof bodyOf>>(`${base(celebrationId)}/preview`, { method: "POST", body: bodyOf(target), ...(signal ? { signal } : {}) }),
     /** 202: the batch is queued, not delivered. The key makes a retry of the same intent harmless (PF-4). */
     send: (celebrationId: string, target: EmailInvitationTarget, idempotencyKey: string) => client.request<EmailInvitationBatch, ReturnType<typeof bodyOf> & { idempotencyKey: string }>(`${base(celebrationId)}/send`, { method: "POST", body: { ...bodyOf(target), idempotencyKey } }),
-    status: (celebrationId: string, signal?: AbortSignal) => client.request<readonly EmailInvitationStatus[]>(`${base(celebrationId)}/status`, signal ? { signal } : {})
+    /** One page of the status: `limit` 1-5000 (default 1000), `offset` from 0; one row per live guest ordered by guestId. */
+    status: (celebrationId: string, page: { readonly limit: number; readonly offset: number }, signal?: AbortSignal) => client.request<readonly EmailInvitationStatus[]>(`${base(celebrationId)}/status?limit=${page.limit}&offset=${page.offset}`, signal ? { signal } : {})
   } as const;
 }
 
@@ -82,6 +89,26 @@ export function useSendEmailInvitations(client: ApiClient, celebrationId: string
   });
 }
 
+/** Rows asked per page and how many pages are read before the list is declared truncated (so a huge celebration never means an endless loop). */
+export const STATUS_PAGE = 1000;
+export const STATUS_MAX_PAGES = 20;
+export interface EmailInvitationStatusPage {
+  readonly rows: readonly EmailInvitationStatus[];
+  /** False when the page cap cut the read: a guest without a row is then UNKNOWN, never «Sin enviar». */
+  readonly complete: boolean;
+}
+
+/** Reads every page of the status (the server answers one row per live guest, so a short page is the last). */
+export async function readAllEmailStatus(client: ApiClient, celebrationId: string, signal?: AbortSignal): Promise<EmailInvitationStatusPage> {
+  const rows: EmailInvitationStatus[] = [];
+  for (let page = 0; page < STATUS_MAX_PAGES; page += 1) {
+    const chunk = await emailInvitationsApi(client).status(celebrationId, { limit: STATUS_PAGE, offset: page * STATUS_PAGE }, signal);
+    rows.push(...chunk);
+    if (chunk.length < STATUS_PAGE) return { rows, complete: true };
+  }
+  return { rows, complete: false };
+}
+
 const POLL_FIRST_MS = 5_000;
 const POLL_MAX_MS = 60_000;
 const POLL_GROWTH = 1.5;
@@ -97,13 +124,13 @@ export function emailStatusPollInterval(rows: readonly EmailInvitationStatus[] |
   return Math.min(POLL_MAX_MS, Math.round(POLL_FIRST_MS * POLL_GROWTH ** Math.min(Math.max(0, updates - 1), POLL_STEPS_CAP)));
 }
 
-/** GET .../status: one row per guest that has ever been sent to; a guest without a row is `NONE`. */
+/** GET .../status, every page: one row per live guest (`NONE` included). Without `complete`, a guest with no row is unknown. */
 export function useEmailInvitationStatus(client: ApiClient, celebrationId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.guest.emailStatus(celebrationId),
-    queryFn: ({ signal }) => emailInvitationsApi(client).status(celebrationId, signal),
+    queryFn: ({ signal }) => readAllEmailStatus(client, celebrationId, signal),
     enabled: Boolean(celebrationId) && enabled, ...cachePolicy.notification, retry: retryTransient,
-    refetchInterval: (query) => emailStatusPollInterval(query.state.data, query.state.dataUpdateCount, Boolean(query.state.error)),
+    refetchInterval: (query) => emailStatusPollInterval(query.state.data?.rows, query.state.dataUpdateCount, Boolean(query.state.error)),
     refetchIntervalInBackground: false
   });
 }

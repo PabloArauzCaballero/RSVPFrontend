@@ -63,14 +63,16 @@ export function createContractMock(options: MockOptions = {}) {
     log: [] as MockRequest[],
     /**
      * Invitation by e-mail (decisions 14/15), written from the AGREED contract (backend OpenAPI not published yet): preview/send/status under
-     * `/notifications/celebrations/{id}/invitations/email`. `verified` false answers 403 EMAIL_NOT_VERIFIED where `gate` says (preview, send or both).
+     * `/guests/celebrations/{id}/invitations/email` (guest-rsvp 1.14.0). Its shapes are checked against the real OpenAPI operations
+     * (`fixtures/invitation-email.openapi.json`) by the contract test. Only SEND answers 403 EMAIL_NOT_VERIFIED (the token's `email_verified`).
      */
     email: {
-      verified: true, gate: "send" as "preview" | "send" | "both",
+      /** Used for bearers that are not a JWT; a JWT bearer is judged by its own `email_verified` claim, like the real service. */
+      verified: true, published: true,
       perCelebrationRemaining: 500, perDayRemaining: 100, resendCooldownSeconds: 600,
       status: new Map<string, { status: string; lastSentAt: string | null; sendCount: number }>(),
       unsubscribed: new Set<string>(), bounced: new Set<string>(),
-      sends: new Map<string, { queued: number; batchId: string }>(), batches: 0
+      sends: new Map<string, { fingerprint: string; answer: { queued: number; batchId: string } }>(), batches: 0
     }
   };
 
@@ -281,55 +283,69 @@ export function createContractMock(options: MockOptions = {}) {
           item.readAt ??= now().toISOString();
           return json(200, { id: item.id, readAt: item.readAt });
         }
-        const emailRoute = /^invitations\/email\/(preview|send|status)$/.exec(rest);
-        if (emailRoute) {
-          const mail = state.email;
-          const op = emailRoute[1];
-          if (op === "status") {
-            if (method !== "GET") return problem(405, "Method not allowed");
-            return json(200, [...mail.status.entries()].map(([guestId, row]) => ({ guestId, ...row })));
-          }
-          if (method !== "POST") return problem(405, "Method not allowed");
-          if (!mail.verified && (mail.gate === "both" || mail.gate === op)) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_NOT_VERIFIED" });
-          const body = bodyOf();
-          const audience = body["audience"];
-          if (audience !== "ALL" && audience !== "PENDING" && audience !== "SELECTED") return problem(422, "audience must be ALL, PENDING or SELECTED", { field: "audience" });
-          const ids = body["guestIds"];
-          if (audience === "SELECTED" && (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== "string"))) return problem(422, "guestIds is required for SELECTED", { field: "guestIds" });
-          if (audience !== "SELECTED" && ids !== undefined) return problem(422, "guestIds is only for SELECTED", { field: "guestIds" });
-          const candidates = [...state.guests.values()].filter((g) => audience === "ALL" || (audience === "PENDING" ? g.status === "PENDING" : (ids as string[]).includes(g.id)));
-          const skipped = { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 };
-          const eligible: MockGuest[] = [];
-          const room = Math.min(mail.perDayRemaining, mail.perCelebrationRemaining);
-          for (const guest of candidates) {
-            const row = mail.status.get(guest.id);
-            const recently = row?.lastSentAt && now().getTime() - Date.parse(row.lastSentAt) < mail.resendCooldownSeconds * 1000 && ["QUEUED", "SENT", "DELIVERED"].includes(row.status);
-            if (!guest.email) skipped.noEmail += 1;
-            else if (mail.unsubscribed.has(guest.id)) skipped.unsubscribed += 1;
-            else if (mail.bounced.has(guest.id) || row?.status === "BOUNCED") skipped.bounced += 1;
-            else if (recently) skipped.alreadySentRecently += 1;
-            else if (eligible.length >= room) skipped.limitReached += 1;
-            else eligible.push(guest);
-          }
-          const masked = (email: string): string => `${email.slice(0, 1)}***@${email.split("@")[1] ?? ""}`;
-          if (op === "preview") {
-            return json(200, { total: candidates.length, eligible: eligible.length, skipped, recipients: eligible.map((g) => ({ guestId: g.id, displayName: g.name, emailMasked: masked(g.email ?? "") })), limits: { perCelebrationRemaining: mail.perCelebrationRemaining, perDayRemaining: mail.perDayRemaining, resendCooldownSeconds: mail.resendCooldownSeconds } });
-          }
-          const key = body["idempotencyKey"];
-          if (typeof key !== "string" || key.length < 8) return problem(422, "idempotencyKey is required", { field: "idempotencyKey" });
-          const replay = mail.sends.get(key);
-          if (replay) return json(202, replay);
-          mail.batches += 1;
-          const accepted = { batchId: uuid(800 + mail.batches), queued: eligible.length };
-          for (const guest of eligible) { const row = mail.status.get(guest.id); mail.status.set(guest.id, { status: "QUEUED", lastSentAt: now().toISOString(), sendCount: (row?.sendCount ?? 0) + 1 }); }
-          mail.perDayRemaining -= eligible.length; mail.perCelebrationRemaining -= eligible.length;
-          mail.sends.set(key, accepted);
-          return json(202, accepted);
-        }
         if (rest === "recipients" && method === "PUT") { state.recipientSyncs += 1; return json(200, { total: state.guests.size, synced: state.guests.size, skipped: 0, rejected: 0 }); }
         if (rest === "devices" && method === "GET") return json(200, { items: state.devices });
         if (rest === "devices" && method === "POST") { const device = { id: uuid(700 + state.devices.length), installationId: bodyOf()["installationId"], projectId: uuid(1), platform: bodyOf()["platform"], version: 1, status: "ACTIVE", createdAt: now().toISOString(), updatedAt: now().toISOString() }; state.devices.push(device); return json(201, device); }
         return problem(404, "Not found");
+      }
+      const emailRoute = /^invitations\/email\/(preview|send|status)$/.exec(rest);
+      if (hostMatch && emailRoute) {
+        const mail = state.email;
+        const op = emailRoute[1];
+        if (op === "status") {
+          if (method !== "GET") return problem(405, "Method not allowed");
+          const limit = Number(query.get("limit") ?? 1000); const offset = Number(query.get("offset") ?? 0);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 5000 || !Number.isInteger(offset) || offset < 0) return problem(422, "limit 1-5000, offset >= 0", { field: "limit" });
+          // One entry per live guest ordered by guestId, NONE included.
+          const rows = [...state.guests.values()].sort((x, y) => x.id.localeCompare(y.id)).map((g) => ({ guestId: g.id, ...(mail.status.get(g.id) ?? { status: "NONE", lastSentAt: null, sendCount: 0 }) }));
+          return json(200, rows.slice(offset, offset + limit));
+        }
+        if (method !== "POST") return problem(405, "Method not allowed");
+        const body = bodyOf();
+        const extra = Object.keys(body).filter((key) => !["audience", "guestIds", ...(op === "send" ? ["idempotencyKey"] : [])].includes(key));
+        const audience = body["audience"];
+        if (extra.length > 0) return problem(422, `unknown field ${extra[0]}`, { field: extra[0] });
+        if (audience !== "ALL" && audience !== "PENDING" && audience !== "SELECTED") return problem(422, "audience must be ALL, PENDING or SELECTED", { field: "audience" });
+        const ids = body["guestIds"];
+        const uuidV = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (audience === "SELECTED" && (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !uuidV.test(id)))) return problem(422, "guestIds: 1 to 500 unique uuids, required with SELECTED", { field: "guestIds" });
+        if (audience !== "SELECTED" && ids !== undefined) return problem(422, "guestIds is only for SELECTED", { field: "guestIds" });
+        if (audience === "SELECTED" && (ids as string[]).some((id) => !state.guests.has(id))) return problem(404, "Not found");
+        // The plan is computed like the service: audience, then address, unsubscribed, bounced, cooldown, and the quota cut.
+        const candidates = [...state.guests.values()].filter((g) => audience === "ALL" || (audience === "PENDING" ? g.status === "PENDING" : (ids as string[]).includes(g.id)));
+        const skipped = { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 };
+        const eligible: MockGuest[] = [];
+        const room = Math.max(0, Math.min(mail.perDayRemaining, mail.perCelebrationRemaining));
+        for (const guest of candidates) {
+          const row = mail.status.get(guest.id);
+          const recently = row?.lastSentAt && now().getTime() - Date.parse(row.lastSentAt) < mail.resendCooldownSeconds * 1000 && ["QUEUED", "SENT", "DELIVERED"].includes(row.status);
+          if (!guest.email) skipped.noEmail += 1;
+          else if (mail.unsubscribed.has(guest.id)) skipped.unsubscribed += 1;
+          else if (mail.bounced.has(guest.id) || row?.status === "BOUNCED") skipped.bounced += 1;
+          else if (recently) skipped.alreadySentRecently += 1;
+          else if (eligible.length >= room) skipped.limitReached += 1;
+          else eligible.push(guest);
+        }
+        if (op === "preview") {
+          const masked = (email: string): string => { const [local = "", host = ""] = email.split("@"); const dot = host.indexOf("."); return `${local.slice(0, 1)}\u2022\u2022\u2022@${host.slice(0, 1)}\u2022\u2022\u2022${dot >= 0 ? host.slice(dot) : ""}`; };
+          return json(200, { total: candidates.length, eligible: eligible.length, skipped, recipients: eligible.slice(0, 500).map((g) => ({ guestId: g.id, displayName: g.name, emailMasked: masked(g.email ?? "") })), limits: { perCelebrationRemaining: mail.perCelebrationRemaining, perDayRemaining: mail.perDayRemaining, resendCooldownSeconds: Math.max(60, mail.resendCooldownSeconds) } });
+        }
+        // Send: the claim of the access token decides, so a token issued before verifying stays refused until it is refreshed.
+        const claim = (() => { const raw = (request.headers["authorization"] ?? "").replace(/^Bearer /, "").split("."); if (raw.length !== 3) return mail.verified; try { return JSON.parse(Buffer.from(raw[1] ?? "", "base64url").toString("utf8"))["email_verified"] === true; } catch { return false; } })();
+        if (!claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_NOT_VERIFIED" });
+        if (!mail.published) return problem(409, "The invitation is not published", { code: "CELEBRATION_NOT_PUBLISHED" });
+        const key = body["idempotencyKey"];
+        if (typeof key !== "string" || !/^[!-~]{8,128}$/.test(key)) return problem(422, "idempotencyKey: 8-128 printable characters", { field: "idempotencyKey" });
+        const fingerprint = JSON.stringify([audience, [...((ids as string[] | undefined) ?? [])].sort()]);
+        const replay = mail.sends.get(key);
+        if (replay) return replay.fingerprint === fingerprint ? json(202, replay.answer) : problem(409, "The idempotencyKey was used for another request", { code: "IDEMPOTENCY_KEY_REUSED" });
+        if (eligible.length === 0 && skipped.limitReached > 0) return problem(429, "Invitation limit reached", { code: "INVITATION_LIMIT_REACHED" });
+        mail.batches += 1;
+        const accepted = { batchId: uuid(800 + mail.batches), queued: eligible.length };
+        for (const guest of eligible) { const row = mail.status.get(guest.id); mail.status.set(guest.id, { status: "QUEUED", lastSentAt: now().toISOString(), sendCount: (row?.sendCount ?? 0) + 1 }); }
+        mail.perDayRemaining -= eligible.length; mail.perCelebrationRemaining -= eligible.length;
+        mail.sends.set(key, { fingerprint, answer: accepted });
+        return json(202, accepted);
       }
       if (rest === "guest-summary" && method === "GET") {
         const all = [...state.guests.values()];

@@ -25,7 +25,8 @@ const step = (label) => console.log(`\n▶ ${label}`);
 const record = (id, text) => { checks.push({ id, text, status: "PASS" }); console.log(`  ✔ ${id} · ${text}`); };
 
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-const hostToken = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: "u-host", roles: ["HOST"], organizationIds: [], exp: Math.floor(Date.now() / 1000) + 28_800 })}.`;
+// The token carries `email_verified` like Identity's: the mock judges a send by it, so a token issued before verifying stays refused until refreshed.
+const tokenFor = (verified) => `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: "u-host", roles: ["HOST"], organizationIds: [], email_verified: verified, exp: Math.floor(Date.now() / 1000) + 28_800 })}.`;
 
 const mock = createContractMock();
 seedDemo(mock);
@@ -45,8 +46,8 @@ mock.state.email.perDayRemaining = 80; mock.state.email.perCelebrationRemaining 
 const identity = mock.handle;
 mock.handle = (request) => {
   const path = request.path.split("?")[0];
-  if (path === "/identity/auth/login" && request.method === "POST") return { status: 200, headers: { "content-type": "application/json", "set-cookie": "rsvp_rt=e2e; Path=/; SameSite=Lax" }, body: { accessToken: hostToken, expiresIn: 900, tokenType: "Bearer" } };
-  if (path === "/identity/auth/refresh" && request.method === "POST") return String(request.headers.cookie ?? "").includes("rsvp_rt=e2e") ? { status: 200, headers: { "content-type": "application/json" }, body: { accessToken: hostToken, expiresIn: 900, tokenType: "Bearer" } } : { status: 401, headers: { "content-type": "application/problem+json" }, body: { title: "Unauthorized", status: 401 } };
+  if (path === "/identity/auth/login" && request.method === "POST") return { status: 200, headers: { "content-type": "application/json", "set-cookie": "rsvp_rt=e2e; Path=/; SameSite=Lax" }, body: { accessToken: tokenFor(mock.state.email.verified), expiresIn: 900, tokenType: "Bearer" } };
+  if (path === "/identity/auth/refresh" && request.method === "POST") return String(request.headers.cookie ?? "").includes("rsvp_rt=e2e") ? { status: 200, headers: { "content-type": "application/json" }, body: { accessToken: tokenFor(mock.state.email.verified), expiresIn: 900, tokenType: "Bearer" } } : { status: 401, headers: { "content-type": "application/problem+json" }, body: { title: "Unauthorized", status: 401 } };
   return identity(request);
 };
 // A release build only accepts https or a same-origin `/api`, so the static server also answers `/api/*` from the mock.
@@ -99,7 +100,8 @@ async function open(width, path, { reducedMotion = "no-preference", locale = "es
   await page.goto(`${APP}${path}`, { waitUntil: "domcontentloaded" });
   return { page, context };
 }
-const shot = (name, width, page) => page.screenshot({ path: join(OUT_DIR, `${name}-${width}.png`), fullPage: true });
+// Captures wait for the sheet's opening motion to finish (it is short, but a frame in the middle of it is not evidence).
+const shot = async (name, width, page) => { await page.waitForTimeout(700); return page.screenshot({ path: join(OUT_DIR, `${name}-${width}.png`), fullPage: true }); };
 async function noOverflow(page, name) { assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `horizontal scroll on ${name}`); }
 async function axe(page, name) {
   const found = (await new AxeBuilder({ page }).analyze()).violations.filter((violation) => ["critical", "serious"].includes(violation.impact ?? ""));
@@ -169,7 +171,7 @@ try {
     await page.getByTestId("summary-count").waitFor();
     await page.getByTestId("summary-skipped").waitFor();
     assert.match(await page.getByTestId("summary-limits").textContent(), /Te quedan 80 envíos hoy y 420 en esta celebración/);
-    assert.ok(!(await page.getByTestId("summary-recipients").textContent()).includes("@example.com") || /\*\*\*@/.test(await page.getByTestId("summary-recipients").textContent()), "addresses are masked");
+    { const text = await page.getByTestId("summary-recipients").textContent(); assert.ok(!text.includes("@example.com") && /\u2022\u2022\u2022@/.test(text), "addresses are masked"); }
     await noOverflow(page, `hoja-resumen-${width}`);
     await targetSizes(page, '[data-testid="send-confirm"], [data-testid="send-cancel"]', `hoja-resumen-${width}`);
     await shot("03-hoja-resumen", width, page);
@@ -269,7 +271,7 @@ try {
     mock.state.email.verified = true;
     await page.getByText("Volver a mi lista").click();
     await page.getByTestId("summary-count").waitFor();
-    assert.match(await page.getByTestId("summary-recipients").textContent(), /\*\*\*@/);
+    assert.match(await page.getByTestId("summary-recipients").textContent(), /\u2022\u2022\u2022@/);
     await page.getByTestId("send-confirm").click();
     await page.getByTestId("send-done").waitFor();
     mock.state.email.verified = false;
@@ -299,6 +301,29 @@ try {
     resetMail(guests[8]);
     await context.close();
   }
+  { const { page, context } = await open(360, list);
+    await ready(page);
+    await page.getByTestId(`email-send-${guests[8].id}`).click();
+    await page.getByTestId("summary-count").waitFor();
+    mock.state.email.perDayRemaining = 0; // the daily quota ran out between the summary and the confirmation
+    await page.getByTestId("send-confirm").click();
+    await page.getByTestId("send-limit").waitFor();
+    assert.equal(await page.getByTestId("send-email-sheet").getByRole("button", { name: "Reintentar" }).count(), 0, "the quota error has no retry button");
+    await noOverflow(page, "cuota-360");
+    await shot("09b-error-cuota", 360, page);
+    mock.state.email.perDayRemaining = 80;
+    await page.getByTestId("send-close-limit").click();
+    await page.getByTestId(`email-send-${guests[8].id}`).click();
+    await page.getByTestId("summary-count").waitFor();
+    mock.state.email.published = false;
+    await page.getByTestId("send-confirm").click();
+    await page.getByTestId("send-unpublished").waitFor();
+    await shot("09c-error-sin-publicar", 360, page);
+    mock.state.email.published = true;
+    await page.getByTestId("send-publish").click();
+    await page.waitForURL(/publicar/);
+    await context.close(); }
+  resetMail(guests[8]);
   { const { page, context } = await open(360, list);
     await ready(page);
     await page.getByTestId("send-email").click();

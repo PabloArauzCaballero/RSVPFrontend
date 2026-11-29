@@ -77,7 +77,7 @@ describe("Decision 14 · per-guest e-mail state in the list (text AND icon, last
     expect(screen.getByTestId(`email-why-${ids["Recién Enviada"]}`).textContent).toBe("Podrás reenviar en 9 min.");
     expect(screen.queryByTestId(`email-resend-${ids["Recién Enviada"]}`)).toBeNull();
     expect(screen.getByTestId(`email-resend-${ids["Hace Tiempo"]}`).getAttribute("aria-label")).toBe("Reenviar invitación a Hace Tiempo");
-    expect(screen.getByTestId(`email-why-${ids["Rebotada"]}`).textContent).toBe("Su correo rebotó: corrígelo antes de reenviar.");
+    expect(screen.getByTestId(`email-why-${ids["Rebotada"]}`).textContent).toBe("Su correo rebotó y ya no se le enviará desde aquí. Dale su enlace personal por otro medio, por ejemplo WhatsApp.");
     expect(screen.queryByTestId(`email-resend-${ids["Rebotada"]}`)).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     expect((await screen.findByTestId("summary-count")).textContent).toBe("La recibirán 2 invitados");
     const list = within(screen.getByTestId("summary-recipients"));
     expect(list.getByText("Ana Pérez")).toBeTruthy();
-    expect(list.getByText("a***@example.com")).toBeTruthy();
+    expect(list.getByText("a\u2022\u2022\u2022@e\u2022\u2022\u2022.com")).toBeTruthy();
     expect(screen.getByTestId("summary-recipients").textContent).not.toContain("ana@example.com");
     expect(screen.getByText("Se omiten 3")).toBeTruthy();
     expect(screen.getByTestId("summary-skip-noEmail").textContent).toBe("Sin correo: 1");
@@ -239,18 +239,6 @@ describe("Decision 15 · the host must have verified their e-mail to SEND (build
     expect((await screen.findByTestId("send-done")).textContent).toContain("1 correo en cola");
   });
 
-  it("the gate also catches a server that refuses at the summary, and «Ya lo verifiqué» asks again", async () => {
-    const { mock, client, id } = world((m) => { m.state.email.verified = false; m.state.email.gate = "both"; m.addGuest({ name: "Ana Pérez" }); });
-    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
-    fireEvent.click(screen.getByTestId("audience-all"));
-    expect(await screen.findByTestId("verify-gate")).toBeTruthy();
-    mock.state.email.verified = true;
-    fireEvent.click(screen.getByTestId("verify-retry"));
-    expect((await screen.findByTestId("summary-count")).textContent).toBe("La recibirá 1 invitado");
-  });
-
   it("an intent that is not ours (unknown audience or too old) never reopens a summary", async () => {
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     const { rememberSendIntent } = await import("../src/host/guests/email-invites");
@@ -286,7 +274,7 @@ describe("Decision 14 · errors, retries and offline never lose the choice", () 
     const attempts: string[] = [];
     const { client } = fakeClient({
       "GET /celebrations/c-1": () => ({}),
-      "POST /notifications/celebrations/c-1/invitations/email/preview": () => { attempts.push("preview"); if (attempts.length <= 2) throw new TypeError("offline") /* the hook retries a network failure once by itself */; return { total: 0, eligible: 0, skipped: { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 }, recipients: [], limits: { perCelebrationRemaining: 1, perDayRemaining: 1, resendCooldownSeconds: 60 } }; }
+      "POST /guests/celebrations/c-1/invitations/email/preview": () => { attempts.push("preview"); if (attempts.length <= 2) throw new TypeError("offline") /* the hook retries a network failure once by itself */; return { total: 0, eligible: 0, skipped: { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 }, recipients: [], limits: { perCelebrationRemaining: 1, perDayRemaining: 1, resendCooldownSeconds: 60 } }; }
     });
     const { SendEmailSheet } = await import("../src/host/guests/email-invites-ui");
     renderApp(<SendEmailSheet celebrationId="c-1" target={{ audience: "ALL" }} onChoose={vi.fn()} onClose={vi.fn()} onVerify={vi.fn()} onSent={vi.fn()} />, client);
@@ -298,8 +286,8 @@ describe("Decision 14 · errors, retries and offline never lose the choice", () 
 
   it("a 422 from send (selection the server refuses) is shown in our words and keeps the summary", async () => {
     const { client } = fakeClient({
-      "POST /notifications/celebrations/c-1/invitations/email/preview": () => ({ total: 1, eligible: 1, skipped: { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 }, recipients: [{ guestId: "g1", displayName: "Ana", emailMasked: "a***@example.com" }], limits: { perCelebrationRemaining: 1, perDayRemaining: 1, resendCooldownSeconds: 60 } }),
-      "POST /notifications/celebrations/c-1/invitations/email/send": () => new HttpFailure(422, { field: "guestIds" })
+      "POST /guests/celebrations/c-1/invitations/email/preview": () => ({ total: 1, eligible: 1, skipped: { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 }, recipients: [{ guestId: "g1", displayName: "Ana", emailMasked: "a\u2022\u2022\u2022@e\u2022\u2022\u2022.com" }], limits: { perCelebrationRemaining: 1, perDayRemaining: 1, resendCooldownSeconds: 60 } }),
+      "POST /guests/celebrations/c-1/invitations/email/send": () => new HttpFailure(422, { field: "guestIds" })
     });
     const { SendEmailSheet } = await import("../src/host/guests/email-invites-ui");
     renderApp(<SendEmailSheet celebrationId="c-1" target={{ audience: "SELECTED", guestIds: ["g1"] }} onChoose={vi.fn()} onClose={vi.fn()} onVerify={vi.fn()} onSent={vi.fn()} />, client);
@@ -313,7 +301,7 @@ describe("Decision 14 · errors, retries and offline never lose the choice", () 
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     let down = true;
     const flaky = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
-      if (down && path.endsWith("/invitations/email/status")) throw toApiError(503, "t", { title: "down", status: 503 });
+      if (down && path.includes("/invitations/email/status")) throw toApiError(503, "t", { title: "down", status: 503 });
       return client.request<TResponse>(path, options as never);
     } };
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, flaky as typeof client);
@@ -432,5 +420,109 @@ describe("Decision 15 · the verification page brings the host back", () => {
     setup(<VerifyEmailScreen token={"lnk_".padEnd(43, "x")} returnTo="//evil.example/x" onNavigate={go} />, { "POST /identity/auth/email-verification/confirm": () => undefined }, false);
     fireEvent.click(await screen.findByRole("button", { name: "Ir a entrar" }));
     expect(go).toHaveBeenCalledWith("/login");
+  });
+});
+
+describe("Quota, unpublished invitation and unknown status", () => {
+  it("429 INVITATION_LIMIT_REACHED explains the quota left and offers NO retry; it is not the generic rate limit", async () => {
+    const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await open("Ana Pérez");
+    fireEvent.click(screen.getByTestId("send-email"));
+    fireEvent.click(screen.getByTestId("audience-all"));
+    await screen.findByTestId("summary-count");
+    mock.state.email.perDayRemaining = 0; // the quota ran out between the summary and the confirmation
+    fireEvent.click(screen.getByTestId("send-confirm"));
+    expect((await screen.findByTestId("send-limit")).textContent).toBe("Llegaste al límite de envíos. Te quedan 100 hoy y 500 en esta celebración. El tope diario cuenta las últimas 24 horas: vuelve a intentarlo más tarde.");
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    expect(screen.queryByTestId("send-confirm")).toBeNull();
+    expect(screen.getByTestId("send-close-limit")).toBeTruthy();
+  });
+
+  it("409 CELEBRATION_NOT_PUBLISHED says so and offers «Publicar invitación», which goes to the publish page", async () => {
+    const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.state.email.published = false; });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await open("Ana Pérez");
+    fireEvent.click(screen.getByTestId("send-email"));
+    fireEvent.click(screen.getByTestId("audience-all"));
+    await screen.findByTestId("summary-count");
+    fireEvent.click(screen.getByTestId("send-confirm"));
+    expect((await screen.findByTestId("send-unpublished")).textContent).toContain("todavía no está publicada");
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    fireEvent.click(screen.getByTestId("send-publish"));
+    expect(navigate).toHaveBeenCalledWith(`/publicar?c=${mock.celebrationId}`);
+  });
+
+  it("a guest the status did not cover is «no disponible», never «Sin enviar» with a send button; while it loads nothing is claimed", async () => {
+    const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+    const gate = { release: () => undefined as void, wait: new Promise<void>(() => undefined) };
+    gate.wait = new Promise<void>((resolve) => { gate.release = resolve; });
+    const slow = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
+      if (path.includes("/invitations/email/status")) { await gate.wait; return [] as TResponse; } // the read answers with NO row for Ana
+      return client.request<TResponse>(path, options as never);
+    } };
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, slow as typeof client);
+    await open("Ana Pérez");
+    const ana = mock.listGuests()[0]!.id;
+    expect(screen.queryByTestId(`email-send-${ana}`)).toBeNull(); // loading: no claim
+    expect(screen.queryByTestId(`email-unknown-${ana}`)).toBeNull();
+    gate.release();
+    // A complete read that lists nobody means NONE: the send is offered.
+    expect(await screen.findByTestId(`email-send-${ana}`)).toBeTruthy();
+  });
+
+  it("a status cut at the page cap warns, and the uncovered guests are unknown (no send button)", async () => {
+    const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto Ramos" }); });
+    const ana = mock.listGuests()[0]!.id;
+    const cut = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
+      if (path.includes("/invitations/email/status")) return Array.from({ length: 1000 }, (_, n) => ({ guestId: `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`, status: "NONE", lastSentAt: null, sendCount: 0 })) as TResponse;
+      return client.request<TResponse>(path, options as never);
+    } };
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, cut as typeof client);
+    await open("Ana Pérez");
+    expect((await screen.findByTestId("status-truncated")).textContent).toContain("no pudimos leer el estado de todos");
+    expect(screen.getByTestId(`email-unknown-${ana}`).textContent).toBe("Estado del envío no disponible por ahora.");
+    expect(screen.queryByTestId(`email-send-${ana}`)).toBeNull();
+    expect(screen.queryByTestId(`email-status-NONE`)).toBeNull();
+  });
+
+  it("offline wording does not talk about typed text", async () => {
+    const { client } = fakeClient({ "POST /guests/celebrations/c-1/invitations/email/preview": () => { throw new TypeError("offline"); } });
+    const { SendEmailSheet } = await import("../src/host/guests/email-invites-ui");
+    renderApp(<SendEmailSheet celebrationId="c-1" target={{ audience: "ALL" }} onChoose={vi.fn()} onClose={vi.fn()} onVerify={vi.fn()} onPublish={vi.fn()} onSent={vi.fn()} />, client);
+    expect(await screen.findByText("No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.", undefined, { timeout: 4000 })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("lo que escribiste");
+  });
+});
+
+describe("Decision 15 · the token's email_verified claim decides, so the session is renewed before asking again", () => {
+  const claimJwt = (verified: boolean): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles: ["HOST"], organizationIds: [], email_verified: verified, exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
+  const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+  it("«Ya lo verifiqué» refreshes the token first: the first send carries email_verified=false, the retry email_verified=true", async () => {
+    vi.useRealTimers();
+    const mock = createContractMock({ now: () => NOW });
+    mock.addGuest({ name: "Ana Pérez" });
+    const identity = fakeClient({ "POST /identity/auth/refresh": () => ({ accessToken: claimJwt(true), refreshToken: "r".repeat(40), expiresIn: 900 }) });
+    const store = createMemorySessionStore(sessionFromTokens({ accessToken: claimJwt(false), refreshToken: "r".repeat(40), expiresIn: 900 }));
+    const manager = new SessionManager(store, new IdentityClient(identity.client));
+    const { createApiClient } = await import("@rsvp/api-client");
+    const real = createApiClient({ baseUrl: "http://gw.test", fetchFn: mock.fetch, tokenStore: manager.tokenStore, refreshSession: { refresh: async () => { throw new Error("no"); } } });
+    const { celebration } = contractClient(mock);
+    const client = { request: async <T,>(path: string, options?: Parameters<typeof real.request>[1]): Promise<T> => (path === `/celebrations/${celebration.id}` ? celebration as T : path.startsWith("/celebrations/event-types") ? { items: [] } as T : real.request<T>(path, options as never)) };
+    render(<AppProviders runtime={{ manager, client, identityClient: identity.client } as AppRuntime} locale="es-BO" queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GuestListScreen celebrationId={mock.celebrationId} onNavigate={navigate} /></AppProviders>);
+    await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
+    const ana = mock.listGuests()[0]!.id;
+    fireEvent.click(await screen.findByTestId(`email-send-${ana}`));
+    await screen.findByTestId("summary-count");
+    fireEvent.click(screen.getByTestId("send-confirm"));
+    await screen.findByTestId("verify-gate");
+    // The address gets verified elsewhere; the access token the app holds still says false until it is renewed.
+    mock.state.email.verified = true;
+    fireEvent.click(screen.getByTestId("verify-retry"));
+    expect((await screen.findByTestId("send-done")).textContent).toContain("1 correo en cola");
+    expect(identity.calls.filter((call) => call.path === "/identity/auth/refresh")).toHaveLength(1);
+    const claims = sends(mock).map((call) => JSON.parse(Buffer.from((call.headers["authorization"] ?? "").split(".")[1] ?? "", "base64url").toString("utf8")).email_verified);
+    expect(claims).toEqual([false, true]);
   });
 });

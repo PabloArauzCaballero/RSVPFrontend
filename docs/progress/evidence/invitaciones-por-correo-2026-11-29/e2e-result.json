@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T04:04:46.856Z",
+  "date": "2026-11-29T04:46:51.436Z",
   "status": "PASS",
   "surface": "Expo web export in real Chrome (360 and 1280 px), contract mock of the agreed preview/send/status contract. NOT the real backend; NOT iOS/Android.",
   "checks": [

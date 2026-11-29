@@ -4,12 +4,14 @@ import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
-  isEmailNotVerified, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
+  isEmailLimitReached, isEmailNotPublished, isEmailNotVerified, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
   type EmailDeliveryStatus, type EmailInvitationPreview, type EmailInvitationStatus, type EmailInvitationTarget
 } from "@rsvp/query-hooks";
+import { useAuth } from "../../auth/auth-context";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { ActionButton, Notice, useStyles } from "../ui";
 import { EMAIL_STATUS_VIEW, rowAction, waitParts } from "./email-invites";
+import { ApiError } from "@rsvp/api-client";
 import { FailureNotice, TextAction } from "./parts";
 
 const MIN_TOUCH = 44;
@@ -43,25 +45,31 @@ export function useWaitLabel(): (ms: number) => string {
  * The e-mail line of one guest row, under the name and outside the row's own press target (a button inside a button is invalid on web).
  * Shows the state (icon + word), when it was last sent in the celebration's zone, and the one action that makes sense, or WHY there is none.
  */
-export function RowEmailFooter({ guestId, name, hasEmail, row, cooldownSeconds, now, timeZone, onSend }: {
-  readonly guestId: string; readonly name: string; readonly hasEmail: boolean; readonly row: EmailInvitationStatus | undefined; readonly cooldownSeconds: number | null; readonly now: number; readonly timeZone: string; readonly onSend: (guestId: string) => void;
+export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSeconds, now, timeZone, onSend }: {
+  readonly guestId: string; readonly name: string; readonly hasEmail: boolean; readonly row: EmailInvitationStatus | undefined;
+  /** `pending`: the status is still being read (nothing is claimed). `unknown`: it could not be read or this guest is beyond what was read. */
+  readonly known: "pending" | "known" | "unknown"; readonly cooldownSeconds: number | null; readonly now: number; readonly timeZone: string; readonly onSend: (guestId: string) => void;
 }): ReactNode {
   const t = useT();
   const locale = useLocale();
   const styles = useStyles();
   const waitLabel = useWaitLabel();
+  if (known === "pending") return null;
+  // Never «Sin enviar» for someone we do not know about: it could already have been sent.
+  if (known === "unknown") return <View testID={`email-row-${guestId}`} style={{ paddingBottom: spacing[3] }}><Text testID={`email-unknown-${guestId}`} style={styles.muted}>{t("guests.email.row.unknown")}</Text></View>;
   const status = row?.status ?? "NONE";
   const action = rowAction(hasEmail, row, resendWaitMs(row, cooldownSeconds, now));
   const reason = action.kind === "blocked" ? t(`guests.email.why.${action.reason}`) : action.kind === "waiting" ? t("guests.email.why.wait", { time: waitLabel(action.waitMs) }) : null;
   const actionKey = action.kind === "send" || action.kind === "resend" || action.kind === "retry" ? action.kind : null;
   return (
-    <View testID={`email-row-${guestId}`} style={{ gap: spacing[2], paddingBottom: spacing[3] }}>
+    <View testID={`email-row-${guestId}`} style={{ gap: spacing[1], paddingBottom: spacing[2] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1] }}>
         {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
         {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
         {action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null}
       </View>
-      {actionKey ? <View style={{ alignSelf: "flex-start" }}><ActionButton icon={actionKey === "send" ? "invitation" : "refresh"} variant="secondary" label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /></View> : null}
+      {/* A quiet text action (44 px tall), not a second button per row: the primary buttons of the screen stay the only loud ones. */}
+      {actionKey ? <TextAction label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /> : null}
       {reason && !(action.kind === "blocked" && action.reason === "noEmail") ? <Text testID={`email-why-${guestId}`} accessibilityLiveRegion="polite" style={styles.muted}>{reason}</Text> : null}
     </View>
   );
@@ -162,9 +170,9 @@ function SummaryBody({ preview }: { readonly preview: EmailInvitationPreview }):
  * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_NOT_VERIFIED) and sent to verify, keeping the choice.
  * One idempotency key per opening of a summary, reused by every retry of that confirmation (PF-4).
  */
-export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVerify, onSent }: {
+export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVerify, onPublish, onSent }: {
   readonly celebrationId: string; readonly target: EmailInvitationTarget | null;
-  readonly onChoose: (choice: EmailInvitationTarget | "oneByOne") => void; readonly onClose: () => void; readonly onVerify: (target: EmailInvitationTarget) => void; readonly onSent: (queued: number) => void;
+  readonly onChoose: (choice: EmailInvitationTarget | "oneByOne") => void; readonly onClose: () => void; readonly onVerify: (target: EmailInvitationTarget) => void; readonly onPublish: () => void; readonly onSent: (queued: number) => void;
 }): ReactNode {
   const t = useT();
   const styles = useStyles();
@@ -174,15 +182,36 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
   const centered = width >= WIDE;
   const preview = useEmailInvitationPreview(client, celebrationId, target);
   const send = useSendEmailInvitations(client, celebrationId);
+  const waitLabel = useWaitLabel();
   const key = useRef(newIdempotencyKey());
   const targetKey = target ? `${target.audience}:${(target.guestIds ?? []).join(",")}` : "";
   useEffect(() => { key.current = newIdempotencyKey(); send.reset(); }, [targetKey]);
   const [done, setDone] = useState<number | null>(null);
+  const auth = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
+  // Only SENDING asks for a verified e-mail (the access token's `email_verified`); the preview does not.
   const notVerified = isEmailNotVerified(preview.error) || isEmailNotVerified(send.error);
+  const limited = isEmailLimitReached(send.error);
+  const unpublished = isEmailNotPublished(send.error);
   const confirm = (): void => {
     if (!target || send.isPending) return;
-    send.mutate({ target, idempotencyKey: key.current }, { onSuccess: (batch) => { setDone(batch.queued); onSent(batch.queued); } });
+    send.mutate({ target, idempotencyKey: key.current }, {
+      onSuccess: (batch) => { setDone(batch.queued); onSent(batch.queued); },
+      // 409 other than «not published» is the key reused for another request: the next confirmation is a new intent.
+      onError: (error) => { if (error instanceof ApiError && error.status === 409 && !isEmailNotPublished(error)) key.current = newIdempotencyKey(); }
+    });
   };
+  /** Back from verifying: the old token still says `email_verified: false`, so the session is renewed BEFORE asking again. */
+  const verified = async (): Promise<void> => {
+    setRefreshing(true);
+    await auth.refreshSession();
+    setRefreshing(false);
+    send.reset();
+    void preview.refetch();
+    confirm();
+  };
+  const limits = preview.data?.limits;
+  const quotaText = limits ? `${t("guests.email.errors.limit", { perDay: limits.perDayRemaining, perCelebration: limits.perCelebrationRemaining })}${send.error instanceof ApiError && send.error.retryAfterSeconds ? ` ${t("guests.email.errors.limitWait", { time: waitLabel(send.error.retryAfterSeconds * 1000) })}` : ""}` : t("guests.email.errors.limitPlain");
   const title = done !== null ? t("guests.email.summary.title") : notVerified ? t("guests.email.gate.title") : target ? t("guests.email.summary.title") : t("guests.email.chooseTitle");
   const eligible = preview.data?.eligible ?? 0;
   return (
@@ -209,11 +238,13 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
               ) : preview.isPending ? (
                 <Text testID="summary-loading" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.summary.loading")}</Text>
               ) : preview.isError ? (
-                <FailureNotice error={preview.error} onRetry={() => { void preview.refetch(); }} />
+                <FailureNotice error={preview.error} onRetry={() => { void preview.refetch(); }} texts={{ offline: t("guests.email.errors.offline"), unavailable: t("guests.email.errors.unavailable") }} />
               ) : (
                 <>
                   <SummaryBody preview={preview.data} />
-                  <FailureNotice error={send.error} onRetry={confirm} />
+                  {limited ? <Notice kind="error"><Text testID="send-limit" accessibilityLiveRegion="polite" style={styles.body}>{quotaText}</Text></Notice>
+                    : unpublished ? <Notice kind="error"><Text testID="send-unpublished" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.errors.notPublished")}</Text></Notice>
+                    : <FailureNotice error={send.error} onRetry={confirm} texts={{ offline: t("guests.email.errors.offline"), unavailable: t("guests.email.errors.unavailable") }} />}
                 </>
               )}
             </ScrollView>
@@ -222,8 +253,14 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
                 : notVerified ? (
                   <>
                     <ActionButton icon="invitation" label={t("guests.email.gate.action")} onPress={() => { if (target) onVerify(target); }} testID="verify-email" />
-                    <ActionButton icon="refresh" variant="secondary" label={t("guests.email.gate.retry")} onPress={() => { send.reset(); void preview.refetch(); }} testID="verify-retry" />
+                    <ActionButton icon="refresh" variant="secondary" label={t("guests.email.gate.retry")} busy={refreshing || send.isPending} onPress={() => { void verified(); }} testID="verify-retry" />
                     <TextAction label={t("guests.email.gate.later")} onPress={onClose} testID="verify-later" />
+                  </>
+                ) : limited ? <ActionButton icon="close" variant="secondary" label={t("guests.email.close")} onPress={onClose} testID="send-close-limit" />
+                : unpublished ? (
+                  <>
+                    <ActionButton icon="arrow" label={t("guests.email.errors.publish")} onPress={onPublish} testID="send-publish" />
+                    <ActionButton icon="close" variant="secondary" label={t("guests.email.summary.cancel")} onPress={onClose} testID="send-cancel" />
                   </>
                 ) : target && preview.data ? (
                   <>

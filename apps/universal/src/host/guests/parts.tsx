@@ -13,10 +13,10 @@ const MIN_TOUCH = 44;
 const fontFamily = fonts.sans;
 
 /** A quiet action: ink text, underlined, 44 px tall. For the third and fourth actions of a screen so the primary one stays alone. */
-export function TextAction({ label, onPress, testID, disabled = false }: { readonly label: string; readonly onPress: () => void; readonly testID?: string; readonly disabled?: boolean }): ReactNode {
+export function TextAction({ label, onPress, testID, disabled = false, accessibilityLabel }: { readonly label: string; readonly onPress: () => void; readonly testID?: string; readonly disabled?: boolean; /** The name a screen reader says, when the visible word alone does not say what it acts on. */ readonly accessibilityLabel?: string }): ReactNode {
   const palette = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} aria-disabled={disabled} disabled={disabled} onPress={onPress} {...(testID ? { testID } : {})}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} aria-disabled={disabled} disabled={disabled} onPress={onPress} {...(testID ? { testID } : {})}
       style={{ minHeight: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 0, opacity: disabled ? 0.5 : 1 }}>
       <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 15, textDecorationLine: "underline", fontFamily }}>{label}</Text>
     </Pressable>
@@ -57,14 +57,14 @@ const VALIDATION_FIELDS: readonly string[] = ["name", "email", "phone", "contact
  * Error with the way out: 429 says how long to wait, a down service or no network says so and offers the retry,
  * and the other statuses (401/403/404/409/422) keep the system notice. The state is never lost: the retry re-asks.
  */
-export function FailureNotice({ error, onRetry, onReload }: { readonly error: unknown; readonly onRetry?: () => void; readonly onReload?: () => void }): ReactNode {
+export function FailureNotice({ error, onRetry, onReload, texts }: { readonly error: unknown; readonly onRetry?: () => void; readonly onReload?: () => void; /** Replaces the wording of the two network failures where «lo que escribiste» does not fit (a send has nothing typed). */ readonly texts?: { readonly offline?: string; readonly unavailable?: string } }): ReactNode {
   const styles = useStyles();
   const t = useT();
   if (!error) return null;
   const failure = classifyFailure(error);
   if (failure.kind === "api" && error instanceof ApiError && (error.status === 400 || error.status === 422)) return <Notice kind="error"><Text style={styles.body}>{validationMessage(error, t)}</Text></Notice>;
   if (failure.kind === "api") return <ErrorNotice error={error} onReload={onReload ?? onRetry} />;
-  const text = failure.kind === "rateLimited" ? (failure.waitSeconds ? t("guests.errors.rateLimitedWait", { seconds: failure.waitSeconds }) : t("guests.errors.rateLimited")) : failure.kind === "unavailable" ? t("guests.errors.unavailable") : t("guests.errors.offline");
+  const text = failure.kind === "rateLimited" ? (failure.waitSeconds ? t("guests.errors.rateLimitedWait", { seconds: failure.waitSeconds }) : t("guests.errors.rateLimited")) : failure.kind === "unavailable" ? texts?.unavailable ?? t("guests.errors.unavailable") : texts?.offline ?? t("guests.errors.offline");
   return <Notice kind="error"><Text style={styles.body}>{text}</Text>{onRetry ? <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} onPress={onRetry} /> : null}</Notice>;
 }
 

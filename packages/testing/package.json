@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./contract-mock": "./src/contract-mock.ts",
-    "./contract-server": "./src/contract-server.ts"
+    "./contract-server": "./src/contract-server.ts",
+    "./openapi-check": "./src/openapi-check.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

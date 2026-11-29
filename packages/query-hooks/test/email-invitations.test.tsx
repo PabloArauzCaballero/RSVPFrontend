@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApiClient, toApiError } from "@rsvp/api-client";
 import * as hooks from "../src/index.js";
 
-/** Decisions 14 and 15: the three operations under /notifications/celebrations/{id}/invitations/email, through the real client. */
+/** Decisions 14 and 15: the three operations under /guests/celebrations/{id}/invitations/email, through the real client. */
 interface Seen { readonly method: string; readonly path: string; readonly body: unknown }
 function harness(respond: (seen: Seen) => { status?: number; body?: unknown; problem?: Record<string, unknown> }) {
   const calls: Seen[] = [];
@@ -30,7 +30,7 @@ describe("routes and bodies", () => {
     const h = harness(() => ({ body: PREVIEW }));
     const view = renderHook(() => hooks.useEmailInvitationPreview(h.client, "c-1", { audience: "PENDING", guestIds: ["ignored"] }), { wrapper: h.wrapper });
     await waitFor(() => expect(view.result.current.isSuccess).toBe(true));
-    expect(h.calls[0]).toEqual({ method: "POST", path: "/notifications/celebrations/c-1/invitations/email/preview", body: { audience: "PENDING" } });
+    expect(h.calls[0]).toEqual({ method: "POST", path: "/guests/celebrations/c-1/invitations/email/preview", body: { audience: "PENDING" } });
     const cooldown = renderHook(() => hooks.useEmailResendCooldown("c-1"), { wrapper: h.wrapper });
     expect(cooldown.result.current).toBe(600);
     const picked = harness(() => ({ body: PREVIEW }));
@@ -47,7 +47,7 @@ describe("routes and bodies", () => {
   });
 
   it("send posts the idempotency key in the body, expects 202, and refreshes the statuses", async () => {
-    const h = harness((seen) => (seen.path.endsWith("/send") ? { status: 202, body: { batchId: "b-1", queued: 1 } } : { body: [row("QUEUED", "2026-12-04T12:00:00Z")] }));
+    const h = harness((seen) => (seen.path.includes("/send") ? { status: 202, body: { batchId: "b-1", queued: 1 } } : { body: [row("QUEUED", "2026-12-04T12:00:00Z")] }));
     const status = renderHook(() => hooks.useEmailInvitationStatus(h.client, "c-1"), { wrapper: h.wrapper });
     await waitFor(() => expect(status.result.current.isSuccess).toBe(true));
     const send = renderHook(() => hooks.useSendEmailInvitations(h.client, "c-1"), { wrapper: h.wrapper });
@@ -55,7 +55,7 @@ describe("routes and bodies", () => {
     await act(async () => { batch = await send.result.current.mutateAsync({ target: { audience: "ALL" }, idempotencyKey: "00000000-0000-4000-8000-0000000000aa" }); });
     expect(batch).toEqual({ batchId: "b-1", queued: 1 });
     const post = h.calls.find((call) => call.method === "POST");
-    expect(post).toEqual({ method: "POST", path: "/notifications/celebrations/c-1/invitations/email/send", body: { audience: "ALL", idempotencyKey: "00000000-0000-4000-8000-0000000000aa" } });
+    expect(post).toEqual({ method: "POST", path: "/guests/celebrations/c-1/invitations/email/send", body: { audience: "ALL", idempotencyKey: "00000000-0000-4000-8000-0000000000aa" } });
     await waitFor(() => expect(h.calls.filter((call) => call.method === "GET").length).toBeGreaterThanOrEqual(2));
   });
 
@@ -125,5 +125,31 @@ describe("resend cooldown", () => {
     expect(map.get("g1")?.status).toBe("SENT");
     expect(map.get("g2")).toBeUndefined();
     expect(hooks.NO_EMAIL_STATUS.status).toBe("NONE");
+  });
+});
+
+describe("status is paged (limit 1000, offset) and says when it was cut", () => {
+  const page = (from: number, count: number): hooks.EmailInvitationStatus[] => Array.from({ length: count }, (_, n) => ({ guestId: `g${from + n}`, status: "NONE" as const, lastSentAt: null, sendCount: 0 }));
+  it("reads pages until a short one and reports complete", async () => {
+    const h = harness((seen) => { const offset = Number(new URL(`http://x${seen.path}`).searchParams.get("offset")); return { body: offset === 0 ? page(0, 1000) : offset === 1000 ? page(1000, 1000) : page(2000, 250) }; });
+    const result = await hooks.readAllEmailStatus(h.client, "c-1");
+    expect(result.rows).toHaveLength(2250);
+    expect(result.complete).toBe(true);
+    expect(h.calls.map((call) => call.path)).toEqual([0, 1000, 2000].map((offset) => `/guests/celebrations/c-1/invitations/email/status?limit=1000&offset=${offset}`));
+  });
+  it("stops at the page cap and reports it was NOT complete, so nobody is assumed unsent", async () => {
+    const h = harness(() => ({ body: page(0, 1000) }));
+    const result = await hooks.readAllEmailStatus(h.client, "c-1");
+    expect(h.calls).toHaveLength(hooks.STATUS_MAX_PAGES);
+    expect(result.complete).toBe(false);
+  });
+});
+
+describe("problem codes of the send", () => {
+  it("recognises the quota and the unpublished invitation by status AND code", () => {
+    expect(hooks.isEmailLimitReached(toApiError(429, "c", { title: "x", status: 429, code: "INVITATION_LIMIT_REACHED" }))).toBe(true);
+    expect(hooks.isEmailLimitReached(toApiError(429, "c", { title: "x", status: 429 }))).toBe(false); // Kong's own rate limit
+    expect(hooks.isEmailNotPublished(toApiError(409, "c", { title: "x", status: 409, code: "CELEBRATION_NOT_PUBLISHED" }))).toBe(true);
+    expect(hooks.isEmailNotPublished(toApiError(409, "c", { title: "x", status: 409, code: "OTHER" }))).toBe(false);
   });
 });

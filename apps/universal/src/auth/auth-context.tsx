@@ -20,6 +20,8 @@ export interface AuthApi {
   confirmEmail(token: string): Promise<void>;
   /** Asks Identity for a new verification link for the signed-in account. */
   resendVerification(): Promise<void>;
+  /** Asks Identity for a new access token so its claims (`email_verified`) are current; a failure leaves the old session as it was. */
+  refreshSession(): Promise<void>;
   signOut(): Promise<void>;
   retrySession(): Promise<void>;
 }
@@ -52,6 +54,7 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
         if (!accessToken) throw new Error("Sign in to ask for a new link");
         await identity.resendEmailVerification(accessToken);
       },
+      refreshSession: async () => { await manager.refresh().catch(() => undefined); },
       signOut: () => manager.logout().catch(() => undefined),
       retrySession: async () => { await manager.restore(); }
     };
@@ -72,6 +75,7 @@ export function StaticAuthProvider({ claims, children }: PropsWithChildren<{ rea
     resetPassword: async () => undefined,
     confirmEmail: async () => undefined,
     resendVerification: async () => undefined,
+    refreshSession: async () => undefined,
     signOut: async () => undefined,
     retrySession: async () => undefined
   }), [claims]);
