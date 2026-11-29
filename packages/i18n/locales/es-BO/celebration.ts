@@ -4,7 +4,7 @@ export const celebrationEsBO = {
   hero: { countdown_one: "Falta {{count}} día", countdown_other: "Faltan {{count}} días", today: "Es hoy" },
   dock: { label: "Acciones de la invitación" },
   actions: { title: "Confirma y elige tu regalo", label: "Confirmar asistencia y regalos" },
-  nav: { label: "Secciones de la celebración", home: "Inicio" },
+  nav: { label: "Secciones de la celebración", home: "Inicio", providers: "Proveedores para mi evento" },
   schedule: { zoneNote: "Los horarios están en la hora local del evento ({{zone}}).", at: "En {{place}}" },
   venues: { howToGetThere: "Cómo llegar", showMap: "Ver mapa", hideMap: "Ocultar mapa", copyAddress: "Copiar dirección", copied: "Dirección copiada.", copyFailed: "No pudimos copiar la dirección. Puedes seleccionarla y copiarla.", mapOfPlace: "Mapa del lugar", mapLabel: "Mapa de {{name}}", mapPrivacy: "Al abrir el mapa, tu navegador se conecta a OpenStreetMap, que puede recibir datos de tu visita.", mapLoading: "Cargando el mapa…", mapUnavailable: "No pudimos cargar el mapa.", openInOsm: "Abrir en OpenStreetMap", searchNote: "Abre la búsqueda de esta dirección en OpenStreetMap; no es un punto confirmado.", unverified: "El punto en el mapa no está verificado; confirma con los anfitriones.", kind: { ceremony: "Ceremonia", reception: "Recepción", other: "Lugar" } },
   recommendations: { view: "Ver opción", kind: { lodging: "Hospedaje", transport: "Transporte", other: "Recomendación" } },
