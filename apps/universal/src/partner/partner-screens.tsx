@@ -8,7 +8,7 @@ import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
-import { ActionDock, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
+import { ActionDock, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
@@ -129,10 +129,13 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
   const locale = useLocale();
   const s = useSearchStyles();
   const categories = useCategories();
+  const [failedImage, setFailedImage] = useState<string>();
   const category = categoryLabel(partner.category, t, Object.fromEntries(categories.map((item) => [item.code, item.name])));
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
   const here = base(partner.slug);
+  const heroImage = partner.logoUrl ?? partner.imageUrl;
+  const heroAlt = partner.logoUrl ? t("partner.logoAlt", { name: partner.name }) : t("partner.imageAlt", { name: partner.name, category, city: partner.city });
   // Came from «Proveedores para mi evento»: the way back to that invitation (the address is a validated slug from memory, never a guest or a link).
   const fromInvitation = readMarketplaceOrigin()?.slug;
   return (
@@ -143,8 +146,14 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
     )}>
       {fromInvitation ? <TextLink label={t("directory.guestMarketplace.back")} path={`/c/${encodeURIComponent(fromInvitation)}`} onNavigate={onNavigate} /> : null}
       <PageTop items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} title={partner.name} onNavigate={onNavigate} />
-      {partner.imageUrl ? <Image source={{ uri: partner.imageUrl }} accessibilityLabel={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.lg }} resizeMode="cover" /> : null}
-      {partner.logoUrl ? <Image source={{ uri: partner.logoUrl }} accessibilityLabel={t("partner.logoAlt", { name: partner.name })} style={{ width: 72, height: 72, borderRadius: radius.md }} resizeMode="contain" testID="partner-logo" /> : null}
+      {heroImage ? (
+        <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: s.palette.surfaceMuted, overflow: "hidden", alignItems: "center", justifyContent: "center", padding: partner.logoUrl ? spacing[4] : 0 }} testID="partner-hero">
+          {heroImage === failedImage ? <Avatar name={partner.name} size={72} /> : (
+            <Image source={{ uri: heroImage }} accessibilityLabel={heroAlt} style={{ width: "100%", height: "100%" }}
+              resizeMode={partner.logoUrl ? "contain" : "cover"} onError={() => setFailedImage(heroImage)} testID={partner.logoUrl ? "partner-logo" : undefined} />
+          )}
+        </View>
+      ) : null}
       <Text style={s.lead}>{category} · {partner.city}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}><CheckMark size={16} /><Text style={{ color: s.palette.text, fontFamily: fonts.sans, fontWeight: "600" }}>{t("directory.verified")}</Text></View>
       <TextLink label={t("detail.agenda")} path={`${here}/agenda`} onNavigate={onNavigate} />

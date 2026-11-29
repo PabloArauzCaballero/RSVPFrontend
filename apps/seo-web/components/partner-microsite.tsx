@@ -31,6 +31,7 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
   const base = `/p/${encodeURIComponent(partner.slug)}`;
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
+  const heroAlt = partner.logoUrl ? t("partner.logoAlt", { name: partner.name }) : t("partner.imageAlt", { name: partner.name, category, city: partner.city });
   const jsonLd = {
     ...localBusinessJsonLd({ name: partner.name, url: `${siteUrl()}${base}`, category, offers: partner.listings.map((listing) => ({ name: listing.name, description: listing.summary, priceFrom: listing.priceFrom })) }),
     ...(partner.imageUrl ? { image: partner.imageUrl } : {}),
@@ -48,9 +49,10 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
           <BackToInvitation label={t("partner.backToInvitation")} lang={locale} />
           <Breadcrumbs t={t} items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} />
           <div className="partner-hero">
-            <div className="partner-hero__media"><ProviderImage src={partner.imageUrl} alt={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} name={partner.name} width={960} height={540} fetchPriority="high" /></div>
+            <div className="partner-hero__media">
+              <ProviderImage src={partner.logoUrl ?? partner.imageUrl} alt={heroAlt} name={partner.name} width={960} height={540} fetchPriority="high" {...(partner.logoUrl ? { className: "partner-logo" } : {})} />
+            </div>
             <div className="partner-hero__text">
-              {partner.logoUrl ? <ProviderImage className="partner-logo" placeholderClassName="partner-logo partner-logo--initial" src={partner.logoUrl} alt={t("partner.logoAlt", { name: partner.name })} name={partner.name} width={96} height={96} /> : null}
               <h1>{partner.name}</h1>
               <p className="partner-eyebrow">{category} · {partner.city}</p>
               <p className="directory-verified" title={t("partner.verifiedHint")}><CheckMark size={16} />{t("directory.verified")}</p>
