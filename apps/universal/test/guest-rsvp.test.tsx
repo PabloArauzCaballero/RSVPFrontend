@@ -26,7 +26,7 @@ describe("REQ-F21-01 · deep link router", () => {
     expect(resolveDeepLink("rsvp://rsvp/tok%2F1")).toBe("/rsvp/tok%2F1");
   });
   it("negative: links of other apps, other paths and garbage are not ours", () => {
-    for (const url of ["https://done.bo/c/ana-y-luis", "https://done.bo/proveedores", "mailto:a@b.co", "nope", ""]) expect(resolveDeepLink(url)).toBeNull();
+    for (const url of ["https://done.bo/c/ana-y-luis", "https://done.bo/regalos", "mailto:a@b.co", "nope", ""]) expect(resolveDeepLink(url)).toBeNull();
   });
   it("the native-intent hook accepts both full URLs and bare paths and leaves other paths alone", () => {
     expect(redirectSystemPath({ path: "rsvp://c/ana-y-luis/rsvp/tok-1", initial: true })).toBe("/c/ana-y-luis/rsvp/tok-1");

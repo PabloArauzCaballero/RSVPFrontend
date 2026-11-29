@@ -13,7 +13,7 @@ import { TranslationEditorScreen } from "../src/host/translation-editor";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { createTranslator } from "@rsvp/i18n";
 import { toApiError } from "@rsvp/api-client";
-import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { baseHandlers, choose, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
 import { previewSeenBy } from "./preview-frame";
 
 const navigate = vi.fn();
@@ -105,7 +105,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // zone, language and currency are under «Más opciones», as a selector, with the device's values already chosen
     fireEvent.click(screen.getByTestId("onboarding-more"));
-    fireEvent.change(screen.getByTestId("onboarding-time-zone"), { target: { value: "America/La_Paz" } });
+    choose("onboarding-time-zone", "America/La_Paz");
     fireEvent.click(screen.getByTestId("onboarding-create"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
     const created = calls.find((call) => call.method === "POST");
@@ -204,7 +204,7 @@ describe("C2–C5 · picker and onboarding", () => {
     type("Novia", "Ana"); type("Novio", "Luis"); fillWhenWhere();
     expect(screen.getByTestId("onboarding-venue-map")).toBeTruthy();
     expect(screen.queryByLabelText("Enlace del mapa")).toBeNull();
-    expect(screen.getByText(/Sin punto en el mapa/)).toBeTruthy();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-venue-search"));
     fireEvent.click(await screen.findByRole("button", { name: "Salón Las Palmas, Santa Cruz, Bolivia" }));
     expect(screen.getByText(/Punto marcado cerca de/)).toBeTruthy();
@@ -274,6 +274,9 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(document.querySelector('[data-illustration^="moment-"]')).toBeNull();
     fireEvent.click(screen.getByTestId("onboarding-finish"));
     expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
+    // Varias celebraciones: desde aquí se puede crear otra, sin pasar por Ajustes.
+    fireEvent.click(screen.getByTestId("onboarding-another"));
+    expect(navigate).toHaveBeenCalledWith("/onboarding/1");
   });
 
   it("a gallery that fails with a server error shows the cracked-server drawing and a retry", async () => {

@@ -9,7 +9,7 @@ import { SiteFrame } from "../platform/site-frame";
 import { useLocalePreference, useT } from "../platform/providers";
 import { publicSiteOrigin } from "../platform/site-origin";
 import { readGiftCredential } from "./gift-credential";
-import { invitationUrl } from "./invitation-web-model";
+import { invitationUrl, PROVIDERS_TAB, type InvitationPage } from "./invitation-web-model";
 import { GUEST_COLUMN } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
 
@@ -88,12 +88,12 @@ function NotFound({ onNavigate }: { readonly onNavigate: (path: string) => void 
 
 export function InvitationScreen(props: InvitationScreenProps): ReactNode {
   // A path that is not a section is not a page: answered before anything is requested.
-  const only = props.section === undefined ? undefined : sectionForPath(props.section);
+  const only: InvitationPage | undefined = props.section === undefined ? undefined : props.section === PROVIDERS_TAB ? PROVIDERS_TAB : sectionForPath(props.section);
   if (props.section !== undefined && !only) return <NotFound onNavigate={props.onNavigate} />;
   return <Invitation {...props} {...(only ? { only } : {})} />;
 }
 
-function Invitation({ slug, only, onNavigate, openUrl = openExternally }: InvitationScreenProps & { readonly only?: SectionId }): ReactNode {
+function Invitation({ slug, only, onNavigate, openUrl = openExternally }: InvitationScreenProps & { readonly only?: InvitationPage }): ReactNode {
   const t = useT();
   const { locale } = useLocalePreference();
   const origin = publicSiteOrigin();

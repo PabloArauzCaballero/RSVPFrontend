@@ -27,21 +27,36 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     server: "The server did not respond as expected. Try again in a few minutes; your changes are still here.",
     network: "Cannot reach the server. Check your internet and try again; your changes are still here.",
     serverLoad: "The server did not respond as expected. Try again in a few minutes.",
-    networkLoad: "Cannot reach the server. Check your internet and try again."
+    networkLoad: "Cannot reach the server. Check your internet and try again.",
+    save: {
+      INVALID: "A value is not valid. Check what you wrote and try again.",
+      BAD_REQUEST: "A value is not in the expected format. Check what you wrote and try again.",
+      INVALID_SLUG: "The link must have 3 to 80 characters: lowercase letters, numbers and single hyphens.",
+      RESERVED_SLUG: "That link is reserved. Try another one.",
+      CONTENT_TOO_LARGE: "Your invitation has too much content. Shorten texts or remove items.",
+      INVALID_HOSTS: "Check the host names: we could not save them.",
+      INVALID_HOST_CONTACT: "Check the host contact: enter a valid email or phone.",
+      HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
+      INVALID_LOCALES: "Check the languages: we could not save them.",
+      INVALID_TRANSLATION: "Translations cannot include dates or times.",
+      INVALID_TIME_ZONE: "That time zone is not valid.",
+      UNSUPPORTED_CURRENCY: "That currency is not available.",
+      PRECONDITION_REQUIRED: "We could not confirm your invitation's version. Reload the page and try again."
+    }
   },
   location: {
     mark: "Mark on the map", change: "Change the point", remove: "Remove the point", marked: "Point marked on the map. Your guests will see the map and “Get directions”.",
-    markedNear: "Point marked near “{{address}}”.", unmarked: "No point on the map: your guests will see only the name and address. You can search for it or mark it on the map.", unmarkedNoSearch: "No point on the map: your guests will see only the name and address. You can mark it on the map.",
+    markedNear: "Point marked near “{{address}}”.", unmarked: "No point: your guests will see only the name and address.", unmarkedNoSearch: "No point: your guests will see only the name and address.",
     needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)", referenceHelp: "A hint for getting there: “green gate”, “across from the square”.", referencePlaceholder: "Green gate, second floor",
-    privacy: "Anyone with the invitation link will see the exact point. If it is a home, keep just the area or a reference and do not mark the point.",
-    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Las Palmas Hall, Santa Cruz", searchButton: "Search", searchPrivacy: "The search sends what you type to OpenStreetMap. Do not type personal data.",
+    privacy: "Anyone with the link will see the exact point. If it is a home, do not mark it.",
+    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Las Palmas Hall, Santa Cruz", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.",
     results: "Search results", noResults: "We could not find that place. Try the street or area, or mark it on the map.", searchError: "We could not search right now. Try again or mark it on the map.",
     searchBusy: "There are a lot of searches right now. Wait a few seconds and try again.", searchOff: "Search is not available right now. Mark the point on the map or write the place as text.", searching: "Searching for places…",
     resultsCount_one: "We found one place", resultsCount_other: "We found {{count}} places", attribution: "© OpenStreetMap", locationError: "We could not get your location. Check the browser permission or search for the place by name.",
     mapLabel: "Map: move it until the pin sits on the place", mapUnavailable: "We could not load the map. You can search for the place by name.", mapUnavailableNoSearch: "We could not load the map. Write the place as text.", hint: "Move the map until the pin sits right on the place.", myLocation: "Use my location", use: "Done", cancel: "Cancel"
   },
   limits: {
-    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.",
+    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.", fieldsTooLongIn: "Some texts are too long in: {{sections}}. Shorten them to save.",
     tooLong_one: "Remove {{count}} character: the maximum is {{max}}.",
     tooLong_other: "Remove {{count}} characters: the maximum is {{max}}.",
     slugLength: "The link must be between 3 and 80 characters.",
@@ -51,7 +66,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   nav: { label: "Dashboard sections" },
   dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", label: "Section tabs" },
-  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" } },
+  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" } },
   onboarding: {
     joinNames: "{{first}} and {{second}}",
     title: "Create your invitation", intro: "Three short steps and your invitation has its own link.",
@@ -59,7 +74,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     typeLabel: "Pick one",
     typeTitle: "What are you celebrating?", typeHelp: "This sets up the wording and the sections that suit it best.",
     whoTitle: "Who is it, when and where?", hostsHelp: "Write the names the way you want them to read on the invitation.",
-    dateLabel: "Date", timeLabel: "Time", venuePlaceholder: "Las Palmas Hall", dateHelp: "With these details your invitation is ready to publish. You can change them whenever you like.",
+    dateLabel: "Date", timeLabel: "Time", venuePlaceholder: "Las Palmas Hall", dateHelp: "Your invitation is ready. You can change it anytime. More than one place? Add them later under Where.",
     nameTitle: "Give it a name and a link", titleLabel: "Celebration name", titlePlaceholder: "Ana and Luis", titleHelp: "It's the first thing your guests see.",
     slugLabel: "Your invitation's link", slugHelp: "This is how your guests will get it: {{url}}. Lowercase letters, numbers and hyphens only.",
     defaultsSummary: "Already set for you: {{timeZone}} time, {{language}} and {{currency}}.",
@@ -68,14 +83,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     dateRejected: "Choose a valid date.",
     previewTitle: "How it's shaping up", previewHint: "It changes as you type.", previewShow: "See how it looks", previewHide: "Hide", previewFallbackTitle: "Your celebration",
     create: "Create my invitation", readyTitle: "Your invitation is ready", readyBody: "For now it's a draft: only you can see it. Fill in what's missing and publish it whenever you like.",
-    finish: "Finish my invitation", chooseStyle: "Pick another style"
+    another: "Create another celebration", finish: "Finish my invitation", chooseStyle: "Pick another style"
   },
   editor: {
     title: "Your invitation", intro: "Fill in each part at your own pace and see how it looks without leaving.",
-    progress: "{{done}} of {{total}} parts ready", list: "Parts of your invitation", status: { ready: "Ready", missing: "Something's missing", optional: "Optional" },
+    progress: "{{done}} of {{total}} parts ready", list: "Parts of your invitation", status: { ready: "Ready", missing: "Something's missing", optional: "Optional", review: "Review" },
     save: "Save changes", dirty: "You have unsaved changes.", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "Story", schedule: "Schedule", sections: "More details" },
-    about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens: ceremony, reception or another place.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
+    about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", lugares: "Where it happens. If the ceremony and the party are in different places, add each one.", historia: "Tell how it all began.", itinerario: "What happens, and when.", secciones: "Dress code, FAQ and recommendations." },
     general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", venueName: "Location", extraField: "Extra detail: {{field}}" },
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
@@ -125,6 +140,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     progress: "{{done}} of {{total}} texts translated", original: "Original: {{text}}",
     fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}"
   },
+  customize: { accessible: "Customize my invitation", applyAndOpen: "Use and customize", action: "Customize", failed: "We couldn't open the editor. Try again." },
   templates: {
     title: "Pick the style", intro: "Tap one and see it right away with your details.", current: "In use", apply: "Use this style",
     applied: "Done, your invitation now uses {{name}}.", preserved: "Changing style doesn't erase anything you wrote.", emptyTitle: "No styles for this event type yet", emptyBody: "Meanwhile your invitation uses the basic design. Check back in a few days.",

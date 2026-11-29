@@ -26,7 +26,7 @@ import { useScheme, useThemeHydration } from "./theme";
 const DEVELOPMENT_API_URL = "http://localhost:8000";
 
 /**
- * The gateway the app talks to (A8). A release build must carry `EXPO_PUBLIC_API_URL` (eas.json `env`, the Docker build
+ * The gateway the app talks to (A8). A release build must carry `EXPO_PUBLIC_API_URL` (an EAS environment variable of the build profile, the Docker build
  * arg on web), and it must be https or same-origin (`/api` behind the web image's nginx): a store build that silently
  * pointed at localhost, or sent tokens over plain http, would look installed and fail on every screen. So it fails at boot.
  */
@@ -34,7 +34,7 @@ export function resolveApiUrl(value: string | undefined, development: boolean): 
   const url = value?.trim();
   if (!url) {
     if (development) return DEVELOPMENT_API_URL;
-    throw new Error("EXPO_PUBLIC_API_URL is not set: a release build needs the gateway URL (eas.json env or the Docker build arg).");
+    throw new Error("EXPO_PUBLIC_API_URL is not set: a release build needs the gateway URL (an EAS environment variable or the Docker build arg).");
   }
   if (!development && !url.startsWith("/") && !url.startsWith("https://")) throw new Error(`EXPO_PUBLIC_API_URL must be https or same-origin in a release build, got ${url}.`);
   return url.replace(/\/$/, "");

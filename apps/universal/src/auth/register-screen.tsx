@@ -238,7 +238,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
       <AuthField label={t("auth.phone")} hint={t("auth.phoneHint")} keyboardType="phone-pad" inputMode="tel" autoComplete="tel" textContentType="telephoneNumber" {...next} {...field("phone")} />
       <View style={{ gap: spacing[1] }}>
         <Text style={authStyles.label}>{t("auth.city")}</Text>
-        <FilterSelect label={t("auth.city")} value={draft.city} onChange={set("city")} options={[...SIGN_UP_CITIES.map((name) => ({ value: name, label: name })), { value: OTHER_CITY, label: t("auth.cityOther") }]} testID="register-city" />
+        <FilterSelect label={t("auth.city")} value={draft.city} onChange={set("city")} options={[...SIGN_UP_CITIES.map((name) => ({ value: name, label: name })), { value: OTHER_CITY, label: t("auth.cityOther"), pinned: true }]} testID="register-city" />
         {errors["city"] ? <Text accessibilityRole="alert" style={authStyles.fieldError}>{errors["city"]}</Text> : null}
       </View>
       {draft.city === OTHER_CITY ? <AuthField label={t("auth.cityOtherLabel")} autoCapitalize="words" textContentType="addressCity" returnKeyType="go" onSubmitEditing={nextFromContact} {...field("otherCity")} /> : null}

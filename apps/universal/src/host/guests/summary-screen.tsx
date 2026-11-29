@@ -6,8 +6,8 @@ import { countdownTo, useCelebration, useGuestSummary, useHostReservations, useP
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { asText } from "../content-draft";
-import { HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, EmptyState, useStyles } from "../ui";
+import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
+import { ActionButton, EmptyState, OverflowMenu, useStyles } from "../ui";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
 
 
@@ -229,5 +229,5 @@ export function SummaryScreen(props: ScreenProps): ReactNode {
   const action = step && step.kind !== "done"
     ? <ActionButton label={step.kind === "addGuests" ? t("guests.summary.welcome.action") : t(`guests.summary.next.${step.kind}.action`)} onPress={() => props.onNavigate(withCelebration(STEP_ROUTE[step.kind], props.celebrationId))} testID="next-step-action" />
     : undefined;
-  return <CelebrationScreen {...props} current="summary" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} current="summary" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action} menu={<OverflowMenu testID="more-summary" items={[{ key: "list", label: t("guests.summary.myCelebrations"), onPress: () => props.onNavigate(CELEBRATION_LIST), testID: "summary-my-celebrations" }, { key: "new", label: t("guests.summary.createAnother"), onPress: () => props.onNavigate(`${HOST_ROUTES.onboarding}/1`), testID: "summary-create-another" }]} />}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

@@ -55,7 +55,7 @@ export function createApiClient(options: CreateApiClientOptions): ApiClient {
       body = JSON.stringify(request.body);
     }
     const response = await fetchFn(joinUrl(options.baseUrl, path), {
-      method: request.method ?? "GET", headers, body, signal: request.signal, credentials: "include"
+      method: request.method ?? "GET", headers, body, signal: request.signal, credentials: "include", ...(request.cache ? { cache: request.cache } : {})
     });
     if (response.status === 401 && authenticate && !retried && !path.endsWith("/auth/refresh")) {
       try { await refresh(correlationId); }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Linking, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
-import { nativeMagicLink, personalLinkOrigin, personalLinkUrl } from "@rsvp/auth";
+import { nativeMagicLink, personalLinkUrl } from "@rsvp/auth";
+import { siteOrigin } from "../platform/site-origin";
 import { guestCover, readContent, type HostContact, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
@@ -346,7 +347,7 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
     try {
       const response = await register.mutateAsync({ input, idempotencyKey: attempt.current.key });
       setFailure(null);
-      setReceipt({ link: response.accessToken ? personalLinkUrl(personalLinkOrigin({ EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL, RSVP_PUBLIC_ORIGIN: process.env.EXPO_PUBLIC_RSVP_ORIGIN }), slug, response.accessToken.token).url : null });
+      setReceipt({ link: response.accessToken ? personalLinkUrl(siteOrigin(), slug, response.accessToken.token).url : null });
     } catch (error) { setFailure(classifyRsvpError(error)); } finally { flight.end(); }
   }
 

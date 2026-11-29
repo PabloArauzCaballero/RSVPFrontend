@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { EditorShell, type EditableDesign } from "@rsvp/design-editor/ui";
@@ -32,6 +32,8 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
   // Inside the app's web view the app asks before leaving with edits that are not saved yet; outside it this does nothing.
   const reportUnsaved = useCallback((dirty: boolean) => postToApp({ type: EDITOR_MESSAGES.dirty, dirty }), []);
   const create = useCreateDesign(client);
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
   const gateway = useMemo(() => ({
     saveDraft: async (id: string, draftVersion: number, document: DesignRecord["document"]) => {
       const saved = await designApi(client).saveDraft(id, draftVersion, document);
@@ -80,12 +82,21 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
     return <View style={{ padding: spacing[6] }}>{forbidden ? <Notice kind="error">{t("designEditor.forbidden")}</Notice> : <ErrorNotice error={celebration.error ?? found.error} onReload={() => { void celebration.refetch(); void found.refetch(); }} />}</View>;
   }
   if (found.data === null || found.data === undefined) {
-    const templateId = celebration.data.templateId;
+    // One clear action: build the design from the style in use (or the first one that fits the event) and open the editor.
+    const start = async (): Promise<void> => {
+      setStarting(true);
+      setStartFailed(false);
+      try {
+        const templateId = celebration.data.templateId ?? (tags.length ? (await templateApi(client).compatible(tags)).items[0]?.id : undefined);
+        if (!templateId) throw new Error("no-template");
+        await create.mutateAsync({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId });
+      } catch { setStartFailed(true); } finally { setStarting(false); }
+    };
     return (
       <View style={{ padding: spacing[6], gap: spacing[4], maxWidth: 640 }}>
         <EmptyState illustration="invitation" title={t("designEditor.create.title")} body={t("designEditor.create.body")} />
-        {create.isError ? <Notice kind="error">{t("designEditor.create.failed")}</Notice> : null}
-        {templateId ? <ActionButton icon="check" label={t("designEditor.create.action")} busy={create.isPending} testID="create-design" onPress={() => create.mutate({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId })} /> : null}
+        {startFailed ? <Notice kind="error">{t("designEditor.create.failed")}</Notice> : null}
+        <ActionButton icon="edit" label={t("designEditor.create.action")} busy={starting || create.isPending} testID="create-design" onPress={() => { void start(); }} />
       </View>
     );
   }

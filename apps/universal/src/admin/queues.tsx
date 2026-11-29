@@ -133,7 +133,7 @@ function ModerationScreenContent({ onNavigate }: Nav): ReactNode {
     <AdminScreen title={t("admin.moderation.title")} current="moderation" onNavigate={onNavigate}>
       <Stack>
       <PageIntro>{t("admin.moderation.intro")}</PageIntro>
-      <ChoiceGroup label={t("admin.common.filter")} value={status} onChange={(next) => { decide.reset(); setShown(PAGE); setStatus(next); }} choices={MODERATION_STATUSES.map((value) => ({ value, label: t(`admin.moderation.statuses.${value}`) }))} />
+      <ChoiceGroup fill label={t("admin.common.filter")} value={status} onChange={(next) => { decide.reset(); setShown(PAGE); setStatus(next); }} choices={MODERATION_STATUSES.map((value) => ({ value, label: t(`admin.moderation.statuses.${value}`) }))} />
       {decide.isSuccess ? <Notice kind="success">{t("admin.moderation.done")}</Notice> : null}
       <AdminErrorNotice error={decide.error} onReload={() => { decide.reset(); void queue.refetch(); }} />
       <QueryBoundary query={queue} illustration={status === "PENDING" ? "nothingPending" : "emptySearch"} {...(status === "PENDING" ? { emptyTitle: t("admin.common.allClearTitle") } : {})} empty={t("admin.moderation.empty", { status: t(`admin.moderation.statuses.${status}`) })}>

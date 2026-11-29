@@ -24,21 +24,36 @@ export const hostEsBO = {
     server: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos; tus cambios siguen aquí.",
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
-    networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."
+    networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    save: {
+      INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
+      BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",
+      INVALID_SLUG: "El enlace debe tener de 3 a 80 caracteres: minúsculas, números y guiones sueltos.",
+      RESERVED_SLUG: "Ese enlace está reservado. Prueba con otro.",
+      CONTENT_TOO_LARGE: "Tu invitación tiene demasiado contenido. Acorta textos o quita elementos.",
+      INVALID_HOSTS: "Revisa los nombres de los anfitriones: no pudimos guardarlos.",
+      INVALID_HOST_CONTACT: "Revisa el contacto del anfitrión: pon un correo o un teléfono válido.",
+      HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
+      INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
+      INVALID_TRANSLATION: "Las traducciones no pueden llevar fechas ni horas.",
+      INVALID_TIME_ZONE: "La zona horaria no es válida.",
+      UNSUPPORTED_CURRENCY: "Esa moneda no está disponible.",
+      PRECONDITION_REQUIRED: "No pudimos confirmar la versión de tu invitación. Recarga la página e inténtalo otra vez."
+    }
   },
   location: {
     mark: "Marcar en el mapa", change: "Cambiar el punto", remove: "Quitar el punto", marked: "Punto marcado en el mapa. Tus invitados verán el mapa y «Cómo llegar».",
-    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes buscarlo o marcarlo en el mapa.", unmarkedNoSearch: "Sin punto en el mapa: tus invitados verán solo el nombre y la dirección. Puedes marcarlo en el mapa.",
+    markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto: tus invitados verán solo el nombre y la dirección.", unmarkedNoSearch: "Sin punto: tus invitados verán solo el nombre y la dirección.",
     needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)", referenceHelp: "Una pista para llegar: «portón verde», «frente a la plaza».", referencePlaceholder: "Portón verde, segundo piso",
-    privacy: "Quien tenga el enlace de la invitación verá el punto exacto. Si es una casa, deja solo la zona o una referencia y no marques el punto.",
-    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Salón Las Palmas, Santa Cruz", searchButton: "Buscar", searchPrivacy: "La búsqueda envía lo que escribes a OpenStreetMap. No escribas datos personales.",
+    privacy: "Quien tenga el enlace verá el punto exacto. Si es una casa, no lo marques.",
+    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Salón Las Palmas, Santa Cruz", searchButton: "Buscar", searchPrivacy: "Se busca en OpenStreetMap. No escribas datos personales.",
     results: "Resultados de la búsqueda", noResults: "No encontramos ese lugar. Prueba con la calle o la zona, o márcalo en el mapa.", searchError: "No pudimos buscar ahora. Inténtalo de nuevo o márcalo en el mapa.",
     searchBusy: "Hay muchas búsquedas ahora. Espera unos segundos e inténtalo de nuevo.", searchOff: "La búsqueda no está disponible ahora. Marca el punto en el mapa o escribe el lugar como texto.", searching: "Buscando lugares…",
     resultsCount_one: "Encontramos un lugar", resultsCount_other: "Encontramos {{count}} lugares", attribution: "© OpenStreetMap", locationError: "No pudimos obtener tu ubicación. Revisa el permiso del navegador o busca el lugar por su nombre.",
-    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta que el pin quede justo sobre el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
+    mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta poner el pin en el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
   },
   limits: {
-    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.",
+    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.", fieldsTooLongIn: "Hay textos demasiado largos en: {{sections}}. Acórtalos para poder guardar.",
     tooLong_one: "Quita {{count}} carácter: el máximo es {{max}}.",
     tooLong_other: "Quita {{count}} caracteres: el máximo es {{max}}.",
     slugLength: "El enlace debe tener entre 3 y 80 caracteres.",
@@ -48,7 +63,7 @@ export const hostEsBO = {
   nav: { label: "Secciones del panel" },
   dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes" },
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", label: "Pestañas de la sección" },
-  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada" } },
+  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada" } },
   onboarding: {
     joinNames: "{{first}} y {{second}}",
     title: "Crea tu invitación", intro: "Tres pasos cortos y tu invitación ya tiene su enlace.",
@@ -56,7 +71,7 @@ export const hostEsBO = {
     typeLabel: "Elige una opción",
     typeTitle: "¿Qué vas a celebrar?", typeHelp: "Con esto preparamos los textos y las secciones que mejor le quedan.",
     whoTitle: "¿Quiénes son, cuándo y dónde es?", hostsHelp: "Escribe los nombres como quieres que se lean en la invitación.",
-    dateLabel: "Fecha", timeLabel: "Hora", venuePlaceholder: "Salón Las Palmas", dateHelp: "Con estos datos tu invitación queda lista para publicar. Podrás cambiarlos cuando quieras.",
+    dateLabel: "Fecha", timeLabel: "Hora", venuePlaceholder: "Salón Las Palmas", dateHelp: "Tu invitación queda lista. Puedes cambiarla cuando quieras. ¿Más de un lugar? Agrégalos después en Dónde.",
     nameTitle: "Ponle nombre y enlace", titleLabel: "Nombre de la celebración", titlePlaceholder: "Ana y Luis", titleHelp: "Es lo primero que verán tus invitados.",
     slugLabel: "Enlace de tu invitación", slugHelp: "Así lo recibirán tus invitados: {{url}}. Solo minúsculas, números y guiones.",
     defaultsSummary: "Ya lo dejamos listo: hora de {{timeZone}}, {{language}} y {{currency}}.",
@@ -65,14 +80,14 @@ export const hostEsBO = {
     dateRejected: "Elige una fecha válida.",
     previewTitle: "Así va quedando", previewHint: "Cambia mientras escribes.", previewShow: "Ver cómo queda", previewHide: "Ocultar", previewFallbackTitle: "Tu celebración",
     create: "Crear mi invitación", readyTitle: "Tu invitación está lista", readyBody: "Por ahora es un borrador: solo tú la ves. Completa lo que falta y publícala cuando quieras.",
-    finish: "Completar mi invitación", chooseStyle: "Elegir otro estilo"
+    finish: "Completar mi invitación", another: "Crear otra celebración", chooseStyle: "Elegir otro estilo"
   },
   editor: {
     title: "Tu invitación", intro: "Completa cada parte a tu ritmo y mira cómo queda sin salir de aquí.",
-    progress: "{{done}} de {{total}} partes listas", list: "Partes de tu invitación", status: { ready: "Lista", missing: "Falta algo", optional: "Opcional" },
+    progress: "{{done}} de {{total}} partes listas", list: "Partes de tu invitación", status: { ready: "Lista", missing: "Falta algo", optional: "Opcional", review: "Revisar" },
     save: "Guardar cambios", dirty: "Tienes cambios sin guardar.", viewPreview: "Ver cómo queda", previewTitle: "Así la ven tus invitados", closePreview: "Cerrar vista previa", previewDraftNote: "Incluye lo que escribiste, aunque aún no lo hayas guardado.",
     sections: { general: "Lo básico", hosts: "Quiénes", venues: "Dónde", story: "Historia", schedule: "Programa", sections: "Más detalles" },
-    about: { general: "Lo primero que ven tus invitados.", anfitriones: "Los nombres que aparecen en la invitación.", lugares: "Dónde será: ceremonia, recepción u otro lugar.", historia: "Cuenta cómo empezó todo.", itinerario: "Qué pasa y a qué hora.", secciones: "Vestimenta, preguntas frecuentes y recomendaciones." },
+    about: { general: "Lo primero que ven tus invitados.", anfitriones: "Los nombres que aparecen en la invitación.", lugares: "Dónde será. Si la ceremonia y la fiesta son en lugares distintos, agrega cada uno.", historia: "Cuenta cómo empezó todo.", itinerario: "Qué pasa y a qué hora.", secciones: "Vestimenta, preguntas frecuentes y recomendaciones." },
     general: { slug: "Enlace de tu invitación", slugLocked: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.", title: "Nombre de la celebración", subtitle: "Frase de bienvenida", eventDate: "Fecha", eventTime: "Hora", venueName: "Ubicación", extraField: "Dato adicional: {{field}}" },
     hosts: { help: "Los roles salen del tipo de evento: {{eventType}}." },
     venues: { name: "Nombre del lugar", address: "Dirección", kind: "Tipo", kinds: { ceremony: "Ceremonia", reception: "Recepción", other: "Otro" }, add: "Agregar lugar", item: "Lugar {{n}}" },
@@ -122,6 +137,7 @@ export const hostEsBO = {
     progress: "{{done}} de {{total}} textos traducidos", original: "Original: {{text}}",
     fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}"
   },
+  customize: { accessible: "Personalizar mi invitación", applyAndOpen: "Usar y personalizar", action: "Personalizar", failed: "No pudimos abrir el editor. Inténtalo de nuevo." },
   templates: {
     title: "Elige el estilo", intro: "Toca uno y míralo al instante con tus datos.", current: "En uso", apply: "Usar este estilo",
     applied: "Listo, tu invitación ahora usa {{name}}.", preserved: "Cambiar de estilo no borra nada de lo que escribiste.", emptyTitle: "Aún no hay estilos para este tipo de evento", emptyBody: "Mientras tanto tu invitación usa el diseño básico. Vuelve en unos días.",

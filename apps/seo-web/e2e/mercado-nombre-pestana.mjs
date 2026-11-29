@@ -25,8 +25,8 @@ try {
       if (lang === 'es-BO') {
         // La entrada vive en la invitación, que se sirve en el idioma de la celebración (la de pruebas está en es-BO): desde ella se llega a la pestaña.
         await page.goto(`${WEB}/c/${SLUG}`, { waitUntil: 'networkidle' });
-        const entry = page.getByTestId('providers-entry').locator('a');
-        check(`${tag}: la entrada al final de la invitación se llama «${expected}»`, (await entry.textContent()) === expected, await entry.textContent());
+        const entry = page.locator('a[data-testid="nav-providers"]');
+        check(`${tag}: la pestaña de la barra de la invitación se llama «${expected}»`, (await entry.textContent()) === expected, await entry.textContent());
         await entry.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${OUT}/${label}-${lang}-entrada.png` });
         await entry.click();

@@ -11,7 +11,6 @@ import { GiftErrorNotice } from "./gift-errors";
 import { ClosurePanel } from "./closure-panel";
 import { ReplacementsPanel, ReplacementsToggle, type SwapMutation } from "./replacements-panel";
 import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useStyles } from "../ui";
-import { Figure } from "../figures";
 import { Row, RowList } from "./offer-row";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
@@ -110,6 +109,17 @@ function GiftRow({ item, first, currencyLocale, onApprove, onReject, approving, 
   );
 }
 
+/** One compact tile: the number first, its name under it. Three of them share a row even on a 360 px phone, so the list starts higher. */
+function Tally({ label, value, testID }: { readonly label: string; readonly value: number; readonly testID: string }): ReactNode {
+  const palette = useColors();
+  return (
+    <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, flexBasis: 0, minWidth: 0, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, paddingVertical: spacing[3], paddingHorizontal: spacing[3], gap: spacing[1] }}>
+      <Text numberOfLines={1} style={{ color: palette.text, fontSize: 26, lineHeight: 30, fontWeight: "500", letterSpacing: -0.6, fontFamily: fonts.display, fontVariant: ["tabular-nums"] }}>{value}</Text>
+      <Text numberOfLines={2} style={{ color: palette.textMuted, fontSize: 12, lineHeight: 16, fontWeight: "500", fontFamily: fonts.sans }}>{label}</Text>
+    </View>
+  );
+}
+
 /** The list at a glance: how many gifts can still be given, and how many are open, taken or waiting for the host. The unavailable ones are not in these totals (R1): they have their own section. */
 function GiftFigures({ items }: { readonly items: readonly GiftItem[] }): ReactNode {
   const t = useT();
@@ -118,11 +128,11 @@ function GiftFigures({ items }: { readonly items: readonly GiftItem[] }): ReactN
   const reserved = live.filter((item) => item.status === "COMMITTED").length;
   const review = live.filter((item) => item.status === "PROPOSED" || item.status === "PENDING_REVIEW").length;
   return (
-    <View testID="gift-figures" style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[4] }}>
-      <Figure testID="gift-count" label={t("gifts.host.figures.gifts")} value={live.length} />
-      <Figure testID="gift-available" label={t("gifts.host.figures.available")} value={available} />
-      <Figure testID="gift-reserved" label={t("gifts.host.figures.reserved")} value={reserved} />
-      {review > 0 ? <Figure testID="gift-review" label={t("gifts.host.figures.review")} value={review} /> : null}
+    <View testID="gift-figures" style={{ flexDirection: "row", gap: spacing[3] }}>
+      <Tally testID="gift-count" label={t("gifts.host.figures.gifts")} value={live.length} />
+      <Tally testID="gift-available" label={t("gifts.host.figures.available")} value={available} />
+      <Tally testID="gift-reserved" label={t("gifts.host.figures.reserved")} value={reserved} />
+      {review > 0 ? <Tally testID="gift-review" label={t("gifts.host.figures.review")} value={review} /> : null}
     </View>
   );
 }
@@ -227,8 +237,6 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
         <>
           <GiftFigures items={items} />
           {list.data?.deliveryNotes ? <Text style={styles.body} testID="gift-delivery-notes">{t("gifts.host.wizard.list.delivery", { notes: list.data.deliveryNotes })}</Text> : null}
-          {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
-          <RequesterVisibility celebrationId={celebrationId} />
           {items.length > 0 ? (
             <View testID="gift-list">
               <RowList>
@@ -243,6 +251,8 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
               <RowList>{unavailable.map(renderRow)}</RowList>
             </View>
           ) : null}
+          {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
+          <RequesterVisibility celebrationId={celebrationId} />
         </>
       )}
       <ConfirmDialog visible={rejectTarget !== null} danger title={t("gifts.host.rejectConfirm.title")} body={rejectTarget ? t("gifts.host.rejectConfirm.body", { title: rejectTarget.title }) : ""} confirmLabel={t("gifts.host.rejectProposal")}

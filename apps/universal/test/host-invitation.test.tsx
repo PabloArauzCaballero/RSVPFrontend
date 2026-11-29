@@ -5,6 +5,7 @@ import { ContentEditorScreen } from "../src/host/content-editor";
 import { readyCount, sectionStates } from "../src/host/editor-sections";
 import { GalleryEditorScreen } from "../src/host/gallery-editor";
 import { fitScale } from "../src/host/preview-stage";
+import { CustomizeAction } from "../src/host/customize";
 import { TemplatesScreen } from "../src/host/templates-screen";
 import { TranslationEditorScreen, translationProgress } from "../src/host/translation-editor";
 import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, TEMPLATES, WEDDING, pickTime } from "./support";
@@ -132,7 +133,7 @@ describe("parts of the invitation and their progress", () => {
     expect(patchBody(calls).content).toMatchObject({ venueName: "Otro salón", locations: { main: { lat: -17.8, lng: -63.2, reference: "Portón verde" } } });
     calls.length = 0;
     fireEvent.click(screen.getByTestId("field-venue-remove"));
-    expect(screen.getByText(/Sin punto en el mapa/)).toBeTruthy();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(patchBody(calls)).toBeTruthy());
     expect(patchBody(calls).content).toMatchObject({ locations: null, venueMapUrl: null });
@@ -260,5 +261,47 @@ describe("preview frame", () => {
     expect(fitScale(1280, 640)).toBe(0.5);
     expect(fitScale(360, 800)).toBe(1);
     expect(fitScale(360, null)).toBe(1);
+  });
+});
+
+describe("Personalizar: camino claro hacia el editor", () => {
+  const design = { id: "d-1", kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", draftVersion: 1, publishedVersion: null, hasUnpublishedChanges: false, document: {}, createdAt: "2026-11-24T00:00:00Z", updatedAt: "2026-11-24T00:00:00Z" };
+
+  it("en el estilo en uso, «Personalizar» crea el diseño que falta y abre el editor de ese evento", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => design });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize-current"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: "t-classic" });
+  });
+
+  it("en otro estilo lo adopta primero y crea el diseño desde ese estilo; si ya hay diseño no crea otro", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "PUT /celebrations/c-1/template": () => CELEBRATION, "GET /media/celebrations/c-1/design": () => design });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByRole("radio", { name: "Minimalista" }));
+    fireEvent.click(screen.getByTestId("customize-style"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect(calls.some((call) => call.method === "PUT" && call.path === "/celebrations/c-1/template")).toBe(true);
+    expect(calls.some((call) => call.method === "POST" && call.path === "/media/designs")).toBe(false);
+  });
+
+  it("si no se puede crear el diseño lo dice y no navega", async () => {
+    const go = vi.fn();
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(500) });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize-current"));
+    expect(await screen.findByText("No pudimos abrir el editor. Inténtalo de nuevo.")).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("sin estilo elegido usa el primero que cabe en el evento, y si otra pestaña ya creó el diseño (409) abre igual", async () => {
+    const go = vi.fn();
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: TEMPLATES }), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(409) });
+    renderApp(<CustomizeAction celebration={{ id: "c-1", templateId: null, eventTypeCode: "WEDDING" }} tags={["wedding"]} onNavigate={go} />, client);
+    fireEvent.click(await screen.findByTestId("customize"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/diseno?c=c-1"));
+    expect((calls.find((call) => call.method === "POST")?.body as { templateId: string }).templateId).toBe("t-classic");
   });
 });

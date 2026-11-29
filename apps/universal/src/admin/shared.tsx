@@ -117,6 +117,15 @@ export function ReasonDialog({ visible, title, body, confirmLabel, onConfirm, on
   );
 }
 
+/** The day only (no clock), for list rows where a long date and time wraps on a phone. */
+export function useDay(): (iso: string) => string {
+  const locale = useLocale();
+  return (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+  };
+}
+
 /** Instants from the platform are shown in the viewer's own time zone with a short format. */
 export function useStamp(): (iso: string) => string {
   const locale = useLocale();

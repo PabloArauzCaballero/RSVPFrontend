@@ -17,7 +17,8 @@ import { previewView } from "./preview-model";
 import { PreviewStage } from "./preview-stage";
 import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
-import { contentOverLimit, LIMITS, overLimit, slugProblem } from "./limits";
+import { contentOverLimit, LIMITS, overLimit, overLimitSections, slugProblem } from "./limits";
+import { saveProblem } from "./save-problems";
 import { Enter } from "@rsvp/ui";
 import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
 
@@ -131,7 +132,7 @@ function DraftPreview({ celebration, eventType, content, slug, onClose }: { read
   const theme = usePreviewTheme(celebration, eventType);
   const images = (media.data?.items ?? []).filter((asset) => asset.status === "PROCESSED").map((asset) => ({ id: asset.id, width: asset.width, height: asset.height, isCover: asset.isCover, ...(asset.purpose ? { purpose: asset.purpose } : {}), variants: asset.variants }));
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View accessibilityViewIsModal role="dialog" aria-label={t("host.editor.previewTitle")} style={[styles.dialog, { maxWidth: PREVIEW_DIALOG_WIDTH, maxHeight: "92%" }]}>
           <View style={[styles.row, { justifyContent: "space-between" }]}>
@@ -165,6 +166,8 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const [slug, setSlug] = useState(celebration.slug);
   const [previewing, setPreviewing] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  /** What the form held when it was last sent: a refusal from the server speaks about that, and stops applying once it changes. */
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const slugEditable = celebration.status === "DRAFT";
   const slugIssue = slugEditable && slug !== celebration.slug ? slugProblem(slug) : null;
   const text = (key: string): string => asText(draft[key]);
@@ -186,7 +189,12 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const dateMatchesSubmission = submittedDate === undefined ? unchangedDate : date.ok && submittedDate === date.value;
   const currentDateError = dateMatchesSubmission ? serverDateError : null;
   const dateErrorKey = currentDateError ?? (pastDate ? "host.onboarding.dateRejected" : null);
-  const states = sectionStates({ draft, eventDate, schedule, eventType, invalidEventDate: !date.ok || Boolean(dateErrorKey) });
+  const formKey = JSON.stringify([draft, eventDate, schedule, slug]);
+  const refusal = saveProblem(mutation.error);
+  const refusalApplies = refusal !== null && submitted === formKey;
+  const refusedSection = refusalApplies && refusal.section !== null && refusal.section !== "languages" ? refusal.section : null;
+  const tooLongSections = overLimitSections(draft, schedule, extraFields(eventType));
+  const states = sectionStates({ draft, eventDate, schedule, eventType, invalidEventDate: !date.ok || Boolean(dateErrorKey), review: [...tooLongSections, ...(refusedSection ? [refusedSection] : [])] });
   const today = eventCalendarDay(celebration.timeZone);
   const setDatePart = (part: "date" | "time", value: string): void => {
     if (serverDateError) mutation.reset();
@@ -207,7 +215,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   /** What saving would send, or why it cannot be sent. Also tells whether there is anything unsaved. */
   const plan = (hasPassed: boolean): Plan => {
     if (slugIssue) return { ok: false, message: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) };
-    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLong") };
+    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLongIn", { sections: tooLongSections.map((part) => t(editorSectionLabel[part])).join(", ") }) };
     if (!date.ok) return { ok: false, message: t(isCalendarDate(eventDate.date.trim()) ? "host.onboarding.timeInvalid" : "host.onboarding.dateInvalid") };
     if (hasPassed) return { ok: false, message: t("host.onboarding.dateRejected") };
     const unchangedSchedule = JSON.stringify(scheduleDraft(celebration)) === JSON.stringify(schedule);
@@ -255,6 +263,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     if (absent.length) { setInvalid(t("host.limits.requiredMissing", { fields: absent.map(requiredLabel).join(", ") })); return; }
     if (!Object.keys(result.patch).length && !result.slugChanged) { onSaved(true); return; }
     onSaved(false);
+    setSubmitted(formKey);
     once((release) => { mutation.mutateAsync({ target: celebration, patch: { ...(result.slugChanged ? { slug } : {}), ...(Object.keys(result.patch).length ? { content: result.patch } : {}) } }).then(() => onSaved(true), () => undefined).finally(release); });
   };
   const go = (next: EditorSection): void => onNavigate(withCelebration(editorPath(next), celebration.id));
@@ -274,7 +283,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
           {...(need("venueName").error ?? limitError(t, text("venueName"), LIMITS.venueName).error ? { nameError: need("venueName").error ?? limitError(t, text("venueName"), LIMITS.venueName).error } : {})} />
         {extraFields(eventType).map((field) => <Field key={field} label={fieldLabel(t, field)} value={text(field)} {...need(field)} {...limitError(t, text(field), LIMITS.extraField)} onChange={(value) => set(field, value)} />)}
         <Field label={t("host.editor.general.slug")} value={slug} onChange={(value) => setSlug(value.toLowerCase())} testID="slug"
-          help={slugEditable ? t("host.onboarding.slugHelp", { url: `/c/${slug}` }) : t("host.editor.general.slugLocked")} {...(slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : {})} />
+          help={slugEditable ? t("host.onboarding.slugHelp", { url: `/c/${slug}` }) : t("host.editor.general.slugLocked")} {...(slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : refusalApplies && refusal.field === "slug" ? { error: t(refusal.key) } : {})} />
       </Part>
     ),
     anfitriones: () => (
@@ -342,15 +351,22 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
 
   useSaveHeader({ dirty, saved, busy: mutation.isPending,
     invalid: (section === "general" && invalid === dateFieldError ? null : invalid) ?? (section !== "itinerario" ? scheduleIssue?.message ?? null : null),
-    error: serverScheduleError || (serverDateError && (section === "general" || !currentDateError)) ? null : mutation.error,
+    error: refusal !== null && !refusalApplies ? null : serverScheduleError || (serverDateError && (section === "general" || !currentDateError)) ? null : mutation.error,
     onReload: loaded.refetch, onSave: save, saveTestID: "save-content",
     menu: <OverflowMenu items={[{ key: "preview", label: t("host.editor.viewPreview"), onPress: () => setPreviewing(true), testID: "view-preview" }]} /> });
+  /** The part's fields, with what the server refused about it above them when the refusal has no single field of its own. */
+  const body = (part: EditorSection): ReactNode => (
+    <>
+      {refusalApplies && refusedSection === part && refusal.field === null ? <Notice kind="error">{t(refusal.key)}</Notice> : null}
+      {bodies[part]()}
+    </>
+  );
   const list = (
     <View role="navigation" aria-label={t("host.editor.list")} style={{ gap: spacing[1] }}>
       {EDITOR_SECTIONS.map((item) => (
         <View key={item}>
           <SectionRow section={item} state={states[item]} current={item === section} onPress={() => go(item)} />
-          {!wide && item === section ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{bodies[item]()}</View></Enter> : null}
+          {!wide && item === section ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{body(item)}</View></Enter> : null}
         </View>
       ))}
     </View>
@@ -362,7 +378,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           <View style={{ width: LIST_WIDTH }}>{list}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Enter from="down" key={section}>{bodies[section]()}</Enter>
+            <Enter from="down" key={section}>{body(section)}</Enter>
           </View>
         </View>
       ) : list}

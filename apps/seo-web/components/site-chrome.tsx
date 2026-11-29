@@ -1,7 +1,7 @@
 import type { AppLocale, Translate } from "@rsvp/i18n/server";
 import { supportedLocales } from "@rsvp/i18n/server";
 import { logo } from "@rsvp/design-tokens";
-import { appUrl } from "../lib/app-url";
+import { appUrl, LOGIN_PATH, REGISTER_PATH } from "../lib/app-url";
 import { withLanguage } from "../lib/locale-negotiation";
 
 /** DOne logotype: mark and word in ink on light, in the text colour on the dark scheme (one variable does both). */
@@ -23,8 +23,8 @@ export function SiteHeader({ t }: Readonly<{ t: Translate }>) {
         <a className="site-logo" href="/"><Logo label={t("landing.nav.home")} /></a>
         <nav className="site-nav" aria-label={t("landing.nav.label")}>
           <a href="/proveedores">{t("landing.nav.providers")}</a>
-          <a href={appUrl("/login")}>{t("landing.nav.signIn")}</a>
-          <a className="site-nav__cta" href={appUrl("/login")}>{t("landing.nav.create")}</a>
+          <a href={appUrl(LOGIN_PATH)}>{t("landing.nav.signIn")}</a>
+          <a className="site-nav__cta" href={appUrl(REGISTER_PATH)}>{t("landing.nav.create")}</a>
         </nav>
       </div>
     </header>
@@ -51,7 +51,7 @@ export function SiteFooter({ t, locale, path = "/" }: Readonly<{ t: Translate; l
           <p className="site-logo"><Logo /></p>
           <nav aria-label={t("landing.footer.explore")} className="site-footer__links">
             <a href="/proveedores">{t("landing.footer.providers")}</a>
-            <a href={appUrl("/login")}>{t("landing.footer.create")}</a>
+            <a href={appUrl(REGISTER_PATH)}>{t("landing.footer.create")}</a>
             <a href="/privacidad">{t("legal.links.privacy")}</a>
             <a href="/terminos">{t("legal.links.terms")}</a>
           </nav>
