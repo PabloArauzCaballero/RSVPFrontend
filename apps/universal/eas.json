@@ -50,7 +50,8 @@
       "env": {
         "EXPO_PUBLIC_EAS_OWNER": "pablo28809",
         "EXPO_PUBLIC_EAS_PROJECT_ID": "addd43ee-7779-4dfa-bf74-b7bd0f1ca1f7",
-        "EXPO_IOS_BUNDLE_IDENTIFIER": "com.pablo28809.done"
+        "EXPO_IOS_BUNDLE_IDENTIFIER": "com.pablo28809.done",
+        "EXPO_PUBLIC_GUEST_MARKETPLACE": "on"
       }
     }
   },
