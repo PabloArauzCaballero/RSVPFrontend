@@ -164,6 +164,45 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       referencePlaceholder: "Floor 3, Illimani room",
       galleryEmptyTitle: "The event's photos go here"
     },
+    graduation: {
+      storyName: "About the graduation",
+      storyLabel: "About the graduation",
+      storyHelp: "Say what is being celebrated and who graduates. Separate paragraphs with a blank line.",
+      storyAbout: "Say what is being celebrated.",
+      venuesAbout: "Where it is: ceremony, party or another place.",
+      titlePlaceholder: "Camila's graduation",
+      hostsHelp: "Write the name the way you want it to read on the invitation.",
+      venuePlaceholder: "Auditorium, hall or home",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The graduation photos go here"
+    },
+    babyShower: {
+      storyName: "About the baby shower",
+      storyLabel: "About the baby shower",
+      storyHelp: "Share something about the wait for the baby. Separate paragraphs with a blank line.",
+      storyAbout: "Share something about the wait for the baby.",
+      venuesAbout: "Where the party is.",
+      titlePlaceholder: "Valeria's baby shower",
+      hostsHelp: "Write the names the way you want them to read on the invitation.",
+      venuePlaceholder: "Home, hall or restaurant",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The party photos go here"
+    },
+    party: {
+      storyName: "About the party",
+      storyLabel: "About the party",
+      storyHelp: "Say what the party is about. Separate paragraphs with a blank line.",
+      storyAbout: "Say what the party is about.",
+      venuesAbout: "Where the party is.",
+      titlePlaceholder: "Year-end party",
+      hostsHelp: "Write who is inviting the way you want it to read on the invitation.",
+      venuePlaceholder: "Home, hall or venue",
+      referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".",
+      referencePlaceholder: "Across from the square, second floor",
+      galleryEmptyTitle: "The party photos go here"
+    },
     generic: {
       storyName: "About the event",
       storyLabel: "About the event",
