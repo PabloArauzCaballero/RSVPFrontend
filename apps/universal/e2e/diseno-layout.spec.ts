@@ -41,6 +41,12 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1280, 800]]
       expect(side.x + side.width).toBeLessThanOrEqual(stage.x + 1);
     }
     // Reachable: the page body does not scroll in the app, so the editor scrolls inside itself.
+    const scroller = page.getByTestId("design-editor-scroll");
+    if (width <= 960) {
+      expect(await scroller.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
+      await scroller.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+      expect(await scroller.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    }
     await page.locator(".de-panel").scrollIntoViewIfNeeded();
     const after = (await page.locator(".de-panel").boundingBox())!;
     expect(after.y).toBeLessThan(height);

@@ -108,7 +108,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   // The web app's page does not scroll (the body is fixed to the viewport): the editor scrolls inside its own ScrollView, or its
   // panel, below the stage on a phone, could not be reached.
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll">
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll" accessibilityLabel={t("designEditor.title")} tabIndex={0}>
       {/* Inside the app's web view the app has its own «Volver»: no second one here. */}
       {isEmbedded() ? null : (
         <View style={{ paddingHorizontal: spacing[4], paddingVertical: spacing[2], alignItems: "flex-start" }}>
