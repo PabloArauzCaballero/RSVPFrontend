@@ -49,7 +49,7 @@ export function PreviewStage({ theme, view, gallery, label, device, onDevice, sw
   const choose = (next: Device): void => { setOwn(next); onDevice?.(next); };
   return (
     <View style={{ gap: 12 }}>
-      {switcher ? <ChoiceGroup label={t("host.preview.device")} value={current} onChange={choose} choices={DEVICES.map((value) => ({ value, label: `${t(`host.preview.devices.${value}`)} · ${DEVICE_WIDTHS[value]} px` }))} /> : null}
+      {switcher ? <ChoiceGroup label={t("host.preview.device")} value={current} onChange={choose} choices={DEVICES.map((value) => ({ value, label: t(`host.preview.devices.${value}`) }))} /> : null}
       <PreviewFrame device={current} theme={theme} view={view} {...(gallery ? { gallery } : {})} label={label} {...(height ? { height } : {})} />
     </View>
   );

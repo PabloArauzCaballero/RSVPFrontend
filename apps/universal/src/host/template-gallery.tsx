@@ -16,7 +16,7 @@ const WIDE = 960;
 const LIST_WIDTH = 320;
 const PREVIEW_WIDTH = 360;
 const PREVIEW_HEIGHT = 560;
-const PREVIEW_HEIGHT_NARROW = 420;
+const PREVIEW_HEIGHT_NARROW = 300;
 
 /** Template documents from the API are TemplateDocument-compatible by contract. */
 export const asTemplateDocument = (template: Template): TemplateDocument => template as unknown as TemplateDocument;
