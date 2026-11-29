@@ -74,6 +74,16 @@ export async function loadMarketplace(request: MarketplaceRequest): Promise<Mark
   }
 }
 
+/** Title for the tab's metadata: one public read of the celebration (no providers, no categories). Falls back to the slug when the title is unknown or the read fails. */
+export async function loadCelebrationTitle(slug: string, client: ApiClient = publicClient()): Promise<string> {
+  try {
+    const view = await client.request<PublicRead>(`/celebrations/public/${encodeURIComponent(slug)}`, { auth: false });
+    return view.content?.title || slug;
+  } catch {
+    return slug;
+  }
+}
+
 /**
  * Whether the catalogue has at least one provider for the marketplace, to decide if the invitation shows the entry at all (a tab that is always empty
  * is not offered). One short answer per minute per server; a failure hides the entry, it never invents one.
