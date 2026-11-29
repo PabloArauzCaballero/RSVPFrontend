@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Chip, NavIcon, OverflowMenu, useColors } from "@rsvp/ui";
 import { ApiError } from "@rsvp/api-client";
@@ -45,17 +45,23 @@ export interface EventsTableProps {
 
 const statusTone = (status: Celebration["status"]): "yes" | "maybe" | "wait" => (status === "PUBLISHED" ? "yes" : status === "DRAFT" ? "maybe" : "wait");
 
-const ICON: Readonly<Record<RowActionKind, string>> = { open: "arrow", customize: "settings", duplicate: "copy", archive: "archive", unarchive: "refresh" };
+const ICON: Readonly<Record<RowActionKind, string>> = { open: "arrow", customize: "brush", duplicate: "copy", archive: "archive", unarchive: "refresh" };
 
 /** An icon-only action: 44 x 44, named for a screen reader by what it does to this row. */
 function IconAction({ kind, row, busy, disabled, onPress }: { readonly kind: RowActionKind; readonly row: EventRow; readonly busy: boolean; readonly disabled: boolean; readonly onPress: () => void }): ReactNode {
   const t = useT();
   const palette = useColors();
   const label = t(`host.picker.actionLabels.${kind}`, { title: row.title });
+  // Web: the label shows above the icon on hover and on keyboard focus (it sits in the row above, so the table's clipping never cuts it). Phones have no hover: the accessible label is what they read.
+  const [shown, setShown] = useState(false);
+  const tip = Platform.OS === "web" && shown;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }} disabled={disabled} onPress={onPress} testID={`${kind}-${row.celebration.id}`} style={{ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface, opacity: disabled ? 0.5 : 1 }}>
+    <View style={{ zIndex: tip ? 2 : 0 }}>
+    {tip ? <View role="tooltip" aria-hidden pointerEvents="none" style={{ position: "absolute", bottom: TOUCH + 4, right: 0, paddingHorizontal: spacing[2], paddingVertical: spacing[1], borderRadius: radius.sm, backgroundColor: palette.text }}><Text numberOfLines={1} style={{ color: palette.surface, fontSize: 12, lineHeight: 16 }}>{label}</Text></View> : null}
+    <Pressable onHoverIn={() => setShown(true)} onHoverOut={() => setShown(false)} onFocus={() => setShown(true)} onBlur={() => setShown(false)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }} disabled={disabled} onPress={onPress} testID={`${kind}-${row.celebration.id}`} style={{ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface, opacity: disabled ? 0.5 : 1 }}>
       <NavIcon name={ICON[kind]} size={18} color={palette.text} />
     </Pressable>
+    </View>
   );
 }
 

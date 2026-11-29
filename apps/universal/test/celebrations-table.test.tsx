@@ -307,12 +307,41 @@ describe("E1 · tabla de eventos", () => {
       expect(await screen.findByText(/La verás en «Archivadas»/)).toBeTruthy();
       fireEvent.click(screen.getByTestId("archive-cancel"));
       await waitFor(() => expect(screen.queryByTestId("archive-confirm")).toBeNull());
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("create-celebration")));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("archive-c-1")));
       fireEvent.click(screen.getByLabelText("Archivar XV de Sofía"));
       expect(await screen.findByText(/Su invitación dejará de verse\. Al desarchivarla vuelve con el mismo enlace\./)).toBeTruthy();
       fireEvent.click(screen.getByTestId("archive-confirm"));
       const banner = await screen.findByTestId("undo-banner");
       await waitFor(() => expect(document.activeElement).toBe(banner));
+    });
+
+    it("al cancelar un diálogo o cerrar el aviso, el foco vuelve al botón de la fila que lo abrió (o a «Crear» si la fila ya no está)", async () => {
+      const { client } = gateway({ "POST /celebrations/c-1/archive": () => ({ ...CELEBRATION, status: "ARCHIVED", version: 4 }) });
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      fireEvent.click(await screen.findByLabelText("Archivar Ana y Luis"));
+      fireEvent.click(await screen.findByTestId("archive-cancel"));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("archive-c-1")));
+      fireEvent.click(screen.getByLabelText("Duplicar XV de Sofía"));
+      fireEvent.click(await screen.findByTestId("duplicate-cancel"));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("duplicate-c-2")));
+      fireEvent.click(screen.getByLabelText("Archivar Ana y Luis"));
+      fireEvent.click(await screen.findByTestId("archive-confirm"));
+      await screen.findByTestId("undo-banner");
+      fireEvent.click(screen.getByTestId("undo-close"));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("create-celebration")));
+    });
+
+    it("los iconos del escritorio muestran su nombre como tooltip al enfocar o pasar el ratón y Personalizar no usa el icono de Ajustes", async () => {
+      const { client } = gateway();
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      const custom = await screen.findByLabelText("Personalizar Ana y Luis");
+      expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+      fireEvent.focus(custom);
+      expect(screen.getByRole("tooltip", { hidden: true }).textContent).toBe("Personalizar Ana y Luis");
+      fireEvent.blur(custom);
+      expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+      expect(custom.querySelector("[data-nav-icon]")?.getAttribute("data-nav-icon")).toBe("brush");
+      expect(custom.querySelector("[data-nav-icon=settings]")).toBeNull();
     });
 
     it("cancelar la confirmación no cambia nada; un fallo se dice en la fila y se puede reintentar", async () => {

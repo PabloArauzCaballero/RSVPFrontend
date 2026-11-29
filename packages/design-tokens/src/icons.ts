@@ -39,6 +39,7 @@ const arrow: readonly NavShape[] = [{ t: 'path', d: 'M5 12 H19 M13 6 L19 12 L13 
 const back: readonly NavShape[] = [{ t: 'path', d: 'M19 12 H5 M11 6 L5 12 L11 18' }];
 const refresh: readonly NavShape[] = [{ t: 'path', d: 'M19.5 12 A7.5 7.5 0 1 1 17 6.4' }, { t: 'path', d: 'M19 3.5 V7.5 H15' }];
 const copy: readonly NavShape[] = [{ t: 'rect', x: 8.5, y: 8.5, w: 11, h: 11, rx: 2 }, { t: 'path', d: 'M15.5 8.5 V6.5 A2 2 0 0 0 13.5 4.5 H6.5 A2 2 0 0 0 4.5 6.5 V13.5 A2 2 0 0 0 6.5 15.5 H8.5' }];
+const brush: readonly NavShape[] = [{ t: 'path', d: 'M18.5 4.5 L10.5 12.5 M10.5 12.5 C8 12 6 13.5 6 16 C6 18 5 19 4.5 19.5 C8 20.5 11.5 19 12 16.5 Z' }, { t: 'path', d: 'M17 6 L18.5 4.5 A1.4 1.4 0 0 1 20.5 6.5 L19 8' }];
 const archive: readonly NavShape[] = [{ t: 'rect', x: 4, y: 4.5, w: 16, h: 4.5, rx: 1 }, { t: 'path', d: 'M5.5 9 V18 A1.5 1.5 0 0 0 7 19.5 H17 A1.5 1.5 0 0 0 18.5 18 V9 M10 13 H14' }];
 const logout: readonly NavShape[] = [{ t: 'path', d: 'M10 4.5 H6.5 A2 2 0 0 0 4.5 6.5 V17.5 A2 2 0 0 0 6.5 19.5 H10' }, { t: 'path', d: 'M10 12 H20 M16 8 L20 12 L16 16' }];
 const moon: readonly NavShape[] = [{ t: 'path', d: 'M19.5 14.5 A8 8 0 1 1 9.5 4.5 A6.5 6.5 0 0 0 19.5 14.5 Z' }];
@@ -53,6 +54,6 @@ export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
   review: shield, catalog: grid, people, operation: sliders, more,
-  plus, check, close, trash, arrow, back, refresh, copy, archive, logout, moon, search, share, upload, pin, clock, source
+  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source
 };
 export const NAV_ICON_STROKE = 1.75;

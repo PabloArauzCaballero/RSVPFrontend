@@ -45,6 +45,19 @@ function focusSoon(ref: RefObject<View | null>): void {
   }, 0);
 }
 
+/** Gives the focus back to the button of the row that opened a dialog (its «Más» trigger in the narrow table); with no such row any more, or on a phone, to «Crear otra celebración». */
+function focusRow(id: string, kinds: readonly string[], fallback: RefObject<View | null>): void {
+  setTimeout(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      for (const key of [...kinds.map((kind) => `${kind}-${id}`), `more-${id}`]) {
+        const node = document.querySelector<HTMLElement>(`[data-testid="${key}"]`);
+        if (node) { node.focus(); return; }
+      }
+    }
+    focusSoon(fallback);
+  }, 0);
+}
+
 const asTitle = (celebration: Celebration, untitled: string): string => asText(celebration.content["title"]) || untitled;
 
 /** C2 · The table of the host's celebrations: open, customize, duplicate (reuse as a base) and archive, with «Crear otra celebración» always on top. */
@@ -113,7 +126,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
     const operationKind = archived ? "archive" : "unarchive";
     setOperation(id, { kind: operationKind, state: "pending" });
     setArchived.mutate({ target: { id, version }, archived }, {
-      onSuccess: () => { setOperation(id, undefined); setUndo(null); focusSoon(createRef); },
+      onSuccess: () => { setOperation(id, undefined); setUndo(null); focusRow(id, [archived ? "unarchive" : "archive"], createRef); },
       onError: (error) => setOperation(id, { kind: operationKind, state: "error", error })
     });
   };
@@ -142,7 +155,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
         <View ref={bannerRef} tabIndex={-1} role="status" testID="undo-banner" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
           <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t(undo.kind === "archived" ? "host.picker.undo.archived" : "host.picker.undo.unarchived", { title: undo.title })}</Text>
           <ActionButton variant="secondary" icon="back" label={t("host.picker.undo.action")} busy={operations[undo.id]?.state === "pending"} onPress={undoLast} testID="undo-archive" />
-          <ActionButton variant="secondary" icon="close" label={t("host.picker.undo.close")} onPress={() => { setUndo(null); focusSoon(createRef); }} testID="undo-close" />
+          <ActionButton variant="secondary" icon="close" label={t("host.picker.undo.close")} onPress={() => { const closing = undo; setUndo(null); focusRow(closing.id, [closing.kind === "archived" ? "unarchive" : "archive"], createRef); }} testID="undo-close" />
         </View>
       ) : null}
       {undo && operations[undo.id]?.state === "error" ? <Problem>{`${t(`host.picker.failed.${operations[undo.id]?.kind ?? "archive"}`)} ${operations[undo.id]?.error instanceof ApiError && (operations[undo.id]?.error as ApiError).status < 500 ? errorMessage(operations[undo.id]?.error, t) : ""}`.trim()}</Problem> : null}
@@ -161,9 +174,9 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
       {(query.data?.items.length ?? 0) >= LIST_LIMIT ? <Text style={styles.muted} testID="list-limit">{t("host.picker.limitNote", { count: LIST_LIMIT })}</Text> : null}
       {archiving ? (
         <ConfirmDialog still visible title={t("host.picker.archive.title", { title: archiving.title })} body={t(archiving.celebration.status === "PUBLISHED" ? "host.picker.archive.bodyPublished" : "host.picker.archive.bodyDraft")} confirmLabel={t("host.picker.archive.confirm")} confirmTestID="archive-confirm" cancelTestID="archive-cancel"
-          onConfirm={() => { const row = archiving; setArchiving(null); focusSoon(createRef); archive(row, true); }} onCancel={() => { setArchiving(null); focusSoon(createRef); }} />
+          onConfirm={() => { const row = archiving; setArchiving(null); focusSoon(createRef); archive(row, true); }} onCancel={() => { const row = archiving; setArchiving(null); focusRow(row.celebration.id, ["archive"], createRef); }} />
       ) : null}
-      {duplicating ? <DuplicateDialog row={duplicating.row} onClose={() => { setOperation(duplicating.row.celebration.id, undefined); setDuplicating(null); focusSoon(createRef); }} onCreated={(id) => { setDuplicating(null); onNavigate(withCelebration(HOST_ROUTES.summary, id)); }} setOperation={setOperation} /> : null}
+      {duplicating ? <DuplicateDialog row={duplicating.row} onClose={() => { setOperation(duplicating.row.celebration.id, undefined); setDuplicating(null); focusRow(duplicating.row.celebration.id, ["duplicate"], createRef); }} onCreated={(id) => { setDuplicating(null); onNavigate(withCelebration(HOST_ROUTES.summary, id)); }} setOperation={setOperation} /> : null}
     </Screen>
   );
 }
