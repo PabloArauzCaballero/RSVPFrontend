@@ -99,7 +99,14 @@ describe("CelebrationRenderer", () => {
       expect(titles).toEqual(["Viernes, 18 de diciembre", "Sábado, 19 de diciembre", "Domingo, 20 de diciembre"]);
       const perDay = [...document.querySelectorAll(".celebration-schedule-day")].map((day) => [...day.querySelectorAll("li strong")].map((node) => node.textContent));
       expect(perDay).toEqual([["Viernes cena"], ["Sábado boda", "Sábado fiesta"], ["Domingo brunch"]]);
-      for (const list of document.querySelectorAll(".celebration-schedule")) expect(document.getElementById(list.getAttribute("aria-labelledby") ?? "")).toBeTruthy();
+      expect([...document.querySelectorAll(".celebration-schedule")].map((list) => list.getAttribute("aria-label"))).toEqual(titles);
+      expect(document.querySelectorAll("[id^=schedule-day]")).toHaveLength(0);
+    });
+    it("an unparseable start is left out instead of breaking the page; en-US writes the day in English", () => {
+      cleanup();
+      render(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, locale: "en-US", content: { ...VIEW.content, schedule: [{ id: "x", title: "Bad", startsAt: "not-a-date" }, { id: "a", title: "Dinner", startsAt: "2026-12-18T23:00:00.000Z" }, { id: "b", title: "Wedding", startsAt: "2026-12-19T22:00:00.000Z" }] } }} t={t} now={NOW} />);
+      expect([...document.querySelectorAll(".celebration-schedule-day-title")].map((node) => node.textContent)).toEqual(["Friday, December 18", "Saturday, December 19"]);
+      expect(document.body.textContent).not.toContain("Bad");
     });
     it("each activity with a place names it and links «Cómo llegar» (point: directions; no point: address search)", () => {
       draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z", venueKey: "ceremony" }, { id: "b", title: "Brindis", startsAt: "2026-12-20T00:00:00.000Z" }],
@@ -112,6 +119,8 @@ describe("CelebrationRenderer", () => {
       const pinned = document.querySelector<HTMLAnchorElement>(".celebration-schedule a.celebration-schedule-directions");
       expect(pinned?.getAttribute("data-directions")).toBe("point");
       expect(pinned?.href).toContain("openstreetmap.org/directions");
+      expect(pinned?.getAttribute("rel")).toContain("noopener");
+      expect(pinned?.getAttribute("target")).toBe("_blank");
     });
   });
 
