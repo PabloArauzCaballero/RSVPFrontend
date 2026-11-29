@@ -1,13 +1,26 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type PropsWithChildren, type ReactNode } from "react";
-import { IdentityClient, isExpired, type SessionManager, type AuthState, type LoginInput, type PasswordRecoveryInput, type PasswordResetInput, type RegisterInput, type RegistrationLocale, type RegistrationProof, type Session } from "@rsvp/auth";
+import { IdentityClient, isExpired, type SessionManager, type AuthState, type DeviceVerificationInput, type LoginInput, type PasswordRecoveryInput, type PasswordResetInput, type RegisterInput, type RegistrationLocale, type RegistrationProof, type Session } from "@rsvp/auth";
 import type { ApiClient } from "@rsvp/api-client";
 import { claimsOf, type SessionClaims } from "../platform/session";
+import { deviceTokens } from "../platform/device-tokens";
 
 /** What a screen can do with the session. `state.status` is "loading" until the stored session is read. */
 export interface AuthApi {
   readonly state: AuthState;
   readonly claims: SessionClaims;
+  /**
+   * Native sends the token of an already verified device with the credentials. A new device is answered with the structured
+   * DEVICE_VERIFICATION_REQUIRED (`isDeviceVerificationRequired`): the code is already on its way to the e-mail.
+   */
   signIn(input: LoginInput): Promise<Session>;
+  /** Asks for a new sign-in code (the first one went out with the sign-in that needed it). Always 202. */
+  requestDeviceCode(input: { readonly email: string; readonly password: string }): Promise<void>;
+  /** Checks the code, opens the session and, on native, keeps the device token when the person asked to remember the device. */
+  verifyDeviceCode(input: DeviceVerificationInput): Promise<Session>;
+  /** Sends the 6-digit code that verifies the signed-in e-mail (needed to publish and to send to guests). */
+  requestEmailCode(): Promise<void>;
+  /** Checks that code and renews the session so it carries the verified e-mail. Resolves false when the e-mail is verified but the session could not be renewed (the next publish would be refused with a stale claim). */
+  verifyEmailCode(code: string): Promise<boolean>;
   register(input: RegisterInput, prepare?: (session: Session) => Promise<void>): Promise<Session>;
   /** Sign-up step 1 (Identity 2.3.0): always resolves for a well-formed address, whether or not it has an account. */
   requestRegistrationEmailCode(email: string, locale?: RegistrationLocale): Promise<void>;
@@ -40,9 +53,26 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
   useEffect(() => { void manager.restore(); }, [manager]);
   const value = useMemo<AuthApi>(() => {
     const identity = new IdentityClient(identityClient);
+    const accessToken = async (): Promise<string> => {
+      const token = await manager.tokenStore.getAccessToken();
+      if (!token) throw new Error("Sign in first");
+      return token;
+    };
+    const session = state.session;
     return {
-      state, claims: claimsOf(state.session),
-      signIn: (input) => manager.signIn(input),
+      state, claims: claimsOf(session),
+      signIn: async (input) => manager.signIn({ ...input, ...(input.deviceToken ? {} : await deviceTokens.get(input.email).then((token) => (token ? { deviceToken: token } : {}), () => ({}))) }),
+      requestDeviceCode: (input) => identity.requestLoginDeviceCode(input),
+      verifyDeviceCode: async (input) => {
+        const { session: opened, deviceToken } = await manager.signInWithDeviceCode(input);
+        if (deviceToken && input.rememberDevice) await deviceTokens.set(input.email, deviceToken).catch(() => undefined);
+        return opened;
+      },
+      requestEmailCode: async () => identity.requestEmailVerificationCode(await accessToken()),
+      verifyEmailCode: async (code) => {
+        await identity.verifyEmailVerificationCode(await accessToken(), code);
+        return manager.refresh().then(() => true, () => false);
+      },
       register: (input, prepare) => manager.register(input, prepare),
       requestRegistrationEmailCode: (email, locale) => identity.requestRegistrationEmailCode(email, locale),
       verifyRegistrationEmailCode: (email, code) => identity.verifyRegistrationEmailCode(email, code),
@@ -73,6 +103,10 @@ export function StaticAuthProvider({ claims, children }: PropsWithChildren<{ rea
     state: claims.userId ? { status: "authenticated", session: { accessToken: "", refreshToken: "", expiresIn: 0, userId: claims.userId, roles: [...claims.roles], organizationIds: [...claims.organizationIds] } } : { status: "anonymous", session: null },
     claims,
     signIn: async () => { throw new Error("Static session"); },
+    requestDeviceCode: async () => { throw new Error("Static session"); },
+    verifyDeviceCode: async () => { throw new Error("Static session"); },
+    requestEmailCode: async () => { throw new Error("Static session"); },
+    verifyEmailCode: async () => { throw new Error("Static session"); },
     register: async () => { throw new Error("Static session"); },
     requestRegistrationEmailCode: async () => { throw new Error("Static session"); },
     verifyRegistrationEmailCode: async () => { throw new Error("Static session"); },

@@ -15,6 +15,8 @@ import { LIMITS, overLimit } from "./limits";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Enter, SkeletonList, Stagger, SwitchRow, useColors } from "@rsvp/ui";
 import { Row, RowList } from "./gifts/offer-row";
+import { isEmailVerificationRequired } from "@rsvp/auth";
+import { useEmailGate } from "./email-verification";
 import { ActionButton, Celebrate, CheckMark, ConfirmDialog, Field, Notice, OverflowMenu, useStyles } from "./ui";
 
 /** C16 · What is still missing (from the event type, via the API), publish and unpublish with confirmation, share. */
@@ -62,6 +64,7 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
     return () => clearTimeout(timer);
   }, [inTransition]);
   const once = useSingleFlight();
+  const gate = useEmailGate();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
@@ -84,7 +87,8 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
     if (kind === "unpublish" && reasonExcess !== null) return;
     setDialog(null);
     const actions = { publish: { kind: "publish" as const }, unpublish: { kind: "unpublish" as const, reason: reason.trim() || null }, archive: { kind: "archive" as const } };
-    once((release) => action.mutate({ target: celebration, action: actions[kind] }, { onSettled: release }));
+    // The account's e-mail may have been verified differently than the session knows: the structured 403 opens the code sheet and, once verified, tries again.
+    once((release) => action.mutate({ target: celebration, action: actions[kind] }, { onSettled: release, onError: (error) => { gate.intercept(error, () => run(kind)); } }));
   };
   const share = async (): Promise<void> => {
     const clipboard = Platform.OS === "web" ? globalThis.navigator?.clipboard : undefined;
@@ -174,7 +178,8 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
           {marked ? null : <ActionButton icon="pin" variant="secondary" label={t("host.publish.place.mark")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebration.id))} testID="publish-place-mark" />}
         </View>
       ) : null}
-      <CelebrationErrorNotice error={fromError.length ? null : action.error} onReload={() => { void check.refetch(); refetch(); }} />
+      {gate.dialog}
+      <CelebrationErrorNotice error={fromError.length || isEmailVerificationRequired(action.error) ? null : action.error} onReload={() => { void check.refetch(); refetch(); }} />
       {celebration.status !== "ARCHIVED" ? (
         <View style={{ gap: spacing[3], maxWidth: 720 }}>
           {live ? (

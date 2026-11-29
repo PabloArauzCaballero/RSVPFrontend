@@ -5,6 +5,8 @@ import { Avatar, fonts } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { personalLinkPath } from "@rsvp/auth";
 import { ApiError } from "@rsvp/api-client";
+import { isEmailVerificationRequired } from "@rsvp/auth";
+import { useEmailGate } from "../email-verification";
 import { maskSecret, useCelebration, useChangeGuestGroup, useEraseGuest, useGuestDetail, useGuestGroups, useGuestLinkStatus, useGuestList, useIssueGuestToken, useRevokeGuestToken, type Celebration } from "@rsvp/query-hooks";
 import { copyText } from "../../platform/clipboard";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -26,6 +28,8 @@ interface Issued { readonly url: string; readonly masked: string; readonly expir
 /** State and actions of the guest's link, shared by the link block (copy, share) and the "Más opciones" block (reissue, revoke). */
 function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   const t = useT();
+  // Decision 15: handing a guest their link needs a verified e-mail only when the server says so (403); the sheet explains it and the action repeats after the code.
+  const gate = useEmailGate();
   const client = useApiClient();
   const issue = useIssueGuestToken(client, celebration?.id ?? "");
   const revoke = useRevokeGuestToken(client, celebration?.id ?? "");
@@ -44,6 +48,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
     setMessage("");
     issue.mutate({ guestId, rotate }, {
       onSettled: flight.end,
+      onError: (error) => { gate.intercept(error, () => generate(rotate)); },
       // The backend's canonical URL when it sent one; otherwise the same format built here from the configured origin.
       onSuccess: (token) => {
         const slug = celebration?.slug ?? "";
@@ -69,7 +74,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   };
   /** The primary action: a first link is generated at once; replacing a working one always asks first. */
   const start = (): void => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); };
-  return { issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
+  return { gate, issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
 }
 type GuestLink = ReturnType<typeof useGuestLink>;
 
@@ -97,7 +102,8 @@ function LinkSection({ link, name }: { readonly link: GuestLink; readonly name: 
       ) : link.status.isSuccess ? <Text style={styles.muted}>{t("guests.detail.link.none")}</Text>
         : link.status.isError ? <Text style={styles.muted}>{t("guests.detail.link.unknown")}</Text> : null}
       {message ? <Notice kind="success">{message}</Notice> : null}
-      <FailureNotice error={issue.error ?? revoke.error} />
+      <FailureNotice error={isEmailVerificationRequired(issue.error) ? revoke.error : issue.error ?? revoke.error} />
+      {link.gate.dialog}
       <ConfirmDialog visible={confirm !== null} danger title={confirm === "reissue" ? t("guests.detail.link.reissueTitle") : t("guests.detail.link.revokeTitle")} body={confirm === "reissue" ? t("guests.detail.link.reissueBody") : t("guests.detail.link.revokeBody")}
         confirmLabel={confirm === "reissue" ? t("guests.detail.link.reissue") : t("guests.detail.link.revoke")} onConfirm={link.confirmed} onCancel={() => link.setConfirm(null)} />
     </View>

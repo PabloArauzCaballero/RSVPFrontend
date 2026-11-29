@@ -56,6 +56,7 @@ const unsupported = (): never => { throw new Error("Sign-in is handled by the ap
 export const embeddedIdentity: IdentityApi = {
   login: async (): Promise<Session> => unsupported(),
   register: async (): Promise<Session> => unsupported(),
+  verifyLoginDeviceCode: async () => unsupported(),
   refresh: () => renewFromApp(),
   logout: async () => undefined,
   transport: "body"
