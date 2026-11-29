@@ -30,6 +30,27 @@ beforeEach(() => { navigate.mockClear(); resetSecureStore(); });
 afterEach(() => { cleanup(); });
 
 describe("REQ-F23-04 · status of each gift", () => {
+  it("uses the public catalog photo when present and keeps the monogram for an external or missing listing", async () => {
+    const url = "https://media.test/torta.webp";
+    const { client, calls } = fakeClient(handlers({
+      "GET /gifts/celebrations/c-1/items": () => ({
+        items: [gift("Torta"), gift("Mesa", { productListingId: "missing" }), gift("Vajilla", { productListingId: "no-photo" }), gift("Tienda", { source: "EXTERNAL", productListingId: "external" })],
+        partnerPriorityEnabled: true
+      }),
+      [`GET /listings/${LISTING}`]: () => ({ id: LISTING, imageUrl: url, destinationTypes: ["WHATSAPP"] }),
+      "GET /listings/no-photo": () => ({ id: "no-photo" }),
+      "GET /listings/missing": () => new HttpFailure(404)
+    }));
+    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+
+    const thumbnail = await screen.findByTestId("gift-thumbnail-Torta");
+    expect(thumbnail.getAttribute("aria-hidden")).toBe("true");
+    expect(within(screen.getByTestId("gift-Mesa")).getByText("M")).toBeTruthy();
+    expect(within(screen.getByTestId("gift-Vajilla")).getByText("V")).toBeTruthy();
+    expect(within(screen.getByTestId("gift-Tienda")).getByText("T")).toBeTruthy();
+    expect(calls.some(({ path }) => path === "/listings/external")).toBe(false);
+  });
+
   it("lists cataloged gifts first with their status and offers the proposal approval", async () => {
     const { client, calls } = fakeClient(handlers({ "GET /gifts/celebrations/c-1/items": () => GIFTS, "POST /gifts/celebrations/c-1/items/Licuadora/approve": () => gift("Licuadora") }));
     renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
@@ -618,6 +639,7 @@ describe("D-3 · the host releases a reserved gift", () => {
   it("only a committed gift offers «Liberar regalo»; it asks first and sends one cancel with an Idempotency-Key", async () => {
     const { client, calls } = fakeClient(base({ "POST /gifts/celebrations/c-1/reservations/r9/cancel": () => ({ ...COMMITTED.items[0], status: "CANCELLED", cancellationReason: "HOST_CANCELLED" }) }));
     renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect((await screen.findByTestId("gift-by-Mesa")).textContent).toBe("Reservado por Marta");
     fireEvent.click(await screen.findByTestId("release-Mesa"));
     expect(screen.queryByTestId("release-Torta")).toBeNull();
     expect(screen.getByText("¿Liberar este regalo?")).toBeTruthy();
@@ -627,6 +649,34 @@ describe("D-3 · the host releases a reserved gift", () => {
     expect(posts.map((call) => call.path)).toEqual(["/gifts/celebrations/c-1/reservations/r9/cancel"]);
     expect(posts[0]?.headers.get("idempotency-key")).toBeTruthy();
   });
+  it("shows multiple confirmed requesters and identifies the exact reservation being released", async () => {
+    const { client } = fakeClient(base({
+      "GET /gifts/celebrations/c-1/reservations": () => ({
+        items: [...COMMITTED.items, { ...COMMITTED.items[0], id: "r10", guestDisplayName: "Luis", showName: false }]
+      })
+    }));
+    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect((await screen.findByTestId("gift-by-Mesa")).textContent).toBe("Reservado por Marta, Luis");
+    fireEvent.click(screen.getByTestId("release-Mesa"));
+    expect(within(screen.getByRole("dialog")).getByText("Reservado por Luis")).toBeTruthy();
+  });
+
+  it.each([
+    { requesterHidden: true, showRequesterToHost: true },
+    { requesterHidden: false, showRequesterToHost: false }
+  ])("keeps the reservation name private with settings %o", async ({ requesterHidden, showRequesterToHost }) => {
+    const { client } = fakeClient(base({
+      "GET /gifts/celebrations/c-1/items": () => ({ ...GIFTS, items: [gift("Mesa", { status: "COMMITTED", reservedByName: "Nombre antiguo" })] }),
+      "GET /gifts/celebrations/c-1/reservations": () => ({ items: [{ ...COMMITTED.items[0], requesterHidden }] }),
+      "GET /gifts/celebrations/c-1/gift-settings": () => ({ showRequesterToHost, showRequesterToGuests: false, version: 1 })
+    }));
+    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("visibility-showRequesterToHost");
+    fireEvent.click(await screen.findByTestId("release-Mesa"));
+    expect(screen.queryByTestId("gift-by-Mesa")).toBeNull();
+    expect(screen.queryByText(/Marta|Nombre antiguo/)).toBeNull();
+  });
+
   const mesa = (availability: string) => ({ items: [gift("Mesa", { status: "COMMITTED", availability })], partnerPriorityEnabled: true });
   const cancelled = () => ({ ...COMMITTED.items[0], status: "CANCELLED", cancellationReason: "HOST_CANCELLED" });
   it.each([

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddGiftScreen } from "../src/host/gifts/add-screen";
 import { GiftsScreen } from "../src/host/gifts/gifts-screen";
 import { resetSecureStore } from "./stubs/expo-secure-store";
-import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, type Handler } from "./support";
+import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, WEDDING, type Handler } from "./support";
 
 const navigate = vi.fn();
 /** The hook retries one transient failure (the shared policy), so its error state shows after the retry delay. */
@@ -122,6 +122,36 @@ describe("R4 · step 1 · ideas recommended for the event type and the city", ()
     expect(card.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByTestId("wizard-selected").textContent).toBe("Marca al menos una idea para seguir.");
     expect((screen.getByTestId("wizard-next") as HTMLButtonElement).disabled || screen.getByTestId("wizard-next").getAttribute("aria-disabled") === "true").toBe(true);
+  });
+
+  it("lets a birthday host browse all eligible ideas when the recommended gift is already listed", async () => {
+    const { calls } = await open({
+      ...baseHandlers({ ...CELEBRATION, eventTypeCode: "BIRTHDAY" }),
+      "GET /celebrations/event-types": () => ({ items: [{ ...WEDDING, code: "BIRTHDAY", name: "Cumpleaños" }] }),
+      [RECS]: ({ url }) => url.includes("eventType=BIRTHDAY")
+        ? { eventType: "BIRTHDAY", city: null, scope: "EVENT_TYPE", items: [CAKE] }
+        : { eventType: null, city: "santa-cruz", scope: "ALL_IDEAS", items: [CAKE, DINNER] },
+      [`GET ${ITEMS}`]: () => ({ ...EMPTY_LIST, items: [gift("g1", { giftIdeaCode: "CAKE" })] })
+    });
+    expect(await screen.findByTestId("idea-listed-CAKE")).toBeTruthy();
+    expect(screen.getByTestId("wizard-headline").textContent).toContain("Cumpleaños");
+    expect(screen.queryByTestId("idea-DINNERWARE_SET")).toBeNull();
+
+    fireEvent.change(screen.getByTestId("wizard-city"), { target: { value: "santa-cruz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas las ideas" }));
+    await screen.findByTestId("idea-DINNERWARE_SET");
+    expect(calls.some((call) => call.url === "/providers/gift-ideas/recommendations?city=santa-cruz&locale=es-BO")).toBe(true);
+    expect(screen.getByTestId("wizard-headline").textContent).toBe("Ideas de regalo");
+    expect(screen.getByTestId("idea-CAKE").getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver recomendadas" }));
+    await screen.findByTestId("idea-listed-CAKE");
+    expect(screen.queryByTestId("idea-DINNERWARE_SET")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas las ideas" }));
+    fireEvent.click(await screen.findByTestId("idea-DINNERWARE_SET"));
+    await next(/Elige un producto por idea/);
+    expect(screen.getByTestId("product-vajilla")).toBeTruthy();
+    expect(calls.some((call) => call.path === "/providers" || call.path === "/listings")).toBe(false);
   });
 
   it("states: loading, empty (with the way to a store), error with «Reintentar» and no connection", async () => {

@@ -11,6 +11,7 @@ import { LinkState, OfflineState } from "./link-states";
 import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
 import { clearGiftCredential, readGiftCredential, saveGiftCredential } from "./gift-credential";
 import { partnerRedirectUrl } from "../platform/partner-link";
+import { isSafeHttps } from "../platform/safe-https";
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from "./gift-card-parts";
 import { useGuestPurchasePrompt } from "./purchase-prompt";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -40,11 +41,6 @@ function GiftPhoto({ item, url }: { readonly item: GiftItem; readonly url: strin
   if (!url || url === failed || !isSafeHttps(url)) return null;
   return <Image testID={`gift-photo-${item.id}`} source={{ uri: url }} accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(url)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
 }
-/** An `https` URL without credentials: the only kind of host-typed link (photo or store) the app opens or loads. */
-function isSafeHttps(value: string): boolean {
-  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; }
-}
-
 export interface GuestGiftsScreenProps {
   readonly slug: string;
   /** The credential from the personal link, when the address carried it; otherwise the one kept for this celebration. */

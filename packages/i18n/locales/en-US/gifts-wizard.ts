@@ -7,12 +7,13 @@ export const giftsWizardEnUS: DeepStrings<typeof giftsWizardEsBO> = {
   ideas: {
     title: "Pick gift ideas", intro: "Tick the ideas you want. Then pick a product for each one.",
     recommended: "Recommended for your celebration ({{event}}) in {{city}}", recommendedNoCity: "Recommended for your celebration ({{event}})", allIdeas: "Gift ideas",
+    showAll: "See all ideas", showRecommended: "See recommendations",
     cityLabel: "Delivery city", cityAny: "All cities", cityHelp: "We show first the products that deliver to that city.",
     count_one: "{{count}} product · {{range}}", count_other: "{{count}} products · {{range}}", range: "{{min}} – {{max}}", rangeSingle: "{{price}}",
     alreadyListed: "Already on your list", choose: "Pick the idea {{name}}", chooseListed: "{{name}}: already on your list",
     selected_one: "{{count}} idea picked", selected_other: "{{count}} ideas picked", continue: "Choose products", needOne: "Tick at least one idea to continue.",
     emptyTitle: "No products for your celebration yet", emptyBody: "When a verified provider publishes complete products, their ideas will show up here. Meanwhile you can add a gift from a store.", emptyStore: "Add from a store",
-    allListed: "You already have a gift for every available idea. You can see them on your list.",
+    allListed: "You already have a gift for every idea shown here.",
     filterRange: "Showing ideas with prices {{range}}", clearFilter: "Clear filter", filterNone: "No idea has products in that price range.",
     loading: "Loading gift ideas…", error: "We could not load the gift ideas.", offline: "No connection right now. Check your internet and try again."
   },
