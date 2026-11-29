@@ -90,7 +90,12 @@ describe("editor dentro de la app · pantalla nativa", () => {
     expect(view?.source?.uri).toBe(`${ORIGIN}/diseno?c=c-1`);
     expect(view?.source?.uri).not.toContain(token);
     expect(view?.injectedJavaScriptBeforeContentLoaded).toContain(token);
-    expect(view?.originWhitelist).toEqual([ORIGIN]);
+    // Every web address must reach `onShouldStartLoadWithRequest`: what is not listed here opens the system browser, inner frames included.
+    const listed = (url: string): boolean => (view?.originWhitelist ?? []).some((item) => new RegExp(`^${item.replace(/\*/g, ".*")}`).test(url));
+    expect(listed(ORIGIN)).toBe(true);
+    expect(listed("https://sitio.example/vista-previa")).toBe(true);
+    expect(view?.onShouldStartLoadWithRequest?.({ url: "https://sitio.example/vista-previa", isTopFrame: false } as never)).toBe(true);
+    expect(view?.onShouldStartLoadWithRequest?.({ url: "https://sitio.example/otra", isTopFrame: true } as never)).toBe(false);
     expect(view?.onShouldStartLoadWithRequest?.({ url: "https://otro.test", isTopFrame: true })).toBe(false);
   });
 
