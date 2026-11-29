@@ -25,6 +25,9 @@ function useVisibleHeight(active: boolean): number {
 const text = (option: { label: string; count?: number }): string => (option.count === undefined ? option.label : `${option.label} (${option.count})`);
 
 /**
+ * The sheet opens with `animationType="none"` on purpose: iOS' fade starts the content at opacity 0 and, with the keyboard
+ * rising at the same time, the sheet looked blank. The chosen row also carries a check, so the mark never depends on colour alone.
+ *
  * Long-list picker (web and native): a button that opens a sheet with a search field on top and the radios under it.
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
@@ -54,7 +57,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
         </View>
       </Pressable>
-      <Modal transparent statusBarTranslucent visible={open} animationType="fade" onRequestClose={closeAndFocus} onShow={() => input.current?.focus()}>
+      <Modal transparent statusBarTranslucent visible={open} animationType="none" onRequestClose={closeAndFocus} onShow={() => input.current?.focus()}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1 }}>
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
             <Pressable role="button" accessibilityLabel={strings.close} onPress={closeAndFocus} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.scrim }} />
@@ -81,7 +84,10 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                     const on = option.value === value;
                     return (
                       <Pressable key={option.value} role="radio" aria-checked={on} accessibilityLabel={text(option)} testID={testID ? `${testID}-option-${option.value}` : undefined} onPress={() => { closeAndFocus(); onChange(option.value); }} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: on ? palette.primaryMuted : 'transparent' }}>
-                        <Text style={{ color: palette.text, fontSize: typography.fontSize.base, fontFamily: fonts.sans, fontWeight: on ? '600' : '400' }}>{text(option)}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+                          <Text style={{ flexShrink: 1, color: palette.text, fontSize: typography.fontSize.base, fontFamily: fonts.sans, fontWeight: on ? '600' : '400' }}>{text(option)}</Text>
+                          {on ? <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: palette.primary, fontSize: typography.fontSize.base, fontWeight: '700' }}>✓</Text> : null}
+                        </View>
                       </Pressable>
                     );
                   })}
