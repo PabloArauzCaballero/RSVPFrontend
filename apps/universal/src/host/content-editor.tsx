@@ -221,10 +221,13 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     update(part, value);
   };
 
+  const copy = (key: Parameters<typeof eventCopy>[2]): string => eventCopy(t, celebration.eventTypeCode, key);
+  /** The story part reads per type ("Historia" for a wedding, "Sobre el evento" for a corporate one); the rest read the same for all. */
+  const partName = (part: EditorSection): string => (part === "historia" ? copy("storyName") : t(editorSectionLabel[part]));
   /** What saving would send, or why it cannot be sent. Also tells whether there is anything unsaved. */
   const plan = (hasPassed: boolean): Plan => {
     if (slugIssue) return { ok: false, message: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) };
-    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLongIn", { sections: tooLongSections.map((part) => t(editorSectionLabel[part])).join(", ") }) };
+    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLongIn", { sections: tooLongSections.map((part) => partName(part)).join(", ") }) };
     if (!date.ok) return { ok: false, message: t(isCalendarDate(eventDate.date.trim()) ? "host.onboarding.timeInvalid" : "host.onboarding.dateInvalid") };
     if (hasPassed) return { ok: false, message: t("host.onboarding.dateRejected") };
     if (endDay && !isCalendarDate(endDay.trim())) return { ok: false, message: t("host.onboarding.dateInvalid") };
@@ -281,9 +284,6 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     once((release) => { mutation.mutateAsync({ target: celebration, patch: { ...(result.slugChanged ? { slug } : {}), ...(Object.keys(result.patch).length ? { content: result.patch } : {}) } }).then(() => onSaved(true), () => undefined).finally(release); });
   };
   const profile = eventProfile(eventType, celebration.content, EDITOR_SECTIONS);
-  const copy = (key: Parameters<typeof eventCopy>[2]): string => eventCopy(t, celebration.eventTypeCode, key);
-  /** The story part reads per type ("Historia" for a wedding, "Sobre el evento" for a corporate one); the rest read the same for all. */
-  const partName = (part: EditorSection): string => (part === "historia" ? copy("storyName") : t(editorSectionLabel[part]));
   const extraNames: Readonly<Record<ExtraPart, string>> = { dressCode: t("host.editor.extra.dressCode"), faq: t("host.editor.extra.faq"), recommendations: t("host.editor.extra.recommendations") };
   const extrasAbout = t("host.editor.about.extras", { list: new Intl.ListFormat(locale, { type: "conjunction" }).format(profile.extras.map((extra) => extraNames[extra].toLowerCase())) });
   /** A link to a part this type does not use (or a stale one) lands on the basics, never on an empty page. */
@@ -402,7 +402,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
       {profile.parts.map((item) => (
         <View key={item}>
           <SectionRow section={item} name={partName(item)} state={states[item]} current={item === shown} onPress={() => go(item)} />
-          {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{bodies[item]()}</View></Enter> : null}
+          {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{body(item)}</View></Enter> : null}
         </View>
       ))}
     </View>
@@ -414,7 +414,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           <View style={{ width: LIST_WIDTH }}>{list}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Enter from="down" key={shown}>{bodies[shown]()}</Enter>
+            <Enter from="down" key={shown}>{body(shown)}</Enter>
           </View>
         </View>
       ) : list}
