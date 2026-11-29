@@ -70,7 +70,7 @@ export function FilterSelect<T extends string = string>({ label, options, value,
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
         </View>
       </Pressable>
-      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal transparent visible={open} animationType="none" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel={label} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: palette.scrim }} onPress={() => setOpen(false)}>
           <View role="radiogroup" accessibilityLabel={label} style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[3], paddingBottom: spacing[6] }}>
             {options.map((option) => {

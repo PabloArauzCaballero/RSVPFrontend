@@ -5,6 +5,8 @@
  */
 .mkt { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.25rem; }
 .mkt > * { min-width: 0; }
+/* The invitation's section bar outside a themed celebration: the page's own tokens stand in for the celebration's. */
+.mkt .celebration-nav { --celebration-text: var(--text); --celebration-accent: var(--text); --celebration-muted: var(--text-muted); --celebration-space: 0; margin: 0 -1rem; padding-inline: 1rem; }
 .mkt__head { display: grid; gap: .5rem; }
 .mkt__back { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .mkt h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(1.75rem, 5vw, 2.5rem); letter-spacing: -.02em; line-height: 1.1; }

@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { LEGAL_DOCUMENTS, legalBlocks, type LegalDocument } from "@rsvp/i18n";
 import { spacing } from "@rsvp/design-tokens";
 import { useT } from "../platform/providers";
+import { Logo } from "@rsvp/ui";
 import { TextLink, useAuthStyles } from "../auth/auth-ui";
 
 /** The draft of a legal text is marked as such until the legal review (P6) replaces the "-borrador" version. */
@@ -20,6 +21,7 @@ export function LegalScreen({ document, onNavigate }: { readonly document: Legal
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.panelContentNarrow]}>
       <View style={[styles.column, { maxWidth: 680, gap: spacing[5] }]}>
+        <Logo tone="auto" height={28} />
         {isDraftLegalVersion(version) ? <View accessibilityRole="alert" style={styles.banner}><Text style={styles.bannerText}>{t("legal.draftBanner")}</Text></View> : null}
         <Text accessibilityRole="header" style={styles.title}>{t(`legal.${document}.title`)}</Text>
         <Text style={styles.hint}>{t("legal.updated", { version })}</Text>
@@ -29,7 +31,7 @@ export function LegalScreen({ document, onNavigate }: { readonly document: Legal
             <Text accessibilityRole="header" style={[styles.label, { fontSize: 18 }]}>{t(`legal.${document}.sections.${section}.heading`)}</Text>
             {legalBlocks(t(`legal.${document}.sections.${section}.body`)).map((block, index) => block.kind === "paragraph"
               ? <Text key={index} style={styles.intro}>{block.text}</Text>
-              : <View key={index} accessibilityRole="list" style={{ gap: spacing[1] }}>{block.items.map((item) => <Text key={item} style={styles.intro}>{`•  ${item}`}</Text>)}</View>)}
+              : <View key={index} accessibilityRole="list" style={{ gap: spacing[1] }}>{block.items.map((item) => <View key={item} role="listitem" style={{ flexDirection: "row", gap: spacing[2] }}><Text aria-hidden style={styles.intro}>•</Text><Text style={[styles.intro, { flex: 1, minWidth: 0 }]}>{item}</Text></View>)}</View>)}
           </View>
         ))}
         <TextLink label={t(`legal.links.${other}`)} onPress={() => onNavigate(LEGAL_DOCUMENTS[other].path)} />

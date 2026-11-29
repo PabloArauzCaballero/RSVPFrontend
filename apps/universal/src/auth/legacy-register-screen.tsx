@@ -123,7 +123,7 @@ export function LegacyRegisterScreen({ onNavigate, returnTo = null }: AuthScreen
           <AuthField label={t("auth.passwordConfirmation")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={() => { void submit(); }} {...field("passwordConfirmation")} />
           <View style={{ gap: spacing[1] }}>
             <Checkbox label={t("legal.consent.accept")} value={termsAccepted} onChange={setTermsAccepted} state={busy ? "disabled" : "default"} error={errors["terms"]} />
-            <View style={authStyles.switchRow}>
+            <View style={[authStyles.switchRow, { paddingLeft: spacing[8], gap: spacing[4] }]}>
               <TextLink label={t("legal.links.terms")} onPress={() => onNavigate("/terminos")} />
               <TextLink label={t("legal.links.privacy")} onPress={() => onNavigate("/privacidad")} />
             </View>

@@ -132,7 +132,7 @@ describe("parts of the invitation and their progress", () => {
     expect(patchBody(calls).content).toMatchObject({ venueName: "Otro salón", locations: { main: { lat: -17.8, lng: -63.2, reference: "Portón verde" } } });
     calls.length = 0;
     fireEvent.click(screen.getByTestId("field-venue-remove"));
-    expect(screen.getByText(/Sin punto en el mapa/)).toBeTruthy();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(patchBody(calls)).toBeTruthy());
     expect(patchBody(calls).content).toMatchObject({ locations: null, venueMapUrl: null });

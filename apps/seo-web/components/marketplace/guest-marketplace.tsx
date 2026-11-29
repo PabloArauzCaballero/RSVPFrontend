@@ -1,5 +1,6 @@
 import { formatMinor, type AppLocale, type Translate } from "@rsvp/i18n/server";
 import { MARKETPLACE_PAGE_SIZE, marketplacePath, type MarketplaceCard, type MarketplaceCategory } from "@rsvp/query-hooks";
+import { SectionNav } from "@rsvp/celebration-theme";
 import { ImpressionTracker } from "../impression-tracker";
 import { CheckMark } from "../brand/check-mark";
 import { EmptyArt, OfflineArt } from "../brand/illustrations";
@@ -28,6 +29,8 @@ function Shell({ slug, title, t, lang, children }: { readonly slug: string; read
   return (
     <main className="rsvp-shell mkt">
       <span hidden data-quiet-chrome="" />
+      {/* The invitation's bar as far as this page knows it: «Inicio» and this tab (current). The sections need the celebration's content, which this page does not read; «Inicio» leads to them. */}
+      <SectionNav props={{ basePath: `/c/${encodeURIComponent(slug)}`, providersHref: `${marketplacePath(slug)}?lang=${lang}`, providersCurrent: true, t }} sections={[]} />
       <header className="mkt__head">
         <a className="mkt__back" href={`/c/${encodeURIComponent(slug)}?lang=${lang}`} data-link-kind="internal">{t("directory.guestMarketplace.back")}</a>
         <h1>{t("directory.guestMarketplace.title")}</h1>
