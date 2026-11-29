@@ -125,3 +125,27 @@ export function pickTime(label: string, value: string, index = 0): void {
   fireEvent.click(screen.getByTestId(hours >= 12 ? "time-pm" : "time-am"));
   fireEvent.click(screen.getByTestId("time-done"));
 }
+
+/**
+ * Picks `value` in a FilterSelect: a native `<select>` (up to 8 options) takes a change; a searchable one (more than 8)
+ * opens its sheet and presses the option, found by its test id (`<testID>-option-<value>`) or, failing that, by its name.
+ */
+export function choose(target: HTMLElement | string, value: string, name: string = value): void {
+  const element = typeof target === "string" ? screen.getByTestId(target) : target;
+  if (element instanceof HTMLSelectElement) { fireEvent.change(element, { target: { value } }); return; }
+  fireEvent.click(element);
+  const id = element.getAttribute("data-testid");
+  fireEvent.click((id ? screen.queryByTestId(`${id}-option-${value}`) : null) ?? screen.getByRole("radio", { name }));
+}
+
+/** The value a FilterSelect shows, whichever kind it is (a searchable one is opened and closed again to read it). */
+export function chosenValue(target: HTMLElement | string): string {
+  const element = typeof target === "string" ? screen.getByTestId(target) : target;
+  if (element instanceof HTMLSelectElement) return element.value;
+  fireEvent.click(element);
+  const prefix = `${element.getAttribute("data-testid") ?? ""}-option-`;
+  const checked = screen.getAllByRole("radio").find((radio) => radio.getAttribute("aria-checked") === "true" && (radio.getAttribute("data-testid") ?? "").startsWith(prefix));
+  const value = (checked?.getAttribute("data-testid") ?? prefix).slice(prefix.length);
+  fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1) as HTMLElement);
+  return value;
+}

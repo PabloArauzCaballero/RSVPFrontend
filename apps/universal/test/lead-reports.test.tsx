@@ -11,7 +11,7 @@ import { MetricsScreen as PortalMetricsScreen } from "../src/provider/metrics-sc
 import { MetricsScreen as AdminMetricsScreen } from "../src/admin/insight";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
-import { ADMIN, fakeClient, GEO, HOST, HttpFailure, renderApp, type Handler } from "./support";
+import { ADMIN, choose, chosenValue, fakeClient, GEO, HOST, HttpFailure, renderApp, type Handler } from "./support";
 
 const saveTextFile = vi.hoisted(() => vi.fn(async (): Promise<"downloaded" | "shared" | "dismissed" | "failed"> => "downloaded"));
 vi.mock("../src/platform/files", () => ({ saveTextFile, canPickTextFile: false, pickTextFile: async () => null }));
@@ -130,13 +130,13 @@ describe("portal · leads list with filters (D-10 #34, PF-1)", () => {
     renderApp(<LeadsScreen />, client, HOST);
     await screen.findByTestId("lead-a");
     await waitFor(() => expect((screen.getByTestId("filter-product") as HTMLSelectElement).options.length).toBe(2));
-    fireEvent.change(screen.getByTestId("filter-month"), { target: { value: currentMonth("America/La_Paz") } });
+    choose("filter-month", currentMonth("America/La_Paz"));
     fireEvent.change(screen.getByTestId("filter-product"), { target: { value: LID } });
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "PHONE" } });
+    choose("filter-destination", "PHONE");
     expect(await screen.findByText("Ningún toque coincide con estos filtros.")).toBeTruthy();
     const last = calls.filter((call) => call.path === `/providers/${PID}/leads`).at(-1);
     expect(last?.url).toBe(`/providers/${PID}/leads?limit=50&offset=0&month=${currentMonth("America/La_Paz")}&listingId=${LID}&destination=PHONE&locale=es-BO`);
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "__all__" } });
+    choose("filter-destination", "__all__");
     await screen.findByTestId("lead-a");
     expect(calls.some((call) => call.url === `/providers/${PID}/leads?limit=50&offset=0&month=${currentMonth("America/La_Paz")}&listingId=${LID}&locale=es-BO`)).toBe(true);
     expect(screen.queryByText("Ningún toque coincide con estos filtros.")).toBeNull();
@@ -145,11 +145,11 @@ describe("portal · leads list with filters (D-10 #34, PF-1)", () => {
     const { client, calls } = fakeClient(portal({ [`GET /providers/${PID}/leads`]: (call) => (call.url.includes("destination=PHONE") ? new HttpFailure(503) : { items: [lead("a")], total: 1 }) }));
     renderApp(<LeadsScreen />, client, HOST);
     await screen.findByTestId("lead-a");
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "PHONE" } });
+    choose("filter-destination", "PHONE");
     expect(await screen.findByTestId("error-retry")).toBeTruthy();
     expect(screen.getByTestId("filter-destination")).toBeTruthy();
     expect(screen.getByTestId("filter-month")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "__all__" } });
+    choose("filter-destination", "__all__");
     await screen.findByTestId("lead-a");
     expect(calls.length).toBeGreaterThan(1);
   });
@@ -159,7 +159,7 @@ describe("portal · leads list with filters (D-10 #34, PF-1)", () => {
     const { client } = fakeClient(portal({ [`GET /providers/${PID}/leads`]: (call) => (call.url.includes("destination=PHONE") ? gate.then(() => ({ items: [], total: 0 })) : { items: [lead("a")], total: 1 }) }));
     renderApp(<LeadsScreen />, client, HOST);
     await screen.findByTestId("lead-a");
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "PHONE" } });
+    choose("filter-destination", "PHONE");
     await waitFor(() => expect(screen.getByTestId("leads-body").getAttribute("aria-busy")).toBe("true"));
     expect(screen.getByTestId("lead-a")).toBeTruthy();
     release?.();
@@ -197,7 +197,7 @@ describe("portal · monthly report on Resultados", () => {
     await screen.findByTestId("report-totals");
     await waitFor(() => expect((screen.getByTestId("filter-product") as HTMLSelectElement).options.length).toBe(2));
     fireEvent.change(screen.getByTestId("filter-product"), { target: { value: LID } });
-    fireEvent.change(screen.getByTestId("filter-destination"), { target: { value: "WHATSAPP" } });
+    choose("filter-destination", "WHATSAPP");
     expect(await screen.findByText("Sin toques este mes")).toBeTruthy();
     expect(calls.filter((call) => call.path.endsWith("/leads/report")).at(-1)?.url).toContain(`listingId=${LID}&destination=WHATSAPP`);
   });
@@ -306,10 +306,10 @@ describe("admin · billable lead report and CSV (D-10 #33)", () => {
     const { client, calls } = fakeClient(adminHandlers({ "GET /providers/admin/leads/report.csv": () => csv }));
     renderApp(<AdminMetricsScreen onNavigate={vi.fn()} />, client, ADMIN);
     await screen.findByTestId(`admin-lead-totals-${PID}`);
-    fireEvent.change(screen.getByTestId("admin-lead-provider"), { target: { value: PID } });
+    choose("admin-lead-provider", PID);
     fireEvent.click(screen.getByTestId("admin-lead-csv"));
     await waitFor(() => expect(saveTextFile).toHaveBeenCalledTimes(1));
-    const month = (screen.getByTestId("admin-lead-month") as HTMLSelectElement).value;
+    const month = chosenValue("admin-lead-month");
     expect(saveTextFile).toHaveBeenCalledWith(`leads-${month}.csv`, csv);
     expect(calls.find((call) => call.path.endsWith("report.csv"))?.url).toBe(`/providers/admin/leads/report.csv?month=${month}&providerId=${PID}&locale=es-BO`);
     expect(await screen.findByText(`Descargamos leads-${month}.csv.`)).toBeTruthy();

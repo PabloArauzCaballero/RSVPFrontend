@@ -1,0 +1,51 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(() => { cleanup(); vi.resetModules(); vi.doUnmock('react-native'); });
+
+const cities = ['La Paz', 'El Alto', 'Santa Cruz', 'Cochabamba', 'Sucre', 'Oruro', 'Potosí', 'Tarija', 'Trinidad', 'Cobija'].map((name) => ({ value: name, label: name }));
+
+/** Renders the picker as an iPhone would (`Platform.OS === 'ios'`) and records the props the Modal receives. */
+async function load() {
+  vi.resetModules();
+  const rn = await import('react-native');
+  const modalProps: Array<Record<string, unknown>> = [];
+  vi.doMock('react-native', () => ({
+    ...rn,
+    Platform: { ...rn.Platform, OS: 'ios', select: (spec: Record<string, unknown>) => spec.ios ?? spec.default },
+    Modal: (props: Record<string, unknown> & { visible?: boolean; children?: unknown }) => { modalProps.push(props); return props.visible ? props.children : null; }
+  }));
+  const { SearchableSelect } = await import('./searchable-select');
+  const { UiProvider } = await import('./theme');
+  function Harness() {
+    const [value, setValue] = useState('La Paz');
+    return <UiProvider><SearchableSelect label="Ciudad" options={cities} value={value} onChange={setValue} testID="city" /></UiProvider>;
+  }
+  render(<Harness />);
+  return modalProps;
+}
+
+describe('SearchableSelect on iOS', () => {
+  it('opens its sheet with no opacity animation (a fade left it blank on the iPhone)', async () => {
+    const modalProps = await load();
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(modalProps.at(-1)?.visible).toBe(true);
+    expect(modalProps.every((props) => props.animationType === 'none')).toBe(true);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+  });
+
+  it('marks the tapped city, closes the sheet and shows it on the trigger', async () => {
+    const modalProps = await load();
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('radio', { name: 'La Paz' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Sucre' }));
+    expect(modalProps.at(-1)?.visible).toBe(false);
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByRole('combobox').getAttribute('aria-label')).toBe('Ciudad: Sucre');
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('radio', { name: 'Sucre' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'La Paz' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getAllByText('✓')).toHaveLength(1);
+  });
+});

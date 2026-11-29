@@ -7,7 +7,7 @@ import { PublishScreen } from "../src/host/publish-checklist";
 import { SettingsScreen } from "../src/host/settings-screen";
 import { TemplatesScreen } from "../src/host/templates-screen";
 import { ANONYMOUS } from "../src/platform/session";
-import { ADMIN, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
+import { ADMIN, choose, chosenValue, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
 
 /** Tests for requirements that had no proof: F13-01 save, F11-02 screens, F12-02/05/06, F13-05. */
 const navigate = vi.fn();
@@ -24,12 +24,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     await screen.findByTestId("save-settings");
     // Zone and currency are under «Más opciones», as selectors that already show the stored values.
     fireEvent.click(screen.getByTestId("more-settings"));
-    expect((screen.getByTestId("settings-time-zone") as HTMLSelectElement).value).toBe("America/La_Paz");
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("BOB");
+    expect(chosenValue("settings-time-zone")).toBe("America/La_Paz");
+    expect(chosenValue("settings-currency")).toBe("BOB");
     // Drop English, change zone and currency.
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
-    fireEvent.change(screen.getByTestId("settings-time-zone"), { target: { value: "America/Lima" } });
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "USD" } });
+    choose("settings-time-zone", "America/Lima");
+    choose("settings-currency", "USD");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     const patch = calls.find((call) => call.method === "PATCH");
@@ -44,12 +44,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
     fireEvent.click(screen.getByRole("radio", { name: "English" }));
     fireEvent.click(screen.getByTestId("more-settings"));
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "EUR" } });
+    choose("settings-currency", "EUR");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ supportedLocales: ["es-BO", "en-US"], defaultLocale: "en-US", currency: "EUR" });
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("EUR");
+    expect(chosenValue("settings-currency")).toBe("EUR");
   });
 });
 
