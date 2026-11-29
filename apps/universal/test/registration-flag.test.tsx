@@ -48,6 +48,6 @@ describe("MV-D2 · the four-step sign-up is off by default", () => {
     expect(docker).toMatch(/ENV [^\n]*EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF=\$EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF/);
     expect(read("docker-compose.coolify.yml")).toMatch(/EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: \$\{EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-\}/);
     const eas = JSON.parse(read("apps/universal/eas.json")) as { build: { base: { env: Record<string, string> } } };
-    expect(eas.build.base.env["EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF"]).toBe("");
+    expect(eas.build.base.env["EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF"]).toBe("false");
   });
 });

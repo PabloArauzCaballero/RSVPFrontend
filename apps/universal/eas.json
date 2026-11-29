@@ -9,7 +9,9 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://rsvp-api.161.97.85.216.sslip.io",
         "EXPO_PUBLIC_SITE_URL": "https://rsvp-web.161.97.85.216.sslip.io",
-        "EXPO_PUBLIC_RSVP_ORIGIN": "https://dev.done.arauzsoftware.com"
+        "EXPO_PUBLIC_RSVP_ORIGIN": "https://dev.done.arauzsoftware.com",
+        "EXPO_PUBLIC_GIFT_QUANTITY": "false",
+        "EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF": "false"
       }
     },
     "development": {
