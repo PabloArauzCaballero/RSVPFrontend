@@ -1,5 +1,6 @@
 import { createElement, useState } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { SearchableSelect } from './searchable-select';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { useTheme } from './theme';
@@ -10,6 +11,8 @@ export interface FilterOption<T extends string = string> {
   label: string;
   /** Optional count shown as "Label (n)". */
   count?: number;
+  /** Stays visible while searching (e.g. "Otra ciudad"). */
+  pinned?: boolean;
 }
 
 export interface FilterSelectProps<T extends string = string> {
@@ -23,6 +26,8 @@ export interface FilterSelectProps<T extends string = string> {
 
 /** Up to this many options a row of chips reads better; above it, use `FilterSelect`. */
 export const FILTER_SELECT_THRESHOLD = 3;
+/** Above this many options the picker gets a search field (web and native). */
+export const SEARCH_THRESHOLD = 8;
 const TOUCH = 44;
 const text = (option: FilterOption): string => (option.count === undefined ? option.label : `${option.label} (${option.count})`);
 
@@ -35,6 +40,7 @@ export function FilterSelect<T extends string = string>({ label, options, value,
   const [open, setOpen] = useState(false);
   const current = options.find((option) => option.value === value) ?? options[0];
   if (!current) return null;
+  if (options.length > SEARCH_THRESHOLD) return <SearchableSelect label={label} options={options} value={value} onChange={onChange} {...(testID ? { testID } : {})} />;
   const box = { minHeight: TOUCH, borderRadius: radius.button, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface };
 
   if (Platform.OS === 'web') {
