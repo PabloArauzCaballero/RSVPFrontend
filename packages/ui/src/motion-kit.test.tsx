@@ -371,3 +371,11 @@ describe('ScreenTransition', () => {
     expect(result.violations.map((v) => v.id)).toEqual([]);
   });
 });
+
+describe('BUG-18: overlays open without platform animation', () => {
+  it('overlayAnimation is none for sheets and dialogs', async () => {
+    const { overlayAnimation } = await import('./index');
+    expect(overlayAnimation('slide')).toBe('none');
+    expect(overlayAnimation('fade')).toBe('none');
+  });
+});
