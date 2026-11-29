@@ -9,6 +9,7 @@ import { loginHref } from "../auth/routes";
 import { LoadingContent } from "../platform/loading-content";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, EmptyState, ErrorNotice, Notice } from "./ui";
+import { DesignTemplatePicker } from "./design-template-picker";
 import type { ScreenProps } from "./gate";
 import { HOST_ROUTES, withCelebration } from "./routes";
 import { designMediaSource } from "./design-media";
@@ -20,7 +21,7 @@ const toEditable = (record: DesignRecord): EditableDesign => ({ id: record.id, n
  * the editor does not exist on iOS or Android (`design-editor-screen.native.tsx`). Full-bleed: it does not use the host frame
  * because it needs the whole viewport for the canvas.
  */
-export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
+export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
@@ -78,14 +79,16 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
     return <View style={{ padding: spacing[6] }}>{forbidden ? <Notice kind="error">{t("designEditor.forbidden")}</Notice> : <ErrorNotice error={celebration.error ?? found.error} onReload={() => { void celebration.refetch(); void found.refetch(); }} />}</View>;
   }
   if (found.data === null || found.data === undefined) {
-    // One clear action: build the design from the style in use (or the first one that fits the event) and open the editor.
+    // No style chosen yet: the host picks the template the design starts from (T1); otherwise one clear action builds it.
+    const current = celebration.data.templateId;
+    if (!current) {
+      return <DesignTemplatePicker celebration={celebration.data} eventType={eventTypes.data?.items.find((type) => type.code === celebration.data.eventTypeCode)} busy={create.isPending} failed={create.isError} onPick={(templateId) => create.mutate({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId })} />;
+    }
     const start = async (): Promise<void> => {
       setStarting(true);
       setStartFailed(false);
       try {
-        const templateId = celebration.data.templateId ?? (tags.length ? (await templateApi(client).compatible(tags)).items[0]?.id : undefined);
-        if (!templateId) throw new Error("no-template");
-        await create.mutateAsync({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId });
+        await create.mutateAsync({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId: current });
       } catch { setStartFailed(true); } finally { setStarting(false); }
     };
     return (
@@ -98,5 +101,12 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
   }
   const record = found.data;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
-  return <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: spacing[4], paddingVertical: spacing[2], alignItems: "flex-start" }}>
+        <ActionButton variant="secondary" icon="back" label={t("designEditor.back")} testID="design-back" onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} />
+      </View>
+      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} />
+    </View>
+  );
 }

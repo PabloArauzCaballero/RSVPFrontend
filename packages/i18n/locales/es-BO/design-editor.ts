@@ -1,7 +1,8 @@
 /** Editor de invitaciones (plantillas F5): lienzo, modos, historial, guardado y publicación. */
 export const designEditorEsBO = {
   title: "Diseño de la invitación",
-  create: { title: "Personaliza tu invitación", body: "Empieza con un estilo para tu evento.", action: "Personalizar mi invitación", failed: "No pudimos abrir el editor. Inténtalo de nuevo; no se perdió nada." },
+  create: { title: "Personaliza tu invitación", body: "Empieza con un estilo para tu evento.", action: "Personalizar mi invitación", failed: "No pudimos abrir el editor. Inténtalo de nuevo; no se perdió nada.", pickTitle: "Elige tu plantilla", pickBody: "Elige una y mira cómo queda con tus datos. Después cambias colores, letras, fotos y más.", pickAction: "Usar esta plantilla", loadFailed: "No pudimos cargar las plantillas.", none: "Todavía no hay plantillas para este tipo de celebración.", noneTitle: "Sin plantillas", list: "Plantillas", current: "la tuya" },
+  back: "Volver a mi invitación",
   noCelebration: "Elige una celebración para diseñar su invitación.",
   loading: "Abriendo tu diseño…",
   loadFailed: "No pudimos abrir el diseño. Revisa tu conexión y vuelve a intentarlo.",
