@@ -21,9 +21,9 @@ const PROVIDER_PREFIX = "/portal";
 const ACCOUNT_PREFIX = "/cuenta";
 /**
  * The public group: no sign-in. `/c/{slug}/rsvp/{token}` is the canonical personal link and `/rsvp/{token}` the legacy one;
- * `/proveedores` and `/p/{slug}` mirror the public site's directory and partner microsites.
+ * `/proveedores` and `/p/{slug}` mirror the public site's directory and partner microsites; `/r/{listingId}` hands a partner link to its redirector.
  */
-const GUEST_PREFIXES = ["/invitacion", "/rsvp", "/c", "/proveedores", "/p", ACCOUNT_LINK_ROUTES.reset, ACCOUNT_LINK_ROUTES.verifyEmail] as const;
+const GUEST_PREFIXES = ["/invitacion", "/rsvp", "/c", "/proveedores", "/p", "/r", ACCOUNT_LINK_ROUTES.reset, ACCOUNT_LINK_ROUTES.verifyEmail] as const;
 const AUTH_PATHS: readonly string[] = Object.values(AUTH_ROUTES);
 
 function startsWithSegment(path: string, prefix: string): boolean { return path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`); }

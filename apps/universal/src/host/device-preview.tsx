@@ -17,7 +17,7 @@ import { ActionButton, Notice, OverflowMenu, useStyles } from "./ui";
 export { DEVICE_WIDTHS };
 /** The published invitation on the public site (the same origin as the partner redirector). */
 export function publicUrl(slug: string): string {
-  return `${publicSiteOrigin()}/c/${slug}`;
+  return `${publicSiteOrigin()}/c/${encodeURIComponent(slug)}`;
 }
 
 export function DevicePreviewScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
