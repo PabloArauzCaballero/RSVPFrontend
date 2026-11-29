@@ -140,7 +140,7 @@ describe("E1 · tabla de eventos", () => {
       expect(dialog.getByText("Duplicar celebración")).toBeTruthy();
       expect(dialog.getAllByRole("textbox")).toHaveLength(1);
       const name = screen.getByTestId("duplicate-name") as HTMLInputElement;
-      expect(name.value).toBe("Ana y Luis");
+      expect(name.value).toBe("Copia de Ana y Luis");
       fireEvent.change(name, { target: { value: "   " } });
       fireEvent.click(screen.getByTestId("duplicate-confirm"));
       expect(await screen.findByText("Escribe el nombre.")).toBeTruthy();
@@ -196,11 +196,53 @@ describe("E1 · tabla de eventos", () => {
       expect((await screen.findAllByText(/No pudimos duplicarla\./)).length).toBeGreaterThan(0);
       expect(screen.getByTestId("duplicate-name")).toBeTruthy();
       expect(navigate).not.toHaveBeenCalled();
-      // The row behind the dialog carries the same failure; cancelling drops it (the person gave up on that attempt).
-      expect(within(screen.getByTestId("celebration-c-1")).getByRole("alert").textContent).toMatch(/No pudimos duplicarla\./);
+      // The row behind the dialog repeats the failure in words but does not announce it a second time; cancelling drops it.
+      const rowBehind = within(screen.getByTestId("celebration-c-1"));
+      expect(rowBehind.getByText(/No pudimos duplicarla\./)).toBeTruthy();
+      expect(rowBehind.queryByRole("alert")).toBeNull();
+      expect(screen.getAllByRole("alert").filter((node) => node.querySelector("[role=alert]") === null && /No pudimos duplicarla/.test(node.textContent ?? ""))).toHaveLength(1);
       fireEvent.click(screen.getByTestId("duplicate-cancel"));
       await waitFor(() => expect(screen.queryByTestId("duplicate-name")).toBeNull());
-      expect(within(screen.getByTestId("celebration-c-1")).queryByRole("alert")).toBeNull();
+      expect(within(screen.getByTestId("celebration-c-1")).queryByText(/No pudimos duplicarla\./)).toBeNull();
+    });
+
+    it("la clave de idempotencia: el reintento reenvía la misma, cambia al editar nombre o fecha y sobrevive a cerrar y reabrir con los mismos datos", async () => {
+      const { client, calls } = gateway({ "POST /celebrations/c-1/duplicate": () => new HttpFailure(500) });
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      const keys = (): (string | null)[] => calls.filter((call) => call.method === "POST").map((call) => call.headers.get("idempotency-key"));
+      fireEvent.click(await screen.findByLabelText("Duplicar Ana y Luis"));
+      await screen.findByTestId("duplicate-name");
+      pickOnboardingDate("2027-01-10", "duplicate-date");
+      fireEvent.click(screen.getByTestId("duplicate-confirm"));
+      await waitFor(() => expect(keys()).toHaveLength(1));
+      fireEvent.click(screen.getByTestId("duplicate-confirm"));
+      await waitFor(() => expect(keys()).toHaveLength(2));
+      expect(keys()[1]).toBe(keys()[0]);
+      fireEvent.change(screen.getByTestId("duplicate-name"), { target: { value: "Otro nombre" } });
+      fireEvent.click(screen.getByTestId("duplicate-confirm"));
+      await waitFor(() => expect(keys()).toHaveLength(3));
+      expect(keys()[2]).not.toBe(keys()[0]);
+      pickOnboardingDate("2027-01-11", "duplicate-date");
+      fireEvent.click(screen.getByTestId("duplicate-confirm"));
+      await waitFor(() => expect(keys()).toHaveLength(4));
+      expect(new Set(keys()).size).toBe(3);
+      // Close and reopen with the same data: the same attempt.
+      fireEvent.click(screen.getByTestId("duplicate-cancel"));
+      await waitFor(() => expect(screen.queryByTestId("duplicate-name")).toBeNull());
+      fireEvent.click(screen.getByLabelText("Duplicar Ana y Luis"));
+      await screen.findByTestId("duplicate-name");
+      fireEvent.change(screen.getByTestId("duplicate-name"), { target: { value: "Otro nombre" } });
+      pickOnboardingDate("2027-01-11", "duplicate-date");
+      fireEvent.click(screen.getByTestId("duplicate-confirm"));
+      await waitFor(() => expect(keys()).toHaveLength(5));
+      expect(keys()[4]).toBe(keys()[3]);
+    });
+
+    it("un original sin título empieza con el nombre vacío y lo pide", async () => {
+      const { client } = gateway({}, [{ ...CELEBRATION, content: { eventDate: "2026-12-19T23:00:00.000Z" } }]);
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      fireEvent.click(await screen.findByLabelText("Duplicar Sin título"));
+      expect((await screen.findByTestId("duplicate-name") as HTMLInputElement).value).toBe("");
     });
 
     it("los rechazos del servidor se dicen donde se arreglan: nombre, fecha o programa", async () => {
@@ -258,6 +300,21 @@ describe("E1 · tabla de eventos", () => {
       await waitFor(() => expect(screen.queryByTestId("undo-banner")).toBeNull());
     });
 
+    it("la confirmación dice qué pasa según el estado, y tras confirmar el foco pasa al aviso (no se pierde en el body)", async () => {
+      const { client } = gateway({ "POST /celebrations/c-2/archive": () => ({ ...SECOND, status: "ARCHIVED", version: 8 }) });
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      fireEvent.click(await screen.findByLabelText("Archivar Ana y Luis"));
+      expect(await screen.findByText(/La verás en «Archivadas»/)).toBeTruthy();
+      fireEvent.click(screen.getByTestId("archive-cancel"));
+      await waitFor(() => expect(screen.queryByTestId("archive-confirm")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("create-celebration")));
+      fireEvent.click(screen.getByLabelText("Archivar XV de Sofía"));
+      expect(await screen.findByText(/Su invitación dejará de verse\. Al desarchivarla vuelve con el mismo enlace\./)).toBeTruthy();
+      fireEvent.click(screen.getByTestId("archive-confirm"));
+      const banner = await screen.findByTestId("undo-banner");
+      await waitFor(() => expect(document.activeElement).toBe(banner));
+    });
+
     it("cancelar la confirmación no cambia nada; un fallo se dice en la fila y se puede reintentar", async () => {
       let attempts = 0;
       const { client, calls } = gateway({ "POST /celebrations/c-1/archive": () => (++attempts === 1 ? new HttpFailure(500) : { ...CELEBRATION, status: "ARCHIVED", version: 4 }) });
@@ -301,6 +358,27 @@ describe("E1 · tabla de eventos", () => {
     });
   });
 
+  it("tabla más angosta (800 px): una sola línea por fila, Abrir y el menú «Más» con Personalizar, Duplicar y Archivar", async () => {
+    setWidth(800);
+    const { client } = gateway();
+    renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+    await screen.findByRole("table", { name: "Tus celebraciones" });
+    expect(screen.getAllByRole("columnheader")).toHaveLength(7);
+    expect(screen.queryByLabelText("Duplicar Ana y Luis")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Más opciones de Ana y Luis"));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Personalizar", "Duplicar", "Archivar"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Duplicar" }));
+    expect(await screen.findByText("Duplicar celebración")).toBeTruthy();
+  });
+
+  it("hasta 720 px de espacio no cabe en una línea: tarjetas", async () => {
+    setWidth(740);
+    const { client } = gateway();
+    renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+    await screen.findByRole("list", { name: "Tus celebraciones" });
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
   describe("estados", () => {
     it("cargando: esqueleto quieto con nombre accesible, y el botón de crear ya está", async () => {
       const { client } = gateway({ "GET /celebrations": () => new Promise(() => undefined) });
@@ -321,6 +399,26 @@ describe("E1 · tabla de eventos", () => {
       await waitFor(() => expect(calls.filter((call) => call.path === "/celebrations").length).toBeGreaterThan(1));
       expect(await screen.findByTestId("celebration-c-1")).toBeTruthy();
       expect(screen.queryByTestId("retry-list")).toBeNull();
+    });
+
+    it("error de la lista: mensaje corto, sin «tus cambios siguen aquí»", async () => {
+      const { client } = gateway({ "GET /celebrations": () => new HttpFailure(500) });
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      expect((await screen.findByRole("alert")).textContent).toBe("No pudimos cargar tus celebraciones.");
+    });
+
+    it("totales: aviso con reintento que los vuelve a pedir; con 100 celebraciones avisa que muestra las primeras 100", async () => {
+      let up = false;
+      const many = Array.from({ length: 100 }, (_, index) => ({ ...CELEBRATION, id: `c-${index + 100}`, content: { title: `Evento ${index}` } }));
+      const { client, calls } = gateway({ "GET /guests/celebrations/summary": () => (up ? { items: [] } : new HttpFailure(503)) }, many);
+      renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+      expect((await screen.findByText("No pudimos cargar los totales.")).textContent).toBeTruthy();
+      expect(screen.getByTestId("list-limit").textContent).toBe("Mostramos las primeras 100. Archiva las que ya no uses.");
+      const before = calls.filter((call) => call.path === "/guests/celebrations/summary").length;
+      up = true;
+      fireEvent.click(screen.getByTestId("retry-totals"));
+      await waitFor(() => expect(calls.filter((call) => call.path === "/guests/celebrations/summary").length).toBeGreaterThan(before));
+      await waitFor(() => expect(screen.queryByText("No pudimos cargar los totales.")).toBeNull());
     });
 
     it("vacío: invita a crear la primera", async () => {

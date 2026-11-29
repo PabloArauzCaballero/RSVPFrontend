@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
 import { queryKeys } from "../keys.js";
@@ -48,11 +48,11 @@ export function useArchivedCelebrations(client: ApiClient, options: { readonly e
 }
 /** Confirmed people per celebration. The table still shows its rows when this fails: the number just reads as unknown. */
 export function useCelebrationGuestCounts(client: ApiClient, ids: readonly string[]) {
-  return useQuery({ queryKey: queryKeys.celebration.guestCounts(ids), queryFn: () => celebrationApi(client).guestSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false });
+  return useQuery({ queryKey: queryKeys.celebration.guestCounts(ids), queryFn: () => celebrationApi(client).guestSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false, placeholderData: keepPreviousData });
 }
 /** Gifts per celebration, same rule: a failure leaves the rows and an unknown number. */
 export function useCelebrationGiftCounts(client: ApiClient, ids: readonly string[]) {
-  return useQuery({ queryKey: queryKeys.celebration.giftCounts(ids), queryFn: () => celebrationApi(client).giftSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false });
+  return useQuery({ queryKey: queryKeys.celebration.giftCounts(ids), queryFn: () => celebrationApi(client).giftSummaries(ids), ...cachePolicy.celebration, enabled: ids.length > 0, retry: false, placeholderData: keepPreviousData });
 }
 /** Reuses a celebration as the base of a new draft. The new one appears in the list, so the lists refetch. */
 export function useDuplicateCelebration(client: ApiClient) {

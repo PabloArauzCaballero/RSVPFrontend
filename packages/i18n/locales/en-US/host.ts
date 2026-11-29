@@ -61,8 +61,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     actionLabels: { open: "Open {{title}}", customize: "Customize {{title}}", duplicate: "Duplicate {{title}}", archive: "Archive {{title}}", unarchive: "Unarchive {{title}}" },
     working: { duplicate: "Duplicating…", archive: "Archiving…", unarchive: "Unarchiving…" },
     failed: { duplicate: "We could not duplicate it.", archive: "We could not archive it.", unarchive: "We could not unarchive it." },
-    duplicate: { title: "Duplicate celebration", body: "We copy the text, places and programme. We do not copy guests, reservations or the custom design.", name: "Name", date: "Date", confirm: "Duplicate", nameRequired: "Enter the name.", dateInvalid: "Pick the date.", datePast: "Pick a date that has not passed.", dateRejected: "Pick a valid date.", nameRejected: "Check the name.", schedulePast: "An activity of the programme would fall on a date that has passed. Pick a later date." },
-    archive: { title: "Archive {{title}}?", body: "You will find it under “Archived”. You can unarchive it any time.", confirm: "Archive" },
+    duplicate: { title: "Duplicate celebration", body: "We copy the text, places and programme. We do not copy guests, reservations or the custom design.", name: "Name", date: "Date", confirm: "Duplicate", nameRequired: "Enter the name.", dateInvalid: "Pick the date.", datePast: "Pick a date that has not passed.", copyOf: "Copy of {{title}}", dateRejected: "Pick a valid date.", nameRejected: "Check the name.", schedulePast: "An activity of the programme would fall on a date that has passed. Pick a later date." },
+    archive: { title: "Archive {{title}}?", bodyDraft: "You will find it under “Archived”. You can unarchive it any time.", bodyPublished: "Its invitation will stop showing. Unarchive it and it comes back at the same link.", confirm: "Archive" },
+    listError: "We could not load your celebrations.", totalsError: "We could not load the totals.", totalsRetry: "Retry totals", limitNote: "Showing the first {{count}}. Archive the ones you no longer use.", moreFor: "More options for {{title}}",
     undo: { archived: "Archived: {{title}}", unarchived: "Unarchived: {{title}}", action: "Undo", close: "Dismiss" } },
   onboarding: {
     joinNames: "{{first}} and {{second}}",

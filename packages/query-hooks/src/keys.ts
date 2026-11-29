@@ -2,6 +2,8 @@ export const queryKeys = {
   celebration: {
     all: ["celebrations"] as const,
     archived: ["celebrations", "archived"] as const,
+    guestCountsAll: ["celebrations", "guest-counts"] as const,
+    giftCountsAll: ["celebrations", "gift-counts"] as const,
     guestCounts: (ids: readonly string[]) => ["celebrations", "guest-counts", [...ids].sort().join(",")] as const,
     giftCounts: (ids: readonly string[]) => ["celebrations", "gift-counts", [...ids].sort().join(",")] as const,
     detail: (id: string) => ["celebrations", id] as const,

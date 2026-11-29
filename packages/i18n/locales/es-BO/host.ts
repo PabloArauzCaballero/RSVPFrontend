@@ -58,8 +58,9 @@ export const hostEsBO = {
     actionLabels: { open: "Abrir {{title}}", customize: "Personalizar {{title}}", duplicate: "Duplicar {{title}}", archive: "Archivar {{title}}", unarchive: "Desarchivar {{title}}" },
     working: { duplicate: "Duplicando…", archive: "Archivando…", unarchive: "Desarchivando…" },
     failed: { duplicate: "No pudimos duplicarla.", archive: "No pudimos archivarla.", unarchive: "No pudimos desarchivarla." },
-    duplicate: { title: "Duplicar celebración", body: "Copiamos textos, lugares y programa. No copiamos invitados, reservas ni el diseño personalizado.", name: "Nombre", date: "Fecha", confirm: "Duplicar", nameRequired: "Escribe el nombre.", dateInvalid: "Elige la fecha.", datePast: "Elige una fecha que no haya pasado.", dateRejected: "Elige una fecha válida.", nameRejected: "Revisa el nombre.", schedulePast: "Una actividad del programa caería en una fecha que ya pasó. Elige una fecha más lejana." },
-    archive: { title: "¿Archivar {{title}}?", body: "La verás en «Archivadas». Podrás desarchivarla cuando quieras.", confirm: "Archivar" },
+    duplicate: { title: "Duplicar celebración", body: "Copiamos textos, lugares y programa. No copiamos invitados, reservas ni el diseño personalizado.", name: "Nombre", date: "Fecha", confirm: "Duplicar", nameRequired: "Escribe el nombre.", dateInvalid: "Elige la fecha.", datePast: "Elige una fecha que no haya pasado.", copyOf: "Copia de {{title}}", dateRejected: "Elige una fecha válida.", nameRejected: "Revisa el nombre.", schedulePast: "Una actividad del programa caería en una fecha que ya pasó. Elige una fecha más lejana." },
+    archive: { title: "¿Archivar {{title}}?", bodyDraft: "La verás en «Archivadas». Puedes desarchivarla cuando quieras.", bodyPublished: "Su invitación dejará de verse. Al desarchivarla vuelve con el mismo enlace.", confirm: "Archivar" },
+    listError: "No pudimos cargar tus celebraciones.", totalsError: "No pudimos cargar los totales.", totalsRetry: "Reintentar totales", limitNote: "Mostramos las primeras {{count}}. Archiva las que ya no uses.", moreFor: "Más opciones de {{title}}",
     undo: { archived: "Archivada: {{title}}", unarchived: "Desarchivada: {{title}}", action: "Deshacer", close: "Cerrar aviso" } },
   onboarding: {
     joinNames: "{{first}} y {{second}}",

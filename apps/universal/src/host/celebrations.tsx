@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, Text, View } from "react-native";
 import { useArchivedCelebrations, useCelebrationGiftCounts, useCelebrationGuestCounts, useDuplicateCelebration, useEventTypes, useMyCelebrations, useSetArchived, type Celebration } from "@rsvp/query-hooks";
 import { useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
@@ -9,7 +9,7 @@ import { canUseHostWorkspace } from "./gate";
 import { asText, isCalendarDate } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
 import { ApiError } from "@rsvp/api-client";
-import { eventDateErrorKey, scheduleStartError, CelebrationErrorNotice } from "./celebration-errors";
+import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { LIMITS, overLimit } from "./limits";
 import { HOST_ROUTES, hostNav, withCelebration } from "./routes";
 import { EventsSkeleton, EventsTable, type EventRow, type RowActionKind, type RowOperation } from "./celebration-table";
@@ -21,6 +21,29 @@ const FALLBACK_TIME = "12:00";
 type View_ = "active" | "archived";
 interface Undo { readonly kind: "archived" | "unarchived"; readonly id: string; readonly title: string; readonly version: number }
 interface Duplicating { readonly row: EventRow }
+
+/** One Idempotency-Key per (celebration, name, date): closing and reopening the dialog with the same data, or retrying after a lost answer, replays the same copy; another name or date is another attempt. Forgotten once the copy exists. */
+const attemptKeys = new Map<string, string>();
+const keyFor = (id: string, title: string, eventDate: string): string => {
+  const scope = `${id}|${title}|${eventDate}`;
+  const known = attemptKeys.get(scope);
+  if (known) return known;
+  const key = `duplicate:${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+  attemptKeys.set(scope, key);
+  return key;
+};
+const forgetKey = (id: string, title: string, eventDate: string): void => { attemptKeys.delete(`${id}|${title}|${eventDate}`); };
+const LIST_LIMIT = 100;
+
+/** Puts the focus on a stable target (web: the element; phones: the screen reader's cursor). Called after the thing that held it is gone. */
+function focusSoon(ref: RefObject<View | null>): void {
+  setTimeout(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (Platform.OS === "web") node.focus();
+    else { const handle = findNodeHandle(node); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); }
+  }, 0);
+}
 
 const asTitle = (celebration: Celebration, untitled: string): string => asText(celebration.content["title"]) || untitled;
 
@@ -37,6 +60,11 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   const [undo, setUndo] = useState<Undo | null>(null);
   const [archiving, setArchiving] = useState<EventRow | null>(null);
   const [duplicating, setDuplicating] = useState<Duplicating | null>(null);
+  const bannerRef = useRef<View>(null);
+  const createRef = useRef<View>(null);
+  const bannerKey = undo ? `${undo.kind}:${undo.id}` : null;
+  // The dialog that held the focus is gone and the row may leave the list: the focus moves to the notice that says what happened.
+  useEffect(() => { if (bannerKey) focusSoon(bannerRef); }, [bannerKey]);
   const active = useMyCelebrations(client);
   const archivedList = useArchivedCelebrations(client, { enabled: view === "archived" });
   const query = view === "archived" ? archivedList : active;
@@ -51,6 +79,8 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   // A celebration the answer leaves out has no guests or gifts yet (0); a failed call is unknown (null), never a made-up zero.
   const confirmedById = useMemo(() => (guestCounts.data ? new Map(guestCounts.data.map((row) => [row.celebrationId, row.confirmedPeople] as const)) : null), [guestCounts.data]);
   const giftsById = useMemo(() => (giftCounts.data ? new Map(giftCounts.data.map((row) => [row.celebrationId, row.itemCount] as const)) : null), [giftCounts.data]);
+  // The previous totals stay on screen while new ones load; an id they do not know yet is unknown, not zero.
+  const countOf = (map: ReadonlyMap<string, number> | null, placeholder: boolean, id: string): number | null => (map === null ? null : (map.get(id) ?? (placeholder ? null : 0)));
   const typeNames = useMemo(() => new Map((types.data?.items ?? []).map((type) => [type.code, type.name] as const)), [types.data]);
   const rows: readonly EventRow[] = celebrations.map((celebration) => {
     const eventDate = asText(celebration.content["eventDate"]);
@@ -59,9 +89,9 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
       title: asTitle(celebration, t("host.picker.untitled")),
       typeName: typeNames.get(celebration.eventTypeCode) ?? celebration.eventTypeCode ?? t("host.picker.unknownType"),
       dateText: eventDate ? formatDate(eventDate, celebration.timeZone, locale) : t("host.picker.noDate"),
-      dateShort: eventDate ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: celebration.timeZone }).format(new Date(eventDate)) : t("host.picker.noDate"),
-      confirmed: confirmedById ? (confirmedById.get(celebration.id) ?? 0) : null,
-      gifts: giftsById ? (giftsById.get(celebration.id) ?? 0) : null
+      dateShort: eventDate ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: celebration.timeZone }).format(new Date(eventDate)) : t("host.picker.noDate"),
+      confirmed: countOf(confirmedById, guestCounts.isPlaceholderData, celebration.id),
+      gifts: countOf(giftsById, giftCounts.isPlaceholderData, celebration.id)
     };
   });
   if (!canUseHostWorkspace(claims)) return <Screen title={t("host.picker.title")} animate={false}><Notice kind="error">{t("host.common.accessDenied")}</Notice></Screen>;
@@ -83,7 +113,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
     const operationKind = archived ? "archive" : "unarchive";
     setOperation(id, { kind: operationKind, state: "pending" });
     setArchived.mutate({ target: { id, version }, archived }, {
-      onSuccess: () => { setOperation(id, undefined); setUndo(null); },
+      onSuccess: () => { setOperation(id, undefined); setUndo(null); focusSoon(createRef); },
       onError: (error) => setOperation(id, { kind: operationKind, state: "error", error })
     });
   };
@@ -97,7 +127,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   };
 
   const hasActive = (active.data?.items ?? []).some((celebration) => celebration.status !== "ARCHIVED");
-  const create = <ActionButton icon="plus" label={hasActive || active.isPending ? t("host.picker.createAnother") : t("host.picker.create")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="create-celebration" />;
+  const create = <ActionButton buttonRef={createRef} icon="plus" label={hasActive || active.isPending ? t("host.picker.createAnother") : t("host.picker.create")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="create-celebration" />;
   const empty = query.isSuccess && !celebrations.length;
   return (
     <Screen title={t("host.picker.title")} intro={t("host.picker.intro")} nav={hostNav(t, undefined)} current="celebrations" onNavigate={onNavigate} animate={false}>
@@ -109,30 +139,42 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
         </View>
       </View>
       {undo ? (
-        <View role="status" testID="undo-banner" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+        <View ref={bannerRef} tabIndex={-1} role="status" testID="undo-banner" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
           <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t(undo.kind === "archived" ? "host.picker.undo.archived" : "host.picker.undo.unarchived", { title: undo.title })}</Text>
           <ActionButton variant="secondary" icon="back" label={t("host.picker.undo.action")} busy={operations[undo.id]?.state === "pending"} onPress={undoLast} testID="undo-archive" />
-          <ActionButton variant="secondary" icon="close" label={t("host.picker.undo.close")} onPress={() => setUndo(null)} testID="undo-close" />
+          <ActionButton variant="secondary" icon="close" label={t("host.picker.undo.close")} onPress={() => { setUndo(null); focusSoon(createRef); }} testID="undo-close" />
         </View>
       ) : null}
-      {undo && operations[undo.id]?.state === "error" ? <Notice kind="error">{`${t(`host.picker.failed.${operations[undo.id]?.kind ?? "archive"}`)} ${errorMessage(operations[undo.id]?.error, t)}`}</Notice> : null}
+      {undo && operations[undo.id]?.state === "error" ? <Problem>{`${t(`host.picker.failed.${operations[undo.id]?.kind ?? "archive"}`)} ${operations[undo.id]?.error instanceof ApiError && (operations[undo.id]?.error as ApiError).status < 500 ? errorMessage(operations[undo.id]?.error, t) : ""}`.trim()}</Problem> : null}
       {query.isPending ? <EventsSkeleton label={t("host.common.loading")} /> : null}
-      {query.isError ? <View style={{ gap: spacing[3] }}><CelebrationErrorNotice error={query.error} /><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void query.refetch(); }} testID="retry-list" /></View> : null}
+      {query.isError ? <View style={{ gap: spacing[3] }}><Problem>{t("host.picker.listError")}</Problem><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void query.refetch(); }} testID="retry-list" /></View> : null}
       {empty ? (archivedView
         ? <EmptyState illustration="emptySearch" title={t("host.picker.archivedEmptyTitle")} body={t("host.picker.archivedEmptyBody")} />
         : <EmptyState illustration="welcomeHost" title={t("host.picker.emptyTitle")} body={t("host.picker.emptyBody")} />) : null}
-      {rows.length ? <EventsTable rows={rows} archivedView={archivedView} operations={operations} onAction={onAction} /> : null}
-      {archiving ? (
-        <ConfirmDialog still visible title={t("host.picker.archive.title", { title: archiving.title })} body={t("host.picker.archive.body")} confirmLabel={t("host.picker.archive.confirm")} confirmTestID="archive-confirm" cancelTestID="archive-cancel"
-          onConfirm={() => { const row = archiving; setArchiving(null); archive(row, true); }} onCancel={() => setArchiving(null)} />
+      {rows.length && (guestCounts.isError || giftCounts.isError) ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
+          <Text style={styles.muted}>{t("host.picker.totalsError")}</Text>
+          <ActionButton icon="refresh" variant="secondary" label={t("host.picker.totalsRetry")} onPress={() => { void guestCounts.refetch(); void giftCounts.refetch(); }} testID="retry-totals" />
+        </View>
       ) : null}
-      {duplicating ? <DuplicateDialog row={duplicating.row} onClose={() => { setOperation(duplicating.row.celebration.id, undefined); setDuplicating(null); }} onCreated={(id) => { setDuplicating(null); onNavigate(withCelebration(HOST_ROUTES.summary, id)); }} setOperation={setOperation} /> : null}
+      {rows.length ? <EventsTable rows={rows} archivedView={archivedView} operations={operations} onAction={onAction} /> : null}
+      {(query.data?.items.length ?? 0) >= LIST_LIMIT ? <Text style={styles.muted} testID="list-limit">{t("host.picker.limitNote", { count: LIST_LIMIT })}</Text> : null}
+      {archiving ? (
+        <ConfirmDialog still visible title={t("host.picker.archive.title", { title: archiving.title })} body={t(archiving.celebration.status === "PUBLISHED" ? "host.picker.archive.bodyPublished" : "host.picker.archive.bodyDraft")} confirmLabel={t("host.picker.archive.confirm")} confirmTestID="archive-confirm" cancelTestID="archive-cancel"
+          onConfirm={() => { const row = archiving; setArchiving(null); focusSoon(createRef); archive(row, true); }} onCancel={() => { setArchiving(null); focusSoon(createRef); }} />
+      ) : null}
+      {duplicating ? <DuplicateDialog row={duplicating.row} onClose={() => { setOperation(duplicating.row.celebration.id, undefined); setDuplicating(null); focusSoon(createRef); }} onCreated={(id) => { setDuplicating(null); onNavigate(withCelebration(HOST_ROUTES.summary, id)); }} setOperation={setOperation} /> : null}
     </Screen>
   );
 }
 
+/** A failure in words: the notice look without the entrance motion (nothing moves on the phone). */
+function Problem({ children }: { readonly children: string }): ReactNode {
+  const styles = useStyles();
+  return <View role="alert" style={[styles.notice, styles.noticeError]}><Text style={styles.body}>{children}</Text></View>;
+}
+
 const DIALOG_FIELDS_MAX_HEIGHT = 380;
-const newAttemptKey = (): string => `duplicate:${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
 
 /** Duplicate: only the new name and date. The server copies content, places, programme and template, and leaves guests and reservations out. */
 function DuplicateDialog({ row, onClose, onCreated, setOperation }: { readonly row: EventRow; readonly onClose: () => void; readonly onCreated: (id: string) => void; readonly setOperation: (id: string, operation: RowOperation | undefined) => void }): ReactNode {
@@ -143,11 +185,10 @@ function DuplicateDialog({ row, onClose, onCreated, setOperation }: { readonly r
   const locale = useLocale();
   const duplicate = useDuplicateCelebration(client);
   const source = row.celebration;
-  const [name, setName] = useState(row.title === t("host.picker.untitled") ? "" : row.title);
+  // «Copia de …» as a starting point the person edits; an untitled original starts empty and asks for a name.
+  const [name, setName] = useState(row.title === t("host.picker.untitled") ? "" : t("host.picker.duplicate.copyOf", { title: row.title }).slice(0, LIMITS.title));
   const [date, setDate] = useState("");
   const [tried, setTried] = useState(false);
-  // One key per attempt: a retry after a lost answer replays the same copy; changing the name or the date is a new attempt.
-  const [attempt, setAttempt] = useState(newAttemptKey);
   const time = source.localTimes?.["eventDate"]?.time ?? FALLBACK_TIME;
   const instant = isCalendarDate(date.trim()) ? eventDateInstant(`${date.trim()}T${time}`, source.timeZone) : null;
   const nameLength = overLimit(name, LIMITS.title);
@@ -160,16 +201,16 @@ function DuplicateDialog({ row, onClose, onCreated, setOperation }: { readonly r
     setTried(true);
     if (!name.trim() || nameLength !== null || instant === null || instant <= Date.now() || duplicate.isPending) return;
     setOperation(source.id, { kind: "duplicate", state: "pending" });
-    duplicate.mutate({ id: source.id, input: { title: name.trim(), eventDate: `${date.trim()}T${time}` }, idempotencyKey: attempt }, {
-      onSuccess: (created) => { setOperation(source.id, undefined); onCreated(created.id); },
+    duplicate.mutate({ id: source.id, input: { title: name.trim(), eventDate: `${date.trim()}T${time}` }, idempotencyKey: keyFor(source.id, name.trim(), `${date.trim()}T${time}`) }, {
+      onSuccess: (created) => { forgetKey(source.id, name.trim(), `${date.trim()}T${time}`); setOperation(source.id, undefined); onCreated(created.id); },
       onError: (error) => setOperation(source.id, { kind: "duplicate", state: "error", error })
     });
   };
   return (
     <ConfirmDialog still visible title={t("host.picker.duplicate.title")} body={t("host.picker.duplicate.body")} confirmLabel={t("host.picker.duplicate.confirm")} confirmTestID="duplicate-confirm" cancelTestID="duplicate-cancel" busy={duplicate.isPending} onConfirm={submit} onCancel={onClose}>
       <ScrollView style={{ maxHeight: DIALOG_FIELDS_MAX_HEIGHT }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing[3] }}>
-        <Field label={t("host.picker.duplicate.name")} value={name} onChange={(value) => { if (serverNameError) duplicate.reset(); setAttempt(newAttemptKey()); setName(value); }} testID="duplicate-name" onSubmit={submit} {...(nameError ? { error: nameError } : {})} />
-        <DateInput label={t("host.picker.duplicate.date")} value={date} onChange={(value) => { if (serverDateError) duplicate.reset(); setAttempt(newAttemptKey()); setDate(value); }} minimumDate={eventCalendarDay(source.timeZone)} calendar={{ locale, timeZone: source.timeZone }} testID="duplicate-date" {...(dateError ? { error: dateError } : {})} />
+        <Field label={t("host.picker.duplicate.name")} value={name} onChange={(value) => { if (serverNameError) duplicate.reset(); setName(value); }} testID="duplicate-name" onSubmit={submit} {...(nameError ? { error: nameError } : {})} />
+        <DateInput label={t("host.picker.duplicate.date")} value={date} onChange={(value) => { if (serverDateError) duplicate.reset(); setDate(value); }} minimumDate={eventCalendarDay(source.timeZone)} calendar={{ locale, timeZone: source.timeZone }} testID="duplicate-date" {...(dateError ? { error: dateError } : {})} />
         {duplicate.isError && !serverDateError && !serverNameError ? <Text role="alert" style={[styles.body, { color: palette.danger }]}>{schedulePast ? t("host.picker.duplicate.schedulePast") : `${t("host.picker.failed.duplicate")} ${errorMessage(duplicate.error, t)}`}</Text> : null}
       </ScrollView>
     </ConfirmDialog>
