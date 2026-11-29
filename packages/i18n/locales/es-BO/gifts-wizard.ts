@@ -5,12 +5,13 @@ export const giftsWizardEsBO = {
   ideas: {
     title: "Elige ideas de regalo", intro: "Marca las ideas que quieres. Luego eliges un producto para cada una.",
     recommended: "Recomendado para tu celebración ({{event}}) en {{city}}", recommendedNoCity: "Recomendado para tu celebración ({{event}})", allIdeas: "Ideas de regalo",
+    showAll: "Ver todas las ideas", showRecommended: "Ver recomendadas",
     cityLabel: "Ciudad de entrega", cityAny: "Todas las ciudades", cityHelp: "Mostramos primero los productos que se entregan en esa ciudad.",
     count_one: "{{count}} producto · {{range}}", count_other: "{{count}} productos · {{range}}", range: "{{min}} – {{max}}", rangeSingle: "{{price}}",
     alreadyListed: "Ya en tu lista", choose: "Elegir la idea {{name}}", chooseListed: "{{name}}: ya está en tu lista",
     selected_one: "{{count}} idea elegida", selected_other: "{{count}} ideas elegidas", continue: "Elegir productos", needOne: "Marca al menos una idea para seguir.",
     emptyTitle: "Todavía no hay productos para tu celebración", emptyBody: "Cuando un proveedor verificado publique productos completos, sus ideas aparecerán aquí. Mientras tanto puedes agregar un regalo de una tienda.", emptyStore: "Agregar de una tienda",
-    allListed: "Ya tienes un regalo en cada idea disponible. Puedes verlos en tu lista.",
+    allListed: "Ya tienes un regalo para cada idea que se muestra.",
     filterRange: "Mostrando ideas con precios {{range}}", clearFilter: "Quitar filtro", filterNone: "Ninguna idea tiene productos en ese rango de precios.",
     loading: "Cargando ideas de regalo…", error: "No pudimos cargar las ideas de regalo.", offline: "Sin conexión por ahora. Revisa tu internet y vuelve a intentarlo."
   },

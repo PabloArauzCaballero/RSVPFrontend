@@ -47,6 +47,7 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
   const [step, setStep] = useState<Step>("ideas");
   const [moved, setMoved] = useState(false);
   const [chosenCity, setChosenCity] = useState<string | null>(null);
+  const [showAllIdeas, setShowAllIdeas] = useState(false);
   const [ticked, setTicked] = useState<readonly string[]>([]);
   const [picks, setPicks] = useState<Readonly<Record<string, Pick>>>({});
   const [notes, setNotes] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
   const city = chosenCity ?? celebrationCityHint(celebration.content, cities);
   const cityName = cities.find((item) => item.slug === city)?.name;
   // The city hint needs the geo catalog: asking before it arrives would fetch the recommendations twice (without the city and then with it). A geo failure still ends the wait.
-  const recs = useGiftRecommendations(client, { eventType: celebration.eventTypeCode, city: city || undefined, locale }, geo.isFetched || chosenCity !== null);
+  const recs = useGiftRecommendations(client, { eventType: showAllIdeas ? undefined : celebration.eventTypeCode, city: city || undefined, locale }, geo.isFetched || chosenCity !== null);
   const list = useGiftList(client, celebration.id);
   const guestSummary = useGuestSummary(client, celebration.id);
   const add = useAddGiftBatch(client, celebration.id);
@@ -204,6 +205,10 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
   const title = step === "ideas" ? t("gifts.host.wizard.ideas.title") : step === "products" ? t("gifts.host.wizard.products.title") : t("gifts.host.wizard.summary.title");
   // The backend answers every idea (scope ALL_IDEAS) for an event type it does not know or that has no ideas yet: then «recommended for your celebration» would be false.
   const headline = recs.data && recs.data.scope !== "EVENT_TYPE" ? t("gifts.host.wizard.ideas.allIdeas") : eventTypeName ? (cityName ? t("gifts.host.wizard.ideas.recommended", { event: eventTypeName, city: cityName }) : t("gifts.host.wizard.ideas.recommendedNoCity", { event: eventTypeName })) : t("gifts.host.wizard.ideas.title");
+  const scopeAction = showAllIdeas || recs.data?.scope !== "ALL_IDEAS" ? {
+    label: t(showAllIdeas ? "gifts.host.wizard.ideas.showRecommended" : "gifts.host.wizard.ideas.showAll"),
+    onPress: () => { if (sending) return; touch(); setShowAllIdeas((current) => !current); }
+  } : undefined;
   const index = Math.max(0, STEPS.indexOf(step === "done" ? "summary" : step));
 
   if (unsaved) {
@@ -252,7 +257,7 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
           <StepHeading focusOnMount={moved} testID="wizard-step-title">{title}</StepHeading>
           {celebration.currency !== "BOB" ? <Text style={styles.muted}>{t("gifts.host.wizard.products.currencyNote")}</Text> : null}
           {step === "ideas" ? (
-            <IdeasStep ideas={ideas} ticked={ticked} listed={settled} headline={headline} cities={cities} city={city} onCity={(slug) => { if (sending) return; touch(); setChosenCity(slug); }} band={band} onClearBand={() => { if (!sending) setBand(null); }} onToggle={toggle} onStore={onStore} onSeeList={onSeeList}
+            <IdeasStep ideas={ideas} ticked={ticked} listed={settled} headline={headline} scopeAction={scopeAction} cities={cities} city={city} onCity={(slug) => { if (sending) return; touch(); setChosenCity(slug); }} band={band} onClearBand={() => { if (!sending) setBand(null); }} onToggle={toggle} onStore={onStore} onSeeList={onSeeList}
               loading={recs.isPending} error={recs.isError} offline={isNoAnswer(recs.error)} onRetry={() => { void recs.refetch(); }} />
           ) : null}
           {step === "products" ? (

@@ -27,14 +27,15 @@ export function bandText(t: ReturnType<typeof useT>, locale: ReturnType<typeof u
 }
 
 /**
- * Step 1 (D-10 §5.6): the ideas that have products for this celebration's event type and delivery city. An idea that already has a gift on the list says so and
+ * Step 1 (D-10 §5.6): the ideas with eligible products, recommended for the event type by default and ranked by delivery city. An idea that already has a gift on the list says so and
  * cannot be ticked again (the backend would answer DUPLICATE_GIFT_IDEA). Ideas without products never arrive (decision 3), so none is hidden here.
  */
-export function IdeasStep({ ideas, ticked, listed, headline, cities, city, onCity, band, onClearBand, onToggle, onStore, loading, error, offline, onRetry, onSeeList }: {
+export function IdeasStep({ ideas, ticked, listed, headline, scopeAction, cities, city, onCity, band, onClearBand, onToggle, onStore, loading, error, offline, onRetry, onSeeList }: {
   readonly ideas: readonly GiftRecommendation[] | undefined;
   readonly ticked: readonly string[];
   readonly listed: ReadonlySet<string>;
   readonly headline: string;
+  readonly scopeAction: { readonly label: string; readonly onPress: () => void } | undefined;
   readonly cities: readonly ProviderGeoCity[];
   readonly city: string;
   readonly onCity: (slug: string) => void;
@@ -64,6 +65,11 @@ export function IdeasStep({ ideas, ticked, listed, headline, cities, city, onCit
           options={[{ value: ANY_CITY, label: t("gifts.host.wizard.ideas.cityAny") }, ...cities.map((item) => ({ value: item.slug, label: item.name }))]} />
       ) : null}
       <Text style={styles.muted}>{t("gifts.host.wizard.ideas.cityHelp")}</Text>
+      {scopeAction ? (
+        <View style={styles.row}>
+          <ActionButton variant="secondary" icon="catalog" label={scopeAction.label} onPress={scopeAction.onPress} testID="wizard-idea-scope" />
+        </View>
+      ) : null}
       {error ? (
         <View testID="wizard-ideas-error">
           <Notice kind="error"><Text style={styles.body}>{t(offline ? "gifts.host.wizard.ideas.offline" : "gifts.host.wizard.ideas.error")}</Text><ActionButton icon="refresh" variant="secondary" label={t("gifts.host.errors.retry")} onPress={onRetry} testID="wizard-ideas-retry" /></Notice>

@@ -1,9 +1,9 @@
 import { Chip, Stagger, SwitchRow, fonts, useColors } from "@rsvp/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Image, Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { activeReservationsByItem, catalogedFirst, createBodyKeys, isGiftListMissing, isGiftUnavailable, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, problemCode, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useRemoveGiftItem, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { catalogedFirst, createBodyKeys, isGiftListMissing, isGiftUnavailable, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, problemCode, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, usePublicListing, useRejectExternalGift, useRemoveGiftItem, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
@@ -14,6 +14,7 @@ import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, 
 import { Row, RowList } from "./offer-row";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { isSafeHttps } from "../../platform/safe-https";
 
 type ChipTone = "yes" | "maybe" | "wait" | "no";
 type ShownStatus = GiftItem["status"] | "UNAVAILABLE";
@@ -31,11 +32,28 @@ function Monogram({ title }: { readonly title: string }): ReactNode {
   );
 }
 
+function GiftThumbnail({ item }: { readonly item: GiftItem }): ReactNode {
+  const client = useApiClient();
+  const listing = usePublicListing(client, item.source === "CATALOGED" ? item.productListingId ?? undefined : undefined);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const url = listing.isError ? undefined : listing.data?.imageUrl;
+  if (!url || url === failedUrl || !isSafeHttps(url)) return <Monogram title={item.title} />;
+
+  return (
+    <Image source={{ uri: url }} onError={() => setFailedUrl(url)} resizeMode="cover" accessible={false} aria-hidden
+      style={{ width: 48, height: 48, borderRadius: radius.md, flexShrink: 0 }} testID={`gift-thumbnail-${item.id}`} />
+  );
+}
+
+function requesterName(reservation: GiftReservation | undefined): string | undefined {
+  return reservation?.requesterHidden ? undefined : reservation?.guestDisplayName?.trim();
+}
+
 /** R7 · the celebration facts the replacements read needs and what the screen does with the outcome of the panel. */
 interface SwapContext { readonly celebrationId: string; readonly eventType: string; readonly content: Readonly<Record<string, unknown>>; readonly onSwapped: (oldTitle: string, newTitle: string) => void; readonly onStore: () => void; readonly onGone: () => void; readonly add: SwapMutation; readonly owner: string | null; readonly onOwner: (itemId: string) => void }
 
-/** C29 · One gift: a monogram, the title with its origin, the price set apart on the right, the status as a chip and, for a proposal, the two decisions. */
-function GiftRow({ item, first, currencyLocale, onApprove, onReject, approving, rejecting, locked, onRelease, releasing, swap, onRemove, removing }: { readonly item: GiftItem; readonly first: boolean; readonly currencyLocale: ReturnType<typeof useLocale>; readonly onApprove: (id: string) => void; readonly onReject: (item: GiftItem) => void; readonly approving: boolean; readonly rejecting: boolean; readonly locked: boolean; /** D-3 · present when the gift is held by a committed reservation the host can release. */ readonly onRelease?: () => void; readonly releasing?: boolean; /** R7 · what the replacements panel of an unavailable gift needs from the screen. */ readonly swap?: SwapContext; /** Gift 1.20.0 · present while the gift is «No disponible»: the host takes it off the list. */ readonly onRemove?: () => void; readonly removing?: boolean }): ReactNode {
+/** C29 · One gift with its cover, origin, price, reservation status and actions. */
+function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject, approving, rejecting, locked, onRelease, releasing, swap, onRemove, removing }: { readonly item: GiftItem; readonly first: boolean; readonly currencyLocale: ReturnType<typeof useLocale>; readonly reservedBy: string | undefined; readonly onApprove: (id: string) => void; readonly onReject: (item: GiftItem) => void; readonly approving: boolean; readonly rejecting: boolean; readonly locked: boolean; /** D-3 · present when the gift is held by a committed reservation the host can release. */ readonly onRelease?: () => void; readonly releasing?: boolean; /** R7 · what the replacements panel of an unavailable gift needs from the screen. */ readonly swap?: SwapContext; /** Gift 1.20.0 · present while the gift is «No disponible»: the host takes it off the list. */ readonly onRemove?: () => void; readonly removing?: boolean }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
   const t = useT();
@@ -56,7 +74,7 @@ function GiftRow({ item, first, currencyLocale, onApprove, onReject, approving, 
   return (
     <Row first={first} testID={`gift-${item.id}`}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
-        <Monogram title={item.title} />
+        <GiftThumbnail item={item} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.muted} numberOfLines={1}>{origin}{narrow ? ` · ${price}` : ""}</Text>
@@ -73,7 +91,7 @@ function GiftRow({ item, first, currencyLocale, onApprove, onReject, approving, 
               </Notice>
             </View>
           ) : null}
-          {item.reservedByName ? <Text style={styles.muted} testID={`gift-by-${item.id}`}>{t("gifts.host.list.reservedBy", { name: item.reservedByName })}</Text> : null}
+          {reservedBy ? <Text style={styles.muted} testID={`gift-by-${item.id}`}>{t("gifts.host.list.reservedBy", { name: reservedBy })}</Text> : null}
           {narrow ? <View testID={`gift-status-${item.id}`} style={{ alignSelf: "flex-start", paddingTop: spacing[1] }}><Chip tone={STATUS_TONE[status]}>{t(`gifts.host.status.${status}`)}</Chip></View> : null}
         </View>
         {narrow ? null : (
@@ -138,11 +156,10 @@ function GiftFigures({ items }: { readonly items: readonly GiftItem[] }): ReactN
 }
 
 /** REQ-F23-06 · who may see who reserved. Guests default to not seeing the name; the host sees it unless they turn it off. */
-function RequesterVisibility({ celebrationId }: { readonly celebrationId: string }): ReactNode {
+function RequesterVisibility({ celebrationId, settings }: { readonly celebrationId: string; readonly settings: ReturnType<typeof useGiftSettings> }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
-  const settings = useGiftSettings(client, celebrationId);
   const update = useUpdateGiftSettings(client, celebrationId);
   if (settings.isPending) return <Loading kind="field" />;
   if (settings.isError) return <RetryNotice error={settings.error} onRetry={() => { void settings.refetch(); }} />;
@@ -175,7 +192,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
   const reservations = useHostReservations(client, celebrationId, "PENDING_REVIEW");
   // D-3 · committed reservations, so a reserved gift can be released (the pending ones are decided in Reservas).
   const committed = useHostReservations(client, celebrationId, "COMMITTED");
-  const held = activeReservationsByItem(committed.data?.items);
+  const settings = useGiftSettings(client, celebrationId);
   const release = useCancelGiftReservation(client, celebrationId);
   const [releaseTarget, setReleaseTarget] = useState<{ readonly item: GiftItem; readonly reservation: GiftReservation } | null>(null);
   const [released, setReleased] = useState<GiftItem | null>(null);
@@ -209,7 +226,38 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
   const waiting = reservations.data?.items.filter((entry) => entry.status === "PENDING_REVIEW").length ?? 0;
   // Releasing does not make an unavailable gift available: what the dialog and the notice promise follows the gift as the list reads it now.
   const releaseUnavailable = (target: GiftItem): boolean => isGiftUnavailable(all.find((item) => item.id === target.id) ?? target);
-  const renderRow = (item: GiftItem, index: number): ReactNode => <GiftRow key={item.id} first={index === 0} item={item} currencyLocale={locale} onApprove={(id) => { setRejected(null); reject.reset(); if (flight.begin()) approve.mutate(id, { onSettled: flight.end }); }} onReject={(target) => { setRejected(null); approve.reset(); reject.reset(); setRejectTarget(target); }} approving={approve.isPending && approve.variables === item.id} rejecting={reject.isPending && reject.variables === item.id} locked={locked} swap={{ add: swapBatch, owner: swapOwner, onOwner: setSwapOwner, celebrationId, eventType, content, onSwapped: (oldTitle, newTitle) => setSwapped({ oldTitle, newTitle }), onStore: go(HOST_ROUTES.giftCatalog), onGone: () => { void list.refetch(); } }} {...(isGiftUnavailable(item) ? { onRemove: () => { setRemoved(null); remove.reset(); setRemoveTarget(item); }, removing: remove.isPending && remove.variables === item.id } : {})} {...(item.status === "COMMITTED" && held.get(item.id) ? { onRelease: () => { const reservation = held.get(item.id); if (!reservation) return; setReleased(null); release.reset(); setReleaseTarget({ item, reservation }); }, releasing: release.isPending && release.variables?.reservationId === held.get(item.id)?.id } : {})} />;
+  const showRequesterNames = settings.data?.showRequesterToHost !== false;
+  const committedByGift = new Map<string, GiftReservation[]>();
+  for (const reservation of committed.data?.items ?? []) {
+    if (reservation.status !== "COMMITTED") continue;
+    const forGift = committedByGift.get(reservation.itemId);
+    if (forGift) forGift.push(reservation);
+    else committedByGift.set(reservation.itemId, [reservation]);
+  }
+  const releaseName = releaseTarget && showRequesterNames
+    ? requesterName(committedByGift.get(releaseTarget.item.id)?.find((reservation) => reservation.id === releaseTarget.reservation.id))
+    : undefined;
+  const renderRow = (item: GiftItem, index: number): ReactNode => {
+    const itemReservations = committedByGift.get(item.id) ?? [];
+    const releaseReservation = item.status === "COMMITTED" ? itemReservations.at(-1) : undefined;
+    const reservedBy = showRequesterNames && !itemReservations.some((reservation) => reservation.requesterHidden)
+      ? itemReservations.map(requesterName).filter(Boolean).join(", ") || item.reservedByName?.trim()
+      : undefined;
+
+    return (
+      <GiftRow key={item.id} first={index === 0} item={item} currencyLocale={locale} reservedBy={reservedBy}
+        onApprove={(id) => { setRejected(null); reject.reset(); if (flight.begin()) approve.mutate(id, { onSettled: flight.end }); }}
+        onReject={(target) => { setRejected(null); approve.reset(); reject.reset(); setRejectTarget(target); }}
+        approving={approve.isPending && approve.variables === item.id} rejecting={reject.isPending && reject.variables === item.id} locked={locked}
+        swap={{ add: swapBatch, owner: swapOwner, onOwner: setSwapOwner, celebrationId, eventType, content, onSwapped: (oldTitle, newTitle) => setSwapped({ oldTitle, newTitle }), onStore: go(HOST_ROUTES.giftCatalog), onGone: () => { void list.refetch(); } }}
+        {...(isGiftUnavailable(item) ? { onRemove: () => { setRemoved(null); remove.reset(); setRemoveTarget(item); }, removing: remove.isPending && remove.variables === item.id } : {})}
+        {...(releaseReservation ? {
+          onRelease: () => { setReleased(null); release.reset(); setReleaseTarget({ item, reservation: releaseReservation }); },
+          releasing: release.isPending && release.variables?.reservationId === releaseReservation.id
+        } : {})}
+      />
+    );
+  };
   return (
     <View style={{ gap: spacing[4] }}>
       {waiting > 0 ? (
@@ -231,7 +279,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
         <>
           <EmptyState illustration="noGifts" title={t("gifts.host.list.emptyTitle")} body={t("gifts.host.list.emptyBody")} />
           {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
-          <RequesterVisibility celebrationId={celebrationId} />
+          <RequesterVisibility celebrationId={celebrationId} settings={settings} />
         </>
       ) : (
         <>
@@ -252,7 +300,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
             </View>
           ) : null}
           {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
-          <RequesterVisibility celebrationId={celebrationId} />
+          <RequesterVisibility celebrationId={celebrationId} settings={settings} />
         </>
       )}
       <ConfirmDialog visible={rejectTarget !== null} danger title={t("gifts.host.rejectConfirm.title")} body={rejectTarget ? t("gifts.host.rejectConfirm.body", { title: rejectTarget.title }) : ""} confirmLabel={t("gifts.host.rejectProposal")}
@@ -288,6 +336,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
             onSettled: flight.end
           });
         }}>
+        {releaseName ? <Text style={styles.body}>{t("gifts.host.list.reservedBy", { name: releaseName })}</Text> : null}
         {release.isError && releaseTarget ? <GiftErrorNotice error={release.error} /> : null}
       </ConfirmDialog>
     </View>
