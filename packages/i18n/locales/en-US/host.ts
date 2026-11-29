@@ -126,6 +126,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The quinceañera's photos go here"
     },
     birthday: {
+      venueKinds: { reception: "Party", other: "Other place" },
       storyName: "About the party",
       storyLabel: "About the party",
       storyHelp: "Say something about the party or the birthday person. Separate paragraphs with a blank line.",
@@ -152,6 +153,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The baptism's photos go here"
     },
     corporate: {
+      venueKinds: { ceremony: "Main session", other: "Other space" },
       storyName: "About the event",
       storyLabel: "About the event",
       storyHelp: "Explain what it is about and who it is for. Separate paragraphs with a blank line.",
@@ -178,6 +180,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The graduation photos go here"
     },
     babyShower: {
+      venueKinds: { reception: "Celebration", other: "Other place" },
       storyName: "About the baby shower",
       storyLabel: "About the baby shower",
       storyHelp: "Share something about the wait for the baby. Separate paragraphs with a blank line.",
@@ -191,6 +194,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       galleryEmptyTitle: "The party photos go here"
     },
     party: {
+      venueKinds: { reception: "Party", other: "Other place" },
       storyName: "About the party",
       storyLabel: "About the party",
       storyHelp: "Say what the party is about. Separate paragraphs with a blank line.",
