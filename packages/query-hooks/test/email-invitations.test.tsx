@@ -59,11 +59,11 @@ describe("routes and bodies", () => {
     await waitFor(() => expect(h.calls.filter((call) => call.method === "GET").length).toBeGreaterThanOrEqual(2));
   });
 
-  it("EMAIL_NOT_VERIFIED is recognised only for 403 with that code", () => {
-    expect(hooks.isEmailNotVerified(toApiError(403, "c", { title: "x", status: 403, code: "EMAIL_NOT_VERIFIED" }))).toBe(true);
-    expect(hooks.isEmailNotVerified(toApiError(403, "c", { title: "x", status: 403, code: "FORBIDDEN" }))).toBe(false);
-    expect(hooks.isEmailNotVerified(toApiError(422, "c", { title: "x", status: 422, code: "EMAIL_NOT_VERIFIED" }))).toBe(false);
-    expect(hooks.isEmailNotVerified(new Error("EMAIL_NOT_VERIFIED"))).toBe(false);
+  it("EMAIL_VERIFICATION_REQUIRED is recognised only for 403 with that code", () => {
+    expect(hooks.isEmailVerificationRequired(toApiError(403, "c", { title: "x", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" }))).toBe(true);
+    expect(hooks.isEmailVerificationRequired(toApiError(403, "c", { title: "x", status: 403, code: "FORBIDDEN" }))).toBe(false);
+    expect(hooks.isEmailVerificationRequired(toApiError(422, "c", { title: "x", status: 422, code: "EMAIL_VERIFICATION_REQUIRED" }))).toBe(false);
+    expect(hooks.isEmailVerificationRequired(new Error("EMAIL_VERIFICATION_REQUIRED"))).toBe(false);
   });
 });
 

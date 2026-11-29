@@ -64,7 +64,7 @@ export function createContractMock(options: MockOptions = {}) {
     /**
      * Invitation by e-mail (decisions 14/15), written from the AGREED contract (backend OpenAPI not published yet): preview/send/status under
      * `/guests/celebrations/{id}/invitations/email` (guest-rsvp 1.14.0). Its shapes are checked against the real OpenAPI operations
-     * (`fixtures/invitation-email.openapi.json`) by the contract test. Only SEND answers 403 EMAIL_NOT_VERIFIED (the token's `email_verified`).
+     * (`fixtures/invitation-email.openapi.json`) by the contract test. Only SEND answers 403 EMAIL_VERIFICATION_REQUIRED (the token's `email_verified`).
      */
     email: {
       /** Used for bearers that are not a JWT; a JWT bearer is judged by its own `email_verified` claim, like the real service. */
@@ -332,7 +332,7 @@ export function createContractMock(options: MockOptions = {}) {
         }
         // Send: the claim of the access token decides, so a token issued before verifying stays refused until it is refreshed.
         const claim = (() => { const raw = (request.headers["authorization"] ?? "").replace(/^Bearer /, "").split("."); if (raw.length !== 3) return mail.verified; try { return JSON.parse(Buffer.from(raw[1] ?? "", "base64url").toString("utf8"))["email_verified"] === true; } catch { return false; } })();
-        if (!claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_NOT_VERIFIED" });
+        if (!claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_VERIFICATION_REQUIRED" });
         if (!mail.published) return problem(409, "The invitation is not published", { code: "CELEBRATION_NOT_PUBLISHED" });
         const key = body["idempotencyKey"];
         if (typeof key !== "string" || !/^[!-~]{8,128}$/.test(key)) return problem(422, "idempotencyKey: 8-128 printable characters", { field: "idempotencyKey" });

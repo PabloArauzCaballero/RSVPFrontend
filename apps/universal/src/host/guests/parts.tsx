@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { ApiError } from "@rsvp/api-client";
+import { isEmailVerificationRequired } from "@rsvp/query-hooks";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, PressFeedback, SkeletonList, fonts, useColors, type ChipTone } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
@@ -61,6 +62,8 @@ export function FailureNotice({ error, onRetry, onReload, texts }: { readonly er
   const styles = useStyles();
   const t = useT();
   if (!error) return null;
+  // Decision 15: issuing a guest's link and sending both need the host's verified e-mail (the same 403 code everywhere).
+  if (isEmailVerificationRequired(error)) return <Notice kind="error"><Text testID="verify-required" style={styles.body}>{t("guests.email.errors.verifyRequired")}</Text></Notice>;
   const failure = classifyFailure(error);
   if (failure.kind === "api" && error instanceof ApiError && (error.status === 400 || error.status === 422)) return <Notice kind="error"><Text style={styles.body}>{validationMessage(error, t)}</Text></Notice>;
   if (failure.kind === "api") return <ErrorNotice error={error} onReload={onReload ?? onRetry} />;
@@ -177,7 +180,7 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
     <View>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: select ? spacing[3] : 0 }}>
         {select}
-        <View style={{ flex: 1, minWidth: 0 }}>{main}</View>
+        <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{main}</View>
       </View>
       {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : spacing[6]) + 44 + spacing[4], paddingRight: spacing[6] }}>{footer}</View> : null}
     </View>

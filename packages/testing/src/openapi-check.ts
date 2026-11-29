@@ -61,3 +61,22 @@ export function operation(path: string, method: "get" | "post") {
   const answer = (status: number): Schema | undefined => (op.responses[String(status)]?.["content"] as Record<string, { schema: Schema }> | undefined)?.["application/json"]?.schema;
   return { request: op.requestBody?.content["application/json"]?.schema, response: answer, statuses: Object.keys(op.responses).map(Number) };
 }
+
+/**
+ * The three invitation e-mail operations (and what they reference) cut out of a FULL guest-rsvp OpenAPI document: how the vendored fixture is made and how
+ * the contract test detects that it fell behind the published spec.
+ */
+export function extractInvitationEmailSpec(full: { openapi: string; info: { version: string }; paths: Record<string, unknown>; components: Record<string, Record<string, unknown>> }, source: string): unknown {
+  const prefix = "/celebrations/{celebrationId}/invitations/email/";
+  const paths = Object.fromEntries(["preview", "send", "status"].map((name) => [prefix + name, full.paths[prefix + name]]));
+  const comp: Record<string, Record<string, unknown>> = { schemas: {}, parameters: {}, responses: {} };
+  const add = (kind: string, name: string): void => {
+    if (comp[kind]?.[name] !== undefined) return;
+    const found = full.components[kind]?.[name];
+    comp[kind]![name] = found;
+    for (const match of JSON.stringify(found).matchAll(/#\/components\/(\w+)\/(\w+)/g)) add(match[1] as string, match[2] as string);
+  };
+  for (const match of JSON.stringify(paths).matchAll(/#\/components\/(\w+)\/(\w+)/g)) add(match[1]!, match[2]!);
+  const sortKeys = (value: unknown): unknown => (Array.isArray(value) ? value.map(sortKeys) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys((value as Record<string, unknown>)[key])])) : value);
+  return sortKeys({ openapi: full.openapi, info: { title: "guest-rsvp (invitation e-mail operations only)", version: full.info.version, "x-source": source }, paths, components: comp });
+}

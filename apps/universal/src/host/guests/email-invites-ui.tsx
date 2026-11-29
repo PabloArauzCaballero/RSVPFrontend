@@ -4,7 +4,7 @@ import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
-  isEmailLimitReached, isEmailNotPublished, isEmailNotVerified, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
+  isEmailLimitReached, isEmailNotPublished, isEmailVerificationRequired, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
   type EmailDeliveryStatus, type EmailInvitationPreview, type EmailInvitationStatus, type EmailInvitationTarget
 } from "@rsvp/query-hooks";
 import { useAuth } from "../../auth/auth-context";
@@ -54,6 +54,7 @@ export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSe
   const locale = useLocale();
   const styles = useStyles();
   const waitLabel = useWaitLabel();
+  const wide = useWindowDimensions().width >= WIDE;
   if (known === "pending") return null;
   // Never «Sin enviar» for someone we do not know about: it could already have been sent.
   if (known === "unknown") return <View testID={`email-row-${guestId}`} style={{ paddingBottom: spacing[3] }}><Text testID={`email-unknown-${guestId}`} style={styles.muted}>{t("guests.email.row.unknown")}</Text></View>;
@@ -61,17 +62,33 @@ export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSe
   const action = rowAction(hasEmail, row, resendWaitMs(row, cooldownSeconds, now));
   const reason = action.kind === "blocked" ? t(`guests.email.why.${action.reason}`) : action.kind === "waiting" ? t("guests.email.why.wait", { time: waitLabel(action.waitMs) }) : null;
   const actionKey = action.kind === "send" || action.kind === "resend" || action.kind === "retry" ? action.kind : null;
+  const actionNode = actionKey ? <RowAction wide={wide} label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /> : null;
   return (
-    <View testID={`email-row-${guestId}`} style={{ gap: spacing[1], paddingBottom: spacing[2] }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1] }}>
-        {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
-        {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
-        {action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null}
+    <View testID={`email-row-${guestId}`} style={{ gap: spacing[1], paddingBottom: spacing[2], position: "relative", zIndex: 1 }}>
+      {/* Wide: the status on the left and its action on the right of ONE line (no empty band under it). Narrow: the action is a quiet text under the status. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[3], rowGap: spacing[1] }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1], flexShrink: 1, minWidth: 0 }}>
+          {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
+          {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
+          {action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null}
+        </View>
+        {wide ? actionNode : null}
       </View>
-      {/* A quiet text action (44 px tall), not a second button per row: the primary buttons of the screen stay the only loud ones. */}
-      {actionKey ? <TextAction label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /> : null}
+      {wide ? null : actionNode}
       {reason && !(action.kind === "blocked" && action.reason === "noEmail") ? <Text testID={`email-why-${guestId}`} accessibilityLiveRegion="polite" style={styles.muted}>{reason}</Text> : null}
     </View>
+  );
+}
+
+/** The action of a row. Wide screens have room for a real (outlined, 44 px) button with weight; a phone keeps a quiet underlined text so rows do not shout. */
+function RowAction({ wide, label, accessibilityLabel, onPress, testID }: { readonly wide: boolean; readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void; readonly testID: string }): ReactNode {
+  const palette = useColors();
+  if (!wide) return <TextAction label={label} accessibilityLabel={accessibilityLabel} onPress={onPress} testID={testID} />;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} testID={testID}
+      style={{ minHeight: MIN_TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.md, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface }}>
+      <Text style={{ color: palette.text, fontWeight: "600", fontSize: 15 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -167,7 +184,7 @@ function SummaryBody({ preview }: { readonly preview: EmailInvitationPreview }):
 
 /**
  * The sheet of the whole flow: choose who → SUMMARY (who receives, who is skipped and why, limits) → explicit confirmation → queued.
- * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_NOT_VERIFIED) and sent to verify, keeping the choice.
+ * Decision 15: a host whose e-mail is not verified is stopped here (403 EMAIL_VERIFICATION_REQUIRED) and sent to verify, keeping the choice.
  * One idempotency key per opening of a summary, reused by every retry of that confirmation (PF-4).
  */
 export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVerify, onPublish, onSent }: {
@@ -190,7 +207,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onVer
   const auth = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   // Only SENDING asks for a verified e-mail (the access token's `email_verified`); the preview does not.
-  const notVerified = isEmailNotVerified(preview.error) || isEmailNotVerified(send.error);
+  const notVerified = isEmailVerificationRequired(preview.error) || isEmailVerificationRequired(send.error);
   const limited = isEmailLimitReached(send.error);
   const unpublished = isEmailNotPublished(send.error);
   const confirm = (): void => {

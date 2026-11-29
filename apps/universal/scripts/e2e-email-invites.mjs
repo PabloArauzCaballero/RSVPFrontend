@@ -143,6 +143,7 @@ try {
     assert.equal(await page.getByTestId(`email-resend-${guests[6].id}`).count(), 0, "no Resend button during the cooldown");
     await noOverflow(page, `lista-${width}`);
     await targetSizes(page, '[data-testid^="email-send-"], [data-testid^="email-resend-"], [data-testid^="email-retry-"]', `lista-${width}`);
+    await page.getByLabel(/Abrir a Rosa Condori/).hover().catch(() => undefined); // the hover tint must not cut the e-mail line under the row
     await shot("01-lista-estados", width, page);
     if (width === 1280) await axe(page, "lista-1280");
     if (width === 360) await axe(page, "lista-360");
@@ -279,7 +280,7 @@ try {
     await context.close();
   }
   mock.state.email.verified = true;
-  record("decision-15", "403 EMAIL_NOT_VERIFIED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)");
+  record("decision-15", "403 EMAIL_VERIFICATION_REQUIRED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)");
 
   step("errores: sin conexión, límite de peticiones y reintento con la misma llave");
   resetMail(guests[8]);

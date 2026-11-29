@@ -213,7 +213,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
 });
 
 describe("Decision 15 · the host must have verified their e-mail to SEND (building the invitation never asks)", () => {
-  it("403 EMAIL_NOT_VERIFIED on send stops the send, explains, and goes to verify with the choice kept", async () => {
+  it("403 EMAIL_VERIFICATION_REQUIRED on send stops the send, explains, and goes to verify with the choice kept", async () => {
     const { mock, client, id } = world((m) => { m.state.email.verified = false; m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto Ramos" }); });
     const view = renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
@@ -524,5 +524,20 @@ describe("Decision 15 · the token's email_verified claim decides, so the sessio
     expect(identity.calls.filter((call) => call.path === "/identity/auth/refresh")).toHaveLength(1);
     const claims = sends(mock).map((call) => JSON.parse(Buffer.from((call.headers["authorization"] ?? "").split(".")[1] ?? "", "base64url").toString("utf8")).email_verified);
     expect(claims).toEqual([false, true]);
+  });
+});
+
+describe("Decision 15 · issuing a guest's personal link needs the verified e-mail too (same code)", () => {
+  it("403 EMAIL_VERIFICATION_REQUIRED on «Generar y copiar enlace» says to verify, not a generic error", async () => {
+    const { client, id, mock } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+    const guest = mock.listGuests()[0]!.id;
+    const refusing = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
+      if (options?.method === "POST" && path.endsWith("/access-token")) throw toApiError(403, "t", { title: "Verify", status: 403, code: "EMAIL_VERIFICATION_REQUIRED" });
+      return client.request<TResponse>(path, options as never);
+    } };
+    const { GuestDetailScreen } = await import("../src/host/guests/guest-detail-screen");
+    renderApp(<GuestDetailScreen celebrationId={id} guestId={guest} onNavigate={navigate} />, refusing as typeof client);
+    fireEvent.click(await screen.findByTestId("issue-link"));
+    expect((await screen.findByTestId("verify-required")).textContent).toContain("Verifica tu correo");
   });
 });

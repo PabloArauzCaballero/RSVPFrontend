@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T04:46:51.436Z",
+  "date": "2026-11-29T05:09:24.221Z",
   "status": "PASS",
   "surface": "Expo web export in real Chrome (360 and 1280 px), contract mock of the agreed preview/send/status contract. NOT the real backend; NOT iOS/Android.",
   "checks": [
@@ -35,7 +35,7 @@
     },
     {
       "id": "decision-15",
-      "text": "403 EMAIL_NOT_VERIFIED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)",
+      "text": "403 EMAIL_VERIFICATION_REQUIRED on send shows the gate, goes to /verificar-correo with returnTo, comes back to the same summary and sends once verified. Resending the verification link itself was not exercised here (Identity is not in the mock)",
       "status": "PASS"
     },
     {
