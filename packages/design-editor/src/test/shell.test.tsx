@@ -29,6 +29,16 @@ describe("EditorShell", () => {
     expect(screen.getByTestId("save-status").textContent).toContain("Borrador guardado.");
   });
 
+  it("tells the host when the draft holds edits the server does not have, and when it does again", async () => {
+    const seen: boolean[] = [];
+    mount(undefined, { onUnsavedChange: (unsaved) => { seen.push(unsaved); } });
+    expect(seen).toEqual([false]);
+    fireEvent.change(accentLight(), { target: { value: "#123456" } });
+    expect(seen.at(-1)).toBe(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(seen.at(-1)).toBe(false);
+  });
+
   it("switches level and canvas by click and by arrow keys", () => {
     mount();
     fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));

@@ -74,13 +74,34 @@ function savedSchedule(celebration: SavedSchedule): (ScheduleDraft & { readonly 
   }] : []);
 }
 
-export function scheduleDraft(celebration: SavedSchedule): ScheduleDraft[] {
-  return savedSchedule(celebration).map(({ startsAt: _startsAt, ...item }) => item);
+/** Last day of a multi-day event as the celebration's calendar day ("" for a one-day event). */
+export function eventEndDay(celebration: Pick<Celebration, "localTimes">): string {
+  return celebration.localTimes?.["eventEndsAt"]?.date ?? "";
 }
 
-type ScheduleResult = { readonly ok: true; readonly value: Unknown[] } | { readonly ok: false; readonly id: string; readonly reason: "format" | "past" };
+/** The end of a multi-day event is stored as its last day at 23:59 (`eventEndsAt`, read in the celebration zone). Same day or empty: one-day event. */
+export function endsAtValue(startDay: string, endDay: string): string | null {
+  return endDay && endDay > startDay ? `${endDay}T23:59` : null;
+}
 
-export function scheduleContent(items: readonly ScheduleDraft[], celebration: SavedSchedule & Pick<Celebration, "timeZone">, now = Date.now()): ScheduleResult {
+/**
+ * The programme as typed. In a one-day event an activity on the event's own day carries no date ("" = the event day), so moving the event
+ * moves its activities with it.
+ */
+export function scheduleDraft(celebration: SavedSchedule & Pick<Celebration, "localTimes">): ScheduleDraft[] {
+  const eventDay = wallClockAt(celebration, "eventDate").date;
+  const oneDay = !eventEndDay(celebration);
+  return savedSchedule(celebration).map(({ startsAt: _startsAt, ...item }) => (oneDay && item.date === eventDay ? { ...item, date: "" } : item));
+}
+
+export interface EventDays { readonly start: string; readonly end?: string }
+type ScheduleResult = { readonly ok: true; readonly value: Unknown[] } | { readonly ok: false; readonly id: string; readonly reason: "format" | "past" | "range" };
+
+/**
+ * `days` are the event's first and last calendar days. An activity with no date of its own takes the first day, so a one-day event never asks
+ * for dates. A new or changed start must fall inside those days and after now, both read in the celebration's zone.
+ */
+export function scheduleContent(items: readonly ScheduleDraft[], celebration: SavedSchedule & Pick<Celebration, "timeZone">, now = Date.now(), days?: EventDays): ScheduleResult {
   const originals = new Map(savedSchedule(celebration).map((item) => [item.id, item]));
   const value: Unknown[] = [];
   for (const item of items) {
@@ -88,10 +109,14 @@ export function scheduleContent(items: readonly ScheduleDraft[], celebration: Sa
     if (!title) continue;
     const original = originals.get(item.id);
     // The visible time has minute precision. Preserve the stored instant for unchanged fields.
-    let startsAt = original?.date === item.date && original.time === item.time ? original.startsAt : "";
+    const day = item.date || days?.start || "";
+    // An activity saved with no local time to show (an old one) keeps its stored instant while the host leaves it alone.
+    const untouched = original !== undefined && !original.date && !original.time && !item.date && !item.time;
+    let startsAt = untouched || (original?.date === day && original.time === item.time) ? original?.startsAt ?? "" : "";
     if (!startsAt) {
-      const clock = toWallClock(item);
+      const clock = toWallClock({ date: day, time: item.time });
       if (!clock.ok || !clock.value) return { ok: false, id: item.id, reason: "format" };
+      if (days && (day < days.start || day > (days.end || days.start))) return { ok: false, id: item.id, reason: "range" };
       if (eventDateInstant(clock.value, celebration.timeZone) <= now) return { ok: false, id: item.id, reason: "past" };
       startsAt = clock.value;
     }

@@ -161,6 +161,7 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     const handlers = {
       ...baseHandlers(),
       "GET /media/celebrations/c-1/design": () => (created ? record : new HttpFailure(404)),
+      "GET /media/templates": () => ({ items: TEMPLATES }),
       "POST /media/designs": () => { created = true; return record; }
     };
     const { client, calls } = fakeClient(handlers);
@@ -171,8 +172,26 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     expect(post?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: CELEBRATION.templateId });
   });
 
+  it("sin plantilla elegida en la celebración muestra las plantillas del tipo de evento y crea el diseño con la que elige", async () => {
+    let created = false;
+    const handlers = {
+      ...baseHandlers(),
+      "GET /celebrations/c-1": () => ({ ...CELEBRATION, templateId: null }),
+      "GET /media/celebrations/c-1/design": () => (created ? record : new HttpFailure(404)),
+      "GET /media/templates": () => ({ items: TEMPLATES }),
+      "POST /media/designs": () => { created = true; return record; }
+    };
+    const { client, calls } = fakeClient(handlers);
+    renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect(await screen.findByRole("heading", { name: "Elige tu plantilla" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("radio", { name: TEMPLATES[1]?.name ?? "" }));
+    fireEvent.click(screen.getByRole("button", { name: "Usar esta plantilla" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Diseño de la invitación" })).toBeTruthy();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: TEMPLATES[1]?.id });
+  });
+
   it("si crear falla lo dice sin perder nada; si no eligió celebración lo pide; sin permiso no abre", async () => {
-    const failing = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "POST /media/designs": () => new HttpFailure(500) });
+    const failing = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "GET /media/templates": () => ({ items: TEMPLATES }), "POST /media/designs": () => new HttpFailure(500) });
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, failing.client);
     fireEvent.click(await screen.findByRole("button", { name: "Personalizar mi invitación" }));
     expect(await screen.findByText(/No pudimos abrir el editor/)).toBeTruthy();

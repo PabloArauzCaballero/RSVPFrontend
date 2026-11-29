@@ -58,7 +58,7 @@ export function sectionStates({ draft, eventDate, schedule, eventType, invalidEv
   return states;
 }
 
-export const readyCount = (states: Readonly<Record<EditorSection, SectionState>>): number => EDITOR_SECTIONS.filter((section) => states[section] === "ready").length;
+export const readyCount = (states: Readonly<Record<EditorSection, SectionState>>, parts: readonly EditorSection[] = EDITOR_SECTIONS): number => parts.filter((section) => states[section] === "ready").length;
 
 function Marker({ state }: { readonly state: SectionState }): ReactNode {
   const palette = useColors();
@@ -79,18 +79,18 @@ export function EditorProgress({ done, total }: { readonly done: number; readonl
   return (
     <View role="progressbar" aria-label={t("host.editor.list")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={t("host.editor.progress", { done, total })} style={{ gap: spacing[2] }}>
       <View style={{ flexDirection: "row", gap: spacing[1] }}>
-        {EDITOR_SECTIONS.map((section, index) => <View key={section} style={{ flex: 1, height: 4, borderRadius: radius.full, backgroundColor: index < done ? palette.primary : palette.border }} />)}
+        {Array.from({ length: total }, (_, index) => <View key={index} style={{ flex: 1, height: 4, borderRadius: radius.full, backgroundColor: index < done ? palette.primary : palette.border }} />)}
       </View>
       <Text style={styles.label}>{t("host.editor.progress", { done, total })}</Text>
     </View>
   );
 }
 
-export function SectionRow({ section, state, current, onPress }: { readonly section: EditorSection; readonly state: SectionState; readonly current: boolean; readonly onPress: () => void }): ReactNode {
+export function SectionRow({ section, name: given, state, current, onPress }: { readonly section: EditorSection; readonly name?: string; readonly state: SectionState; readonly current: boolean; readonly onPress: () => void }): ReactNode {
   const t = useT();
   const palette = useColors();
   const styles = useStyles();
-  const name = t(editorSectionLabel[section]);
+  const name = given ?? t(editorSectionLabel[section]);
   const status = t(`host.editor.status.${state}`);
   return (
     <PressFeedback accessibilityRole="link" role="link" aria-current={current ? "page" : undefined} accessibilityLabel={`${name}, ${status}`} onPress={onPress}

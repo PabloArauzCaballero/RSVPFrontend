@@ -7,6 +7,7 @@ import { publicSiteOrigin } from "../platform/site-origin";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { CustomizeButton, useCustomize } from "./customize";
 import { previewView } from "./preview-model";
+import { GuestProvidersEntry } from "./guest-providers-entry";
 import { PreviewStage, DEVICE_WIDTHS, type Device } from "./preview-stage";
 import { usePreviewTheme } from "./preview-theme";
 import { HOST_ROUTES, withCelebration } from "./routes";
@@ -55,6 +56,7 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
       {template.isError ? <Notice><Text style={styles.body}>{t("host.preview.templateFallback")}</Text><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void template.refetch(); }} testID="retry-template" /></Notice> : null}
       {celebration.status === "PUBLISHED" ? null : <Enter from="up"><Notice>{t("host.preview.notPublished")}</Notice></Enter>}
       <PreviewStage theme={theme} view={previewView(celebration, eventType, locale)} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
+      <GuestProvidersEntry slug={celebration.slug} published={published} />
       {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
       <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[3], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>
     </View>

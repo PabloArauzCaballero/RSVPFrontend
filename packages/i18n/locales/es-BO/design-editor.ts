@@ -1,13 +1,14 @@
 /** Editor de invitaciones (plantillas F5): lienzo, modos, historial, guardado y publicación. */
 export const designEditorEsBO = {
   title: "Diseño de la invitación",
-  create: { title: "Personaliza tu invitación", body: "Empieza con un estilo para tu evento.", action: "Personalizar mi invitación", failed: "No pudimos abrir el editor. Inténtalo de nuevo; no se perdió nada." },
+  create: { title: "Personaliza tu invitación", body: "Empieza con un estilo para tu evento.", action: "Personalizar mi invitación", failed: "No pudimos abrir el editor. Inténtalo de nuevo; no se perdió nada.", pickTitle: "Elige tu plantilla", pickBody: "Elige una y mira cómo queda con tus datos. Después cambias colores, letras, fotos y más.", pickAction: "Usar esta plantilla", loadFailed: "No pudimos cargar las plantillas.", none: "Todavía no hay plantillas para este tipo de celebración.", noneTitle: "Sin plantillas", list: "Plantillas", current: "la tuya" },
+  back: "Volver a mi invitación",
   noCelebration: "Elige una celebración para diseñar su invitación.",
   loading: "Abriendo tu diseño…",
   loadFailed: "No pudimos abrir el diseño. Revisa tu conexión y vuelve a intentarlo.",
   forbidden: "Puedes ver este diseño, pero solo los anfitriones o el planner pueden cambiarlo.",
   notFound: "Esta celebración todavía no tiene un diseño que editar.",
-  nativeOnly: "El editor de diseño se usa desde el navegador. Abre DOne en tu computadora o en el navegador del teléfono para diseñar tu invitación.",
+  native: { back: "Volver", loading: "Abriendo el editor…", failed: "No pudimos abrir el editor. Revisa tu conexión e inténtalo de nuevo.", signedOut: "Tu sesión terminó. Entra de nuevo para personalizar.", retry: "Reintentar", leaveTitle: "Hay cambios sin guardar", leaveBody: "Si sales ahora, se pierden. ¿Salir igual?", leave: "Salir", stay: "Seguir editando", frame: "Editor de tu invitación" },
   mode: { label: "Nivel del editor", basic: "Básico", advanced: "Avanzado" },
   canvas: { label: "Lienzo", mobile: "Móvil", desktop: "Escritorio" },
   history: { undo: "Deshacer", redo: "Rehacer" },

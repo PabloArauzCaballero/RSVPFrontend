@@ -20,6 +20,8 @@ services:
         # Regalos R4 (PF-5): "true" o "1" enciende cantidad y «entre varios» en el asistente; vacia los deja apagados hasta desplegar R5.
         EXPO_PUBLIC_GIFT_QUANTITY: ${EXPO_PUBLIC_GIFT_QUANTITY:-}
         EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: ${EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-}
+        # «Proveedores para mi evento» en la app: el mismo interruptor que el sitio publico (GUEST_MARKETPLACE); apagado por defecto.
+        EXPO_PUBLIC_GUEST_MARKETPLACE: ${GUEST_MARKETPLACE:-off}
     mem_limit: 128m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
