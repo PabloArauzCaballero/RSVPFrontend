@@ -528,7 +528,7 @@ describe("Decision 15 · the token's email_verified claim decides, so the sessio
 });
 
 describe("Decision 15 · issuing a guest's personal link needs the verified e-mail too (same code)", () => {
-  it("403 EMAIL_VERIFICATION_REQUIRED on «Generar y copiar enlace» says to verify, not a generic error", async () => {
+  it("403 EMAIL_VERIFICATION_REQUIRED on «Generar y copiar enlace» opens the verification sheet, not a generic error", async () => {
     const { client, id, mock } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     const guest = mock.listGuests()[0]!.id;
     const refusing = { request: async <TResponse,>(path: string, options?: Parameters<typeof client.request>[1]): Promise<TResponse> => {
@@ -538,6 +538,8 @@ describe("Decision 15 · issuing a guest's personal link needs the verified e-ma
     const { GuestDetailScreen } = await import("../src/host/guests/guest-detail-screen");
     renderApp(<GuestDetailScreen celebrationId={id} guestId={guest} onNavigate={navigate} />, refusing as typeof client);
     fireEvent.click(await screen.findByTestId("issue-link"));
-    expect((await screen.findByTestId("verify-required")).textContent).toContain("Verifica tu correo");
+    // After the merge with #225 the 403 opens the e-mail verification sheet (useEmailGate) instead of the inline notice: the host verifies and the action repeats.
+    expect(await screen.findByTestId("email-verification-dialog")).toBeTruthy();
+    expect(screen.queryByTestId("verify-required")).toBeNull();
   });
 });
