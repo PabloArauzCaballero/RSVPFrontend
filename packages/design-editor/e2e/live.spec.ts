@@ -35,7 +35,9 @@ for (const width of [360, 768, 1280]) {
       } else {
         const edit = await page.locator(".de-split-edit").boundingBox();
         const view = await page.locator(".de-split-view").boundingBox();
-        expect(edit && view && edit.x + edit.width <= view.x + 1).toBe(true);
+        // Side by side or one under the other, never one over the other, and the canvas keeps room to work.
+        expect(edit && view && (edit.x + edit.width <= view.x + 1 || edit.y + edit.height <= view.y + 1)).toBe(true);
+        expect(edit?.width ?? 0).toBeGreaterThanOrEqual(320);
       }
       await page.screenshot({ path: join(EVIDENCE, `avanzado-${width}-${scheme}.png`), fullPage: true });
     });

@@ -99,7 +99,10 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 /* El lienzo y la invitación real: al lado en pantalla ancha; en el teléfono, uno u otro («Editar / Ver»). */
 .de-split { width: 100%; max-width: 1024px; display: block; min-width: 0; }
 .de-split[hidden], .de-split-edit[hidden], .de-split-view[hidden] { display: none; }
-.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 16px; align-items: start; }
+/* Al lado solo si el lienzo conserva 420 px; si no caben los dos (1280 px con los paneles abiertos), la vista baja y nada se encima. */
+.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] .de-split-edit { flex: 1 1 420px; }
+.de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] .de-split-view { flex: 1 1 320px; max-width: 400px; }
 .de-split-edit, .de-split-view { min-width: 0; }
 .de-split-view { position: relative; }
 .de-split[data-split="true"][data-narrow="false"][data-canvas="mobile"] .de-split-view { position: sticky; top: 16px; }
