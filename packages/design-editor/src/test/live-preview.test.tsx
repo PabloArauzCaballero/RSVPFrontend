@@ -69,6 +69,9 @@ describe("la invitación real en el lienzo (V2)", () => {
     first?.focus();
     fireEvent.keyDown(first as HTMLElement, { key: "Enter" });
     expect(first?.getAttribute("aria-current")).toBe("true");
+    const before = first?.style.top;
+    fireEvent.keyDown(first as HTMLElement, { key: "ArrowDown" });
+    expect(document.querySelector<HTMLElement>("[data-element-id]")?.style.top).not.toBe(before);
     restore();
   });
 

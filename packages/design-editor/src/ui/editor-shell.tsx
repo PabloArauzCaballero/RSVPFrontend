@@ -587,7 +587,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           {split && narrow ? (
             <Segmented label={t(key("view.label"))} value={view} onChange={setView} options={[{ value: "edit", text: t(key("view.edit")) }, { value: "preview", text: t(key("view.preview")) }]} />
           ) : null}
-          <div className="de-split" data-split={split} data-narrow={narrow}>
+          <div className="de-split" data-split={split} data-narrow={narrow} data-canvas={state.canvas}>
             {preview !== undefined && !advanced ? null : (
               <div className="de-split-edit" hidden={hideEdit}>
                 {advanced ? <CanvasEditor /> : <Wireframe document={document} canvas={state.canvas} scheme={scheme} t={t} />}

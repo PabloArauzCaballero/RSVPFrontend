@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { design } from "@rsvp/celebration-theme";
+import { type design } from "@rsvp/celebration-theme";
 import { PREVIEW_PATH, PREVIEW_READY, previewMessage, themeFromTemplate, type PreviewPayload, type TemplateDocument } from "@rsvp/celebration-theme/model";
 import { VIEW } from "../../../../apps/seo-web/tests/celebration-fixtures.js";
 

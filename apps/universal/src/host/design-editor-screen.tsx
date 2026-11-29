@@ -115,7 +115,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
           <ActionButton variant="secondary" icon="back" label={t("designEditor.back")} testID="design-back" onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} />
         </View>
       )}
-      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} preview={livePreview} />
+      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(eventTypes.data ? { preview: livePreview } : {})} />
     </ScrollView>
   );
 }
