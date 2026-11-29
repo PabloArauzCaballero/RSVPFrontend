@@ -19,7 +19,8 @@ describe("saveProblem · the server's refusal in the host's words", () => {
     expect(saveProblem(problem(422, { code: "RESERVED_SLUG", field: "slug" }))).toMatchObject({ section: "general", field: "slug" });
     expect(saveProblem(problem(409, { code: "SLUG_TAKEN" }))).toMatchObject({ section: "general", field: "slug" });
     expect(saveProblem(problem(422, { code: "UNKNOWN_HOST_ROLE", field: "hosts" }))).toMatchObject({ section: "anfitriones", field: null });
-    expect(saveProblem(problem(422, { code: "INVALID_LOCATIONS", field: "content.locations" }))).toMatchObject({ section: "lugares" });
+    expect(saveProblem(problem(422, { code: "INVALID_LOCATIONS", field: "content.venues" }))).toMatchObject({ key: "host.errors.save.INVALID", section: "lugares", generic: true });
+    expect(saveProblem(problem(409, { code: "VERSION_CONFLICT" }))).toBeNull();
     expect(saveProblem(problem(422, { code: "SOMETHING_NEW", field: "content.story" }))).toMatchObject({ key: "host.errors.save.INVALID", section: "historia" });
     expect(saveProblem(problem(400, { code: "BAD_REQUEST", issues: [{ path: "content.faq.0", message: "x" }] }))).toMatchObject({ key: "host.errors.save.BAD_REQUEST" });
     expect(saveProblem(problem(428, { code: "IDEMPOTENCY_KEY_REQUIRED" }))).toBeNull();
@@ -101,5 +102,16 @@ describe("the editor tells what the server refused", () => {
     fireEvent.click(screen.getByTestId("save-content"));
     expect(await screen.findByText("Hay textos demasiado largos en: Historia. Acórtalos para poder guardar.")).toBeTruthy();
     expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+  });
+
+  it("a version conflict offers the reload and keeps what was typed", async () => {
+    const { client } = fakeClient(refuse(409, { code: "VERSION_CONFLICT" }));
+    renderApp(<ContentEditorScreen section="historia" celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("save-content");
+    type("Su historia", "Lo que escribí");
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect((await screen.findAllByText(/Alguien guardó cambios mientras editabas/)).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Ver la versión nueva/ })).toBeTruthy();
+    expect((screen.getByLabelText("Su historia") as HTMLTextAreaElement).value).toBe("Lo que escribí");
   });
 });

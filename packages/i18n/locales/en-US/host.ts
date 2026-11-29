@@ -35,7 +35,6 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       RESERVED_SLUG: "That link is reserved. Try another one.",
       CONTENT_TOO_LARGE: "Your invitation has too much content. Shorten texts or remove items.",
       INVALID_HOSTS: "Check the host names: we could not save them.",
-      INVALID_LOCATIONS: "We could not save a place on the map. Mark it again or remove it.",
       INVALID_HOST_CONTACT: "Check the host contact: enter a valid email or phone.",
       HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
       INVALID_LOCALES: "Check the languages: we could not save them.",

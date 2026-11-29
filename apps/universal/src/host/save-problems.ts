@@ -33,7 +33,6 @@ const BY_CODE: Readonly<Record<string, SaveProblem>> = {
   CONTENT_TOO_LARGE: { key: save("CONTENT_TOO_LARGE"), section: null, field: null },
   INVALID_HOSTS: { key: save("INVALID_HOSTS"), section: "anfitriones", field: null },
   UNKNOWN_HOST_ROLE: { key: save("INVALID_HOSTS"), section: "anfitriones", field: null },
-  INVALID_LOCATIONS: { key: save("INVALID_LOCATIONS"), section: "lugares", field: null },
   INVALID_HOST_CONTACT: { key: save("INVALID_HOST_CONTACT"), section: null, field: null },
   HOST_CONTACT_CONSENT_REQUIRED: { key: save("HOST_CONTACT_CONSENT_REQUIRED"), section: null, field: null },
   INVALID_LOCALES: { key: save("INVALID_LOCALES"), section: "languages", field: null },

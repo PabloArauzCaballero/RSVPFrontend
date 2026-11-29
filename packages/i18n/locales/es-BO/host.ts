@@ -32,7 +32,6 @@ export const hostEsBO = {
       RESERVED_SLUG: "Ese enlace está reservado. Prueba con otro.",
       CONTENT_TOO_LARGE: "Tu invitación tiene demasiado contenido. Acorta textos o quita elementos.",
       INVALID_HOSTS: "Revisa los nombres de los anfitriones: no pudimos guardarlos.",
-      INVALID_LOCATIONS: "No pudimos guardar un lugar del mapa. Márcalo de nuevo o quítalo.",
       INVALID_HOST_CONTACT: "Revisa el contacto del anfitrión: pon un correo o un teléfono válido.",
       HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
       INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
