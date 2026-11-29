@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../lib/site-locale", () => ({ siteI18n: async () => ({ t: (key: string) => key, locale: "es-BO" }) }));
+
+describe("directorio /proveedores en teléfono", () => {
+  it("marca el cuerpo de la portada para ordenar categorías antes que los filtros", async () => {
+    const { default: DirectoryHome } = await import("../app/proveedores/page");
+    const html = JSON.stringify(await DirectoryHome());
+    expect(html).toContain("dir-body dir-body--home");
+  });
+
+  it("el CSS lleva el formulario después de las listas en ≤767 px y estira «Buscar»", () => {
+    const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
+    expect(css).toMatch(/@media \(max-width: 767px\)\s*{[^}]*\.dir-body--home \.directory-search \{ order: 2; \}/s);
+    expect(css).toContain(".dir-body--home .directory-search .rsvp-button { justify-self: stretch; width: 100%;");
+  });
+});
