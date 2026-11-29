@@ -63,3 +63,36 @@ export function eventProfile(eventType: TranslatedEventType | undefined, content
   const extras = EXTRA_PARTS.filter((extra) => all || enabled.includes(extra) || storedExtra(content, extra));
   return { code: eventType?.code, parts, extras };
 }
+
+export type VenueKind = "ceremony" | "reception" | "other";
+export type RecommendationKind = "lodging" | "transport" | "other";
+
+/**
+ * The kinds of place and of recommendation each family offers. The kinds are the contract's closed set, so a family can only
+ * narrow it and relabel it (`host.eventCopy.<family>.venueKinds.<kind>`): a birthday has no ceremony and a baby shower no lodging.
+ * Families absent here (and `generic`) offer every kind. A kind an invitation already stored always stays in the list.
+ */
+const VENUE_KINDS_OF_FAMILY: Readonly<Partial<Record<EventFamily, readonly VenueKind[]>>> = {
+  birthday: ["reception", "other"], party: ["reception", "other"], babyShower: ["reception", "other"], corporate: ["ceremony", "other"]
+};
+const RECOMMENDATION_KINDS_OF_FAMILY: Readonly<Partial<Record<EventFamily, readonly RecommendationKind[]>>> = {
+  birthday: ["transport", "other"], babyShower: ["transport", "other"], party: ["transport", "other"], graduation: ["transport", "other"], baptism: ["transport", "other"]
+};
+const ALL_VENUE_KINDS: readonly VenueKind[] = ["ceremony", "reception", "other"];
+const ALL_RECOMMENDATION_KINDS: readonly RecommendationKind[] = ["lodging", "transport", "other"];
+
+export interface KindChoice { readonly value: string; readonly label: string }
+
+/** The choices of a «tipo» selector for a list of rows: the family's kinds plus any already stored, labelled by the family when it has its own word. */
+export function kindChoices(t: Translate, code: string | undefined, list: "venues" | "recommendations", stored: readonly string[]): KindChoice[] {
+  const family = eventFamily(code);
+  const all: readonly string[] = list === "venues" ? ALL_VENUE_KINDS : ALL_RECOMMENDATION_KINDS;
+  const own: readonly string[] = (list === "venues" ? VENUE_KINDS_OF_FAMILY[family] : RECOMMENDATION_KINDS_OF_FAMILY[family]) ?? all;
+  const base = list === "venues" ? "host.editor.venues.kinds" : "host.editor.extra.kinds";
+  const kinds = all.filter((kind) => own.includes(kind) || stored.includes(kind));
+  return kinds.map((kind) => {
+    const special = `host.eventCopy.${family}.${list === "venues" ? "venueKinds" : "recommendationKinds"}.${kind}`;
+    const word = t(special);
+    return { value: kind, label: word === special ? t(`${base}.${kind}`) : word };
+  });
+}
