@@ -1,6 +1,31 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
-const linkDomain = process.env.EXPO_PUBLIC_LINK_DOMAIN;
+/**
+ * Host of the universal / app links. `EXPO_PUBLIC_LINK_DOMAIN` wins; without it the host is derived from the origin of the links
+ * (EXPO_PUBLIC_RSVP_ORIGIN, then EXPO_PUBLIC_SITE_URL: the same order as the app), so one variable is enough to get associatedDomains
+ * and intentFilters. Without any of them, no domain is claimed (the `rsvp://` scheme still opens the app).
+ */
+export function resolveLinkDomain(environment: Record<string, string | undefined> = process.env): string | undefined {
+  const explicit = environment.EXPO_PUBLIC_LINK_DOMAIN?.trim();
+  if (explicit) return explicit;
+  const origin = [environment.EXPO_PUBLIC_RSVP_ORIGIN, environment.EXPO_PUBLIC_SITE_URL].map((value) => value?.trim()).find(Boolean);
+  if (!origin) return undefined;
+  try { return new URL(origin).hostname || undefined; } catch { return undefined; }
+}
+
+/**
+ * Paths the Android intent filter opens. Same set as `APP_LINK_PATHS` of @rsvp/auth (the AASA/assetlinks list; a test keeps them in
+ * step), written in Android's matchers (a trailing wildcard is a prefix, an inner one a glob). `/r/*` is excluded on purpose (the partner redirector stays in the browser).
+ */
+export const ANDROID_LINK_DATA: readonly { readonly pathPrefix?: string; readonly pathPattern?: string }[] = [
+  { pathPattern: "/c/.*/rsvp/.*" },
+  { pathPrefix: "/rsvp" },
+  { pathPattern: "/c/.*/proveedores" },
+  { pathPrefix: "/p/" },
+  { pathPrefix: "/proveedores" }
+];
+
+const linkDomain = resolveLinkDomain();
 /**
  * Identity of the app in EAS (@pablo28809s-team/rsvp) and in Apple. Neither is secret nor depends on the environment: every
  * EAS command (build, submit, update) reads them from here. The variables exist only to point a fork at another project.
@@ -43,6 +68,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: process.env.EXPO_ANDROID_PACKAGE ?? ANDROID_PACKAGE,
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#111111" },
-    ...(linkDomain ? { intentFilters: [{ action: "VIEW", autoVerify: true, data: [{ scheme: "https", host: linkDomain, pathPrefix: "/rsvp" }, { scheme: "https", host: linkDomain, pathPattern: "/c/.*/rsvp/.*" }], category: ["BROWSABLE", "DEFAULT"] }] } : {})
+    ...(linkDomain ? { intentFilters: [{ action: "VIEW", autoVerify: true, data: ANDROID_LINK_DATA.map((path) => ({ scheme: "https", host: linkDomain, ...path })), category: ["BROWSABLE", "DEFAULT"] }] } : {})
   }
 });

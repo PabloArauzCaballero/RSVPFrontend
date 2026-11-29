@@ -302,6 +302,19 @@ describe("REQ-F16-05/06 · C23 detail and personal link", () => {
   });
 });
 
+describe("varias celebraciones · Inicio ofrece la lista y crear otra", () => {
+  it("el menú de Inicio abre la lista a propósito y el alta de otra celebración", async () => {
+    const { client, id } = world(() => undefined);
+    renderApp(<SummaryScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("more-summary"));
+    fireEvent.click(await screen.findByTestId("summary-my-celebrations"));
+    expect(navigate).toHaveBeenCalledWith("/celebraciones?lista=1");
+    fireEvent.click(await screen.findByTestId("more-summary"));
+    fireEvent.click(await screen.findByTestId("summary-create-another"));
+    expect(navigate).toHaveBeenCalledWith("/onboarding/1");
+  });
+});
+
 describe("REQ-F17-01/04/06 · C6 summary shows the backend numbers and how fresh they are", () => {
   it("counts, deadline, open requests and last update, with no recount in the client", async () => {
     const { mock, client, id } = world((m) => {

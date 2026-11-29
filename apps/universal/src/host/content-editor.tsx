@@ -1,23 +1,25 @@
 import { useState, type ReactNode } from "react";
-import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import type { Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
-import { asRecord, asRecords, asText, contentPatch, draftLocations, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
+import { asRecord, asRecords, asText, contentPatch, draftLocations, endsAtValue, eventEndDay, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
 import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { EDITOR_SECTIONS, editorPath, editorSectionLabel, withCelebration, type EditorSection } from "./routes";
 import { LocationField } from "./location-field";
 import { useSaveHeader } from "./save-bar";
+import { eventCopy, eventProfile, type ExtraPart } from "./event-profile";
 import { EditorProgress, readyCount, SectionRow, sectionStates } from "./editor-sections";
 import { previewView } from "./preview-model";
 import { PreviewStage } from "./preview-stage";
 import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
-import { contentOverLimit, LIMITS, overLimit, slugProblem } from "./limits";
+import { contentOverLimit, LIMITS, overLimit, overLimitSections, slugProblem } from "./limits";
+import { saveProblem } from "./save-problems";
 import { Enter } from "@rsvp/ui";
 import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
 
@@ -30,6 +32,8 @@ const PATH_SEPARATOR = ".";
 const HOST_PREFIX = "hosts.";
 /** Rows are kept as typed while editing (a freshly added row is empty); blank ones are dropped when saving. */
 const REQUIRED_ROW_FIELD: Readonly<Record<string, string>> = { venues: "name", faq: "question", recommendations: "name" };
+
+const SCHEDULE_ERROR = { format: "host.editor.schedule.startInvalid", past: "host.editor.schedule.startNotFuture", range: "host.editor.schedule.outOfRange" } as const;
 
 type Draft = Record<string, unknown>;
 type Row = Readonly<Record<string, string>>;
@@ -100,16 +104,15 @@ const FIELD_BASIS = 160;
 const TIME_BASIS = 150;
 
 /** A part of the invitation: its name, one line about it and its fields, laid on the page rather than in a card of its own. */
-function Part({ section, children }: { readonly section: EditorSection; readonly children: ReactNode }): ReactNode {
-  const t = useT();
+function Part({ name, about, children }: { readonly name: string; readonly about: string; readonly children: ReactNode }): ReactNode {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   return (
     <View style={{ gap: spacing[4], maxWidth: PART_MAX_WIDTH }}>
       <View style={{ gap: spacing[1] }}>
         {/* The row above already names the part when the list is an accordion. */}
-        {width >= WIDE ? <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t(editorSectionLabel[section])}</Text> : null}
-        <Text style={styles.muted}>{t(`host.editor.about.${section}`)}</Text>
+        {width >= WIDE ? <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{name}</Text> : null}
+        <Text style={styles.muted}>{about}</Text>
       </View>
       {children}
     </View>
@@ -160,11 +163,16 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const [draft, setDraft] = useState<Draft>(() => ({ ...celebration.content }));
   const [eventDate, setEventDate] = useState(() => wallClockAt(celebration, "eventDate"));
   const [schedule, setSchedule] = useState<ScheduleDraft[]>(() => scheduleDraft(celebration));
+  const savedEnd = eventEndDay(celebration);
+  const [endDay, setEndDay] = useState(savedEnd);
+  const [endOpen, setEndOpen] = useState(Boolean(savedEnd));
   const [showScheduleValidation, setShowScheduleValidation] = useState(false);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [slug, setSlug] = useState(celebration.slug);
   const [previewing, setPreviewing] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  /** What the form held when it was last sent: a refusal from the server speaks about that, and stops applying once it changes. */
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const slugEditable = celebration.status === "DRAFT";
   const slugIssue = slugEditable && slug !== celebration.slug ? slugProblem(slug) : null;
   const text = (key: string): string => asText(draft[key]);
@@ -181,12 +189,21 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const storedInstant = Date.parse(asText(celebration.content["eventDate"]));
   const datePassed = (): boolean => instant !== null && instant !== storedInstant && instant <= Date.now();
   const pastDate = datePassed();
+  const endBeforeStart = Boolean(endDay) && isCalendarDate(eventDate.date.trim()) && endDay < eventDate.date.trim();
+  const endError = endBeforeStart ? t("host.editor.schedule.endBeforeStart") : undefined;
+  // The day of an activity is asked only when the event lasts more than a day (or an old activity already sits on another day).
+  const multiDay = endDay > eventDate.date.trim() || schedule.some((item) => item.date !== "" && item.date !== eventDate.date.trim());
   const serverDateError = eventDateErrorKey(mutation.error);
   const submittedDate = mutation.variables?.patch.content?.["eventDate"];
   const dateMatchesSubmission = submittedDate === undefined ? unchangedDate : date.ok && submittedDate === date.value;
   const currentDateError = dateMatchesSubmission ? serverDateError : null;
   const dateErrorKey = currentDateError ?? (pastDate ? "host.onboarding.dateRejected" : null);
-  const states = sectionStates({ draft, eventDate, schedule, eventType, invalidEventDate: !date.ok || Boolean(dateErrorKey) });
+  const formKey = JSON.stringify([draft, eventDate, schedule, slug]);
+  const refusal = saveProblem(mutation.error);
+  const refusalApplies = refusal !== null && submitted === formKey;
+  const refusedSection = refusalApplies && refusal.section !== null && refusal.section !== "languages" ? refusal.section : null;
+  const tooLongSections = overLimitSections(draft, schedule, extraFields(eventType));
+  const states = sectionStates({ draft, eventDate, schedule, eventType, invalidEventDate: !date.ok || Boolean(dateErrorKey), review: [...tooLongSections, ...(refusedSection ? [refusedSection] : [])] });
   const today = eventCalendarDay(celebration.timeZone);
   const setDatePart = (part: "date" | "time", value: string): void => {
     if (serverDateError) mutation.reset();
@@ -204,17 +221,25 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     update(part, value);
   };
 
+  const copy = (key: Parameters<typeof eventCopy>[2]): string => eventCopy(t, celebration.eventTypeCode, key);
+  /** The story part reads per type ("Historia" for a wedding, "Sobre el evento" for a corporate one); the rest read the same for all. */
+  const partName = (part: EditorSection): string => (part === "historia" ? copy("storyName") : t(editorSectionLabel[part]));
   /** What saving would send, or why it cannot be sent. Also tells whether there is anything unsaved. */
   const plan = (hasPassed: boolean): Plan => {
     if (slugIssue) return { ok: false, message: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) };
-    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLong") };
+    if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLongIn", { sections: tooLongSections.map((part) => partName(part)).join(", ") }) };
     if (!date.ok) return { ok: false, message: t(isCalendarDate(eventDate.date.trim()) ? "host.onboarding.timeInvalid" : "host.onboarding.dateInvalid") };
     if (hasPassed) return { ok: false, message: t("host.onboarding.dateRejected") };
-    const unchangedSchedule = JSON.stringify(scheduleDraft(celebration)) === JSON.stringify(schedule);
-    const items = unchangedSchedule ? null : scheduleContent(schedule, celebration);
-    if (items && !items.ok) return { ok: false, scheduleId: items.id, message: t(items.reason === "past" ? "host.editor.schedule.startNotFuture" : "host.editor.schedule.startInvalid") };
+    if (endDay && !isCalendarDate(endDay.trim())) return { ok: false, message: t("host.onboarding.dateInvalid") };
+    if (endBeforeStart) return { ok: false, message: t("host.editor.schedule.endBeforeStart") };
+    const endsAt = endsAtValue(eventDate.date.trim(), endDay.trim());
+    // Moving the event day moves the activities that follow it, so the programme is checked again then too.
+    const unchangedSchedule = unchangedDate && JSON.stringify(scheduleDraft(celebration)) === JSON.stringify(schedule);
+    const items = unchangedSchedule ? null : scheduleContent(schedule, celebration, Date.now(), { start: eventDate.date.trim(), ...(endsAt ? { end: endDay.trim() } : {}) });
+    if (items && !items.ok) return { ok: false, scheduleId: items.id, message: t(SCHEDULE_ERROR[items.reason]) };
     const compacted = Object.fromEntries(Object.entries(REQUIRED_ROW_FIELD).filter(([key]) => Array.isArray(draft[key])).map(([key, required]) => [key, compact(rows(draft[key], ROW_KEYS[key] ?? []), required)]));
     const next: Draft = { ...prunedLocations({ ...draft, ...compacted }), ...(unchangedDate ? {} : { eventDate: date.value }), ...(items ? { schedule: items.value } : {}) };
+    if (endDay !== savedEnd || !unchangedDate) { if (endsAt) next["eventEndsAt"] = endsAt; else delete next["eventEndsAt"]; }
     return { ok: true, patch: contentPatch(celebration.content, next), slugChanged: slugEditable && slug !== celebration.slug, content: next };
   };
   /**
@@ -255,13 +280,19 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     if (absent.length) { setInvalid(t("host.limits.requiredMissing", { fields: absent.map(requiredLabel).join(", ") })); return; }
     if (!Object.keys(result.patch).length && !result.slugChanged) { onSaved(true); return; }
     onSaved(false);
+    setSubmitted(formKey);
     once((release) => { mutation.mutateAsync({ target: celebration, patch: { ...(result.slugChanged ? { slug } : {}), ...(Object.keys(result.patch).length ? { content: result.patch } : {}) } }).then(() => onSaved(true), () => undefined).finally(release); });
   };
+  const profile = eventProfile(eventType, celebration.content, EDITOR_SECTIONS);
+  const extraNames: Readonly<Record<ExtraPart, string>> = { dressCode: t("host.editor.extra.dressCode"), faq: t("host.editor.extra.faq"), recommendations: t("host.editor.extra.recommendations") };
+  const extrasAbout = t("host.editor.about.extras", { list: new Intl.ListFormat(locale, { type: "conjunction" }).format(profile.extras.map((extra) => extraNames[extra].toLowerCase())) });
+  /** A link to a part this type does not use (or a stale one) lands on the basics, never on an empty page. */
+  const shown: EditorSection = profile.parts.includes(section) ? section : "general";
   const go = (next: EditorSection): void => onNavigate(withCelebration(editorPath(next), celebration.id));
 
   const bodies: Readonly<Record<EditorSection, () => ReactNode>> = {
     general: () => (
-      <Part section="general">
+      <Part name={partName("general")} about={t("host.editor.about.general")}>
         <Field label={t("host.editor.general.title")} value={text("title")} {...need("title")} {...limitError(t, text("title"), LIMITS.title)} onChange={(value) => set("title", value)} testID="field-title" />
         <Field label={t("host.editor.general.subtitle")} value={text("subtitle")} {...limitError(t, text("subtitle"), LIMITS.subtitle)} onChange={(value) => set("subtitle", value)} />
         <View style={[styles.row, { alignItems: "flex-start" }]}>
@@ -270,25 +301,33 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
           <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={eventDate.time} onChange={(value) => setDatePart("time", value)} testID="field-event-time" {...(lacking.includes("eventDate") && !eventDate.time.trim() ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
-        <LocationField name={text("venueName")} onName={(value) => set("venueName", value)} location={mainLocation} onLocation={(location) => setDraft((current) => withPlaceLocation(current, MAIN_LOCATION, location))} testID="field-venue"
+        {endOpen ? (
+          <DateInput label={t("host.editor.general.endDate")} value={endDay} onChange={(value) => setEndDay(value)} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={eventDate.date || today} testID="field-event-end-date"
+            {...(endError ? { error: endError } : {})} />
+        ) : (
+          <Pressable role="button" onPress={() => setEndOpen(true)} testID="event-multi-day" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+            <Text style={[styles.muted, { textDecorationLine: "underline" }]}>{t("host.editor.general.multiDay")}</Text>
+          </Pressable>
+        )}
+        <LocationField referenceHelp={copy("referenceHelp")} referencePlaceholder={copy("referencePlaceholder")} placeholder={copy("venuePlaceholder")} name={text("venueName")} onName={(value) => set("venueName", value)} location={mainLocation} onLocation={(location) => setDraft((current) => withPlaceLocation(current, MAIN_LOCATION, location))} testID="field-venue"
           {...(need("venueName").error ?? limitError(t, text("venueName"), LIMITS.venueName).error ? { nameError: need("venueName").error ?? limitError(t, text("venueName"), LIMITS.venueName).error } : {})} />
         {extraFields(eventType).map((field) => <Field key={field} label={fieldLabel(t, field)} value={text(field)} {...need(field)} {...limitError(t, text(field), LIMITS.extraField)} onChange={(value) => set(field, value)} />)}
         <Field label={t("host.editor.general.slug")} value={slug} onChange={(value) => setSlug(value.toLowerCase())} testID="slug"
-          help={slugEditable ? t("host.onboarding.slugHelp", { url: `/c/${slug}` }) : t("host.editor.general.slugLocked")} {...(slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : {})} />
+          help={slugEditable ? t("host.onboarding.slugHelp", { url: `/c/${slug}` }) : t("host.editor.general.slugLocked")} {...(slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : refusalApplies && refusal.field === "slug" ? { error: t(refusal.key) } : {})} />
       </Part>
     ),
     anfitriones: () => (
-      <Part section="anfitriones">
+      <Part name={partName("anfitriones")} about={t("host.editor.about.anfitriones")}>
         <Text style={styles.muted}>{t("host.editor.hosts.help", { eventType: eventType?.name ?? celebration.eventTypeCode })}</Text>
         {(eventType?.hostRoles ?? []).map((role) => <Field key={role.role} label={role.label} value={asText(hosts[role.role])} {...need(`${HOST_PREFIX}${role.role}`)} {...limitError(t, asText(hosts[role.role]), LIMITS.hostName)} onChange={(value) => set("hosts", { ...hosts, [role.role]: value })} />)}
       </Part>
     ),
     lugares: () => (
-      <Part section="lugares">
+      <Part name={partName("lugares")} about={copy("venuesAbout")}>
         <ListEditor t={t} items={rows(draft["venues"], ["key", "kind", "name", "address"])} onChange={(items) => set("venues", items.map((item, index) => ({ ...item, key: item["key"] || newItemId(`venue${index}`) })))}
           itemLabel={(n) => t("host.editor.venues.item", { n })} addLabel={t("host.editor.venues.add")}
           fields={[{ key: "name", label: t("host.editor.venues.name"), max: LIMITS.venueName, render: (item, update, index) => (
-            <LocationField name={item["name"] ?? ""} onName={(value) => update("name", value)} nameLabel={t("host.editor.venues.name")} testID={`field-venue-${item["key"] || "new"}`}
+            <LocationField referenceHelp={copy("referenceHelp")} referencePlaceholder={copy("referencePlaceholder")} name={item["name"] ?? ""} onName={(value) => update("name", value)} nameLabel={t("host.editor.venues.name")} testID={`field-venue-${item["key"] || "new"}`}
               location={item["key"] ? resolveLocation({ saved: locations[item["key"]], name: item["name"] ?? "" }) ?? (locations[item["key"]] ?? null) : null}
               onLocation={(location) => setDraft((current) => {
                 // A venue saved before keys existed has none: it gets one now, so its point is never lost.
@@ -300,22 +339,22 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
       </Part>
     ),
     historia: () => (
-      <Part section="historia">
-        <Field label={t("host.editor.story.label")} help={t("host.editor.story.help")} value={text("story")} {...limitError(t, text("story"), LIMITS.story)} onChange={(value) => set("story", value)} multiline />
+      <Part name={partName("historia")} about={copy("storyAbout")}>
+        <Field label={copy("storyLabel")} help={copy("storyHelp")} value={text("story")} {...limitError(t, text("story"), LIMITS.story)} onChange={(value) => set("story", value)} multiline />
       </Part>
     ),
     itinerario: () => (
-      <Part section="itinerario">
+      <Part name={partName("itinerario")} about={t("host.editor.about.itinerario")}>
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
         {scheduleIssue && !scheduleRowVisible ? <Notice kind="error">{scheduleIssue.message}</Notice> : null}
         <ListEditor t={t} items={schedule.map((item) => ({ ...item }))} onChange={(items) => setSchedule(items.map((item) => ({ id: item["id"] || newItemId("s"), title: item["title"] ?? "", description: item["description"] ?? "", venueKey: item["venueKey"] ?? "", date: item["date"] ?? "", time: item["time"] ?? "" })))}
           itemLabel={(n) => t("host.editor.schedule.item", { n })} addLabel={t("host.editor.schedule.add")}
           fields={[
             { key: "title", label: t("host.editor.schedule.title"), max: LIMITS.scheduleTitle },
-            { key: "date", label: t("host.onboarding.dateLabel"), render: (item, update) => (
-              <DateInput label={t("host.onboarding.dateLabel")} value={item["date"] ?? ""} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={today}
+            ...(multiDay ? [{ key: "date", label: t("host.editor.schedule.day"), render: (item: Row, update: (key: string, value: string) => void) => (
+              <DateInput label={t("host.editor.schedule.day")} value={item["date"] ?? ""} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={eventDate.date || today}
                 onChange={(value) => changeScheduleTime(item, update, "date", value)} />
-            ) },
+            ) }] : []),
             { key: "time", label: t("host.onboarding.timeLabel"), render: (item, update) => (
               <TimeInput label={t("host.onboarding.timeLabel")} value={item["time"] ?? ""} onChange={(value) => changeScheduleTime(item, update, "time", value)}
                 {...(scheduleIssue && scheduleIssue.id === item["id"] ? { error: scheduleIssue.message } : {})} />
@@ -326,43 +365,56 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
       </Part>
     ),
     secciones: () => (
-      <Part section="secciones">
+      <Part name={partName("secciones")} about={extrasAbout}>
+        {profile.extras.includes("dressCode") ? <>
         <SubHeading>{t("host.editor.extra.dressCode")}</SubHeading>
         <Field label={t("host.editor.extra.dressCode")} value={text("dressCode")} {...limitError(t, text("dressCode"), LIMITS.dressCode)} onChange={(value) => set("dressCode", value)} multiline />
+        </> : null}
+        {profile.extras.includes("faq") ? <>
         <SubHeading>{t("host.editor.extra.faq")}</SubHeading>
         <ListEditor t={t} items={rows(draft["faq"], ["question", "answer"])} onChange={(items) => set("faq", items)} itemLabel={(n) => t("host.editor.extra.item", { n })} addLabel={t("host.editor.extra.addFaq")}
           fields={[{ key: "question", label: t("host.editor.extra.question"), max: LIMITS.faqQuestion }, { key: "answer", label: t("host.editor.extra.answer"), multiline: true, max: LIMITS.faqAnswer }]} />
+        </> : null}
+        {profile.extras.includes("recommendations") ? <>
         <SubHeading>{t("host.editor.extra.recommendations")}</SubHeading>
         <Text style={styles.muted}>{t("host.editor.extra.listingHelp")}</Text>
         <ListEditor t={t} items={rows(draft["recommendations"], ["kind", "name", "description", "listingId"])} onChange={(items) => set("recommendations", items)} itemLabel={(n) => t("host.editor.extra.item", { n })} addLabel={t("host.editor.extra.addRecommendation")}
           fields={[{ key: "name", label: t("host.editor.extra.recommendationName"), max: LIMITS.recommendationName }, { key: "description", label: t("host.editor.extra.recommendationDescription"), multiline: true, max: LIMITS.recommendationDescription }, { key: "listingId", label: t("host.editor.extra.listingId") }, { key: "kind", label: t("host.editor.extra.recommendationKind"), choices: RECOMMENDATION_KINDS.map((kind) => ({ value: kind, label: t(`host.editor.extra.kinds.${kind}`) })) }]} />
+        </> : null}
       </Part>
     )
   };
 
   useSaveHeader({ dirty, saved, busy: mutation.isPending,
-    invalid: (section === "general" && invalid === dateFieldError ? null : invalid) ?? (section !== "itinerario" ? scheduleIssue?.message ?? null : null),
-    error: serverScheduleError || (serverDateError && (section === "general" || !currentDateError)) ? null : mutation.error,
+    invalid: (shown === "general" && (invalid === dateFieldError || invalid === endError) ? null : invalid) ?? (shown !== "itinerario" ? scheduleIssue?.message ?? null : null),
+    error: refusal !== null && !refusalApplies ? null : serverScheduleError || (serverDateError && (shown === "general" || !currentDateError)) ? null : mutation.error,
     onReload: loaded.refetch, onSave: save, saveTestID: "save-content",
     menu: <OverflowMenu items={[{ key: "preview", label: t("host.editor.viewPreview"), onPress: () => setPreviewing(true), testID: "view-preview" }]} /> });
+  /** The part's fields, with what the server refused about it above them when the refusal has no single field of its own. */
+  const body = (part: EditorSection): ReactNode => (
+    <>
+      {refusalApplies && refusedSection === part && refusal.field === null ? <Notice kind="error">{t(refusal.key)}</Notice> : null}
+      {bodies[part]()}
+    </>
+  );
   const list = (
     <View role="navigation" aria-label={t("host.editor.list")} style={{ gap: spacing[1] }}>
-      {EDITOR_SECTIONS.map((item) => (
+      {profile.parts.map((item) => (
         <View key={item}>
-          <SectionRow section={item} state={states[item]} current={item === section} onPress={() => go(item)} />
-          {!wide && item === section ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{bodies[item]()}</View></Enter> : null}
+          <SectionRow section={item} name={partName(item)} state={states[item]} current={item === shown} onPress={() => go(item)} />
+          {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{body(item)}</View></Enter> : null}
         </View>
       ))}
     </View>
   );
   return (
     <View style={{ gap: spacing[4] }}>
-      <EditorProgress done={readyCount(states)} total={EDITOR_SECTIONS.length} />
+      <EditorProgress done={readyCount(states, profile.parts)} total={profile.parts.length} />
       {wide ? (
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           <View style={{ width: LIST_WIDTH }}>{list}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Enter from="down" key={section}>{bodies[section]()}</Enter>
+            <Enter from="down" key={shown}>{body(shown)}</Enter>
           </View>
         </View>
       ) : list}

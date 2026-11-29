@@ -72,7 +72,7 @@ export const giftsEnUS: DeepStrings<typeof giftsEsBO> = {
     }
   },
   host: {
-    title: "Gifts", intro: "What you add here your guests see and reserve with one tap.", nav: "Gifts",
+    title: "Gifts", intro: "Your guests see and reserve these gifts.", nav: "Gifts",
     figures: { gifts: "Gifts", available: "Available", reserved: "Reserved", review: "To review" }, list: {
       emptyTitle: "Your list starts with one gift", emptyBody: "Pick products from our partners or link one from your favorite store. Guests reserve it, so nobody gives the same thing twice.",
       add: "Add a gift", fromPartner: "From a partner", external: "From a store", reservedBy: "Reserved by {{name}}",
@@ -93,9 +93,9 @@ export const giftsEnUS: DeepStrings<typeof giftsEsBO> = {
     release: { action: "Release gift", confirmTitle: "Release this gift?", confirmBody: "The reservation of \"{{title}}\" is cancelled and the gift becomes available to your guests again. Whoever reserved it will see their reservation as cancelled.", confirm: "Yes, release it", keep: "No, keep the reservation", done: "You released \"{{title}}\". It is available again.", confirmBodyUnavailable: "The reservation of \"{{title}}\" is cancelled. The gift stays unavailable: your guests do not see it.", doneUnavailable: "You released \"{{title}}\". It is still unavailable: your guests do not see it." },
     inbox: { title: "Reservations to review", intro: "Your guests want these gifts. You decide.", emptyTitle: "There are no pending reservations", emptyBody: "When a guest reserves a gift that needs your approval, you will see it here.", emptyAction: "Back to my list", signedAs: "Signed as: {{name}}", group: "Group: {{group}}", requester: "Requested by: {{name}}", hidden: "Name hidden by your setting", hiddenHelp: "You can show names again in My list, \"More options\".", anonymous: "A guest", approve: "Approve", reject: "Reject", approved: "Reservation approved.", rejected: "Reservation rejected.", stale: "This reservation was no longer pending. We refreshed the list.", gift: "Gift: {{title}}", requestedAt: "Requested on {{date}}" },
     add: {
-      title: "Add a gift", intro: "Choose where the gift comes from. Partners come first.", originLabel: "Where does the gift come from?",
+      title: "Add a gift", intro: "Choose where the gift comes from.", originLabel: "Where does the gift come from?",
       origin: { catalog: "From the catalog", store: "From a store" },
-      hint: { catalog: "Products from verified providers, ready to add.", store: "A link from any store. First we show you partner options." },
+      hint: { catalog: "Products from verified providers.", store: "A link from any store. First we show you partner options." },
       seeList: "See my list"
     },
     catalog: { added: "Added: {{title}}" },

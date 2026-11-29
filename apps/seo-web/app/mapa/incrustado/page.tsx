@@ -4,7 +4,7 @@ import { MapEmbed } from "../../../components/map-embed";
 import { siteI18n } from "../../../lib/site-locale";
 
 /** The map the native host editor loads in a web view to mark the exact place. Not a page for anyone else: never indexed. */
-export const metadata: Metadata = { title: "DOne", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { absolute: "DOne" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function EmbeddedMapPage({ searchParams }: { readonly searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -5,7 +5,7 @@ import { ApiError } from '@rsvp/api-client';
 import { createTranslator, type AppLocale } from '@rsvp/i18n/server';
 import { agendaEmptiness, dayState, shiftMonth, useBookDate, useMonthCalendar } from '@rsvp/query-hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { appUrl } from '../../lib/app-url';
+import { appUrl, LOGIN_PATH } from '../../lib/app-url';
 import { createVisitorClient } from '../../lib/visitor-client';
 import './provider.css';
 
@@ -92,7 +92,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
         </div>
       ) : null}
       <div aria-live="polite" data-testid="agenda-outcome">
-        {outcome ? <p className={outcome.kind === 'requested' ? 'gifts__notice gifts__notice--ok' : 'gifts__notice gifts__notice--warn'} data-outcome={outcome.kind} role={outcome.kind === 'requested' ? 'status' : 'alert'}>{outcome.kind === 'requested' ? <strong>{t('agenda.outcome.requestedTitle')}. </strong> : null}{outcome.text}{outcome.kind === 'signin' ? <> <a className="rsvp-button" href={appUrl(`/login?returnTo=${encodeURIComponent(`/p/${slug}/agenda`)}`)}>{t('quote.signIn.action')}</a></> : null}</p> : null}
+        {outcome ? <p className={outcome.kind === 'requested' ? 'gifts__notice gifts__notice--ok' : 'gifts__notice gifts__notice--warn'} data-outcome={outcome.kind} role={outcome.kind === 'requested' ? 'status' : 'alert'}>{outcome.kind === 'requested' ? <strong>{t('agenda.outcome.requestedTitle')}. </strong> : null}{outcome.text}{outcome.kind === 'signin' ? <> <a className="rsvp-button" href={appUrl(`${LOGIN_PATH}?returnTo=${encodeURIComponent(`/p/${slug}/agenda`)}`)}>{t('quote.signIn.action')}</a></> : null}</p> : null}
       </div>
       {empty ? null : (
         <>

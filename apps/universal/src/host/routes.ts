@@ -47,6 +47,9 @@ export const editorSectionLabel: Readonly<Record<EditorSection, string>> = {
   secciones: "host.editor.sections.sections"
 };
 
+/** The list of celebrations on purpose: `?lista=1` stops a list of one from jumping into its Inicio again (a reload or a link would otherwise bounce the person back). */
+export const CELEBRATION_LIST = `${HOST_ROUTES.celebrations}?lista=1`;
+
 export function withCelebration(path: string, celebrationId: string | undefined): string {
   return celebrationId ? `${path}?c=${encodeURIComponent(celebrationId)}` : path;
 }
@@ -66,7 +69,7 @@ const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: rea
   { key: "home", tabs: ["summary"] },
   { key: "guests", tabs: ["guests", "report", "requests"] },
   { key: "gifts", tabs: ["gifts", "giftInbox"] },
-  { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "preview"] },
+  { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "design", "preview"] },
   { key: "alerts", tabs: ["notifications", "preferences"] },
   // "Ajustes" opens on Configuración (the first tab is the destination's landing); publishing keeps its own tab and header action.
   { key: "settings", tabs: ["settings", "publish", "modes", "celebrations", "organizations"] }
@@ -81,7 +84,7 @@ const tabPath = routePath;
 
 export function hostNav(t: Translate, celebrationId: string | undefined): NavItem[] {
   return DESTINATIONS.map((destination) => {
-    const tabs = destination.tabs.map((key) => ({ key, label: t(`host.tabs.${key}`), href: ACCOUNT_ROUTES.includes(key) ? tabPath(key) : withCelebration(tabPath(key), celebrationId) }));
+    const tabs = destination.tabs.map((key) => ({ key, label: t(`host.tabs.${key}`), href: key === "celebrations" ? CELEBRATION_LIST : ACCOUNT_ROUTES.includes(key) ? tabPath(key) : withCelebration(tabPath(key), celebrationId) }));
     return { key: destination.key, label: t(`host.dest.${destination.key}`), href: tabs[0]?.href ?? HOST_ROUTES.summary, tabs };
   });
 }

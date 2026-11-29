@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from "react";
-import { IdentityClient, type SessionManager, type AuthState, type DeviceVerificationInput, type LoginInput, type PasswordRecoveryInput, type PasswordResetInput, type RegisterInput, type RegistrationLocale, type RegistrationProof, type Session } from "@rsvp/auth";
+import { IdentityClient, isExpired, type SessionManager, type AuthState, type DeviceVerificationInput, type LoginInput, type PasswordRecoveryInput, type PasswordResetInput, type RegisterInput, type RegistrationLocale, type RegistrationProof, type Session } from "@rsvp/auth";
 import type { ApiClient } from "@rsvp/api-client";
 import { claimsOf, type SessionClaims } from "../platform/session";
 import { deviceTokens } from "../platform/device-tokens";
@@ -36,6 +36,8 @@ export interface AuthApi {
   /** Asks Identity for a new verification link for the signed-in account. */
   resendVerification(): Promise<void>;
   signOut(): Promise<void>;
+  /** A valid access token for handing the session to the app's own web view (renewed first when stale); null when signed out. Never log it. */
+  freshAccessToken(): Promise<string | null>;
   retrySession(): Promise<void>;
 }
 
@@ -89,6 +91,12 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
         await identity.resendEmailVerification(accessToken);
       },
       signOut: () => manager.logout().catch(() => undefined),
+      freshAccessToken: async () => {
+        const session = await manager.get();
+        if (!session) return null;
+        if (isExpired(session.accessToken)) { try { await manager.refresh(); } catch { return null; } }
+        return manager.tokenStore.getAccessToken();
+      },
       retrySession: async () => { await manager.restore(); }
     };
   }, [manager, identityClient, state, verifiedUser]);
@@ -114,6 +122,7 @@ export function StaticAuthProvider({ claims, children }: PropsWithChildren<{ rea
     confirmEmail: async () => undefined,
     resendVerification: async () => undefined,
     signOut: async () => undefined,
+    freshAccessToken: async () => null,
     retrySession: async () => undefined
   }), [claims]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

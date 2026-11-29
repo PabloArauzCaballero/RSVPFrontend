@@ -5,6 +5,7 @@ import type { WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewHttpErrorEvent } from "react-native-webview/lib/WebViewTypes";
 import { PREVIEW_BRIDGE, PREVIEW_PATH, PREVIEW_READY, type PreviewPayload } from "@rsvp/celebration-theme/model";
 import { credentialScript, decideNavigation } from "../guest/invitation-web-model";
+import { guestMarketplaceEnabled } from "./guest-marketplace-flag";
 import type { PageFrameProps, PreviewFrameProps, SiteFrameProps } from "./site-frame-types";
 
 /**
@@ -42,7 +43,7 @@ function PageFrame({ origin, url, slug, credential, title, testID, onApp, onExte
   const onShould = useCallback((request: ShouldStartLoadRequest): boolean => {
     // iOS also asks about frames inside the page (maps, video); the page's own policy governs those.
     if (request.isTopFrame === false) return true;
-    const decision = decideNavigation(request.url, { origin, slug });
+    const decision = decideNavigation(request.url, { origin, slug, nativeMarketplace: guestMarketplaceEnabled() });
     if (decision.kind === "allow") return true;
     if (decision.kind === "app") onApp(decision.path);
     else if (decision.kind === "external") onExternal(decision.url);

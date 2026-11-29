@@ -12,6 +12,7 @@ import { giftGroupEnabled } from "../../../platform/gift-flags";
 import { useApiClient, useLocale, useT } from "../../../platform/providers";
 import { useSingleFlightGate } from "../../../platform/single-flight";
 import { ActionButton, Field, Notice, useStyles } from "../../ui";
+import { ScreenActions } from "../../shell";
 import { StepProgress } from "../../step-progress";
 import { GiftErrorNotice } from "../gift-errors";
 import { celebrationCityHint } from "./city";
@@ -287,16 +288,12 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
         </Notice>
       ) : null}
       {crashed !== null && step === "summary" ? <Notice kind="error"><Text style={styles.body} testID="wizard-crashed">{t("gifts.host.wizard.errors.generic")}</Text></Notice> : null}
-      <View style={styles.row}>
-        {step === "ideas" ? (
-          <>
-            <ActionButton label={t("gifts.host.wizard.ideas.continue")} disabled={active.length === 0} onPress={() => go("products")} testID="wizard-next" />
-            <Text style={styles.muted} testID="wizard-selected">{active.length === 0 ? t("gifts.host.wizard.ideas.needOne") : t("gifts.host.wizard.ideas.selected", { count: active.length })}</Text>
-          </>
-        ) : null}
+      {step === "ideas" ? <Text style={styles.muted} testID="wizard-selected">{active.length === 0 ? t("gifts.host.wizard.ideas.needOne") : t("gifts.host.wizard.ideas.selected", { count: active.length })}</Text> : null}
+      <ScreenActions label={t("common.actions")}>
+        {step === "ideas" ? <ActionButton label={t("gifts.host.wizard.ideas.continue")} disabled={active.length === 0} onPress={() => go("products")} testID="wizard-next" /> : null}
         {step === "products" ? <ActionButton label={t("gifts.host.wizard.next")} disabled={!complete} onPress={() => go("summary")} testID="wizard-next" /> : null}
         {step === "summary" ? <ActionButton label={sending ? t("gifts.host.wizard.summary.submitting") : t("gifts.host.wizard.summary.submit", { count: lines.length })} busy={sending} disabled={!complete || notesTooLong || sending} onPress={() => { void submit(); }} testID="wizard-submit" /> : null}
-      </View>
+      </ScreenActions>
     </View>
   );
 }

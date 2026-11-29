@@ -63,6 +63,7 @@ export const MARKETPLACE_PAGE_SIZE = 12;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SLUG_MAX = 120;
+const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export interface MarketplaceQuery {
   /** Category code or slug; absent = all. */
@@ -71,6 +72,10 @@ export interface MarketplaceQuery {
   readonly city?: string;
   /** Event type of the celebration the guest comes from; only orders (never filters). */
   readonly eventType?: string;
+  /** Price ceiling in minor units (`maxPriceMinor` of GET /providers: offers whose «desde» price is at or under it). */
+  readonly maxPriceMinor?: number;
+  /** `YYYY-MM-DD` (`availableOn` of GET /providers): only providers that can take that day. */
+  readonly date?: string;
   readonly page?: number;
 }
 
@@ -80,6 +85,8 @@ export function marketplaceSearchPath(query: MarketplaceQuery): string {
   if (query.category && SLUG.test(query.category.toLowerCase().replace(/_/g, "-"))) params.set("category", query.category);
   if (query.city && SLUG.test(query.city)) params.set("city", query.city);
   if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
+  if (query.maxPriceMinor !== undefined && Number.isSafeInteger(query.maxPriceMinor) && query.maxPriceMinor >= 0) params.set("maxPriceMinor", String(query.maxPriceMinor));
+  if (query.date && ISO_DATE.test(query.date)) params.set("availableOn", query.date);
   params.set("page", String(Math.max(1, Math.trunc(query.page ?? 1))));
   params.set("pageSize", String(MARKETPLACE_PAGE_SIZE));
   return `/providers?${params.toString()}`;
@@ -92,6 +99,11 @@ export function marketplaceCategoriesPath(query: Pick<MarketplaceQuery, "city" |
   if (query.city && SLUG.test(query.city)) params.set("city", query.city);
   if (query.locale === "es-BO" || query.locale === "en-US") params.set("locale", query.locale);
   return `/providers/categories?${params.toString()}`;
+}
+
+/** The categories of the row in the order the catalogue gives them (`order`, 1-based); a tie keeps the arrival order. Never reorders by name or count. */
+export function sortMarketplaceCategories<T extends Pick<MarketplaceCategory, "order">>(items: readonly T[]): readonly T[] {
+  return items.map((item, index) => ({ item, index })).sort((a, b) => a.item.order - b.item.order || a.index - b.index).map((entry) => entry.item);
 }
 
 const slugify = (text: string): string => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

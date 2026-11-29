@@ -9,7 +9,7 @@ export function TemplatesScreen({ celebrationId, onNavigate }: ScreenProps): Rea
   const t = useT();
   return (
     <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="templates" editable title={t("host.templates.title")} intro={t("host.templates.intro")}>
-      {({ celebration, eventType, refetch }) => <TemplateGallery celebration={celebration} eventType={eventType} onApplied={refetch} onSeeFull={() => onNavigate(withCelebration(HOST_ROUTES.preview, celebration.id))} />}
+      {({ celebration, eventType, refetch }) => <TemplateGallery celebration={celebration} eventType={eventType} onApplied={refetch} onNavigate={onNavigate} onSeeFull={() => onNavigate(withCelebration(HOST_ROUTES.preview, celebration.id))} />}
     </CelebrationScreen>
   );
 }

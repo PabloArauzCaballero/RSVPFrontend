@@ -5,6 +5,7 @@ import { CheckMark, Enter, Skeleton, SkeletonList, useColors } from "@rsvp/ui";
 import { isGalleryAsset, isMediaProcessingStuck, useDeleteMedia, useMediaAssets, useReorderMedia, type MediaAsset } from "@rsvp/query-hooks";
 import { drawsSvg } from "../platform/pick-media";
 import { useApiClient, useT } from "../platform/providers";
+import { eventCopy } from "./event-profile";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { LoadFailed } from "./load-failed";
@@ -42,7 +43,7 @@ function Thumbnail({ asset }: { readonly asset: MediaAsset }): ReactNode {
 /** A drawing without raster variants would leave the shared link without a picture: it is not offered as the cover by hand. */
 const canBeCover = (asset: MediaAsset): boolean => !(asset.variants.svg && !asset.variants.full);
 
-function Gallery({ celebrationId, pick }: { readonly celebrationId: string; readonly pick?: MediaPicker | undefined }): ReactNode {
+function Gallery({ celebrationId, eventTypeCode, pick }: { readonly celebrationId: string; readonly eventTypeCode: string; readonly pick?: MediaPicker | undefined }): ReactNode {
   const t = useT();
   const palette = useColors();
   const styles = useStyles();
@@ -84,7 +85,7 @@ function Gallery({ celebrationId, pick }: { readonly celebrationId: string; read
           </View>
         </SkeletonList>
       ) : null}
-      {empty ? <EmptyState illustration="invitation" title={t("host.gallery.emptyTitle")} body={t("host.gallery.emptyBody")} /> : null}
+      {empty ? <EmptyState illustration="invitation" title={eventCopy(t, eventTypeCode, "galleryEmptyTitle")} body={t("host.gallery.emptyBody")} /> : null}
       <MediaUploadPanel uploads={uploads} showPickButton={false} dropHint={t("host.gallery.dropHint")} hiddenAssetIds={reportedHere} />
       {processing.map((asset) => {
         if (!stuck.has(asset.id) && uploading.has(asset.id)) return null;
@@ -141,7 +142,7 @@ export function GalleryEditorScreen({ celebrationId, onNavigate, pick }: ScreenP
   return (
     <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="gallery" editable title={t("host.gallery.title")} intro={t("host.gallery.intro")}>
       {/* Another celebration is another queue: what was picked for one never goes up to another. */}
-      {({ celebration }) => <Gallery key={`${celebration.id}:gallery`} celebrationId={celebration.id} pick={pick} />}
+      {({ celebration }) => <Gallery key={`${celebration.id}:gallery`} celebrationId={celebration.id} eventTypeCode={celebration.eventTypeCode} pick={pick} />}
     </CelebrationScreen>
   );
 }
