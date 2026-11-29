@@ -90,7 +90,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   const stopped = phase === "failed" || phase === "signedOut";
   return (
     <View style={{ flex: 1, backgroundColor: canvas }}>
-      <View style={{ padding: spacing[3], alignItems: "flex-start" }}><ActionButton icon="arrow" variant="secondary" label={t("designEditor.native.back")} onPress={back} testID="editor-back" /></View>
+      <View style={{ padding: spacing[3], alignItems: "flex-start" }}><ActionButton icon="back" variant="secondary" label={t("designEditor.native.back")} onPress={back} testID="editor-back" /></View>
       {stopped ? (
         <View style={{ padding: spacing[6], gap: spacing[4] }}>
           <Notice kind="error">{phase === "signedOut" ? t("designEditor.native.signedOut") : t("designEditor.native.failed")}</Notice>
