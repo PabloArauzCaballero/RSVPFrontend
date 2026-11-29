@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/lienzo-invitacion-real");
+mkdirSync(EVIDENCE, { recursive: true });
+const SITE = process.env["E2E_SITE"] ?? "http://127.0.0.1:3100";
+
+for (const width of [360, 768, 1280]) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`el lienzo muestra la invitación real · ${width} · ${scheme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(`/?live=1&theme=${scheme}&site=${encodeURIComponent(SITE)}`);
+      const live = page.getByTestId("live-preview");
+      // The frame is the site's own preview page, and it draws the celebration's data (not the section names).
+      const inside = page.frameLocator('iframe[data-testid^="preview-frame-"]');
+      if (width <= 960) await expect(live).toBeVisible();
+      await expect(inside.getByText("Ana y Luis").first()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("design-frame")).toHaveCount(0);
+      // No box overlaps another: the stage and the panel sit one after the other on a phone.
+      const stage = await page.locator(".de-stage").boundingBox();
+      const panel = await page.locator(".de-panel").boundingBox();
+      if (width <= 960 && stage && panel) expect(panel.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+      await page.screenshot({ path: join(EVIDENCE, `basico-${width}-${scheme}.png`), fullPage: true });
+      // Advanced: canvas + live view beside it (wide) or behind «Editar / Ver» (phone).
+      await page.getByRole("radio", { name: "Avanzado" }).click();
+      if (width <= 960) {
+        await expect(page.getByRole("radio", { name: "Editar" })).toBeVisible();
+        await expect(page.getByTestId("live-preview")).toBeHidden();
+        await page.screenshot({ path: join(EVIDENCE, `avanzado-editar-${width}-${scheme}.png`), fullPage: true });
+        await page.getByRole("radio", { name: "Ver" }).click();
+        await expect(inside.getByText("Ana y Luis").first()).toBeVisible();
+      } else {
+        const edit = await page.locator(".de-split-edit").boundingBox();
+        const view = await page.locator(".de-split-view").boundingBox();
+        expect(edit && view && edit.x + edit.width <= view.x + 1).toBe(true);
+      }
+      await page.screenshot({ path: join(EVIDENCE, `avanzado-${width}-${scheme}.png`), fullPage: true });
+    });
+  }
+}

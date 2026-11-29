@@ -51,6 +51,12 @@ export interface EditorShellProps {
   /** IANA zone of the celebration: the times of the history show in it (never the device's). */
   readonly timeZone?: string;
   readonly locale?: string;
+  /**
+   * The real invitation drawn from the draft IN MEMORY (what is typed, saved or not), by the host's own renderer. The editor never
+   * imports a renderer: the host hands this function. With it the stage shows the invitation instead of the wireframe, and the
+   * advanced canvas gets the live view beside it (a phone: an «Editar / Ver» switch). Without it the wireframe stays.
+   */
+  readonly preview?: (input: { readonly document: design.DesignDocumentV2; readonly canvas: CanvasName; readonly scheme: design.ColourScheme }) => ReactNode;
   /** Extra panels of the following editor levels, rendered in the right column. */
   readonly children?: ReactNode;
 }
@@ -277,7 +283,7 @@ function Notice(props: NoticeProps): ReactNode {
   );
 }
 
-export function EditorShell({ design: source, gateway, t, onReload, signInHref, onUnsavedChange, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", children }: EditorShellProps) {
+export function EditorShell({ design: source, gateway, t, onReload, signInHref, onUnsavedChange, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", preview, children }: EditorShellProps) {
   const [state, dispatch] = useReducer(editorReducer, source.document, initialEditorState);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   /** The server's answer about the draft it holds (P19), or null while it has not said anything. */
@@ -291,6 +297,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const narrow = useNarrow();
   const scheme = useScheme();
   const document = documentOf(state);
+  const [view, setView] = useState<"edit" | "preview">("edit");
 
   // The saver belongs to this design for as long as the editor is open: its version is the one the server last answered with,
   // never the one the host last fetched, so a refetch of the record cannot rewind it. The inputs are read once, here.
@@ -520,6 +527,11 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
     </ul>
   );
   const stopped = STOPPED.has(status.kind);
+  const advanced = state.mode === "advanced";
+  // With a live view the Basic level shows only the real invitation; the Advanced level edits on the canvas and sees it beside (wide) or behind a switch (phone).
+  const split = preview !== undefined && advanced;
+  const hideEdit = split && narrow && view === "preview";
+  const hideView = split && narrow && view === "edit";
 
   return (
     <EditorProvider value={api}>
@@ -572,7 +584,22 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
             ]} />
             <p className="de-caption">{t(key(`stage.caption.${state.canvas}`))}</p>
           </div>
-          {state.mode === "advanced" ? <CanvasEditor /> : <Wireframe document={document} canvas={state.canvas} scheme={scheme} t={t} />}
+          {split && narrow ? (
+            <Segmented label={t(key("view.label"))} value={view} onChange={setView} options={[{ value: "edit", text: t(key("view.edit")) }, { value: "preview", text: t(key("view.preview")) }]} />
+          ) : null}
+          <div className="de-split" data-split={split} data-narrow={narrow}>
+            {preview !== undefined && !advanced ? null : (
+              <div className="de-split-edit" hidden={hideEdit}>
+                {advanced ? <CanvasEditor /> : <Wireframe document={document} canvas={state.canvas} scheme={scheme} t={t} />}
+              </div>
+            )}
+            {preview ? (
+              <section className="de-split-view" hidden={hideView} aria-label={t(key("view.previewTitle"))} data-testid="live-preview">
+                <p className="de-hint">{t(key("view.previewHint"))}</p>
+                {preview({ document, canvas: state.canvas, scheme })}
+              </section>
+            ) : null}
+          </div>
         </main>
         <aside className="de-panel" aria-label={t(key("basic.title"))}>
           <div className="de-sticky">

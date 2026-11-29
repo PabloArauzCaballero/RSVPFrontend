@@ -11,6 +11,7 @@ export const designEditorEsBO = {
   native: { back: "Volver", loading: "Abriendo el editor…", failed: "No pudimos abrir el editor. Revisa tu conexión e inténtalo de nuevo.", signedOut: "Tu sesión terminó. Entra de nuevo para personalizar.", retry: "Reintentar", leaveTitle: "Hay cambios sin guardar", leaveBody: "Si sales ahora, se pierden. ¿Salir igual?", leave: "Salir", stay: "Seguir editando", frame: "Editor de tu invitación" },
   mode: { label: "Nivel del editor", basic: "Básico", advanced: "Avanzado" },
   canvas: { label: "Lienzo", mobile: "Móvil", desktop: "Escritorio" },
+  view: { label: "Qué ver", edit: "Editar", preview: "Ver", previewTitle: "Así se ve tu invitación", previewHint: "Es la invitación real, con los datos de tu celebración y los cambios que aún no guardas." },
   history: { undo: "Deshacer", redo: "Rehacer" },
   save: {
     saved: "Borrador guardado.",
