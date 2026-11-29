@@ -8,8 +8,7 @@
       "corepack": true,
       "env": {
         "EXPO_PUBLIC_GIFT_QUANTITY": "false",
-        "EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF": "false",
-        "EXPO_PUBLIC_GUEST_MARKETPLACE": "off"
+        "EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF": "false"
       }
     },
     "development": {

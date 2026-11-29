@@ -8,12 +8,11 @@ import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
-import { ActionDock, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
+import { Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, fonts } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
-import { currentQuoteOrigin, readMarketplaceOrigin } from "../guest/marketplace-origin";
 import { partnerRedirectUrl } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -32,19 +31,16 @@ const base = (slug: string): string => `/p/${encodeURIComponent(slug)}`;
 
 /** The contact through the redirector; null for a listing id the redirector does not accept (shown without the button). */
 function contactUrl(listingId: string, destination: string): string | null {
-  // Came from «Proveedores para mi evento»: the lead counts as that tab's (surface and the celebration's own public id; never a guest or a link).
-  const origin = readMarketplaceOrigin();
-  try { return partnerRedirectUrl(listingId, origin ? { destination, surface: "CELEBRATION_SITE", celebrationId: origin.celebrationId } : { destination, surface: SURFACE }); } catch { return null; }
+  try { return partnerRedirectUrl(listingId, { destination, surface: SURFACE }); } catch { return null; }
 }
 
-function Page({ children, testID, actions }: { readonly children: ReactNode; readonly testID: string; /** The one primary action, fixed at the bottom of the screen. */ readonly actions?: ReactNode }): ReactNode {
+function Page({ children, testID }: { readonly children: ReactNode; readonly testID: string }): ReactNode {
   const s = useSearchStyles();
-  const scroller = (
+  return (
     <ScrollView role="main" tabIndex={0} style={s.page} contentContainerStyle={{ paddingBottom: spacing[12] }} testID={testID}>
-      <View style={s.column}>{children}<LanguageSwitch />{actions}</View>
+      <View style={s.column}>{children}<LanguageSwitch /></View>
     </ScrollView>
   );
-  return actions ? <ActionDock fixed>{scroller}</ActionDock> : scroller;
 }
 
 function Loading(): ReactNode {
@@ -133,21 +129,17 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
   const here = base(partner.slug);
-  // Came from «Proveedores para mi evento»: the way back to that invitation (the address is a validated slug from memory, never a guest or a link).
-  const fromInvitation = readMarketplaceOrigin()?.slug;
   return (
-    <Page testID="partner-screen" actions={(
-      <StickyActions label={t("common.actions")}>
-        <ActionButton icon="arrow" label={t("detail.quote")} onPress={() => onNavigate(`${here}/cotizar`)} testID="partner-quote" />
-      </StickyActions>
-    )}>
-      {fromInvitation ? <TextLink label={t("directory.guestMarketplace.back")} path={`/c/${encodeURIComponent(fromInvitation)}`} onNavigate={onNavigate} /> : null}
+    <Page testID="partner-screen">
       <PageTop items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} title={partner.name} onNavigate={onNavigate} />
       {partner.imageUrl ? <Image source={{ uri: partner.imageUrl }} accessibilityLabel={t("partner.imageAlt", { name: partner.name, category, city: partner.city })} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.lg }} resizeMode="cover" /> : null}
       {partner.logoUrl ? <Image source={{ uri: partner.logoUrl }} accessibilityLabel={t("partner.logoAlt", { name: partner.name })} style={{ width: 72, height: 72, borderRadius: radius.md }} resizeMode="contain" testID="partner-logo" /> : null}
       <Text style={s.lead}>{category} · {partner.city}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}><CheckMark size={16} /><Text style={{ color: s.palette.text, fontFamily: fonts.sans, fontWeight: "600" }}>{t("directory.verified")}</Text></View>
-      <TextLink label={t("detail.agenda")} path={`${here}/agenda`} onNavigate={onNavigate} />
+      <View style={{ gap: spacing[2] }}>
+        <ActionButton icon="arrow" label={t("detail.quote")} onPress={() => onNavigate(`${here}/cotizar`)} testID="partner-quote" />
+        <TextLink label={t("detail.agenda")} path={`${here}/agenda`} onNavigate={onNavigate} />
+      </View>
 
       <View style={{ gap: spacing[3] }} testID="partner-services">
         <Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("partner.services")}</Text>
@@ -387,9 +379,7 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
     if (!parsed.success || Object.keys(found).length > 0) return;
     const v = parsed.data;
     const budgetMinor = toMinor(v.budget ?? "");
-    // Came from «Proveedores para mi evento»: the quote says so (surface CELEBRATION_SITE, the celebration's public id and type; statistics only).
-    const origin = currentQuoteOrigin();
-    quote.mutate({ listingIds: v.listingIds, eventDate: v.eventDate, guestCount: v.guestCount, ...(budgetMinor !== undefined ? { budgetMinor } : {}), ...(v.eventCity ? { eventCity: v.eventCity } : {}), contact: { name: v.name, email: v.email, ...(v.phone ? { phone: v.phone } : {}) }, ...(v.message ? { message: v.message } : {}), locale, ...(origin ? { origin } : {}) }, { onSuccess: setReceipt });
+    quote.mutate({ listingIds: v.listingIds, eventDate: v.eventDate, guestCount: v.guestCount, ...(budgetMinor !== undefined ? { budgetMinor } : {}), ...(v.eventCity ? { eventCity: v.eventCity } : {}), contact: { name: v.name, email: v.email, ...(v.phone ? { phone: v.phone } : {}) }, ...(v.message ? { message: v.message } : {}), locale }, { onSuccess: setReceipt });
   };
 
   if (receipt) {

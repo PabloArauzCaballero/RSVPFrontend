@@ -169,7 +169,7 @@ function ResultCard({ card, categoryNames, onNavigate }: { readonly card: Direct
 }
 
 /** Impressions as on the web: once per listing per page view, batched, best effort, nothing but ids and the surface. */
-export function useImpressions(surface: string) {
+function useImpressions(surface: string) {
   const client = useApiClient();
   const batcher = useMemo(() => createImpressionBatcher((body) => recordImpressions(client, body), surface), [client, surface]);
   return useRef(({ viewableItems }: { readonly viewableItems: readonly ViewToken[] }) => {
