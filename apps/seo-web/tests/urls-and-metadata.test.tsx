@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "../components/landing";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
 import { appUrl, LOGIN_PATH, REGISTER_PATH } from "../lib/app-url";
-import { browserApiUrl, LOCAL_API_URL, serverApiUrl } from "../lib/api-url";
+import { siteUrl } from "../lib/metadata";
+import { browserApiUrl, warnOnProductionFallback, LOCAL_API_URL, serverApiUrl } from "../lib/api-url";
 import { apiBaseUrl } from "../lib/api";
 import { guestApiBase } from "../lib/guest-client";
 import sitemap from "../app/sitemap";
+import { indexableCategoryCities } from "../lib/directory-sitemap";
 import { generateMetadata as catalogMetadata } from "../app/p/[slug]/catalogo/page";
 import { generateMetadata as offerMetadata } from "../app/p/[slug]/catalogo/[sku]/page";
 import { generateMetadata as guestProvidersMetadata } from "../app/c/[slug]/proveedores/page";
@@ -41,6 +43,7 @@ describe("«Crear mi celebración» opens sign-up, «Ingresar» opens sign-in", 
     const app = hrefsOf(html, new RegExp(`^${appUrl("").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`));
     expect(app.length).toBeGreaterThanOrEqual(4);
     expect(new Set(app)).toEqual(new Set([appUrl("/registro")]));
+    expect(html).not.toContain("/login");
   });
 
   it("the paths are the universal app's public auth routes", () => {
@@ -63,15 +66,32 @@ describe("sitemap · /proveedores/{categoria}/{ciudad}", () => {
     const paths = entries.map((entry) => new URL(entry.url).pathname);
     const cityPages = paths.filter((path) => /^\/proveedores\/[^/]+\/[^/]+$/.test(path) && !path.includes("/buscar/"));
     expect(new Set(cityPages)).toEqual(new Set(["/proveedores/salones/la-paz"]));
-    const entry = entries.find((candidate) => candidate.url === "http://localhost:3000/proveedores/salones/la-paz?lang=en-US" || new URL(candidate.url).pathname === "/proveedores/salones/la-paz");
-    expect(Object.keys(entry?.alternates?.languages ?? {})).toEqual(expect.arrayContaining(["es-BO", "en-US"]));
+    const pair = entries.filter((candidate) => new URL(candidate.url).pathname === "/proveedores/salones/la-paz");
+    expect(pair.map((candidate) => candidate.url).sort()).toEqual(["http://localhost:3000/proveedores/salones/la-paz", "http://localhost:3000/proveedores/salones/la-paz?lang=en-US"]);
+    for (const candidate of pair) expect(candidate.alternates?.languages).toMatchObject({ "es-BO": "http://localhost:3000/proveedores/salones/la-paz", "en-US": "http://localhost:3000/proveedores/salones/la-paz?lang=en-US" });
     expect(cityPages.filter((path) => path === "/proveedores/salones/la-paz")).toHaveLength(2);
   });
 
-  it("an unreachable catalogue keeps the combinations (same rule as the page's metadata: noindex only when it answered empty)", async () => {
+  it("searches the 99 combinations in batches, never all at once", async () => {
+    let inFlight = 0; let peak = 0; let cityReads = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname !== "/providers" || !url.searchParams.get("city")) return json({ items: [], total: 0, page: 1, pageSize: 12 });
+      cityReads += 1; inFlight += 1; peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+      return json({ items: [card()], total: 1, page: 1, pageSize: 12 });
+    }));
+    await indexableCategoryCities();
+    expect(cityReads).toBe(99);
+    expect(peak).toBeLessThanOrEqual(8);
+  });
+
+  it("an unreachable catalogue leaves the city pages out (the sitemap is cached) but keeps the static routes and categories", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 503)));
     const paths = (await sitemap()).map((entry) => new URL(entry.url).pathname);
-    expect(paths).toContain("/proveedores/salones/la-paz");
+    expect(paths).toEqual(expect.arrayContaining(["/", "/proveedores", "/proveedores/salones"]));
+    expect(paths.filter((path) => /^\/proveedores\/[^/]+\/[^/]+$/.test(path))).toEqual([]);
   });
 });
 
@@ -114,6 +134,14 @@ describe("metadata", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 503)));
     expect((await guestProvidersMetadata({ params, searchParams: Promise.resolve({ lang: "en-US" }) })).title).toBe("Vendors for my event · ana-y-luis");
   });
+
+  it("/c/{slug}/proveedores makes no request while GUEST_MARKETPLACE is off", async () => {
+    vi.stubEnv("GUEST_MARKETPLACE", "");
+    const fetchSpy = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetchSpy);
+    await guestProvidersMetadata({ params: Promise.resolve({ slug: "ana-y-luis" }), searchParams: Promise.resolve({ lang: "es-BO" }) });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe("one API default", () => {
@@ -123,6 +151,35 @@ describe("one API default", () => {
     delete process.env.RSVP_API_URL;
     delete process.env.NEXT_PUBLIC_API_URL;
     expect([serverApiUrl(), apiBaseUrl(), browserApiUrl(), guestApiBase()]).toEqual(Array(4).fill(LOCAL_API_URL));
+  });
+
+  it("an empty RSVP_API_URL does not hide NEXT_PUBLIC_API_URL", () => {
+    vi.stubEnv("RSVP_API_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.test");
+    expect(serverApiUrl()).toBe("https://api.example.test");
+  });
+
+  it("a production server without configuration says so once (and never during the build)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubGlobal("window", undefined);
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    warnOnProductionFallback("TEST_VAR_A", "x");
+    expect(error).not.toHaveBeenCalled();
+    vi.stubEnv("NEXT_PHASE", "");
+    warnOnProductionFallback("TEST_VAR_A", "x");
+    warnOnProductionFallback("TEST_VAR_A", "x");
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("the app and site URLs fall back to a local default and honor their variables", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    expect(appUrl(LOGIN_PATH)).toBe("http://localhost:8100/login");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test/");
+    expect(appUrl(REGISTER_PATH)).toBe("https://app.example.test/registro");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(siteUrl()).toBe("http://localhost:3000");
   });
 
   it("the server prefers RSVP_API_URL; the browser only knows the public variable", () => {

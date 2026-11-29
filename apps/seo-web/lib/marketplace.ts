@@ -75,7 +75,9 @@ export async function loadMarketplace(request: MarketplaceRequest): Promise<Mark
 }
 
 /** Title for the tab's metadata: one public read of the celebration (no providers, no categories). Falls back to the slug when the title is unknown or the read fails. */
-export async function loadCelebrationTitle(slug: string, client: ApiClient = publicClient()): Promise<string> {
+export async function loadCelebrationTitle(slug: string, client: ApiClient = publicClient(), env: Readonly<Record<string, string | undefined>> = process.env): Promise<string> {
+  // The tab is a 404 while the switch is off: nothing to name, so no request.
+  if (!guestMarketplaceEnabled(env)) return slug;
   try {
     const view = await client.request<PublicRead>(`/celebrations/public/${encodeURIComponent(slug)}`, { auth: false });
     return view.content?.title || slug;

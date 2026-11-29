@@ -7,7 +7,7 @@ import { createTranslator, formatMinor, type AppLocale } from '@rsvp/i18n/server
 import { isFutureDate, quoteSchema, toMinor } from '@rsvp/forms';
 import { MARKETPLACE_ORIGIN_KEY, parseMarketplaceOrigin, providerService, quoteFailureMessage, quoteOriginFrom, useQuote, zoneName, type QuoteAccess, type QuoteProofAnswer, type QuoteReceipt } from '@rsvp/query-hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { appUrl } from '../../lib/app-url';
+import { appUrl, LOGIN_PATH } from '../../lib/app-url';
 import { createVisitorClient, readVisitorToken } from '../../lib/visitor-client';
 import { solveQuoteProof } from '../../lib/quote-proof';
 import { CAPTCHA_SITE_KEY, QuoteCaptcha } from './quote-captcha';
@@ -131,7 +131,7 @@ function QuoteBody({ slug, providerId, providerName, offers, preselected, locale
         {proving ? <p role="status" className="rsvp-hint" data-testid="quote-proof-working">{t('quote.proofWorking')}</p> : null}
         {proofFailed ? <p className="rsvp-error" role="alert" data-error="proof-unavailable">{t('quote.errors.proof')}</p> : null}
         {status === 401 || anonymousClosed ? (
-          <div role="alert" className="rsvp-card rsvp-card--quiet"><h2>{t('quote.signIn.title')}</h2><p>{t('quote.signIn.body')}</p><a className="rsvp-button" href={appUrl(`/login?returnTo=${encodeURIComponent(`/p/${slug}/cotizar`)}`)}>{t('quote.signIn.action')}</a></div>
+          <div role="alert" className="rsvp-card rsvp-card--quiet"><h2>{t('quote.signIn.title')}</h2><p>{t('quote.signIn.body')}</p><a className="rsvp-button" href={appUrl(`${LOGIN_PATH}?returnTo=${encodeURIComponent(`/p/${slug}/cotizar`)}`)}>{t('quote.signIn.action')}</a></div>
         ) : quote.isError ? <p className="rsvp-error" role="alert" data-error={problem ?? status}>{quoteFailure(status, problem, retryAfter, t)}</p> : null}
         <div className="rsvp-actions"><button type="submit" className="rsvp-button" disabled={quote.isPending || proving || anonymousClosed}>{quote.isPending || proving ? t('quote.submitting') : t('quote.submit')}</button></div>
       </form>

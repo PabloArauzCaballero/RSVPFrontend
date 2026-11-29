@@ -6,20 +6,20 @@
 export const LOCAL_API_URL = "http://localhost:8000";
 const BUILD_PHASE = "phase-production-build";
 
-let warned = false;
+const warned = new Set<string>();
 
 /** A deployed server that falls back to localhost would answer every public page with "unavailable": say so once in the log instead of failing silently. The build itself must still succeed without the variable. */
-function warnOnProductionFallback(): void {
-  if (warned || process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === BUILD_PHASE || typeof window !== "undefined") return;
-  warned = true;
-  console.error("[seo-web] RSVP_API_URL / NEXT_PUBLIC_API_URL are not set: falling back to the local gateway", LOCAL_API_URL);
+export function warnOnProductionFallback(variables: string, fallback: string): void {
+  if (warned.has(variables) || process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === BUILD_PHASE || typeof window !== "undefined") return;
+  warned.add(variables);
+  console.error(`[seo-web] ${variables} not set: falling back to ${fallback}`);
 }
 
 /** Server-side base URL (public reads from pages, the sitemap and route handlers). */
 export function serverApiUrl(): string {
-  const configured = process.env.RSVP_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  const configured = process.env.RSVP_API_URL || process.env.NEXT_PUBLIC_API_URL;
   if (configured) return configured;
-  warnOnProductionFallback();
+  warnOnProductionFallback("RSVP_API_URL / NEXT_PUBLIC_API_URL", LOCAL_API_URL);
   return LOCAL_API_URL;
 }
 
@@ -27,6 +27,6 @@ export function serverApiUrl(): string {
 export function browserApiUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL;
   if (configured) return configured;
-  warnOnProductionFallback();
+  warnOnProductionFallback("NEXT_PUBLIC_API_URL", LOCAL_API_URL);
   return LOCAL_API_URL;
 }
