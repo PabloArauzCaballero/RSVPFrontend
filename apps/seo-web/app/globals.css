@@ -373,6 +373,20 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .directory-search .rsvp-button { justify-self: start; }
 .directory-more { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: .25rem; }
 .directory-more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; }
+.directory-more > summary { list-style: none; justify-content: space-between; gap: .5rem; }
+.directory-more > summary::-webkit-details-marker { display: none; }
+.directory-more > summary::after { content: ""; width: .55rem; height: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: none; }
+.directory-more[open] > summary::after { transform: rotate(-135deg); }
+.directory-more > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Desktop: the folded filters stay in view (only where the browser can show a closed <details> body). */
+@supports selector(::details-content) {
+  @media (min-width: 768px) {
+    .directory-more { display: contents; }
+    .directory-more::details-content { content-visibility: visible; display: contents; }
+    .directory-more > summary { display: none; }
+    .directory-more__body { grid-column: 1 / -1; }
+  }
+}
 .directory-more__body { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; padding: .5rem 0 .25rem; }
 /* Teléfono: lo que se busca más (categorías y ciudades) va antes que el formulario de filtros, y «Buscar» ocupa el ancho. */
 @media (max-width: 767px) {

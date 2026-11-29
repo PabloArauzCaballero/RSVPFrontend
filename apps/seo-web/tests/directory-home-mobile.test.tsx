@@ -32,3 +32,12 @@ describe("filtros secundarios plegados (ronda 2)", () => {
     expect(open).toMatch(/<details[^>]* open/);
   });
 });
+
+describe("filtros secundarios en escritorio (ronda 2)", () => {
+  it("el CSS los mantiene visibles en ≥768 px y da foco y flecha al resumen", () => {
+    const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
+    expect(css).toContain("@supports selector(::details-content)");
+    expect(css).toContain(".directory-more::details-content { content-visibility: visible;");
+    expect(css).toContain(".directory-more > summary:focus-visible");
+  });
+});
