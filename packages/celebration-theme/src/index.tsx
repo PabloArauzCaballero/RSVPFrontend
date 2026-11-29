@@ -11,6 +11,7 @@ export * from "./format.js";
 export * from "./preview-protocol.js";
 export { LAYOUTS } from "./layouts/index.js";
 export { SECTIONS, type SectionProps } from "./sections/index.js";
+export { SectionNav, type SectionNavProps } from "./section-nav.js";
 export { CelebrationRenderer, type CelebrationRendererProps } from "./renderer.js";
 export { CelebrationThemeProvider, useCelebrationTheme, type ThemeContextValue } from "./theme-context.js";
 export * from "./media/embed.js";

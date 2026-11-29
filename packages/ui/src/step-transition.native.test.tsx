@@ -1,36 +1,24 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-/** Only the expected `useNativeDriver` fallback notice of react-native-web is silenced; any other warning still prints. */
-const realWarn = console.warn.bind(console);
-beforeEach(() => {
-  vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => { if (!String(args[0]).includes('`useNativeDriver` is not supported')) realWarn(...args); });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks(); cleanup(); vi.resetModules(); vi.doUnmock('react-native'); vi.doUnmock('./enter'); vi.doUnmock('./motion'); });
+afterEach(() => { vi.restoreAllMocks(); cleanup(); vi.resetModules(); vi.doUnmock('react-native'); });
 
 type Listener = (reduced: boolean) => void;
 
 /**
  * Runs the NATIVE files (`step-transition.native`, `enter.native`, `motion.native`) on react-native-web. Vitest does not resolve
- * `.native`, so `./enter` and `./motion` are redirected to their native twins for this file only; without that the web Enter would be tested.
- * Limit: `useNativeDriver: true` falls back to the JS driver on react-native-web, so the native (iOS/Android) driver itself is NOT exercised.
+ * `.native`, so `./enter` and `./motion` are redirected to their native twins for this file only.
+ * BUG-18: native has no motion at all, so there is no animation clock to wait for: content must be visible on the first frame.
  */
-async function load(initial: boolean) {
+async function load(reduced: boolean) {
   vi.resetModules();
   const rn = await import('react-native');
+  const announce = vi.fn();
   const listeners: Listener[] = [];
-  // react-native-web swaps `Animated` for an instant mock whenever NODE_ENV is "test"; the real implementation (JS driver) is what lets opacity be observed mid-animation.
-  // @ts-expect-error react-native-web ships no types for its vendored Animated files
-  const real = (await import('react-native-web/dist/vendor/react-native/Animated/AnimatedImplementation')).default;
-  // @ts-expect-error react-native-web ships no types for its vendored Animated files
-  const AnimatedView = (await import('react-native-web/dist/vendor/react-native/Animated/components/AnimatedView')).default;
   vi.doMock('react-native', () => ({
     ...rn,
-    Animated: { ...real, View: AnimatedView },
-    AccessibilityInfo: { ...rn.AccessibilityInfo, isReduceMotionEnabled: () => Promise.resolve(initial), addEventListener: (_: string, l: Listener) => { listeners.push(l); return { remove: () => undefined }; }, announceForAccessibility: vi.fn(), setAccessibilityFocus: vi.fn() }
+    AccessibilityInfo: { ...rn.AccessibilityInfo, isReduceMotionEnabled: () => Promise.resolve(reduced), addEventListener: (_: string, l: Listener) => { listeners.push(l); return { remove: () => undefined }; }, announceForAccessibility: announce, setAccessibilityFocus: vi.fn() }
   }));
   vi.doMock('./motion', () => import('./motion.native'));
   vi.doMock('./enter', () => import('./enter.native'));
@@ -38,68 +26,68 @@ async function load(initial: boolean) {
   await act(async () => { await Promise.resolve(); });
   const { StepTransition } = await import('./step-transition.native');
   const { Enter } = await import('./enter.native');
-  return { StepTransition, Enter, system: (reduced: boolean) => act(async () => { listeners.forEach((l) => l(reduced)); }) };
+  return { StepTransition, Enter, announce, system: (value: boolean) => act(async () => { listeners.forEach((l) => l(value)); }) };
 }
 
-/** Opacity of the Animated.View that directly wraps the element (the native Enter), not of any ancestor. */
-const opacityOf = (id: string): number => {
-  const wrapper = screen.getByTestId(id).parentElement as HTMLElement;
-  return Number(wrapper.style.opacity === '' ? 'NaN' : wrapper.style.opacity);
-};
-const settled = (id: string): boolean => (screen.getByTestId(id).parentElement as HTMLElement).style.transform === 'translateX(0px) translateY(0px)';
-const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-const step = (n: number, StepTransition: Awaited<ReturnType<typeof load>>['StepTransition'], extra = 0) => (
-  <StepTransition step={n}><span data-testid="body">{`paso ${n} ${extra}`}</span></StepTransition>
+/** Every ancestor of the node, up to the document body: none may be transparent or displaced. */
+function assertVisible(id: string): void {
+  for (let node: HTMLElement | null = screen.getByTestId(id); node && node !== document.body; node = node.parentElement) {
+    expect(node.style.opacity === '' || node.style.opacity === '1').toBe(true);
+    expect(node.style.transform === '' || node.style.transform === 'none').toBe(true);
+  }
+}
+const step = (n: number, StepTransition: Awaited<ReturnType<typeof load>>['StepTransition'], extra = 0, announce?: string) => (
+  <StepTransition step={n} announce={announce}><span data-testid="body">{`paso ${n} ${extra}`}</span></StepTransition>
 );
 
-describe('native StepTransition (real enter.native / motion.native, JS driver)', () => {
-  it('without Reduce Motion the new step starts transparent, is partly visible mid-way and ends at 1', async () => {
-    const { StepTransition } = await load(false);
+describe.each([false, true])('native StepTransition with Reduce Motion = %s', (reduced) => {
+  it('shows every step immediately, with no opacity or slide, on 1 to 2 to 3', async () => {
+    const { StepTransition } = await load(reduced);
     const view = render(step(1, StepTransition));
+    assertVisible('body');
     view.rerender(step(2, StepTransition));
+    assertVisible('body');
     view.rerender(step(3, StepTransition));
-    expect(opacityOf('body')).toBe(0);
-    // Not tied to a wall-clock instant: wait until the animation is observed strictly between 0 and 1.
-    await waitFor(() => { const mid = opacityOf('body'); expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1); }, { timeout: 2000, interval: 5 });
-    await waitFor(() => expect(opacityOf('body')).toBe(1), { timeout: 2000 });
+    assertVisible('body');
     expect(screen.getByText('paso 3 0')).toBeTruthy();
-    expect(settled('body')).toBe(true);
   });
 
-  it('with Reduce Motion the step is at 1 from the first frame', async () => {
-    const { StepTransition } = await load(true);
+  it('a Reduce Motion answer that arrives later never changes the visibility of the step', async () => {
+    const { StepTransition, system } = await load(reduced);
     const view = render(step(1, StepTransition));
     view.rerender(step(2, StepTransition));
+    await system(!reduced);
     view.rerender(step(3, StepTransition));
-    expect(opacityOf('body')).toBe(1);
-    expect(settled('body')).toBe(true);
+    assertVisible('body');
+    await system(reduced);
+    assertVisible('body');
   });
 
-  it('a Reduce Motion answer that arrives after the first render never strands the step at 0', async () => {
-    const { StepTransition, system } = await load(false);
-    const view = render(step(1, StepTransition));
-    view.rerender(step(2, StepTransition));
-    await system(false);
-    view.rerender(step(3, StepTransition));
-    await system(true);
-    expect(opacityOf('body')).toBe(1);
-    await system(false);
-    await waitFor(() => expect(opacityOf('body')).toBe(1), { timeout: 2000 });
+  it('announces the step on change (no DOM focus to move) and leaves the first one alone', async () => {
+    const { StepTransition, announce } = await load(reduced);
+    const view = render(step(1, StepTransition, 0, 'Paso 1 de 3'));
+    expect(announce).not.toHaveBeenCalled();
+    view.rerender(step(2, StepTransition, 0, 'Paso 2 de 3'));
+    expect(announce).toHaveBeenCalledWith('Paso 2 de 3');
+  });
+});
+
+describe('native Enter', () => {
+  it('is visible and static on the first frame, also under StrictMode and re-renders, and calls onDone once', async () => {
+    const { Enter } = await load(false);
+    const onDone = vi.fn();
+    const ui = (n: number) => <StrictMode><Enter grow from="down" testID="outer" onDone={onDone}><span data-testid="inner">{`x ${n}`}</span></Enter></StrictMode>;
+    const view = render(ui(0));
+    assertVisible('outer');
+    assertVisible('inner');
+    for (let n = 1; n < 4; n++) view.rerender(ui(n));
+    assertVisible('inner');
+    expect(onDone).toHaveBeenCalledTimes(2); // StrictMode runs the mount effect twice in development
   });
 
-  it('keeps animating to 1 under StrictMode while the parent re-renders mid-animation', async () => {
-    const { StepTransition, Enter } = await load(false);
-    const ui = (n: number, extra: number) => (
-      <StrictMode>
-        <Enter grow from="down"><span data-testid="outer">x</span><StepTransition step={n}><span data-testid="body">{`paso ${n} ${extra}`}</span></StepTransition></Enter>
-      </StrictMode>
-    );
-    const view = render(ui(2, 0));
-    await waitFor(() => expect(opacityOf('body')).toBe(1), { timeout: 2000 });
-    view.rerender(ui(3, 0));
-    expect(opacityOf('body')).toBe(0);
-    for (let n = 1; n < 4; n++) { await wait(30); view.rerender(ui(3, n)); }
-    await waitFor(() => expect(opacityOf('body')).toBe(1), { timeout: 2000 });
-    expect(opacityOf('outer')).toBe(1);
+  it('play false is the only way to hide it', async () => {
+    const { Enter } = await load(false);
+    render(<Enter testID="e" play={false}>x</Enter>);
+    expect(screen.getByTestId('e').style.opacity).toBe('0');
   });
 });

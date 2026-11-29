@@ -43,7 +43,7 @@ try {
         await page.keyboard.press('Enter');
         await page.waitForURL((url) => url.pathname === `/c/${SLUG}`, { timeout: 15_000 }).catch(() => undefined);
         check(`${tag}: con Enter se vuelve a la invitación`, new URL(page.url()).pathname === `/c/${SLUG}` && new URL(page.url()).search === `?lang=${lang}`, page.url());
-        check(`${tag}: lo que se abre es la invitación (con su aviso a los proveedores)`, (await page.getByTestId('providers-entry').count()) === 1);
+        check(`${tag}: lo que se abre es la invitación (con la pestaña de proveedores en su barra)`, (await page.locator('a[data-testid="nav-providers"]').count()) === 1);
         await page.screenshot({ path: `${OUT}/${label}-${lang}-invitacion.png` });
       }
       await context.close();

@@ -20,6 +20,8 @@ export interface CelebrationRendererProps {
   readonly only?: SectionId;
   /** Base path of the public site for the section navigation, e.g. "/c/ana-y-luis". */
   readonly basePath?: string;
+  /** «Proveedores para mi evento»: its address (already built, with the language) when the deployment offers it and the catalogue has providers; absent, the section bar has no such tab. */
+  readonly providersHref?: string;
   /** The visitor's own reply page (they hold their personal link): the reply section offers «Confirmar asistencia». */
   readonly rsvpHref?: string;
   /** Without a personal link: where the reply section sends the visitor to find it (`/c/{slug}/rsvp`). */

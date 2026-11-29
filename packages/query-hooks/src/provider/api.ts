@@ -77,7 +77,7 @@ export function providerService(client: ApiClient) {
     /** GET /providers/{id}/quotes/{quoteId}: the contact the requester gave, to answer them. */
     quote: (providerId: string, quoteId: string) => client.request<ProviderQuote>(`${base(providerId)}/quotes/${encodeURIComponent(quoteId)}`),
     /** GET /providers/quote-access (3.15.0): public. A fresh challenge every call; it is solved once. */
-    quoteAccess: () => client.request<QuoteAccess>("/providers/quote-access", { auth: false }),
+    quoteAccess: () => client.request<QuoteAccess>("/providers/quote-access", { auth: false, cache: "no-store" }),
     requestQuote: (providerId: string, body: QuoteInput, locale: string) => client.request<QuoteReceipt, QuoteInput>(`${base(providerId)}/quotes${qs({ locale })}`, { method: "POST", body }),
     /**
      * GET /listings?q=&type=PRODUCT (host picker for cataloged gifts, A27/A28). This is the only source: when it fails the

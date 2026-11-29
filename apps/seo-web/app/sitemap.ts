@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { loadPublicSlugs, type PublicSlug } from "../lib/celebration";
 import { celebrationPath, siteUrl } from "../lib/metadata";
 import { loadPartnerSlugs } from "../lib/partner";
+import { indexableCategoryCities } from "../lib/directory-sitemap";
 import { PROVIDER_CATEGORIES, searchProviders } from "../lib/providers";
 import { alternatesFor, localizedUrl } from "../lib/seo";
 import { SITE_LOCALES } from "../lib/locale-negotiation";
@@ -48,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages = Object.fromEntries(item.supportedLocales.map((locale) => [locale, `${base}${celebrationPath(item.slug)}?lang=${locale}`]));
     return item.supportedLocales.map((locale) => ({ url: `${base}${celebrationPath(item.slug)}?lang=${locale}`, lastModified: item.updatedAt, changeFrequency: "weekly" as const, priority: 0.7, alternates: { languages } }));
   });
-  const directory = [...siteEntries("/proveedores", "daily", 0.9), ...(await indexableCategories()).flatMap((category) => siteEntries(`/proveedores/${category.slug}`, "daily", 0.8))];
+  const directory = [...siteEntries("/proveedores", "daily", 0.9), ...(await indexableCategories()).flatMap((category) => siteEntries(`/proveedores/${category.slug}`, "daily", 0.8)), ...(await indexableCategoryCities()).flatMap(({ category, city }) => siteEntries(`/proveedores/${category.slug}/${city.slug}`, "daily", 0.7))];
   // Partner microsites (/p/{slug}) are indexable; /r/ (redirector), /proveedores/buscar and guest links are not listed.
   const partners = (await partnerSlugs()).flatMap((slug) => siteEntries(`/p/${encodeURIComponent(slug)}`, "weekly", 0.6));
   return [...siteEntries("/", "weekly", 1), ...directory, ...partners, ...celebrations];

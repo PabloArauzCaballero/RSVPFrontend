@@ -59,8 +59,8 @@ export const guestsEsBO = {
     errors: { contact: "Escribe un correo o un teléfono.", phone: "Escribe el teléfono con código de país, por ejemplo +59171234567.", companions: "Escribe un número entero, de 0 en adelante.", tooLong: "El texto es demasiado largo.", required: "Este campo es obligatorio.", email: "Escribe un correo válido, por ejemplo nombre@correo.com." }
   },
   import: {
-    title: "Importar invitados", intro: "Trae tu lista de una vez desde un archivo CSV.", steps: "La primera fila del archivo debe ser:", header: "name,email,phone,locale,allowedCompanions,groupId",
-    headerNote: "groupId es opcional. Cada fila necesita un correo o un teléfono con código de país. Hasta 1000 filas: las filas válidas entran aunque otras tengan errores.", csvLabel: "O pega aquí el contenido del CSV", chooseFile: "Elegir archivo CSV",
+    title: "Importar invitados", intro: "Trae tu lista de una vez desde un archivo CSV.", steps: "La primera fila debe ser:", header: "name,email,phone,locale,allowedCompanions,groupId",
+    headerNote: "groupId es opcional. Cada fila lleva correo o teléfono con código de país. Máximo 1000 filas.", csvLabel: "O pega el CSV aquí", chooseFile: "Elegir archivo CSV",
     run: "Importar", running: "Importando…", empty: "Pega o elige un CSV primero.", fileTooBig: "El archivo supera 1 MB.", tooManyRows: "El CSV tiene más de 1000 filas. Divídelo en archivos más pequeños.", result: "Resultado de la importación",
     fields: { name: "nombre", email: "correo", phone: "teléfono", contact: "contacto", csv: "archivo", locale: "idioma", allowedCompanions: "acompañantes", groupId: "grupo" }, reasons: { email: "El correo no es válido.", contact: "Falta un correo o un teléfono.", header: "La primera fila no tiene el formato esperado.", name: "Falta el nombre o es demasiado largo (1 a 200 caracteres).", phone: "El teléfono necesita el código de país, por ejemplo +59171234567.", locale: "El idioma no es válido.", companions: "Los acompañantes son un número entero, de 0 en adelante.", group: "Ese grupo no existe.", other: "Revisa esta fila." },
     summary: "{{imported}} importados, {{failed}} con error, de {{total}} filas.", errorsTitle: "Filas que revisar", line: "Línea {{line}}", field: "Campo: {{field}}",
@@ -94,9 +94,9 @@ export const guestsEsBO = {
     retentionConfirmTitle: "¿Guardar este plazo?", retentionConfirmBody: "Los datos de cada invitado se eliminarán {{count}} días después de su registro. Esto no se puede deshacer.", clearTitle: "¿Quitar el plazo?", clearBody: "Los datos de los invitados se conservarán hasta que los elimines tú."
   },
   report: {
-    title: "Respuestas", intro: "Quién respondió, con cuántos viene y qué necesita.", filterLabel: "Filtrar por respuesta", export: "Exportar CSV", exporting: "Preparando…", exported: "Archivo {{name}} listo.", exportFailed: "No pudimos preparar el archivo. Inténtalo de nuevo.", exportCatering: "Exportar para el catering", exportCateringNote: "El archivo del catering no lleva nombres ni contactos, solo dietas y número de personas.",
+    title: "Respuestas", intro: "Quién respondió y con cuántos viene.", filterLabel: "Filtrar por respuesta", export: "Exportar CSV", exporting: "Preparando…", exported: "Archivo {{name}} listo.", exportFailed: "No pudimos preparar el archivo. Inténtalo de nuevo.", exportCatering: "Exportar para el catering", exportCateringNote: "El archivo del catering no lleva nombres ni contactos, solo dietas y número de personas.",
     emptyTitle: "Aquí aparecerán las respuestas", empty: "Cuando tus invitados contesten, verás cuántos vienen, sus dietas y sus mensajes.", emptyFiltered: "Nadie ha dado esa respuesta todavía.", dietary: "Dieta: {{value}}", message: "Mensaje: {{value}}", requested: "Pidió {{requested}} · aprobados {{approved}}",
-    requestsLink_one: "Tienes {{count}} solicitud de acompañantes por revisar", requestsLink_other: "Tienes {{count}} solicitudes de acompañantes por revisar", requestsAction: "Revisar solicitudes",
+    requestsLink_one: "{{count}} solicitud de acompañantes pendiente", requestsLink_other: "{{count}} solicitudes de acompañantes pendientes", requestsAction: "Revisar solicitudes",
     columns: { name: "Nombre", email: "Correo", phone: "Teléfono", guestKey: "Clave del invitado", group: "Grupo", partySize: "Personas", status: "Respuesta", allowed: "Acompañantes permitidos", requested: "Acompañantes pedidos", approved: "Acompañantes aprobados", dietary: "Restricciones alimentarias", message: "Mensaje" }
   },
   requests: {

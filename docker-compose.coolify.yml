@@ -1,8 +1,8 @@
 # Despliegue web de RSVP en Coolify (TEST en Contabo y produccion; cada entorno con sus propias variables). Build context = raiz del repo; sin bind mounts (Coolify no los materializa).
 # Dos servicios publicos, cada uno con su dominio en Coolify: universal (app Expo web) y seo-web (sitio publico y enlaces de RSVP).
 # Las URLs son argumentos de build porque se incrustan en el JS: deben ser variables buildtime en Coolify.
-# universal: EXPO_PUBLIC_SITE_URL = dominio de seo-web (sirve /r/{listingId} y las paginas indexables; TEST: https://rsvp-web.161.97.85.216.sslip.io);
-#            EXPO_PUBLIC_RSVP_ORIGIN = dominio de los enlaces personales de RSVP (TEST: https://dev.done.arauzsoftware.com).
+# universal: EXPO_PUBLIC_SITE_URL = dominio de seo-web (sirve /r/{listingId} y las paginas indexables; p. ej. https://<dominio-publico>);
+#            EXPO_PUBLIC_RSVP_ORIGIN = dominio de los enlaces personales de RSVP (p. ej. https://<dominio-publico>; con un solo dominio basta una de las dos).
 #            Si la app y el sitio viven en dominios distintos, SITE_URL es obligatoria: sin ella los enlaces a proveedores irian al dominio de la app, que no tiene /r.
 name: rsvp-web
 services:
@@ -20,6 +20,8 @@ services:
         # Regalos R4 (PF-5): "true" o "1" enciende cantidad y «entre varios» en el asistente; vacia los deja apagados hasta desplegar R5.
         EXPO_PUBLIC_GIFT_QUANTITY: ${EXPO_PUBLIC_GIFT_QUANTITY:-}
         EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: ${EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-}
+        # «Proveedores para mi evento» en la app: el mismo interruptor que el sitio publico (GUEST_MARKETPLACE); apagado por defecto.
+        EXPO_PUBLIC_GUEST_MARKETPLACE: ${GUEST_MARKETPLACE:-off}
     mem_limit: 128m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]

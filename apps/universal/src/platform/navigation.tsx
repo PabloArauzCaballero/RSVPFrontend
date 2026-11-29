@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
+import { Platform } from "react-native";
 import { Stack } from "expo-router";
 import { useReducedMotion } from "@rsvp/ui";
+import { stackScreenOptions } from "./stack-options";
+import { isEmbedded } from "./embedded-session";
 import { PersistentShell, ShellStore, type NavItem } from "../host/shell";
 
 /**
@@ -24,9 +27,9 @@ export function topLevelPaths(nav: readonly NavItem[]): ReadonlySet<string> {
 
 export type StackAnimation = "none" | "default";
 
-/** `none` for a swap between top-level screens and always under Reduce Motion; the platform push otherwise. */
+/** `none` on native always, for a swap between top-level screens and under Reduce Motion; the platform push otherwise. */
 export function stackAnimation(routeName: string, topLevel: ReadonlySet<string>, reducedMotion: boolean): StackAnimation {
-  return reducedMotion || topLevel.has(routePathOf(routeName)) ? "none" : "default";
+  return Platform.OS !== "web" || reducedMotion || topLevel.has(routePathOf(routeName)) ? "none" : "default";
 }
 
 /** Loads the area's screens in the background once the frame is up, so the first tab change never waits for a chunk. */
@@ -40,9 +43,12 @@ export function ShellStack({ nav, load, children }: PropsWithChildren<{ readonly
   const [store] = useState(() => new ShellStore());
   const topLevel = useMemo(() => topLevelPaths(nav), [nav]);
   usePrefetchZone(load);
+  const stack = <Stack screenOptions={({ route }) => ({ ...stackScreenOptions, gestureEnabled: true, animation: stackAnimation(route.name, topLevel, reduced) })} />;
+  // Inside the app's web view (the design editor) the app already has its own frame and its own «Volver»: no second one here.
+  if (isEmbedded()) return <>{stack}{children}</>;
   return (
     <PersistentShell store={store}>
-      <Stack screenOptions={({ route }) => ({ headerShown: false, gestureEnabled: true, animation: stackAnimation(route.name, topLevel, reduced) })} />
+      {stack}
       {children}
     </PersistentShell>
   );

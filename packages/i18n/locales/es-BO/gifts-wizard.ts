@@ -3,7 +3,7 @@ export const giftsWizardEsBO = {
   progress: "Tus pasos", step: "Paso {{n}}", back: "Atrás", next: "Siguiente",
   stepName: { ideas: "Ideas", products: "Productos", summary: "Resumen" },
   ideas: {
-    title: "Elige ideas de regalo", intro: "Marca las ideas que quieres en tu lista. Después eliges un producto de un proveedor verificado para cada una.",
+    title: "Elige ideas de regalo", intro: "Marca las ideas que quieres. Luego eliges un producto para cada una.",
     recommended: "Recomendado para tu celebración ({{event}}) en {{city}}", recommendedNoCity: "Recomendado para tu celebración ({{event}})", allIdeas: "Ideas de regalo",
     cityLabel: "Ciudad de entrega", cityAny: "Todas las ciudades", cityHelp: "Mostramos primero los productos que se entregan en esa ciudad.",
     count_one: "{{count}} producto · {{range}}", count_other: "{{count}} productos · {{range}}", range: "{{min}} – {{max}}", rangeSingle: "{{price}}",

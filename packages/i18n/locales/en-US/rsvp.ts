@@ -27,7 +27,7 @@ export const rsvpEnUS: DeepStrings<typeof rsvpEsBO> = {
     closedTitle: "The time to answer is over", closedOn: "Answers closed on {{date}} ({{timeZone}} time).", closedGeneric: "Your hosts closed the answers.",
     closedHelp: "It can no longer be changed from here, but your hosts can help.", contact: "Need to change something? Write to {{hosts}}.", contactGeneric: "Need to change something? Write to whoever invited you.", contactEmail: "Email:", contactPhone: "Phone:", yourAnswer: "Your last answer:",
     invalidTitle: "This link no longer works", invalidBody: "It may have expired, or a piece of it may be missing. Nothing serious happened.", invalidAction: "Ask whoever invited you for a new link.",
-    offlineTitle: "No connection right now", offlineBody: "Check your internet and try again.", unavailableTitle: "We could not open your invitation", unavailableBody: "Try again in a few minutes.", retry: "Try again",
+    offlineTitle: "No connection right now", offlineBody: "Check your internet and try again.", unavailableTitle: "We could not open your invitation", unavailableBody: "Try again in a few minutes.", retry: "Try again", partnerTitle: "Opening the provider", partnerBody: "We are taking you to their page. If it does not open, tap the button.", partnerOpen: "Open the provider",
     kept: "Your answer is still here.",
     errors: {
       summary: "Check the marked fields.", companions: "Type a number from 0 up.", tooLong: "That is too long.", required: "This is missing.", email: "Check the email: it should look like name@mail.com.", consent: "We need your permission to save your answer.",

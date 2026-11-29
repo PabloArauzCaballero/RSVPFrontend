@@ -14,7 +14,7 @@ import { AppProviders, createAppRuntime, useClaims, useLocale, type AppRuntime }
 import { claimsOf, createAppSessionStore } from "../src/platform/session";
 import { readLocalePreference } from "../src/platform/preferences";
 import { resetSecureStore } from "./stubs/expo-secure-store";
-import { fakeClient, HttpFailure, type Handler } from "./support";
+import { choose, fakeClient, HttpFailure, type Handler } from "./support";
 
 const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 const jwt = (roles: Role[], extra: Record<string, unknown> = {}): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles, organizationIds: ["org-1"], exp: Math.floor(Date.now() / 1000) + 900, ...extra })}.sig`;
@@ -143,7 +143,7 @@ describe("REQ-F05-01 · sign up and recovery", () => {
   });
   it("a host sends the whole profile to Identity, with the city picked and the marketing consent, and nothing else is created", async () => {
     const { manager, calls } = setup(<RegisterScreen onNavigate={vi.fn()} />, { "POST /identity/auth/register": () => ({ id: "u", email: "ana@example.com", roles: ["HOST"], ...tokenResponse(["HOST"]) }) });
-    fillSignUp(); fireEvent.change(screen.getByLabelText("Ciudad"), { target: { value: "Cochabamba" } });
+    fillSignUp(); choose(screen.getByRole("combobox", { name: /^Ciudad/ }), "Cochabamba");
     fireEvent.click(screen.getByRole("checkbox", { name: "Quiero recibir novedades y consejos por correo (opcional)." })); press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["HOST"]));
     expect(calls).toHaveLength(1);
@@ -151,7 +151,7 @@ describe("REQ-F05-01 · sign up and recovery", () => {
   });
   it("another city can be typed when it is not in the list", async () => {
     const { calls } = setup(<RegisterScreen onNavigate={vi.fn()} />, { "POST /identity/auth/register": () => ({ id: "u", email: "ana@example.com", roles: ["HOST"], ...tokenResponse(["HOST"]) }) });
-    fillSignUp(); fireEvent.change(screen.getByLabelText("Ciudad"), { target: { value: "OTHER" } });
+    fillSignUp(); choose(screen.getByRole("combobox", { name: /^Ciudad/ }), "OTHER", "Otra ciudad");
     press("Crear mi cuenta");
     expect(await screen.findByText("Falta este dato.")).toBeTruthy();
     expect(calls).toHaveLength(0);

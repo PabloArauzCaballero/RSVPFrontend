@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Linking } from "react-native";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { contentPatch, scheduleContent, scheduleDraft, slugify, toWallClock } from "../src/host/content-draft";
 import { CelebrationsScreen } from "../src/host/celebrations";
@@ -13,7 +14,7 @@ import { TranslationEditorScreen } from "../src/host/translation-editor";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { createTranslator } from "@rsvp/i18n";
 import { toApiError } from "@rsvp/api-client";
-import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { baseHandlers, choose, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
 import { previewSeenBy } from "./preview-frame";
 
 const navigate = vi.fn();
@@ -47,6 +48,16 @@ describe("editing helpers", () => {
   it("sends a future start as wall time and rejects an incomplete start", () => {
     expect(scheduleContent([{ ...activity, time: "20:01" }], CELEBRATION, now)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
     expect(scheduleContent([{ ...activity, time: "" }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "format" });
+  });
+
+  it("gives an activity with no date the event day and checks it against the event days in the celebration zone", () => {
+    const bare = { ...activity, date: "" };
+    const days = { start: "2026-12-19" };
+    expect(scheduleContent([{ ...bare, time: "20:01" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
+    // Before midnight in La Paz is already the next day in UTC: the day is read in the celebration zone, never shifted.
+    expect(scheduleContent([{ ...bare, time: "23:59" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T23:59" }] });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, days)).toEqual({ ok: false, id: "s", reason: "range" });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, { start: "2026-12-19", end: "2026-12-20" })).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-20T01:00" }] });
   });
 
   it("keeps seconds and original legacy IDs when renaming, reordering and omitting blank rows", () => {
@@ -105,7 +116,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // zone, language and currency are under «Más opciones», as a selector, with the device's values already chosen
     fireEvent.click(screen.getByTestId("onboarding-more"));
-    fireEvent.change(screen.getByTestId("onboarding-time-zone"), { target: { value: "America/La_Paz" } });
+    choose("onboarding-time-zone", "America/La_Paz");
     fireEvent.click(screen.getByTestId("onboarding-create"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
     const created = calls.find((call) => call.method === "POST");
@@ -204,7 +215,7 @@ describe("C2–C5 · picker and onboarding", () => {
     type("Novia", "Ana"); type("Novio", "Luis"); fillWhenWhere();
     expect(screen.getByTestId("onboarding-venue-map")).toBeTruthy();
     expect(screen.queryByLabelText("Enlace del mapa")).toBeNull();
-    expect(screen.getByText(/Sin punto en el mapa/)).toBeTruthy();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-venue-search"));
     fireEvent.click(await screen.findByRole("button", { name: "Salón Las Palmas, Santa Cruz, Bolivia" }));
     expect(screen.getByText(/Punto marcado cerca de/)).toBeTruthy();
@@ -303,8 +314,8 @@ describe("guided sign-up defaults", () => {
 
 describe("C7–C11 · content editor", () => {
   it.each([
-    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "No se admite esta fecha" },
-    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "This date is not allowed" }
+    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "Esa hora ya pasó. Elige una futura." },
+    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "That time has passed. Pick a later one." }
   ] as const)("places a 422 from the submitted schedule after an in-flight reorder or removal ($locale)", async ({ remove, locale, activityLabel, move, expected }) => {
     let rejectSave!: (error: Error) => void;
     const pending = new Promise<never>((_resolve, reject) => { rejectSave = reject; });
@@ -580,5 +591,48 @@ describe("C17–C18 · settings and switches", () => {
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
     fireEvent.click(screen.getByText("Sí, cambiar"));
     await waitFor(() => expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ giftReservationMode: "AUTO_ACCEPT" }));
+  });
+});
+
+describe("Ver proveedores como mis invitados", () => {
+  const published = { ...CELEBRATION, status: "PUBLISHED" as const, publishedAt: "2026-10-18T00:00:00Z" };
+  const handlers = (celebration = published, categories: () => unknown = () => ({ items: [{ code: "CATERING", slug: "catering", name: "Catering" }] })) => ({ ...baseHandlers(celebration), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /providers/categories": categories });
+  const open = vi.fn();
+  beforeEach(() => { open.mockReset(); open.mockResolvedValue(undefined); vi.spyOn(Linking, "openURL").mockImplementation(open); vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", "on"); vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://sitio.test"); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it("a published celebration with providers offers the guests' page, with only its public address", async () => {
+    const { client, calls } = fakeClient(handlers());
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const button = await screen.findByTestId("open-guest-providers");
+    expect(button.textContent).toContain("Ver proveedores como mis invitados");
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledWith("https://sitio.test/c/ana-y-luis/proveedores");
+    const asked = calls.find((call) => call.path === "/providers/categories");
+    expect(asked?.headers.get("authorization")).toBeNull();
+  });
+
+  it.each([
+    ["the switch is off", { env: "off", celebration: published }],
+    ["the celebration is still a draft", { env: "on", celebration: CELEBRATION }]
+  ])("shows nothing when %s", async (_name, { env, celebration }) => {
+    vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", env);
+    const { client, calls } = fakeClient(handlers(celebration));
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("preview-mobile");
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId("open-guest-providers")).toBeNull();
+    expect(calls.some((call) => call.path === "/providers/categories")).toBe(false);
+  });
+
+  it.each([
+    ["the catalogue has no providers", () => ({ items: [] })],
+    ["the catalogue fails", () => { throw new HttpFailure(503); }]
+  ])("shows nothing when %s", async (_name, categories) => {
+    const { client, calls } = fakeClient(handlers(published, categories));
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("preview-mobile");
+    await waitFor(() => expect(calls.some((call) => call.path === "/providers/categories")).toBe(true));
+    expect(screen.queryByTestId("open-guest-providers")).toBeNull();
   });
 });

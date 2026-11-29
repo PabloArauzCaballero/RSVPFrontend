@@ -318,18 +318,38 @@ describe("guest marketplace · the name of the tab", () => {
   });
 });
 
-describe("guest marketplace · entries on the invitation", () => {
+describe("guest marketplace · the tab «Proveedores para mi evento» in the section bar", () => {
   const page = { view: VIEW, template: TEMPLATES[0]!, gallery: [] };
-  it("a quiet block at the end of the invitation, only when offered: no query beyond the language, no token, not in the dock", () => {
+  const tab = (root: ParentNode) => root.querySelector('nav.celebration-nav a[data-testid="nav-providers"]');
+  it("is a tab of the bar only when offered: the address carries only the language, no token, and the old block at the end is gone", () => {
     const off = dom(renderToStaticMarkup(<PublicCelebration page={page} />));
+    expect(tab(off)).toBeNull();
     expect(off.querySelector('[data-testid="providers-entry"]')).toBeNull();
     const on = dom(renderToStaticMarkup(<PublicCelebration page={page} providersEntry />));
-    const entry = on.querySelector('[data-testid="providers-entry"]');
-    expect(entry?.querySelector("a")?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=es-BO");
-    expect(entry?.querySelector("a")?.textContent).toBe("Proveedores para mi evento");
-    expect(on.querySelector(".celebration-dock")?.contains(entry!) ?? false).toBe(false);
+    expect(tab(on)?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=es-BO");
+    expect(tab(on)?.textContent).toBe("Proveedores para mi evento");
+    expect(tab(on)?.hasAttribute("aria-current")).toBe(false);
+    expect(on.querySelector('[data-testid="providers-entry"]')).toBeNull();
+    expect(on.querySelector(".celebration-dock")?.contains(tab(on)!) ?? false).toBe(false);
+  });
+  it("also shows on the section pages (/c/{slug}/historia…), where the section stays the current page", () => {
     const section = dom(renderToStaticMarkup(<PublicCelebration page={page} providersEntry only="story" />));
-    expect(section.querySelector('[data-testid="providers-entry"]')).toBeNull();
+    expect(tab(section)?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=es-BO");
+    expect(section.querySelector('nav.celebration-nav a[aria-current="page"]')?.getAttribute("href")).toBe("/c/ana-y-luis/historia");
+    expect(tab(dom(renderToStaticMarkup(<PublicCelebration page={page} only="story" />)))).toBeNull();
+  });
+  it("is called «Vendors for my event» in English", () => {
+    const on = dom(renderToStaticMarkup(<PublicCelebration page={{ ...page, view: { ...VIEW, locale: "en-US" } }} providersEntry />));
+    expect(tab(on)?.textContent).toBe("Vendors for my event");
+    expect(tab(on)?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=en-US");
+  });
+  it("the tab page shows the same bar with itself as the only current page (not «Inicio»)", async () => {
+    const shown = dom(html(ready(), "es-BO"));
+    const current = shown.querySelector('nav.celebration-nav a[aria-current="page"]');
+    expect(current?.getAttribute("href")).toBe("/c/ana-y-luis/proveedores?lang=es-BO");
+    expect(current?.textContent).toBe("Proveedores para mi evento");
+    expect(shown.querySelectorAll('nav.celebration-nav a[aria-current="page"]')).toHaveLength(1);
+    expect(shown.querySelector('nav.celebration-nav a[href="/c/ana-y-luis"]')?.hasAttribute("aria-current")).toBe(false);
   });
 });
 

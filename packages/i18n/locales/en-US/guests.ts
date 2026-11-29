@@ -62,8 +62,8 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     errors: { contact: "Enter an email or a phone number.", phone: "Enter the phone with country code, for example +59171234567.", companions: "Enter a whole number, 0 or more.", tooLong: "This text is too long.", required: "This field is required.", email: "Enter a valid email, for example name@mail.com." }
   },
   import: {
-    title: "Import guests", intro: "Bring your whole list at once from a CSV file.", steps: "The first row of the file must be:", header: "name,email,phone,locale,allowedCompanions,groupId",
-    headerNote: "groupId is optional. Each row needs an email or a phone with country code. Up to 1000 rows: valid rows go in even if others have errors.", csvLabel: "Or paste the CSV content here", chooseFile: "Choose CSV file",
+    title: "Import guests", intro: "Bring your whole list at once from a CSV file.", steps: "The first row must be:", header: "name,email,phone,locale,allowedCompanions,groupId",
+    headerNote: "groupId is optional. Each row needs an email or a phone with country code. Up to 1000 rows.", csvLabel: "Or paste the CSV here", chooseFile: "Choose CSV file",
     run: "Import", running: "Importing…", empty: "Paste or choose a CSV first.", tooManyRows: "The CSV has more than 1000 rows. Split it into smaller files.", fileTooBig: "The file is larger than 1 MB.", result: "Import result",
     fields: { name: "name", email: "email", phone: "phone", contact: "contact", csv: "file", locale: "language", allowedCompanions: "companions", groupId: "group" }, reasons: { email: "The email is not valid.", contact: "An email or a phone number is missing.", header: "The first row is not in the expected format.", name: "The name is missing or too long (1 to 200 characters).", phone: "The phone needs a country code, for example +59171234567.", locale: "The language is not valid.", companions: "Companions are a whole number, 0 or more.", group: "That group does not exist.", other: "Check this row." },
     summary: "{{imported}} imported, {{failed}} with errors, out of {{total}} rows.", errorsTitle: "Rows to review", line: "Line {{line}}", field: "Field: {{field}}",

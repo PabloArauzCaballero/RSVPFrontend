@@ -36,6 +36,8 @@ export interface EditorShellProps {
   readonly onReload?: () => Promise<EditableDesign | null | undefined>;
   /** Real link to the login. A link opens its own tab by the browser's own means, so no popup blocker can turn it into a same-tab navigation that drops the unsaved edits. */
   readonly signInHref?: string;
+  /** Told whenever the draft has edits the server does not hold yet (and again when it does): the app's web view asks before leaving. */
+  readonly onUnsavedChange?: (unsaved: boolean) => void;
   readonly now?: () => number;
   readonly debounceMs?: number;
   /** Publishing, history and restore. Without it the editor only keeps the draft. */
@@ -275,7 +277,7 @@ function Notice(props: NoticeProps): ReactNode {
   );
 }
 
-export function EditorShell({ design: source, gateway, t, onReload, signInHref, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", children }: EditorShellProps) {
+export function EditorShell({ design: source, gateway, t, onReload, signInHref, onUnsavedChange, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", children }: EditorShellProps) {
   const [state, dispatch] = useReducer(editorReducer, source.document, initialEditorState);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   /** The server's answer about the draft it holds (P19), or null while it has not said anything. */
@@ -457,6 +459,9 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [status.kind]);
+
+  const unsaved = status.kind !== "saved";
+  useEffect(() => { onUnsavedChange?.(unsaved); }, [unsaved, onUnsavedChange]);
 
   const wasConfirming = useRef(false);
   useEffect(() => {

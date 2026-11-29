@@ -103,6 +103,35 @@ describe("QuoteCart: origin and proof of work", () => {
     // proof mode without a challenge is answered as a plain request: the service decides (403 PROOF_FAILED) and the copy says what to do.
     expect(await screen.findByRole("heading", { name: "Solicitud enviada" })).toBeTruthy();
   });
+  it("PROOF_FAILED once (challenge spent or expired): asks for a new challenge and resends once; the second answer is accepted", async () => {
+    let posts = 0; let issued = 0;
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/providers/quote-access")) { issued += 1; return json(200, { anonymousQuotes: "proof", proof: { challenge: `c${issued}.sig`, difficulty: 8, expiresAt: "2099-01-01T00:00:00.000Z" } }); }
+      posts += 1; seen.push((JSON.parse(String(init?.body)) as { proof: { challenge: string } }).proof.challenge);
+      return posts === 1 ? json(403, { type: "x", title: "t", status: 403, code: "PROOF_FAILED" }) : json(201, RECEIPT);
+    }));
+    cart(); fill();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar solicitud" }));
+    expect(await screen.findByRole("heading", { name: "Solicitud enviada" })).toBeTruthy();
+    expect(posts).toBe(2);
+    expect(new Set(seen).size).toBe(2);
+  });
+  it("one lost answer of the challenge service does not turn into a request without proof: it asks again", async () => {
+    let asked = 0; const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/providers/quote-access")) { asked += 1; return asked === 2 ? json(503, { status: 503 }) : json(200, { anonymousQuotes: "proof", proof: { challenge: `c${asked}.sig`, difficulty: 8, expiresAt: "2099-01-01T00:00:00.000Z" } }); }
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return json(201, RECEIPT);
+    }));
+    cart(); fill();
+    await waitFor(() => expect(asked).toBe(1));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar solicitud" }));
+    expect(await screen.findByRole("heading", { name: "Solicitud enviada" })).toBeTruthy();
+    expect(bodies[0]).toHaveProperty("proof");
+  });
   it("anonymous quotes closed here: the form says to sign in and the send button is disabled", async () => {
     serve({ anonymousQuotes: "off" });
     cart(); fill();

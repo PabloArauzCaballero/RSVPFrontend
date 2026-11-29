@@ -8,7 +8,7 @@ import { LoginScreen, RegisterScreen } from "../src/auth/screens";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { EMPTY_REGISTRATION_DRAFT, clearLoginEmail, clearRegistrationDraft, readRegistrationDraft, writeRegistrationDraft } from "../src/auth/registration-draft";
 import { resetSecureStore } from "./stubs/expo-secure-store";
-import { fakeClient, HttpFailure, type Handler } from "./support";
+import { choose, fakeClient, HttpFailure, type Handler } from "./support";
 
 /** MV-D2 / MV-D3 / MV-D4: the sign-up in four steps, rendered whole against a fake gateway that answers what Identity 2.3.0 answers. */
 const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -197,7 +197,7 @@ describe("MV-D2 · steps 2 and 3", () => {
     expect(await screen.findByText("Falta este dato.")).toBeTruthy();
     type("Celular", "71234567"); press("Siguiente");
     expect(await screen.findByText("Revisa el celular: escribe el código de país, por ejemplo +591 71234567.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Ciudad"), { target: { value: "OTHER" } });
+    choose(screen.getByRole("combobox", { name: /^Ciudad/ }), "OTHER", "Otra ciudad");
     type("Celular", "+59171234567"); press("Siguiente");
     expect(await screen.findByText("Falta este dato.")).toBeTruthy();
     expect(step()).toBe("3");

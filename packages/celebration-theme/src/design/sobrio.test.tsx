@@ -158,3 +158,20 @@ describe("the sober group as documents v2", () => {
 
 const firstSection = (name: SobrioName): string | undefined => sectionsOf(name)[0];
 const sectionsOf = (name: SobrioName): readonly string[] => sobrioTemplate(name).sectionOrder as readonly string[];
+
+describe("the section bar of the design renderer · providers tab", () => {
+  const bar = (markup: string) => new DOMParser().parseFromString(markup, "text/html").querySelector("nav.celebration-nav");
+  it("shows «Proveedores para mi evento» last, with the given address, on the cover and on a section page, and never without providersHref", () => {
+    const href = "/c/ana-y-luis/proveedores?lang=es-BO";
+    for (const extra of [{}, { only: "story" as const }]) {
+      const links = [...(bar(html(NAMES[0]!, { ...extra, providersHref: href }))?.querySelectorAll("a") ?? [])];
+      expect(links.at(-1)?.getAttribute("href")).toBe(href);
+      expect(links.at(-1)?.getAttribute("data-testid")).toBe("nav-providers");
+      expect(links.at(-1)?.hasAttribute("aria-current")).toBe(false);
+      expect(bar(html(NAMES[0]!, extra))?.querySelector('[data-testid="nav-providers"]') ?? null).toBeNull();
+    }
+  });
+  it("every sober template carries the tab", () => {
+    for (const name of NAMES) expect(bar(html(name, { providersHref: "/c/ana-y-luis/proveedores" }))?.querySelector('[data-testid="nav-providers"]')).not.toBeNull();
+  });
+});

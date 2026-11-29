@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LANDING_COUNTS, LANDING_FAQ, LANDING_GIFTS, LANDING_GUEST_POINTS, LANDING_GUESTS, LANDING_PROOF, LANDING_PROVIDER_CHIPS, LANDING_PROVIDERS, LANDING_STATUS, LANDING_STYLES, LANDING_TYPES, type LandingSample, type LandingStyle, type LandingTone, type Translate } from "@rsvp/i18n/server";
-import { appUrl } from "../lib/app-url";
+import { appUrl, REGISTER_PATH } from "../lib/app-url";
 import { faqJsonLd, jsonLdScript, siteGraphJsonLd } from "../lib/json-ld";
 import { CheckMark } from "./brand/check-mark";
 import { CreateArt, GuestArt, HostArt, InvitationArt, ProviderArt, RepliesArt, SendArt, ShareArt } from "./brand/illustrations";
@@ -178,7 +178,7 @@ function StepArt({ t, step }: Props & { readonly step: 1 | 2 | 3 }) {
 
 
 export function Landing({ t, locale }: Readonly<{ t: Translate; locale: string }>) {
-  const create = appUrl("/login");
+  const create = appUrl(REGISTER_PATH);
   const faq = LANDING_FAQ.map((key) => ({ question: t(`landing.faq.${key}Q`), answer: t(`landing.faq.${key}A`) }));
   return (
     <main className="landing">

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { EditorShell, type EditableDesign } from "@rsvp/design-editor/ui";
@@ -9,25 +9,32 @@ import { loginHref } from "../auth/routes";
 import { LoadingContent } from "../platform/loading-content";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, EmptyState, ErrorNotice, Notice } from "./ui";
+import { DesignTemplatePicker } from "./design-template-picker";
 import type { ScreenProps } from "./gate";
 import { HOST_ROUTES, withCelebration } from "./routes";
+import { EDITOR_MESSAGES } from "./embedded-editor-model";
+import { isEmbedded, postToApp } from "../platform/embedded-session";
 import { designMediaSource } from "./design-media";
 
 const toEditable = (record: DesignRecord): EditableDesign => ({ id: record.id, name: record.name, draftVersion: record.draftVersion, publishedVersion: record.publishedVersion, document: record.document, ...(record.warnings ? { warnings: record.warnings } : {}) });
 
 /**
- * The invitation editor (plantillas F5), web only: the invitation is web-first and the app shows it in a web view (P10), so
- * the editor does not exist on iOS or Android (`design-editor-screen.native.tsx`). Full-bleed: it does not use the host frame
+ * The invitation editor (plantillas F5), web. On iOS and Android the app opens this same screen in a web view, already signed in
+ * (`design-editor-screen.native.tsx`, decision 10). Full-bleed: it does not use the host frame
  * because it needs the whole viewport for the canvas.
  */
-export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
+export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
   const celebration = useCelebration(client, celebrationId ?? "");
   const eventTypes = useEventTypes(client, locale);
   const found = useCelebrationDesign(client, celebrationId);
+  // Inside the app's web view the app asks before leaving with edits that are not saved yet; outside it this does nothing.
+  const reportUnsaved = useCallback((dirty: boolean) => postToApp({ type: EDITOR_MESSAGES.dirty, dirty }), []);
   const create = useCreateDesign(client);
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
   const gateway = useMemo(() => ({
     saveDraft: async (id: string, draftVersion: number, document: DesignRecord["document"]) => {
       const saved = await designApi(client).saveDraft(id, draftVersion, document);
@@ -76,16 +83,37 @@ export function DesignEditorScreen({ celebrationId }: ScreenProps): ReactNode {
     return <View style={{ padding: spacing[6] }}>{forbidden ? <Notice kind="error">{t("designEditor.forbidden")}</Notice> : <ErrorNotice error={celebration.error ?? found.error} onReload={() => { void celebration.refetch(); void found.refetch(); }} />}</View>;
   }
   if (found.data === null || found.data === undefined) {
-    const templateId = celebration.data.templateId;
+    // No style chosen yet: the host picks the template the design starts from (T1); otherwise one clear action builds it.
+    const current = celebration.data.templateId;
+    if (!current) {
+      return <DesignTemplatePicker celebration={celebration.data} eventType={eventTypes.data?.items.find((type) => type.code === celebration.data.eventTypeCode)} busy={create.isPending} failed={create.isError} onPick={(templateId) => create.mutate({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId })} />;
+    }
+    const start = async (): Promise<void> => {
+      setStarting(true);
+      setStartFailed(false);
+      try {
+        await create.mutateAsync({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId: current });
+      } catch { setStartFailed(true); } finally { setStarting(false); }
+    };
     return (
       <View style={{ padding: spacing[6], gap: spacing[4], maxWidth: 640 }}>
         <EmptyState illustration="invitation" title={t("designEditor.create.title")} body={t("designEditor.create.body")} />
-        {create.isError ? <Notice kind="error">{t("designEditor.create.failed")}</Notice> : null}
-        {templateId ? <ActionButton icon="check" label={t("designEditor.create.action")} busy={create.isPending} testID="create-design" onPress={() => create.mutate({ kind: "CELEBRATION", celebrationId, name: t("designEditor.title"), templateId })} /> : null}
+        {startFailed ? <Notice kind="error">{t("designEditor.create.failed")}</Notice> : null}
+        <ActionButton icon="edit" label={t("designEditor.create.action")} busy={starting || create.isPending} testID="create-design" onPress={() => { void start(); }} />
       </View>
     );
   }
   const record = found.data;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
-  return <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} />;
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Inside the app's web view the app has its own «Volver»: no second one here. */}
+      {isEmbedded() ? null : (
+        <View style={{ paddingHorizontal: spacing[4], paddingVertical: spacing[2], alignItems: "flex-start" }}>
+          <ActionButton variant="secondary" icon="back" label={t("designEditor.back")} testID="design-back" onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} />
+        </View>
+      )}
+      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} />
+    </View>
+  );
 }

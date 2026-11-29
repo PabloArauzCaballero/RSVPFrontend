@@ -481,6 +481,11 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 .guest-intro > p { margin: 0; }
 .guest-actions { justify-content: center; }
 .guest-actions .rsvp-button { flex: 1 1 14rem; max-width: 22rem; }
+/* Phone: the main action stays pinned to the bottom of the screen while the form scrolls, above the safe area. */
+@media (max-width: 640px) {
+  .rsvp-form .guest-actions { position: sticky; bottom: 0; z-index: 5; flex-direction: column-reverse; align-items: stretch; margin-inline: -1.5rem; padding: .75rem 1.5rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .rsvp-form .guest-actions .rsvp-button { flex: 0 0 auto; max-width: none; width: 100%; min-height: 48px; }
+}
 /* "Voy" / "No puedo": two large choices. Both fill with ink when chosen; the mark (a drawn tick or a ring) tells them apart, never the colour. */
 .answer-choice { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .5rem; }
 .answer-choice__options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
@@ -538,6 +543,14 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 .directory-pagination a, main > a:not([class]), .gifts h3 a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .quote-item { min-height: 44px; }
 .celebration-nav a { min-width: 44px; justify-content: center; }
+/* The section bar scrolls sideways on a phone (celebration-theme/styles.css) and NavScroll sets data-overflow. The fade is an alpha mask, not paint: it only says
+   «there are more tabs» on the edge that hides some, follows light and dark by itself and goes away at the end of the row. It lives here because the theme's stylesheet
+   paints no gradient (index.test.ts, F4). */
+@media (max-width: 56.1875rem) {
+  .celebration-nav[data-overflow="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .celebration-nav[data-overflow="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+  .celebration-nav[data-overflow="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+}
 
 /* Reduced motion: nothing moves, everything is still there. */
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .check__stroke { stroke-dashoffset: 0 !important; } }

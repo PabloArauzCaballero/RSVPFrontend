@@ -7,7 +7,7 @@ import { PublishScreen } from "../src/host/publish-checklist";
 import { SettingsScreen } from "../src/host/settings-screen";
 import { TemplatesScreen } from "../src/host/templates-screen";
 import { ANONYMOUS } from "../src/platform/session";
-import { ADMIN, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
+import { ADMIN, choose, chosenValue, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
 
 /** Tests for requirements that had no proof: F13-01 save, F11-02 screens, F12-02/05/06, F13-05. */
 const navigate = vi.fn();
@@ -24,12 +24,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     await screen.findByTestId("save-settings");
     // Zone and currency are under «Más opciones», as selectors that already show the stored values.
     fireEvent.click(screen.getByTestId("more-settings"));
-    expect((screen.getByTestId("settings-time-zone") as HTMLSelectElement).value).toBe("America/La_Paz");
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("BOB");
+    expect(chosenValue("settings-time-zone")).toBe("America/La_Paz");
+    expect(chosenValue("settings-currency")).toBe("BOB");
     // Drop English, change zone and currency.
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
-    fireEvent.change(screen.getByTestId("settings-time-zone"), { target: { value: "America/Lima" } });
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "USD" } });
+    choose("settings-time-zone", "America/Lima");
+    choose("settings-currency", "USD");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     const patch = calls.find((call) => call.method === "PATCH");
@@ -44,12 +44,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
     fireEvent.click(screen.getByRole("radio", { name: "English" }));
     fireEvent.click(screen.getByTestId("more-settings"));
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "EUR" } });
+    choose("settings-currency", "EUR");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ supportedLocales: ["es-BO", "en-US"], defaultLocale: "en-US", currency: "EUR" });
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("EUR");
+    expect(chosenValue("settings-currency")).toBe("EUR");
   });
 });
 
@@ -71,7 +71,7 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(venues[0]).toMatchObject({ name: "Iglesia San Francisco", address: "Plaza San Francisco", kind: "reception" });
   });
 
-  it("C10 schedule: rows in the celebration's wall clock, reorder, and an activity with a day but no time is refused before any request", async () => {
+  it("C10 schedule: a one-day event asks for no date, reorder, and an activity with no time is refused before any request", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
     const historical = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:27.145Z" };
@@ -86,8 +86,7 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(titles).toHaveLength(2);
     fireEvent.change(titles[1] as HTMLElement, { target: { value: "Fiesta" } });
     const newActivity = within(screen.getByLabelText("Actividad 2"));
-    fireEvent.click(newActivity.getByRole("button", { name: /^Fecha:/ }));
-    fireEvent.click(screen.getByTestId("calendar-day-2026-12-19"));
+    expect(newActivity.queryByRole("button", { name: /^(Fecha|Día)/ })).toBeNull();
     expect(timeField("Hora", 1).getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.click(screen.getByTestId("save-content"));
     expect(newActivity.getByRole("alert").textContent).toBe("Elige una fecha y una hora válidas para esta actividad.");
@@ -101,6 +100,43 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
       { id: expect.stringMatching(/^s-/), title: "Fiesta", startsAt: "2026-12-19T23:30" },
       historical
     ] } });
+  });
+
+  it("C10 schedule: «Dura más de un día» opens the last day, then each activity may pick its day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T23:59" } }));
+  });
+
+  it("C10 schedule: the last day cannot be before the first and the error sits by its field", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    fireEvent.click(screen.getByRole("button", { name: /^Fecha:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-22"));
+    expect(await screen.findByText("El último día no puede ser antes del primero.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    expect(screen.getAllByText("El último día no puede ser antes del primero.")).toHaveLength(1);
+  });
+
+  it("C10 schedule: a multi-day event shows the day of each activity", async () => {
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, eventEndsAt: "2026-12-21T23:59:00.000Z" },
+      localTimes: { ...CELEBRATION.localTimes, eventEndsAt: { date: "2026-12-21", time: "19:59", timeZone: "America/La_Paz", utcOffset: "-04:00" } } };
+    const { client } = fakeClient(baseHandlers(stored));
+    renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
+    const first = within(await screen.findByLabelText("Actividad 1"));
+    expect(first.getByRole("button", { name: /^Día \(opcional\):/ })).toBeTruthy();
   });
 
   it("C11 sections: dress code, FAQ and recommendations (with partner code) are saved together", async () => {

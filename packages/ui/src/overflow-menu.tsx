@@ -128,7 +128,7 @@ export function OverflowMenu({ items, label, testID }: OverflowMenuProps) {
           <View ref={(node) => { menu.current = node as unknown as typeof menu.current; }} role="menu" aria-label={name} style={{ position: 'fixed', ...(anchor.top !== undefined ? { top: anchor.top } : { bottom: anchor.bottom }), right: anchor.right, minWidth: 200, zIndex: 1000, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, paddingVertical: spacing[1], boxShadow: shadow.lg } as object}>{list}</View>
         ) : null
       ) : (
-        <Modal transparent visible={open} animationType="fade" onRequestClose={() => close(true)}>
+        <Modal transparent visible={open} animationType="none" onRequestClose={() => close(true)}>
           <Pressable accessibilityLabel={strings.close} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: palette.scrim }} onPress={() => close(true)}>
             <View role="menu" accessibilityLabel={name} style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[3], paddingBottom: spacing[6] }}>{list}</View>
           </Pressable>

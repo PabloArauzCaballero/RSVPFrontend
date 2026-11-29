@@ -196,7 +196,7 @@ function ReportsScreenContent({ onNavigate }: Nav): ReactNode {
       {open ? <ReportDetailView reportId={open.id} slug={open.slug} onBack={() => { setReturnTo(open.id); setOpen(null); }} /> : (
         <Stack>
           <View ref={intro}><PageIntro>{t("moderation.admin.intro")}</PageIntro></View>
-          <ChoiceGroup label={t("admin.common.filter")} value={status} onChange={(next) => { setShown(PAGE); setReturnTo(null); setStatus(next); }} choices={REPORT_STATUSES.map((value) => ({ value, label: t(`moderation.admin.statuses.${value}`) }))} />
+          <ChoiceGroup fill label={t("admin.common.filter")} value={status} onChange={(next) => { setShown(PAGE); setReturnTo(null); setStatus(next); }} choices={REPORT_STATUSES.map((value) => ({ value, label: t(`moderation.admin.statuses.${value}`) }))} />
           <QueryBoundary query={queue} illustration={status === "OPEN" ? "nothingPending" : "emptySearch"} {...(status === "OPEN" ? { emptyTitle: t("admin.common.allClearTitle") } : {})} empty={t("moderation.admin.empty", { status: t(`moderation.admin.statuses.${status}`).toLowerCase() })}>
             {(data) => <>
               {data.items.length >= REPORT_QUEUE_LIMIT ? <Text style={styles.muted} testID="reports-truncated">{t("moderation.admin.truncated", { count: REPORT_QUEUE_LIMIT })}</Text> : null}

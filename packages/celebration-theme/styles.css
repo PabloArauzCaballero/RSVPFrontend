@@ -80,6 +80,13 @@
 .celebration[data-align="start"] .celebration-nav { justify-content: flex-start; }
 .celebration-nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--celebration-text); }
 .celebration-nav a[aria-current="page"] { color: var(--celebration-accent); font-weight: 700; text-decoration: underline; }
+/* On a phone the bar is one row that scrolls sideways (the page never does): no scrollbar, tabs keep their size, the current one is brought into view by NavScroll. */
+@media (max-width: 56.1875rem) {
+  .celebration-nav { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 0 .25rem; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .celebration-nav::-webkit-scrollbar { display: none; }
+  .celebration[data-align] .celebration-nav, .celebration-design .celebration-nav { justify-content: flex-start; }
+  .celebration-nav a { flex: 0 0 auto; white-space: nowrap; padding-inline: .5rem; }
+}
 
 /* Sections */
 .celebration-sections { display: grid; gap: var(--celebration-gap); padding: var(--celebration-gap) var(--celebration-space); }
