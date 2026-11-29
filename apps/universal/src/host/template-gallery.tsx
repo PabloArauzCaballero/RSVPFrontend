@@ -16,7 +16,7 @@ const WIDE = 960;
 const LIST_WIDTH = 320;
 const PREVIEW_WIDTH = 360;
 const PREVIEW_HEIGHT = 560;
-const PREVIEW_HEIGHT_NARROW = 300;
+const PREVIEW_HEIGHT_NARROW = 420;
 
 /** Template documents from the API are TemplateDocument-compatible by contract. */
 export const asTemplateDocument = (template: Template): TemplateDocument => template as unknown as TemplateDocument;
@@ -79,8 +79,8 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull }
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.muted}>{t("host.templates.preserved")}</Text>
-      {/* Narrow screens put the invitation first so a tap on a style changes what is already in view. */}
-      {wide ? <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>{picker}{stage}</View> : <>{stage}{picker}</>}
+      {/* Narrow screens put the few style chips first and the invitation right under them, so a tap shows its effect without scrolling past a tall preview. */}
+      {wide ? <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>{picker}{stage}</View> : <>{picker}{stage}</>}
       {wide ? null : feedback}
     </View>
   );
