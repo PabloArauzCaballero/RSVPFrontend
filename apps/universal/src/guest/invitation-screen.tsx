@@ -12,7 +12,7 @@ import { readGiftCredential } from "./gift-credential";
 import { invitationUrl, PROVIDERS_TAB, type InvitationPage } from "./invitation-web-model";
 import { GUEST_COLUMN } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
-import { MarketplaceEntryButton } from "./marketplace-screen";
+import { MarketplaceEntryButton, MarketplaceScreen } from "./marketplace-screen";
 
 /**
  * A1–A8 in the app: the public invitation `/c/{slug}` and each section's own page `/c/{slug}/{section}`. Since P10 the app does
@@ -89,8 +89,11 @@ function NotFound({ onNavigate }: { readonly onNavigate: (path: string) => void 
 }
 
 export function InvitationScreen(props: InvitationScreenProps): ReactNode {
+  // «Proveedores para mi evento» is its own native screen (the static route `/c/{slug}/proveedores`); a deep link that lands
+  // here with that segment opens the same screen, never the public site's tab in the web view.
+  if (props.section === PROVIDERS_TAB) return <MarketplaceScreen slug={props.slug} onNavigate={props.onNavigate} />;
   // A path that is not a section is not a page: answered before anything is requested.
-  const only: InvitationPage | undefined = props.section === undefined ? undefined : props.section === PROVIDERS_TAB ? PROVIDERS_TAB : sectionForPath(props.section);
+  const only: InvitationPage | undefined = props.section === undefined ? undefined : sectionForPath(props.section);
   if (props.section !== undefined && !only) return <NotFound onNavigate={props.onNavigate} />;
   return <Invitation {...props} {...(only ? { only } : {})} />;
 }
