@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { fieldErrorsOf, isInvalidLink, loginSchema, passwordResetSchema, recoverySchema, safeReturnTo, validate } from "@rsvp/auth";
+import { deviceResendAfterOf, fieldErrorsOf, isDeviceVerificationRequired, isInvalidLink, loginSchema, passwordResetSchema, recoverySchema, safeReturnTo, validate } from "@rsvp/auth";
 import { clearVerifyReturn, peekVerifyReturn } from "../platform/verify-return";
 import { useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
@@ -14,6 +14,7 @@ export type { AuthScreenProps } from "./auth-shared";
 import { registrationEmailProofEnabled } from "../platform/registration-flags";
 import { LegacyRegisterScreen } from "./legacy-register-screen";
 import { StepsRegisterScreen } from "./register-screen";
+import { LoginDeviceStep } from "./login-device-step";
 
 /**
  * Sign-in, sign-up and recovery against the real Identity service (REQ-F05-01). Navigation after
@@ -34,14 +35,23 @@ export function LoginScreen({ onNavigate, returnTo = null }: AuthScreenProps): R
   const [email, setEmail] = useState(readLoginEmail); const [password, setPassword] = useState("");
   useEffect(() => { clearLoginEmail(); }, []);
   const [errors, setErrors] = useState<FieldErrors>({}); const submitState = useAuthSubmit(); const { busy, setStatus } = submitState;
+  // A device Identity does not know: the code was e-mailed with the refusal, so the next step asks for it (credentials stay in memory only).
+  const [pendingDevice, setPendingDevice] = useState<{ readonly email: string; readonly password: string; readonly resendAfter: number | null } | null>(null);
   const submit = async (): Promise<void> => {
     if (busy || submitState.waitSeconds > 0) return;
     const checked = validate(loginSchema, { email, password });
     if (!checked.ok) { setErrors(fieldMessages(t, checked.errors)); setStatus(IDLE); return; }
     setErrors({});
     // Success keeps the form busy: the route redirects as soon as the session exists.
-    await submitState.run(async () => { await auth.signIn(checked.value); return { kind: "busy" }; });
+    await submitState.run(async () => {
+      try { await auth.signIn(checked.value); return { kind: "busy" }; }
+      catch (error) {
+        if (isDeviceVerificationRequired(error)) { setPendingDevice({ ...checked.value, resendAfter: deviceResendAfterOf(error) }); return IDLE; }
+        throw error;
+      }
+    });
   };
+  if (pendingDevice) return <LoginDeviceStep email={pendingDevice.email} password={pendingDevice.password} resendAfter={pendingDevice.resendAfter} onNavigate={onNavigate} onCancel={() => { setPendingDevice(null); setPassword(""); setStatus(IDLE); }} />;
   return (
     <AuthLayout title={t("auth.signInTitle")} intro={returnTo ? t("auth.sessionEnded") : t("auth.signInIntro")} illustration="welcomeHost">
       <View style={authStyles.form}>

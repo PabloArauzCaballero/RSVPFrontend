@@ -35,3 +35,31 @@ export function fieldErrorsOf(error: unknown): Readonly<Record<string, string>> 
   for (const item of list as Array<{ field?: unknown; message?: unknown }>) if (typeof item.field === "string" && typeof item.message === "string") result[item.field] = item.message;
   return result;
 }
+
+/** Structured codes Identity (and the services behind it) put in the problem body (`code`). */
+export const DEVICE_VERIFICATION_REQUIRED = "DEVICE_VERIFICATION_REQUIRED";
+export const EMAIL_VERIFICATION_REQUIRED = "EMAIL_VERIFICATION_REQUIRED";
+
+/**
+ * The machine code of a problem. Read from `code` (or `errorCode`); a problem that only names its `type` as
+ * `.../device-verification-required` counts too, so a gateway that rewrites the body keeps working.
+ */
+export function problemCodeOf(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const problem = error.problem;
+  for (const key of ["code", "errorCode"] as const) { const value = problem?.[key]; if (typeof value === "string" && value) return value.toUpperCase(); }
+  const type = problem?.type;
+  if (typeof type === "string" && type) { const slug = type.split("/").pop() ?? ""; if (slug) return slug.replaceAll("-", "_").toUpperCase(); }
+  return null;
+}
+
+/** Sign-in from a device Identity does not know: the code was already e-mailed, ask for it (never a failed password). */
+export function isDeviceVerificationRequired(error: unknown): boolean { return problemCodeOf(error) === DEVICE_VERIFICATION_REQUIRED; }
+/** An action that needs a verified e-mail (publish, send to guests) was refused with the structured 403. */
+export function isEmailVerificationRequired(error: unknown): boolean { return problemCodeOf(error) === EMAIL_VERIFICATION_REQUIRED; }
+
+/** Seconds before the next sign-in code may be asked for (`resendAfter` of the DEVICE_VERIFICATION_REQUIRED problem), when Identity said. */
+export function deviceResendAfterOf(error: unknown): number | null {
+  const value = error instanceof ApiError ? error.problem?.["resendAfter"] : undefined;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.ceil(value) : null;
+}
