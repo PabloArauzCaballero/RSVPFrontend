@@ -31,7 +31,12 @@ export const HOST_ROUTES = {
   giftInbox: "/bandeja/regalos",
   organizations: "/organizaciones",
   invitations: "/invitaciones",
-  guestSettings: "/invitados/ajustes"
+  guestSettings: "/invitados/ajustes",
+  profile: "/perfil",
+  profileDetails: "/perfil/datos",
+  profilePassword: "/perfil/contrasena",
+  profileDevices: "/perfil/dispositivos",
+  profileDelete: "/perfil/eliminar-cuenta"
 } as const;
 export type HostRoute = keyof typeof HOST_ROUTES;
 
@@ -59,20 +64,26 @@ export const editorPath = (section: EditorSection): string => `${HOST_ROUTES.edi
 export const guestDetailPath = (guestId: string): string => `${HOST_ROUTES.guests}/${encodeURIComponent(guestId)}`;
 
 /**
- * Host navigation in two levels (brief §2): six destinations, each owning the screens that used to be separate menu
+ * Host navigation in two levels (brief §2): seven destinations (the last one, Profile, holds the account and app settings), each owning the screens that used to be separate menu
  * entries. Every existing route stays where it is; a screen reports its own route key as `current` and the frame
  * works out the destination and the tab. Routes outside the table (guest form, import, groups, guest settings,
  * push permissions, guest detail) keep reporting their parent tab's key.
  */
-type HostDestination = "home" | "guests" | "gifts" | "invitation" | "alerts" | "settings";
-const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: readonly HostRoute[] }[] = [
+type HostDestination = "home" | "guests" | "gifts" | "invitation" | "alerts" | "settings" | "profile";
+/**
+ * `viaAccount`: on a phone the destination is not in the bottom bar; it is a row of the Profile screen, and the Profile tab
+ * lights while one of its screens is open. `account`: the Profile destination itself (the last slot of the bottom bar).
+ */
+const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: readonly HostRoute[]; readonly account?: true; readonly viaAccount?: true }[] = [
   { key: "home", tabs: ["summary"] },
   { key: "guests", tabs: ["guests", "report", "requests"] },
   { key: "gifts", tabs: ["gifts", "giftInbox"] },
   { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "design", "preview"] },
-  { key: "alerts", tabs: ["notifications", "preferences"] },
+  { key: "alerts", tabs: ["notifications", "preferences"], viaAccount: true },
   // "Ajustes" opens on Configuración (the first tab is the destination's landing); publishing keeps its own tab and header action.
-  { key: "settings", tabs: ["settings", "publish", "modes", "celebrations", "organizations"] }
+  { key: "settings", tabs: ["settings", "publish", "modes", "celebrations", "organizations"], viaAccount: true },
+  // M3: the account and the app's own settings (appearance, language, password, devices, sign-out). Its sub-screens report "profile".
+  { key: "profile", tabs: ["profile"], account: true }
 ];
 
 /** Routes that are not scoped to one celebration (`?c=` would be noise). */
@@ -85,6 +96,6 @@ const tabPath = routePath;
 export function hostNav(t: Translate, celebrationId: string | undefined): NavItem[] {
   return DESTINATIONS.map((destination) => {
     const tabs = destination.tabs.map((key) => ({ key, label: t(`host.tabs.${key}`), href: key === "celebrations" ? CELEBRATION_LIST : ACCOUNT_ROUTES.includes(key) ? tabPath(key) : withCelebration(tabPath(key), celebrationId) }));
-    return { key: destination.key, label: t(`host.dest.${destination.key}`), href: tabs[0]?.href ?? HOST_ROUTES.summary, tabs };
+    return { key: destination.key, label: t(`host.dest.${destination.key}`), href: tabs[0]?.href ?? HOST_ROUTES.summary, tabs, ...(destination.account ? { account: true } : {}), ...(destination.viaAccount ? { viaAccount: true } : {}) };
   });
 }

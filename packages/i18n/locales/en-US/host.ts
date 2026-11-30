@@ -65,8 +65,8 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     userId: "Enter a valid user identifier (UUID format)."
   },
   nav: { label: "Dashboard sections" },
-  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings" },
-  tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", label: "Section tabs" },
+  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
+  tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", profile: "Profile", label: "Section tabs" },
   picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived", FINISHED: "Finished" },
     createAnother: "Create another celebration", tableLabel: "Your celebrations", unknownType: "Other",
     columns: { name: "Name", type: "Event type", date: "Date", status: "Status", confirmed: "Confirmed", gifts: "Gifts", actions: "Actions" },
@@ -341,5 +341,55 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     },
     saved: "Mode updated.",
     partnerPriority: { enable: "Turn on", disable: "Turn off", label: "Partners first", help: "Gifts from verified providers show first on your list, and when you add a store gift we suggest partner options.", on: "On", off: "Off" }
+  },
+  profile: {
+    title: "Profile", intro: "Your account and how the app looks on this device.",
+    identityLabel: "Your account", nameMissing: "No name yet", verified: "E-mail verified", unverified: "E-mail not verified",
+    verify: "Verify e-mail", verifyDone: "Done, your e-mail is verified.",
+    loadError: "We couldn't load your account details. You can still change your settings.",
+    sections: { account: "Account", preferences: "Preferences", celebrations: "Celebrations", help: "Help and legal" },
+    rows: {
+      details: "Personal details", detailsHint: "Name, surname, mobile and city",
+      password: "Password", passwordHint: "Change it whenever you like",
+      devices: "Trusted devices", devicesHint: "Where you sign in without a verification code",
+      organizations: "Team and organizations", invitations: "Team invitations",
+      deleteAccount: "Delete account",
+      appearance: "Appearance", language: "App language",
+      channels: "Notices by channel", channelsHint: "Which notices reach you and where",
+      inbox: "Notice inbox", push: "Notifications on this device",
+      celebrations: "My celebrations", settings: "Celebration settings", settingsHint: "Languages, deadline, team and history",
+      modes: "Control modes", publish: "Publish invitation",
+      noCelebration: "Open a celebration to see its settings, notices and modes.",
+      terms: "Terms and conditions", privacy: "Privacy policy", contact: "Write to us"
+    },
+    signOut: "Sign out", version: "DOne {{version}}", versionBuild: "DOne {{version}} ({{build}})",
+    back: "Back to profile",
+    details: {
+      title: "Personal details", intro: "This is how your team and the providers you talk to see you. Your e-mail can't be changed here.",
+      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "With the country code, for example +591 71234567.", city: "City",
+      save: "Save changes", saving: "Saving…", saved: "Your details are saved.", unchanged: "There are no changes to save.",
+      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: include the country code, for example +591 71234567.",
+      invalid: "Check «{{field}}»: we couldn't save it like that."
+    },
+    password: {
+      title: "Password", intro: "Changing it signs you out on your other devices and forgets your trusted devices. You stay signed in here.",
+      current: "Current password", next: "New password", confirm: "Repeat the new password",
+      save: "Change password", saving: "Changing…", saved: "Done, your password changed.",
+      wrongCurrent: "The current password is not correct.", forgot: "Can't remember it? Recover it by e-mail"
+    },
+    devices: {
+      title: "Trusted devices", intro: "On these devices you sign in without the code we e-mail you. Remove the ones you no longer use: next time we'll ask for the code.",
+      empty: "You have no trusted devices. When you sign in from a new one, tick «Remember this device».",
+      unnamed: "Unnamed device", current: "This device", lastUsed: "Last used: {{date}}", expires: "Expires: {{date}}",
+      remove: "Remove", removeLabel: "Remove {{name}}", removeAll: "Remove all", removing: "Removing…",
+      removed: "The device was removed.", removedAll: "All devices were removed.",
+      confirmAllTitle: "Remove every device?", confirmAllBody: "Each one will ask for the code the next time you sign in. This session stays open."
+    },
+    deleteAccount: {
+      title: "Delete account", intro: "We erase your account and everything that is yours: celebrations, guests, photos, gift lists and the organizations you created. This can't be undone.",
+      password: "Type your password to confirm", confirm: "Delete my account forever", deleting: "Deleting…",
+      wrongPassword: "The password is not correct.", lastAdmin: "You are the last administrator: appoint another one before deleting your account.",
+      dialogTitle: "Delete your account?", dialogBody: "This erases your data in all our services and signs you out on every device."
+    }
   }
 };

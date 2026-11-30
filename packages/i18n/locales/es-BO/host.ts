@@ -62,8 +62,8 @@ export const hostEsBO = {
     userId: "Escribe un identificador de usuario válido (formato UUID)."
   },
   nav: { label: "Secciones del panel" },
-  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes" },
-  tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", label: "Pestañas de la sección" },
+  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
+  tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", label: "Pestañas de la sección" },
   picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada", FINISHED: "Finalizada" },
     createAnother: "Crear otra celebración", tableLabel: "Tus celebraciones", unknownType: "Otro",
     columns: { name: "Nombre", type: "Tipo de evento", date: "Fecha", status: "Estado", confirmed: "Confirmados", gifts: "Regalos", actions: "Acciones" },
@@ -338,5 +338,55 @@ export const hostEsBO = {
     },
     saved: "Modo actualizado.",
     partnerPriority: { enable: "Activar", disable: "Desactivar", label: "Primero los aliados", help: "Los regalos de proveedores verificados se muestran primero en tu lista, y al agregar un regalo de tienda te sugerimos opciones de aliados.", on: "Activado", off: "Desactivado" }
+  },
+  profile: {
+    title: "Perfil", intro: "Tu cuenta y cómo se ve la app en este dispositivo.",
+    identityLabel: "Tu cuenta", nameMissing: "Sin nombre", verified: "Correo verificado", unverified: "Correo sin verificar",
+    verify: "Verificar correo", verifyDone: "Listo, tu correo está verificado.",
+    loadError: "No pudimos cargar los datos de tu cuenta. Igual puedes cambiar tus ajustes.",
+    sections: { account: "Cuenta", preferences: "Preferencias", celebrations: "Celebraciones", help: "Ayuda y legal" },
+    rows: {
+      details: "Datos personales", detailsHint: "Nombre, apellido, celular y ciudad",
+      password: "Contraseña", passwordHint: "Cámbiala cuando quieras",
+      devices: "Dispositivos de confianza", devicesHint: "Dónde entras sin código de verificación",
+      organizations: "Equipo y organizaciones", invitations: "Invitaciones a equipos",
+      deleteAccount: "Eliminar cuenta",
+      appearance: "Apariencia", language: "Idioma de la app",
+      channels: "Avisos por canal", channelsHint: "Qué avisos te llegan y por dónde",
+      inbox: "Bandeja de avisos", push: "Notificaciones en este dispositivo",
+      celebrations: "Mis celebraciones", settings: "Ajustes de la celebración", settingsHint: "Idiomas, fecha límite, equipo e historial",
+      modes: "Modos de control", publish: "Publicar invitación",
+      noCelebration: "Abre una celebración para ver sus ajustes, avisos y modos.",
+      terms: "Términos y condiciones", privacy: "Política de privacidad", contact: "Escríbenos"
+    },
+    signOut: "Cerrar sesión", version: "DOne {{version}}", versionBuild: "DOne {{version}} ({{build}})",
+    back: "Volver al perfil",
+    details: {
+      title: "Datos personales", intro: "Así te ven tu equipo y los proveedores con los que hablas. Tu correo no se cambia desde aquí.",
+      email: "Correo", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHelp: "Con código de país, por ejemplo +591 71234567.", city: "Ciudad",
+      save: "Guardar cambios", saving: "Guardando…", saved: "Guardamos tus datos.", unchanged: "No hay cambios para guardar.",
+      tooLong: "Admite hasta {{max}} caracteres.", invalidPhone: "Revisa el celular: escribe el código de país, por ejemplo +591 71234567.",
+      invalid: "Revisa el campo «{{field}}»: no pudimos guardarlo así."
+    },
+    password: {
+      title: "Contraseña", intro: "Al cambiarla cerramos tu sesión en los demás dispositivos y olvidamos los dispositivos de confianza. Aquí sigues dentro.",
+      current: "Contraseña actual", next: "Contraseña nueva", confirm: "Repite la contraseña nueva",
+      save: "Cambiar contraseña", saving: "Cambiando…", saved: "Listo, tu contraseña cambió.",
+      wrongCurrent: "La contraseña actual no es correcta.", forgot: "¿No la recuerdas? Recupérala por correo"
+    },
+    devices: {
+      title: "Dispositivos de confianza", intro: "En estos dispositivos entras sin el código que te enviamos por correo. Quita los que ya no uses: la próxima vez te pediremos el código.",
+      empty: "No tienes dispositivos de confianza. Cuando entres desde uno nuevo, marca «Recordar este dispositivo».",
+      unnamed: "Dispositivo sin nombre", current: "Este dispositivo", lastUsed: "Último uso: {{date}}", expires: "Vence: {{date}}",
+      remove: "Quitar", removeLabel: "Quitar {{name}}", removeAll: "Quitar todos", removing: "Quitando…",
+      removed: "Quitamos el dispositivo.", removedAll: "Quitamos todos los dispositivos.",
+      confirmAllTitle: "¿Quitar todos los dispositivos?", confirmAllBody: "En cada uno te pediremos el código la próxima vez que entres. Tu sesión actual sigue abierta."
+    },
+    deleteAccount: {
+      title: "Eliminar cuenta", intro: "Borramos tu cuenta y todo lo que es tuyo: celebraciones, invitados, fotos, listas de regalos y las organizaciones que creaste. No se puede deshacer.",
+      password: "Escribe tu contraseña para confirmar", confirm: "Eliminar mi cuenta para siempre", deleting: "Eliminando…",
+      wrongPassword: "La contraseña no es correcta.", lastAdmin: "Eres la última persona administradora: nombra a otra antes de eliminar tu cuenta.",
+      dialogTitle: "¿Eliminar tu cuenta?", dialogBody: "Esta acción borra tus datos en todos nuestros servicios y cierra tu sesión en todos tus dispositivos."
+    }
   }
 } as const;
