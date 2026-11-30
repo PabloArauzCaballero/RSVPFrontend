@@ -81,7 +81,7 @@ Pedido del dueño: «las disposiciones en demasiadas pantallas están demasiado 
 | Bienvenida, Portada | Sin problemas de disposición. | — | L6 | OK | — |
 | Página no encontrada | «Ir al inicio» es un enlace de texto pequeño; la ilustración va a la derecha del logo. | P3 | L6 | Pendiente | — |
 | Acceso · Entrar, Crear cuenta, Recuperar | Los botones principales no llevan icono (regla de botones de DESIGN.md); a 375×667 el selector de idioma queda tapado por la barra fija; «Volver a entrar» es un enlace a mitad de pantalla en vez de la vuelta estándar arriba a la izquierda. | P2 | L1 | Comentado en el PR de L1 | `antes/auth-login.png`, `antes/auth-registro.png`, `antes/auth-recuperar.png` |
-| Legales · Privacidad, Términos | No hay control para volver (solo el logo): quien llega desde el registro o el RSVP depende del botón del navegador; el título va pegado al logo. | P2 | L5 | Sin PR de L5 todavía: queda aquí | `antes/legal-privacidad.png`, `antes/legal-terminos.png` |
+| Legales · Privacidad, Términos | No hay control para volver (solo el logo): quien llega desde el registro o el RSVP depende del botón del navegador; el título va pegado al logo. | P2 | L5 | Comentado en el PR de L5 (#272) | `antes/legal-privacidad.png`, `antes/legal-terminos.png` |
 
 ## Verificación
 
