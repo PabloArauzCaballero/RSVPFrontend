@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren, type ReactNode, type Ref } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, type KeyboardTypeOptions, type TextInput } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type KeyboardTypeOptions, type TextInput } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
 import { Button, CheckMark, DatePicker, Enter, fonts, Input, NoticeMark, OverlayEnter, overlayAnimation, pressVisual, TimePicker, useColors, useReducedMotion, useTheme } from "@rsvp/ui";
@@ -18,6 +18,8 @@ const MIN_TOUCH = 44;
 const MAX_CONTENT_WIDTH = 880;
 const SECTION_MAX_WIDTH = 720;
 const MULTILINE_HEIGHT = 120;
+/** Below this window width a card is on a phone: 32 px of inner padding there took a fifth of the screen and wrapped short lines (M2). */
+export const COMPACT_BELOW = 600;
 const STATUS_CONFLICT = 409;
 const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
@@ -27,7 +29,7 @@ const STATUS_TOO_MANY = 429;
 const STATUS_UNAUTHORIZED = 401;
 
 /** Style sheet of one palette. Never build it at module level from a single palette: it is created once per scheme below. */
-function createHostStyles(palette: (typeof colors)[ColorTheme]) {
+function createHostStyles(palette: (typeof colors)[ColorTheme], compact: boolean) {
   return StyleSheet.create({
   page: { flexGrow: 1, backgroundColor: palette.canvas },
   content: { width: "100%", maxWidth: MAX_CONTENT_WIDTH, alignSelf: "center", padding: spacing[4], gap: spacing[6] },
@@ -39,7 +41,8 @@ function createHostStyles(palette: (typeof colors)[ColorTheme]) {
   label: { color: palette.text, fontSize: typography.fontSize.sm, fontWeight: "600", fontFamily },
   input: { minHeight: MIN_TOUCH + 4, borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.md, paddingHorizontal: spacing[3], color: palette.text, backgroundColor: palette.surface, fontSize: typography.fontSize.base, fontFamily },
   inputError: { borderColor: palette.danger },
-  card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing[8], gap: spacing[5] },
+  // One rhythm for every card: 20 px inside on a phone, 32 px from 600 px. The gap follows so a card never looks emptier inside than around it.
+  card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: radius.lg, padding: compact ? spacing[5] : spacing[8], gap: compact ? spacing[4] : spacing[5] },
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing[3], alignItems: "center" },
   nav: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   navItem: { minHeight: MIN_TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.fieldBorder },
@@ -64,11 +67,20 @@ function createHostStyles(palette: (typeof colors)[ColorTheme]) {
 }
 
 type HostStyles = ReturnType<typeof createHostStyles>;
-const sheets: Readonly<Record<ColorTheme, HostStyles>> = { light: createHostStyles(colors.light), dark: createHostStyles(colors.dark) };
+const sheets: Readonly<Record<ColorTheme, Readonly<Record<"wide" | "compact", HostStyles>>>> = {
+  light: { wide: createHostStyles(colors.light, false), compact: createHostStyles(colors.light, true) },
+  dark: { wide: createHostStyles(colors.dark, false), compact: createHostStyles(colors.dark, true) }
+};
 
-/** The shared host/admin/provider styles for the active scheme. Call it in the component that draws. */
+/** True on a phone-sized window (below `COMPACT_BELOW`): cards and tiles tighten their inner padding. */
+export function useCompact(): boolean {
+  return useWindowDimensions().width < COMPACT_BELOW;
+}
+
+/** The shared host/admin/provider styles for the active scheme and window size. Call it in the component that draws. */
 export function useStyles(): HostStyles {
-  return sheets[useTheme().scheme];
+  const compact = useCompact();
+  return sheets[useTheme().scheme][compact ? "compact" : "wide"];
 }
 
 export { Screen, type NavItem, type NavTab } from "./shell";

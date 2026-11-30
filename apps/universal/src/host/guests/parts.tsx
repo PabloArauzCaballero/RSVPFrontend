@@ -17,7 +17,7 @@ export function TextAction({ label, onPress, testID, disabled = false, accessibi
   const palette = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} aria-disabled={disabled} disabled={disabled} onPress={onPress} {...(testID ? { testID } : {})}
-      style={{ minHeight: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 0, opacity: disabled ? 0.5 : 1 }}>
+      style={{ minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 0, opacity: disabled ? 0.5 : 1 }}>
       <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 15, textDecorationLine: "underline", fontFamily }}>{label}</Text>
     </Pressable>
   );
@@ -158,10 +158,14 @@ const NARROW = 480;
 export function GuestRow({ name, detail, status, label, onPress, extra, select, footer }: { readonly name: string; readonly detail?: string; readonly status: RsvpStatus; readonly label: string; readonly onPress: () => void; readonly extra?: ReactNode; readonly select?: ReactNode; readonly footer?: ReactNode }): ReactNode {
   const styles = useStyles();
   const narrow = useWindowDimensions().width < NARROW;
+  // On a phone the row loses 8 px on each side and a footer sits right under the name, not after a full row of padding (M2).
+  const inset = select ? spacing[2] : narrow ? spacing[4] : spacing[6];
+  const avatar = narrow ? 40 : 44;
+  const gap = narrow ? spacing[3] : spacing[4];
   const main = (
     <PressFeedback accessibilityLabel={label} onPress={onPress} hoverTint>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: select ? spacing[2] : spacing[6] }}>
-        <Avatar name={name} size={44} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: spacing[4], paddingBottom: footer ? spacing[1] : spacing[4], paddingHorizontal: inset }}>
+        <Avatar name={name} size={avatar} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
           {detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
@@ -179,7 +183,7 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
         {select}
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{main}</View>
       </View>
-      {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : spacing[6]) + 44 + spacing[4], paddingRight: spacing[6] }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : inset) + avatar + gap, paddingRight: narrow ? spacing[4] : spacing[6] }}>{footer}</View> : null}
     </View>
   );
 }

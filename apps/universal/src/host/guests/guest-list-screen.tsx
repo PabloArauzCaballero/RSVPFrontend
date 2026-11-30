@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, TextInput, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
 import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type RsvpStatus } from "@rsvp/query-hooks";
@@ -19,6 +19,8 @@ import { RowEmailFooter, SelectBox, SelectionBar, SendEmailSheet } from "./email
 export const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_MAX = 200;
+/** Below this width the two pickers stack (see the filters row). */
+const NARROW_FILTERS = 480;
 const FILTERS: readonly (RsvpStatus | "ALL")[] = ["ALL", "PENDING", "CONFIRMED", "DECLINED"];
 
 function useDebounced<TValue>(value: TValue, delay: number): TValue {
@@ -40,13 +42,13 @@ function useNow(active: boolean): number {
 }
 
 /** Mounted only once the list has answered, so the filter never competes with the list for the first request. */
-function GroupFilter({ celebrationId, value, onChange }: { readonly celebrationId: string; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
+function GroupFilter({ celebrationId, value, onChange, narrow }: { readonly narrow: boolean; readonly celebrationId: string; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
   const t = useT();
   const groups = useGuestGroups(useApiClient(), celebrationId);
   const items = groups.data?.items ?? [];
   if (items.length === 0 && value === "") return null;
   // Group names can be long: the picker is capped so the three controls keep one row on a wide screen.
-  return <View style={{ maxWidth: 240, flexShrink: 1, minWidth: 0 }}><FilterSelect testID="group-filter" label={t("guests.list.groupFilter")} value={value} onChange={onChange} options={[{ value: "", label: t("guests.list.allGroups") }, ...items.map((item) => ({ value: item.id, label: item.name, count: item.memberCount }))]} /></View>;
+  return <View style={narrow ? undefined : { maxWidth: 240, flexShrink: 1, minWidth: 0 }}><FilterSelect testID="group-filter" label={t("guests.list.groupFilter")} value={value} onChange={onChange} options={[{ value: "", label: t("guests.list.allGroups") }, ...items.map((item) => ({ value: item.id, label: item.name, count: item.memberCount }))]} /></View>;
 }
 
 /** The whole guest list in one line of figures (a dot repeats each word, never replaces it). Hidden until the summary has answered. */
@@ -78,6 +80,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const { scheme } = useTheme();
   const t = useT();
   const client = useApiClient();
+  const narrow = useWindowDimensions().width < NARROW_FILTERS;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<RsvpStatus | "ALL">("ALL");
   const [offset, setOffset] = useState(0);
@@ -145,9 +148,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <View style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
             <TextInput accessibilityLabel={t("guests.list.search")} placeholder={t("guests.list.search")} placeholderTextColor={palette.textMuted} value={search} onChangeText={(value) => { setSearch(value); setOffset(0); }} autoCapitalize="none" returnKeyType="search" maxLength={SEARCH_MAX} style={styles.input} testID="guest-search" />
           </View>
-          <View testID="guest-filters" style={{ flexDirection: "row", flexShrink: 1, maxWidth: "100%", minWidth: 0, gap: spacing[3] }}>
-            <View style={{ flexShrink: 1, minWidth: 0 }}><FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} /></View>
-            {data ? <GroupFilter celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
+          {/* A native picker is as wide as its longest option: side by side on a phone they cut «Todos los grupos», so there each filter takes the full width (M2). */}
+          <View testID="guest-filters" style={narrow ? { flexBasis: "100%", gap: spacing[3] } : { flexDirection: "row", flexShrink: 1, maxWidth: "100%", minWidth: 0, gap: spacing[3] }}>
+            <View style={narrow ? undefined : { flexShrink: 1, minWidth: 0 }}><FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} /></View>
+            {data ? <GroupFilter narrow={narrow} celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
           </View>
         </View>
       )}

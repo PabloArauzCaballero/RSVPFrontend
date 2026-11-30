@@ -174,8 +174,9 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
         ? <EmptyState illustration="emptySearch" title={t("host.picker.archivedEmptyTitle")} body={t("host.picker.archivedEmptyBody")} />
         : <EmptyState illustration="welcomeHost" title={t("host.picker.emptyTitle")} body={t("host.picker.emptyBody")} />) : null}
       {rows.length && (guestCounts.isError || giftCounts.isError) ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
-          <Text style={styles.muted}>{t("host.picker.totalsError")}</Text>
+        // Same strip as the undo banner: the words take the line and the retry sits at its end, instead of a loose sentence over a loose button (M2).
+        <View role="status" testID="totals-error" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+          <Text style={[styles.muted, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t("host.picker.totalsError")}</Text>
           <ActionButton icon="refresh" variant="secondary" label={t("host.picker.totalsRetry")} onPress={() => { void guestCounts.refetch(); void giftCounts.refetch(); }} testID="retry-totals" />
         </View>
       ) : null}
