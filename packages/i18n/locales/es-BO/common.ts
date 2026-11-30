@@ -3,16 +3,16 @@ export const esBO = {
   auth: {
     signOut: { title: "¿Estás seguro de cerrar sesión?", body: "Puedes cancelar para seguir en tu cuenta." },
     restoreUnavailable: { title: "No pudimos recuperar tu sesión", body: "Revisa tu conexión e inténtalo de nuevo. No hace falta cerrar sesión.", retry: "Reintentar" },
-    email: "Correo", password: "Contraseña", signIn: "Entrar", register: "Crear mi cuenta", forgotPassword: "Olvidé mi contraseña",
+    email: "Correo", password: "Contraseña", signIn: "Entrar", register: "Crear mi cuenta", forgotPassword: "¿Olvidaste tu contraseña?",
     signInTitle: "Entra a DOne", signInIntro: "Retoma tu invitación o tus servicios donde los dejaste.",
     registerTitle: "Crea tu cuenta", registerIntro: "Dinos quién eres y qué vas a hacer. Te toma dos minutos.",
-    recoverTitle: "Recupera tu contraseña", recoverIntro: "Escribe tu correo y te enviamos las instrucciones.",
-    recoverSend: "Enviar instrucciones", recoverSent: "Listo. Si hay una cuenta con ese correo, te enviamos un enlace que vence en 30 minutos. Revisa también la carpeta de spam.",
+    recoverTitle: "Recupera tu contraseña", recoverIntro: "Escribe el correo de tu cuenta y te enviamos un código de 6 dígitos para elegir una contraseña nueva.",
+    recoverSend: "Enviar código", recoverSent: "Listo. Si hay una cuenta con ese correo, te enviamos un enlace que vence en 30 minutos. Revisa también la carpeta de spam.",
     signingIn: "Entrando…", creating: "Creando tu cuenta…",
     backToSignIn: "Volver a entrar", noAccount: "¿Aún no tienes cuenta?", haveAccount: "¿Ya tienes cuenta?",
     role: "¿Qué vas a hacer en DOne?", roleHost: "Organizo una celebración", roleHostHint: "Creo mi invitación y veo quién viene.", roleProvider: "Ofrezco servicios", roleProviderHint: "Recibo solicitudes de quienes organizan.", rolePlanner: "Ayudo a organizar", rolePlannerHint: "Llevo las celebraciones de otras personas.",
     sectionRole: "Qué vas a hacer", sectionAbout: "Tus datos", sectionAccess: "Tu acceso", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHint: "Con código de país, por ejemplo +591 71234567. Lo usamos para avisos importantes.", city: "Ciudad", cityOther: "Otra ciudad", cityOtherLabel: "¿En qué ciudad estás?", organizationPlanner: "Nombre de tu empresa o equipo", organizationPlannerHint: "Así te verán quienes te sumen a sus celebraciones.", passwordConfirmation: "Repite la contraseña", marketingOptIn: "Quiero recibir novedades y consejos por correo (opcional).",
-    passwordHint: "Mínimo 12 caracteres. Una frase que recuerdes sirve.", showPassword: "Mostrar", hidePassword: "Ocultar", brandPitch: "Invitas hoy. Mañana sabes quién viene.", brandBody: "Tus invitados responden en un toque, sin crear cuenta. Tú ves la lista al día.",
+    passwordHint: "Mínimo 12 caracteres. Una frase que recuerdes sirve.", showPassword: "Mostrar contraseña", hidePassword: "Ocultar contraseña", passwordsMatch: "Las contraseñas coinciden.", brandPitch: "Invitas hoy. Mañana sabes quién viene.", brandBody: "Tus invitados responden en un toque, sin crear cuenta. Tú ves la lista al día.",
     sessionEnded: "Tu sesión terminó. Entra otra vez para seguir.",
     reset: { title: "Elige una contraseña nueva", intro: "Al guardarla se cierran todas tus sesiones abiertas, también en otros dispositivos.", newPassword: "Contraseña nueva", submit: "Guardar contraseña", busy: "Guardando…", doneTitle: "Tu contraseña cambió", doneBody: "Cerramos tus sesiones abiertas. Entra con la contraseña nueva.", goSignIn: "Ir a entrar", linkInvalidTitle: "Este enlace ya no sirve", linkInvalidBody: "Puede que ya lo hayas usado, que haya pasado más de media hora o que pidieras uno más nuevo. Pide otro y usa el último que te llegue.", requestNew: "Pedir un enlace nuevo" },
     verify: { title: "Confirmando tu correo", checking: "Un momento, estamos confirmando tu correo…", doneTitle: "Correo confirmado", doneBody: "Gracias. Ya sabemos que este correo es tuyo.", continue: "Continuar", failedBody: "No pudimos confirmarlo ahora. Revisa tu conexión y vuelve a intentarlo.", linkInvalidTitle: "Este enlace ya no sirve", linkInvalidBody: "Puede que ya lo hayas usado o que haya vencido (dura 24 horas). Entra a tu cuenta y te ofrecemos uno nuevo.", linkInvalidSignedIn: "Puede que ya lo hayas usado o que haya vencido (dura 24 horas). Si tu correo sigue sin confirmar, te enviamos uno nuevo.", resend: "Enviar un enlace nuevo", resent: "Listo. Si tu correo aún no estaba confirmado, te llegará un enlace nuevo en unos minutos." },
@@ -27,6 +27,16 @@ export const esBO = {
       access: { title: "Crea tu contraseña", intro: "Es el último paso. Con ella entras la próxima vez." },
       verified: "Correo verificado"
     },
+    recovery: {
+      codeTitle: "Revisa tu correo", codeIntro: "Si hay una cuenta con {{email}}, te enviamos un código de 6 dígitos. Vence en 10 minutos.",
+      codeLabel: "Código de 6 dígitos", verify: "Verificar código", verifying: "Verificando…", invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.",
+      resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Si hay una cuenta con ese correo, te enviamos un código nuevo. El anterior ya no sirve.",
+      locked: "Probaste el código demasiadas veces. Pide uno nuevo para seguir.", spam: "¿No te llega? Revisa la carpeta de spam o promociones.", change: "Cambiar el correo",
+      newTitle: "Elige una contraseña nueva", newIntro: "Al guardarla entras aquí y cerramos tu sesión en los demás dispositivos.",
+      newPassword: "Contraseña nueva", confirm: "Repite la contraseña nueva", submit: "Guardar y entrar", busy: "Guardando…",
+      expired: "Pasó mucho tiempo desde que verificaste el código. Pide uno nuevo para seguir."
+    },
+    consent: { sentence: "Acepto los [terms] y la [privacy].", openTerms: "Abrir los Términos de uso", openPrivacy: "Abrir la Política de privacidad" },
     resend: { soon: "Podrás pedir otro código en {{seconds}} segundos.", ready: "Ya puedes pedir otro código." },
     device: {
       title: "Confirma que eres tú", intro: "Entraste desde un dispositivo nuevo. Te enviamos un código de 6 dígitos a {{email}}.",

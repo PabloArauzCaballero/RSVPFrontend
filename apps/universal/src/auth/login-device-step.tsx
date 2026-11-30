@@ -41,6 +41,7 @@ export function LoginDeviceStep({ email, password, resendAfter = null, onNavigat
   const t = useT();
   const auth = useAuth();
   const [code, setCode] = useState("");
+  // E7: checked by default (the phone is the owner's own device); the hint below tells a shared computer to untick it.
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);

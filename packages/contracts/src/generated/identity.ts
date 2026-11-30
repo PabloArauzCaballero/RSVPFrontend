@@ -287,6 +287,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password-recovery/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public (E1). Always 202 for a well-formed address, with the same empty body whether or not the address has an account and also when a send limit stops the e-mail. An existing account receives a 6-digit code (10 minutes, single use; a new code replaces the previous one). Send limits per address: one per 60 seconds, 5 per hour, 10 per day. `Accept-Language` picks the e-mail language (en-US or es-BO). The recovery link of POST /auth/password-recovery keeps working. */
+        post: operations["requestPasswordRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-recovery/code/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public (E1). A correct code is consumed and answers a single-use reset token (15 minutes). Every other outcome (wrong, expired, exhausted after 5 attempts, replaced by a newer code, never asked, no such account, malformed address) is the same 422 on `code`. Cumulative cap: more than 15 wrong codes in 24 hours for the same address block verification for 1 hour; during the block even the right code answers the same 422. */
+        post: operations["verifyPasswordRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-recovery/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public (E1). Consumes the reset token, sets the new password (12 to 128 characters; checked first, so a weak one does not burn the token), marks the e-mail verified, ends every session and forgets every trusted device of the account, then signs this device in. With `rememberDevice` and the second factor on, this device is trusted again. */
+        post: operations["resetPasswordWithRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset": {
         parameters: {
             query?: never;
@@ -742,7 +793,7 @@ export interface components {
         DeviceCodeVerifyRequest: {
             /** @description The 6-digit code from the e-mail. */
             code: string;
-            /** @description Optional label shown in the device list (e.g. the phone model). */
+            /** @description Optional label shown in the device list (e.g. `iPhone · app DOne`). Without it Identity derives one from the User-Agent (`Chrome · Windows`, `iOS · app DOne`); the raw header is never stored. */
             deviceName?: string;
             /** Format: email */
             email: string;
@@ -909,9 +960,33 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        PasswordRecoveryCodeVerifyRequest: {
+            /** @description The 6-digit code from the e-mail. */
+            code: string;
+            /** Format: email */
+            email: string;
+        };
         PasswordRecoveryRequest: {
             /** Format: email */
             email: string;
+        };
+        PasswordRecoveryResetRequest: {
+            /** @description Optional label shown in the device list. Without it Identity derives one from the User-Agent (e.g. `Chrome · Windows`). */
+            deviceName?: string;
+            newPassword: string;
+            /**
+             * @description With the second factor on, true makes this device the account's trusted device (every other one was forgotten by the reset).
+             * @default false
+             */
+            rememberDevice: boolean;
+            /** @description The `resetToken` of POST /auth/password-recovery/code/verify. */
+            resetToken: string;
+        };
+        PasswordRecoveryToken: {
+            /** @description Seconds the token stays valid (900). */
+            expiresIn: number;
+            /** @description Opaque, single use. Send it as `resetToken` in POST /auth/password-recovery/reset. Asking for or verifying another code, or opening a recovery link, makes an earlier one stop working. Never put it in a URL, storage or a log. */
+            resetToken: string;
         };
         PasswordResetRequest: {
             newPassword: string;
@@ -1769,6 +1844,145 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["Validation"];
+        };
+    };
+    requestPasswordRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted. Identical whether or not the account exists or a limit applied. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Validation"];
+            /** @description Kong's per-IP limit of the credential endpoints (10 per minute, 100 per hour), shared with login, register and the other code endpoints. Identity itself never answers 429 here: the send limits per address are silent and attempts are counted inside the 422. */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verifyPasswordRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordRecoveryCodeVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The code is right. Not cacheable. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordRecoveryToken"];
+                };
+            };
+            /** @description One identical problem on `code` for every failure. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Kong's per-IP limit of the credential endpoints (10 per minute, 100 per hour), shared with login, register and the other code endpoints. Identity itself never answers 429 here: the send limits per address are silent and attempts are counted inside the 422. */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resetPasswordWithRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `cookie` (web): the refresh token travels only in the `rsvp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/identity/auth, 30 days) and is omitted from bodies. Absent (mobile): the refresh token is in the body. The custom header forces a CORS preflight, which with SameSite=Strict is the CSRF defence. */
+                "X-Session-Transport"?: components["parameters"]["SessionTransport"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordRecoveryResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Session, with the same transport rules as POST /auth/login/device-code/verify. */
+            200: {
+                headers: {
+                    /** @description `rsvp_refresh` and, when the device was trusted, `rsvp_device` (httpOnly, Secure, SameSite=Strict, Path=/identity/auth). */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The password changed but the account is suspended (problem type account-suspended): no session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description On `resetToken` when it is invalid, used or expired; on `newPassword` when it breaks the policy. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Kong's per-IP limit of the credential endpoints (10 per minute, 100 per hour), shared with login, register and the other code endpoints. Identity itself never answers 429 here: the send limits per address are silent and attempts are counted inside the 422. */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     resetPassword: {

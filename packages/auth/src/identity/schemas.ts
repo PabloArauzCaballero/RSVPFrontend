@@ -31,7 +31,7 @@ const CODE_LENGTH = 6;
 
 /**
  * Sign-up in four steps (MV-D2). Each step has its own schema so a step is validated when the person leaves it and the whole
- * form again at the end; the server stays the authority. There is one password (no confirmation: the field has a show toggle).
+ * form again at the end; the server stays the authority. The password is typed twice (E9): {@link passwordConfirmationError}.
  *  1. e-mail, then the 6-digit code that proves it (`registrationEmailSchema`, `registrationCodeSchema`);
  *  2. account type, first name and last name (`registrationAccountSchema`);
  *  3. mobile and city (`registrationContactSchema`);
@@ -77,6 +77,17 @@ export function validateRegistrationAccount(input: unknown): ReturnType<typeof v
 export const passwordResetSchema = z.object({ token: z.string().min(1, "linkInvalid").max(MAX_LINK_TOKEN, "linkInvalid"), newPassword });
 /** Signed-in password change: the current password is only checked by Identity (422 on `currentPassword`). */
 export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1, "required").max(MAX_PASSWORD, "tooLong"), newPassword });
+
+/**
+ * E1/E9: the new password typed a second time. Checked by the screen next to the schema (not inside it: zod skips refinements while a field
+ * fails, which would hide the mismatch until a second try). Returns the validation key, or null when both match.
+ */
+export function passwordConfirmationError(password: string, confirmation: string): "required" | "passwordMismatch" | null {
+  if (!confirmation) return "required";
+  return confirmation === password ? null : "passwordMismatch";
+}
+/** E1: the new password after a verified recovery code (the token itself is opaque: the server decides). */
+export const recoveryResetSchema = z.object({ newPassword });
 
 /** Validation keys are translated by the app (`auth.validation.<key>`); this returns the first issue per field. */
 export function validate<TSchema extends z.ZodTypeAny>(schema: TSchema, input: unknown): { readonly ok: true; readonly value: z.infer<TSchema> } | { readonly ok: false; readonly errors: Readonly<Record<string, string>> } {

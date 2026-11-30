@@ -87,6 +87,9 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   /* Title (and intro) on the left, menu + primary action on the right, centred on the first title line. */
   headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing[4] },
   headText: { flex: 1, minWidth: 0, gap: spacing[3] },
+  back: { minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing[1], marginLeft: -spacing[2], paddingHorizontal: spacing[2], marginBottom: -spacing[1] },
+  backChevron: { width: 9, height: 9, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: palette.text, transform: [{ rotate: "45deg" }], marginLeft: 3 },
+  backLabel: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily: fonts.sans },
   headActions: { flexDirection: "row", alignItems: "center", gap: spacing[2], flexShrink: 0, minHeight: 52, marginTop: -4 },
   mContent: { flexGrow: 1 },
   mTabs: { marginHorizontal: -spacing[5], marginTop: spacing[2] },
@@ -466,7 +469,20 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * A form that keeps its own state states its primary action with `ScreenActions` instead of `StickyActions`: it lands in the header from 960 px and in the bar below it.
  * `status` is the one line that says where the work stands (see the prop).
  */
-export function Screen({ title, intro, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+/** E7: the way back of a sub-screen, iOS style: a chevron and the parent's name at the top left, above the title (a 44 pt target). */
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void; readonly testID?: string }
+
+function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
+  const s = useThemedStyles(createShellStyles);
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={back.accessibilityLabel} onPress={back.onPress} style={s.back} hitSlop={4} {...(back.testID ? { testID: back.testID } : {})}>
+      <View aria-hidden style={s.backChevron} />
+      <Text style={s.backLabel}>{back.label}</Text>
+    </Pressable>
+  );
+}
+
+export function Screen({ title, intro, nav, current, onNavigate, actions, menu, status, back, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A sub-screen's way back, drawn at the top left above the title. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -495,6 +511,7 @@ export function Screen({ title, intro, nav, current, onNavigate, actions, menu, 
   const headRow = (
     <>
       <View style={s.headText}>
+        {back ? <BackRow back={back} /> : null}
         {heading}
         {intro ? <PageIntro>{intro}</PageIntro> : null}
       </View>

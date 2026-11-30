@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { SIGN_UP_CITIES, fieldErrorsOf, registrationCodeSchema, registrationContactSchema, registrationEmailSchema, registrationPasswordSchema, validate, validateRegistration, validateRegistrationAccount, type Role, type Session } from "@rsvp/auth";
+import { SIGN_UP_CITIES, fieldErrorsOf, passwordConfirmationError, registrationCodeSchema, registrationContactSchema, registrationEmailSchema, registrationPasswordSchema, validate, validateRegistration, validateRegistrationAccount, type Role, type Session } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { Checkbox, FilterSelect, StepTransition, type IllustrationName } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
 import { StepProgress } from "../host/step-progress";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, AuthPair, Banner, FormActions, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthLayout, AuthPair, Banner, ConsentCheckbox, FormActions, NewPasswordFields, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type FieldErrors } from "./auth-shared";
 import { EMPTY_REGISTRATION_DRAFT, clearRegistrationDraft, readRegistrationDraft, rememberLoginEmail, writeRegistrationDraft, type RegistrationDraft } from "./registration-draft";
 import { loginHref } from "./routes";
@@ -21,7 +21,7 @@ import { CodeInput } from "./code-input";
  *  1. e-mail, then the 6-digit code that proves it (MV-D3: the screen is identical whether or not the address has an account);
  *  2. account type (what the person does), first and last name;
  *  3. mobile and city;
- *  4. one password with a show toggle, the terms (B6/PF-10) and the news consent.
+ *  4. the password typed twice with the eye on both (E9), the terms with their documents linked in the sentence (B6/PF-10) and the news consent.
  * The draft lives in memory only (`registration-draft.ts`). A planner's company is created with the account, as before; a
  * provider's business is not created here: partners are registered by an ADMIN (A24, DP-2).
  */
@@ -75,6 +75,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
   const auth = useAuth();
   const [draft, setDraftState] = useState<RegistrationDraft>(startingDraft);
   const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"email" | "code">("email");
   const [resendAt, setResendAt] = useState(0);
@@ -140,7 +141,9 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
     if (busy || submitState.waitSeconds > 0) return;
     const passwordChecked = validate(registrationPasswordSchema, { password, marketingOptIn: draft.marketingOptIn });
     const termsError: FieldErrors = draft.termsAccepted ? {} : { terms: t("legal.consent.required") };
-    if (!passwordChecked.ok || !draft.termsAccepted) { setErrors({ ...fieldMessages(t, passwordChecked.ok ? {} : passwordChecked.errors), ...termsError }); setStatus(IDLE); return; }
+    const mismatch = passwordChecked.ok ? passwordConfirmationError(password, confirmation) : null;
+    const confirmationErrors: FieldErrors = mismatch ? { passwordConfirmation: t(`auth.validation.${mismatch}`) } : {};
+    if (!passwordChecked.ok || mismatch || !draft.termsAccepted) { setErrors({ ...fieldMessages(t, passwordChecked.ok ? {} : passwordChecked.errors), ...confirmationErrors, ...termsError }); setStatus(IDLE); return; }
     const checked = validateRegistration({ ...draft, city, password, organizationName: draft.role === "PLANNER" ? draft.organizationName : "" });
     if (!checked.ok || !draft.proof || !verified) {
       // Something an earlier step let through (a restored draft): take the person back to it instead of failing at the last button.
@@ -165,7 +168,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
       } catch (error) {
         // The proof is single use and lasts 30 minutes: a 422 on it sends the person back to ask for a new code, with what they typed kept.
         if (error instanceof ApiError && error.status === STATUS_INVALID && "registrationProof" in fieldErrorsOf(error)) {
-          setDraftState((current) => ({ ...current, proof: null, proofEmail: "", step: 1 })); setStage("code"); setCode(""); setPassword(""); setErrors({}); setNotice("proofExpired");
+          setDraftState((current) => ({ ...current, proof: null, proofEmail: "", step: 1 })); setStage("code"); setCode(""); setPassword(""); setConfirmation(""); setErrors({}); setNotice("proofExpired");
           return IDLE;
         }
         throw error;
@@ -238,14 +241,10 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
   );
   const accessBody = (): ReactNode => (
     <View style={authStyles.form}>
-      <AuthField label={t("auth.password")} hint={t("auth.passwordHint")} value={password} onChange={setPassword} error={errors["password"]} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={() => { void createAccount(); }} editable={!busy} testID="register-password" />
-      <View style={{ gap: spacing[1] }}>
-        <Checkbox label={t("legal.consent.accept")} value={draft.termsAccepted} onChange={set("termsAccepted")} state={busy ? "disabled" : "default"} error={errors["terms"]} />
-        <View style={authStyles.switchRow}>
-          <TextLink label={t("legal.links.terms")} onPress={() => onNavigate("/terminos")} />
-          <TextLink label={t("legal.links.privacy")} onPress={() => onNavigate("/privacidad")} />
-        </View>
-      </View>
+      <NewPasswordFields password={password} confirmation={confirmation} onPassword={setPassword} onConfirmation={setConfirmation}
+        errors={{ password: errors["password"], confirmation: errors["passwordConfirmation"] }} labels={{ password: t("auth.password"), confirmation: t("auth.passwordConfirmation") }}
+        editable={!busy} onSubmit={() => { void createAccount(); }} testID="register-password" />
+      <ConsentCheckbox value={draft.termsAccepted} onChange={set("termsAccepted")} onOpenTerms={() => onNavigate("/terminos")} onOpenPrivacy={() => onNavigate("/privacidad")} disabled={busy} error={errors["terms"]} testID="register-terms" />
       <Checkbox label={t("auth.marketingOptIn")} value={draft.marketingOptIn} onChange={set("marketingOptIn")} state={busy ? "disabled" : "default"} />
       <FormActions summary={summary}>
         <SubmitButton label={t("auth.register")} busyLabel={t("auth.creating")} busy={busy} blocked={submitState.waitSeconds > 0} onPress={() => { void createAccount(); }} testID="register-submit" />

@@ -58,6 +58,25 @@ describe("login · code on a new device", () => {
     expect(calls.find((call) => call.path.endsWith("/device-code/verify"))?.body).toEqual({ email: EMAIL, password: PASSWORD, code: "123456", rememberDevice: true });
   });
 
+  it("E7: the token Identity rotates at a trusted sign-in replaces the stored one, so the next sign-in is not taken for a stolen copy", async () => {
+    // Before E7 the app kept presenting the first token: Identity saw a replay at the next sign-in, revoked the device and asked for the code again.
+    const first = setup({ "POST /identity/auth/login": () => NEW_DEVICE(), "POST /identity/auth/login/device-code/verify": () => session({ deviceToken: "dev-token-1" }) });
+    await toCodeStep();
+    type("Código de 6 dígitos", "123456");
+    await waitFor(() => expect(first.manager.getState().status).toBe("authenticated"));
+    cleanup();
+    const second = setup({ "POST /identity/auth/login": () => session({ deviceToken: "dev-token-2" }) });
+    type("Correo", EMAIL); type("Contraseña", PASSWORD); press("Entrar");
+    await waitFor(() => expect(second.manager.getState().status).toBe("authenticated"));
+    expect(second.calls.find((call) => call.path === "/identity/auth/login")?.body).toMatchObject({ deviceToken: "dev-token-1" });
+    await waitFor(() => expect(secureStoreSnapshot().get("rsvp.device-tokens")).toBe(JSON.stringify({ [EMAIL]: "dev-token-2" })));
+    cleanup();
+    const third = setup({ "POST /identity/auth/login": () => session({ deviceToken: "dev-token-3" }) });
+    type("Correo", EMAIL); type("Contraseña", PASSWORD); press("Entrar");
+    await waitFor(() => expect(third.manager.getState().status).toBe("authenticated"));
+    expect(third.calls.find((call) => call.path === "/identity/auth/login")?.body).toMatchObject({ deviceToken: "dev-token-2" });
+  });
+
   it("native keeps the device token in the keychain and offers it on the next sign-in; unchecking the box sends rememberDevice false and keeps nothing", async () => {
     const { calls } = setup({ "POST /identity/auth/login": () => NEW_DEVICE(), "POST /identity/auth/login/device-code/verify": () => session({ deviceToken: "dev-token-1" }) });
     await toCodeStep();

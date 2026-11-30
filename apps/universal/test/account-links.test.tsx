@@ -50,13 +50,19 @@ describe("B4 · new password from the recovery link", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("E9: the new password is typed twice; a different repetition is said and nothing is sent", async () => {
+    const { calls } = setup(<ResetPasswordScreen token={TOKEN} onNavigate={vi.fn()} />);
+    typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrasX"); press("Guardar contraseña");
+    expect(await screen.findByText("Las contraseñas no coinciden.")).toBeTruthy();
+    expect(calls.some((call) => call.path === "/identity/auth/password-reset")).toBe(false);
+  });
   it("saves the new password with the link, signs this device out and sends the person to sign in", async () => {
     const navigate = vi.fn();
     const { calls, manager } = setup(<ResetPasswordScreen token={TOKEN} onNavigate={navigate} />, {
       "POST /identity/auth/password-reset": () => undefined, "POST /identity/auth/logout": () => undefined
     }, true);
     await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
-    typeInto("Contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
+    typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
     expect(await screen.findByText("Tu contraseña cambió")).toBeTruthy();
     expect(calls.find((call) => call.path === "/identity/auth/password-reset")).toMatchObject({ method: "POST", body: { token: TOKEN, newPassword: "a brand new passphrase" } });
     await waitFor(() => expect(manager.getState().status).toBe("anonymous"));
@@ -66,7 +72,7 @@ describe("B4 · new password from the recovery link", () => {
 
   it("a used or expired link (422 on token) says so instead of a generic error", async () => {
     setup(<ResetPasswordScreen token={TOKEN} onNavigate={vi.fn()} />, { "POST /identity/auth/password-reset": () => INVALID_LINK });
-    typeInto("Contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
+    typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
     expect(await screen.findByText(/Puede que ya lo hayas usado, que haya pasado más de media hora/)).toBeTruthy();
   });
 
@@ -75,7 +81,7 @@ describe("B4 · new password from the recovery link", () => {
     const { calls } = setup(<ResetPasswordScreen token={TOKEN} onNavigate={vi.fn()} />, {
       "POST /identity/auth/password-reset": () => (++attempts === 1 ? new HttpFailure(422, { errors: [{ field: "newPassword", message: "too long in bytes" }] }) : undefined)
     });
-    typeInto("Contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
+    typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
     expect(await screen.findByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeTruthy();
     press("Guardar contraseña");
     expect(await screen.findByText("Tu contraseña cambió")).toBeTruthy();
@@ -84,7 +90,7 @@ describe("B4 · new password from the recovery link", () => {
 
   it("offline keeps the typed password and shows the connection message", async () => {
     setup(<ResetPasswordScreen token={TOKEN} onNavigate={vi.fn()} />, { "POST /identity/auth/password-reset": () => { throw new TypeError("offline"); } });
-    typeInto("Contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
+    typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
     expect(await screen.findByText(/Sin conexión por ahora/)).toBeTruthy();
     expect((screen.getByLabelText("Contraseña nueva") as HTMLInputElement).value).toBe("a brand new passphrase");
   });

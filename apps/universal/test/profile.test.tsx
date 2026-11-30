@@ -12,6 +12,7 @@ import { SettingsScreen } from "../src/host/settings-screen";
 import { AppProviders } from "../src/platform/providers";
 import { useAuth } from "../src/auth/auth-context";
 import { HttpFailure, baseHandlers, fakeClient, renderApp, type Handler } from "./support";
+import { resetSecureStore, setItemAsync } from "./stubs/expo-secure-store";
 
 /** M3 · Profile replaces «Más»: identity on top, the settings grouped, every option still works and every old route is still linked. */
 
@@ -226,7 +227,7 @@ describe("Contraseña", () => {
     click("password-save");
     expect(await screen.findByText(es("auth.validation.passwordShort"))).toBeTruthy();
     fireEvent.change(screen.getByTestId("password-new"), { target: { value: "una frase bastante larga" } });
-    fireEvent.change(screen.getByTestId("password-repeat"), { target: { value: "otra frase bastante larga" } });
+    fireEvent.change(screen.getByTestId("password-new-confirm"), { target: { value: "otra frase bastante larga" } });
     click("password-save");
     expect(await screen.findByText(es("auth.validation.passwordMismatch"))).toBeTruthy();
     expect(calls.some((call) => call.path === "/identity/auth/password")).toBe(false);
@@ -236,7 +237,7 @@ describe("Contraseña", () => {
     withSession({ "POST /identity/auth/password": () => new HttpFailure(422, { errors: [{ field: "currentPassword", message: "invalid" }] }) }, () => <ProfilePasswordScreen onNavigate={vi.fn()} />);
     fireEvent.change(await screen.findByTestId("password-current"), { target: { value: "equivocada" } });
     fireEvent.change(screen.getByTestId("password-new"), { target: { value: "una frase bastante larga" } });
-    fireEvent.change(screen.getByTestId("password-repeat"), { target: { value: "una frase bastante larga" } });
+    fireEvent.change(screen.getByTestId("password-new-confirm"), { target: { value: "una frase bastante larga" } });
     click("password-save");
     expect(await screen.findByText(es("host.profile.password.wrongCurrent"))).toBeTruthy();
   });
@@ -246,7 +247,7 @@ describe("Contraseña", () => {
     const { calls, manager } = withSession({ "POST /identity/auth/password": () => ({ accessToken: fresh, refreshToken: "r-new", expiresIn: 900 }) }, (P) => <><P /><ProfilePasswordScreen onNavigate={vi.fn()} /></>);
     fireEvent.change(await screen.findByTestId("password-current"), { target: { value: "actual-secreta" } });
     fireEvent.change(screen.getByTestId("password-new"), { target: { value: "una frase bastante larga" } });
-    fireEvent.change(screen.getByTestId("password-repeat"), { target: { value: "una frase bastante larga" } });
+    fireEvent.change(screen.getByTestId("password-new-confirm"), { target: { value: "una frase bastante larga" } });
     click("password-save");
     expect(await screen.findByText(es("host.profile.password.saved"))).toBeTruthy();
     const call = calls.find((item) => item.path === "/identity/auth/password");
@@ -271,9 +272,42 @@ describe("Dispositivos de confianza", () => {
     expect(within(await screen.findByTestId("trusted-d-1")).getByText(es("host.profile.devices.current"))).toBeTruthy();
     expect(within(screen.getByTestId("trusted-d-2")).getByText(es("host.profile.devices.unnamed"))).toBeTruthy();
     expect(screen.getByTestId("trusted-remove-d-2").getAttribute("aria-label")).toBe(es("host.profile.devices.removeLabel", { name: es("host.profile.devices.unnamed") }));
+    // E7: «Este dispositivo» comes first, and removing asks before anything is sent.
+    expect(within(screen.getByRole("list")).getAllByRole("listitem").map((row) => row.getAttribute("data-testid"))).toEqual(["trusted-d-1", "trusted-d-2"]);
     click("trusted-remove-d-2");
+    expect(await screen.findByText(es("host.profile.devices.confirmTitle", { name: es("host.profile.devices.unnamed") }))).toBeTruthy();
+    expect(made.calls.some((call) => call.method === "DELETE")).toBe(false);
+    click("device-confirm-remove");
     expect(await screen.findByText(es("host.profile.devices.removed"))).toBeTruthy();
     expect(made.calls.some((call) => call.method === "DELETE" && call.path === "/identity/auth/devices/d-2")).toBe(true);
+  });
+
+  it("removing this device warns that the next sign-in here asks for the code; cancelling sends nothing", async () => {
+    const made = fakeClient({ "GET /identity/auth/devices": () => ({ items: devices }) });
+    renderApp(<ProfileDevicesScreen onNavigate={vi.fn()} />, made.client);
+    await screen.findByTestId("trusted-d-1");
+    click("trusted-remove-d-1");
+    expect(await screen.findByText(es("host.profile.devices.confirmCurrentBody"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: es("host.common.cancel") }));
+    await waitFor(() => expect(screen.queryByText(es("host.profile.devices.confirmCurrentBody"))).toBeNull());
+    expect(made.calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("the app sends its own device token so the list can mark this phone (E7); it never goes in the URL", async () => {
+    await setItemAsync("rsvp.device-tokens", JSON.stringify({ "ana@correo.bo": "dev-token-ana" }));
+    const made = fakeClient({ "GET /identity/users/me": () => ({ id: "u-host", email: "ana@correo.bo", roles: ["HOST"], emailVerified: true, profile: {}, createdAt: "2026-11-01T12:00:00Z", updatedAt: "2026-11-01T12:00:00Z" }), "GET /identity/auth/devices": () => ({ items: devices }) });
+    renderApp(<ProfileDevicesScreen onNavigate={vi.fn()} />, made.client);
+    await screen.findByTestId("trusted-d-1");
+    const list = made.calls.filter((call) => call.path === "/identity/auth/devices");
+    expect(list).toHaveLength(1);
+    expect(list[0]?.headers.get("x-device-token")).toBe("dev-token-ana");
+    expect(list[0]?.path).not.toContain("dev-token");
+    resetSecureStore();
+  });
+
+  it("when this device is not among them, says the next sign-in here will ask for the code", async () => {
+    renderApp(<ProfileDevicesScreen onNavigate={vi.fn()} />, fakeClient({ "GET /identity/auth/devices": () => ({ items: devices.map((device) => ({ ...device, current: false })) }) }).client);
+    expect(await screen.findByText(es("host.profile.devices.thisNotRemembered"))).toBeTruthy();
   });
 
   it("removing all asks first, then calls DELETE /auth/devices", async () => {
@@ -289,7 +323,9 @@ describe("Dispositivos de confianza", () => {
 
   it("with none, says how to add one", async () => {
     renderApp(<ProfileDevicesScreen onNavigate={vi.fn()} />, fakeClient({ "GET /identity/auth/devices": () => ({ items: [] }) }).client);
-    expect((await screen.findByTestId("devices-empty")).textContent).toBe(es("host.profile.devices.empty"));
+    const empty = await screen.findByTestId("devices-empty");
+    expect(within(empty).getByRole("heading", { name: es("host.profile.devices.emptyTitle") })).toBeTruthy();
+    expect(within(empty).getByText(es("host.profile.devices.emptyBody"))).toBeTruthy();
   });
 });
 

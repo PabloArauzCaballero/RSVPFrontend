@@ -380,7 +380,10 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     devices: {
       title: "Trusted devices", intro: "On these devices you sign in without the code we e-mail you. Remove the ones you no longer use: next time we'll ask for the code.",
       empty: "You have no trusted devices. When you sign in from a new one, tick «Remember this device».",
-      unnamed: "Unnamed device", current: "This device", lastUsed: "Last used: {{date}}", expires: "Expires: {{date}}",
+      emptyTitle: "No remembered devices yet", emptyBody: "Next time you sign in from a new phone or computer, leave «Remember this device» ticked and it will show up here. That device won't ask for the code again.",
+      thisNotRemembered: "This device is not remembered: next time you sign in here we'll ask for the code.",
+      unnamed: "Unnamed device", current: "This device", lastUsed: "Last used: {{date}}", expires: "Expires: {{date}}", listLabel: "Your trusted devices",
+      confirmTitle: "Remove {{name}}?", confirmBody: "Next time you sign in from that device we'll ask for the code.", confirmCurrentBody: "It's the device you're using now. You stay signed in, but next time you sign in here we'll ask for the code.",
       remove: "Remove", removeLabel: "Remove {{name}}", removeAll: "Remove all", removing: "Removing…",
       removed: "The device was removed.", removedAll: "All devices were removed.",
       confirmAllTitle: "Remove every device?", confirmAllBody: "Each one will ask for the code the next time you sign in. This session stays open."

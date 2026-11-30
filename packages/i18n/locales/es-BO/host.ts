@@ -377,7 +377,10 @@ export const hostEsBO = {
     devices: {
       title: "Dispositivos de confianza", intro: "En estos dispositivos entras sin el código que te enviamos por correo. Quita los que ya no uses: la próxima vez te pediremos el código.",
       empty: "No tienes dispositivos de confianza. Cuando entres desde uno nuevo, marca «Recordar este dispositivo».",
-      unnamed: "Dispositivo sin nombre", current: "Este dispositivo", lastUsed: "Último uso: {{date}}", expires: "Vence: {{date}}",
+      emptyTitle: "Aún no recuerdas ningún dispositivo", emptyBody: "La próxima vez que entres desde un teléfono o una computadora nueva, deja marcado «Recordar este dispositivo» y aparecerá aquí. Así no te pediremos el código en ese dispositivo.",
+      thisNotRemembered: "Este dispositivo no está recordado: la próxima vez que entres aquí te pediremos el código.",
+      unnamed: "Dispositivo sin nombre", current: "Este dispositivo", lastUsed: "Último uso: {{date}}", expires: "Vence: {{date}}", listLabel: "Tus dispositivos de confianza",
+      confirmTitle: "¿Quitar {{name}}?", confirmBody: "La próxima vez que entres desde ese dispositivo te pediremos el código.", confirmCurrentBody: "Es el dispositivo que usas ahora. Sigues dentro, pero la próxima vez que entres aquí te pediremos el código.",
       remove: "Quitar", removeLabel: "Quitar {{name}}", removeAll: "Quitar todos", removing: "Quitando…",
       removed: "Quitamos el dispositivo.", removedAll: "Quitamos todos los dispositivos.",
       confirmAllTitle: "¿Quitar todos los dispositivos?", confirmAllBody: "En cada uno te pediremos el código la próxima vez que entres. Tu sesión actual sigue abierta."

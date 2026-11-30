@@ -31,6 +31,12 @@ const grid: readonly NavShape[] = [
 
 const key: readonly NavShape[] = [{ t: 'circle', cx: 8, cy: 15, r: 3.5 }, { t: 'path', d: 'M10.5 12.5 L19 4 M15.5 7.5 L18 10 M17.5 5.5 L20 8' }];
 const device: readonly NavShape[] = [{ t: 'rect', x: 7, y: 3.5, w: 10, h: 17, rx: 2 }, { t: 'path', d: 'M11 17.5 H13' }];
+/** A computer (a trusted browser in the device list, E7). */
+const laptop: readonly NavShape[] = [{ t: 'rect', x: 4.5, y: 5, w: 15, h: 10.5, rx: 1.5 }, { t: 'path', d: 'M2.5 19 H21.5' }];
+/** Show / hide a password (E9): an open eye, and the same eye struck through. */
+const eyeOutline = 'M2.5 12 C4.8 7.6 8.2 5.5 12 5.5 C15.8 5.5 19.2 7.6 21.5 12 C19.2 16.4 15.8 18.5 12 18.5 C8.2 18.5 4.8 16.4 2.5 12 Z';
+const eye: readonly NavShape[] = [{ t: 'path', d: eyeOutline }, { t: 'circle', cx: 12, cy: 12, r: 3 }];
+const eyeOff: readonly NavShape[] = [{ t: 'path', d: eyeOutline }, { t: 'circle', cx: 12, cy: 12, r: 3 }, { t: 'path', d: 'M4 4 L20 20' }];
 
 const more: readonly NavShape[] = [{ t: 'circle', cx: 5.5, cy: 12, r: 1.4 }, { t: 'circle', cx: 12, cy: 12, r: 1.4 }, { t: 'circle', cx: 18.5, cy: 12, r: 1.4 }];
 
@@ -57,6 +63,6 @@ export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
   review: shield, catalog: grid, people, operation: sliders, more,
-  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device
+  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device, laptop, eye, eyeOff
 };
 export const NAV_ICON_STROKE = 1.75;

@@ -48,6 +48,8 @@ async function verified(email = EMAIL): Promise<void> {
 }
 const fillAccount = (): void => { type("Nombre", "Ana"); type("Apellido", "Rojas"); press("Siguiente"); };
 const fillContact = (): void => { type("Celular", "+591 7123 4567"); press("Siguiente"); };
+/** E9: the password is typed twice. */
+const typePasswords = (value: string, again: string = value): void => { type("Contraseña", value); type("Repite la contraseña", again); };
 const acceptTerms = (): void => { fireEvent.click(screen.getByRole("checkbox", { name: "Acepto los Términos de uso y la Política de privacidad." })); };
 async function toStep4(email = EMAIL): Promise<void> {
   await verified(email); fillAccount();
@@ -229,17 +231,30 @@ describe("MV-D2 · steps 2 and 3", () => {
   });
 });
 
-describe("MV-D2 · step 4: one password, the terms and the news", () => {
-  it("has one password with a show toggle (no confirmation), the terms and the optional news", async () => {
+describe("MV-D2 · step 4: the password twice, the terms and the news", () => {
+  it("asks for the password twice, each with an accessible eye (E9), then the terms and the optional news", async () => {
     setup(); await toStep4();
     expect(step()).toBe("4");
-    expect(screen.getAllByLabelText("Contraseña")).toHaveLength(1);
-    expect(screen.queryByLabelText("Repite la contraseña")).toBeNull();
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).type).toBe("password");
-    press("Mostrar");
+    expect((screen.getByLabelText("Repite la contraseña") as HTMLInputElement).type).toBe("password");
+    expect(screen.getAllByRole("button", { name: "Mostrar contraseña" })).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button", { name: "Mostrar contraseña" })[0]!);
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).type).toBe("text");
+    expect((screen.getByLabelText("Repite la contraseña") as HTMLInputElement).type).toBe("password");
     expect(screen.getByRole("checkbox", { name: "Quiero recibir novedades y consejos por correo (opcional)." })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Crear mi cuenta" })).toBeTruthy();
+  });
+  it("says clearly when the two passwords differ, as soon as they can no longer match, and blocks the account until they do (E9)", async () => {
+    const { calls } = setup(); await toStep4();
+    type("Contraseña", PASSWORD); type("Repite la contraseña", "correct-horse");
+    expect(screen.queryByText("Las contraseñas no coinciden.")).toBeNull();
+    type("Repite la contraseña", "correct-horsX");
+    expect(screen.getByText("Las contraseñas no coinciden.")).toBeTruthy();
+    acceptTerms(); press("Crear mi cuenta");
+    expect(calls.filter((call) => call.path === "/identity/auth/register")).toHaveLength(0);
+    type("Repite la contraseña", PASSWORD);
+    expect(screen.getByText("Las contraseñas coinciden.")).toBeTruthy();
+    expect(screen.queryByText("Las contraseñas no coinciden.")).toBeNull();
   });
   it("a short password is stopped locally; the terms are required (B6, PF-10); nothing reaches Identity", async () => {
     const { calls } = setup(); await toStep4();
@@ -248,14 +263,14 @@ describe("MV-D2 · step 4: one password, the terms and the news", () => {
     expect(screen.getByText("Para crear tu cuenta necesitas aceptar los términos y la política de privacidad.")).toBeTruthy();
     expect(calls.filter((call) => call.path === "/identity/auth/register")).toHaveLength(0);
   });
-  it("creates the account with the proof, the whole profile and the terms version; there is no password confirmation in the body", async () => {
+  it("creates the account with the proof, the whole profile and the terms version, asking to remember this device (E7); the confirmation never travels", async () => {
     const { manager, calls } = setup(); await toStep4();
-    type("Contraseña", PASSWORD); acceptTerms();
+    typePasswords(PASSWORD); acceptTerms();
     fireEvent.click(screen.getByRole("checkbox", { name: "Quiero recibir novedades y consejos por correo (opcional)." }));
     press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["HOST"]));
     const register = calls.find((call) => call.path === "/identity/auth/register");
-    expect(register?.body).toEqual({ email: EMAIL, password: PASSWORD, role: "HOST", ...PROFILE, marketingOptIn: true, registrationProof: PROOF });
+    expect(register?.body).toEqual({ email: EMAIL, password: PASSWORD, role: "HOST", ...PROFILE, marketingOptIn: true, registrationProof: PROOF, rememberDevice: true });
     expect(JSON.stringify(register?.body)).not.toMatch(/onfirmation/);
     expect(register?.url).toBe("/identity/auth/register");
     expect(readRegistrationDraft()).toBeNull();
@@ -264,7 +279,7 @@ describe("MV-D2 · step 4: one password, the terms and the news", () => {
     const { calls } = setup(undefined, { "POST /identity/auth/register": () => account(["PROVIDER"]) }); await verified();
     fireEvent.click(screen.getByRole("radio", { name: /Ofrezco servicios/ })); fillAccount();
     await screen.findByText("¿Cómo te contactamos?"); fillContact(); await screen.findByText("Crea tu contraseña");
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     await waitFor(() => expect(calls.some((call) => call.path === "/identity/auth/register")).toBe(true));
     expect(calls.find((call) => call.path === "/identity/auth/register")?.body).toMatchObject({ role: "PROVIDER", registrationProof: PROOF });
     expect(calls.some((call) => call.path === "/identity/organizations")).toBe(false);
@@ -276,13 +291,13 @@ describe("MV-D2 · step 4: one password, the terms and the news", () => {
     }); await verified();
     fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ })); type("Nombre de tu empresa o equipo", "Eventos Illimani"); fillAccount();
     await screen.findByText("¿Cómo te contactamos?"); fillContact(); await screen.findByText("Crea tu contraseña");
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["PLANNER"]));
     expect(calls.find((call) => call.path === "/identity/organizations")).toMatchObject({ method: "POST", body: { name: "Eventos Illimani" } });
   });
   it("409 (the address gained an account between the steps) keeps everything and offers the way in; it never names an account", async () => {
     setup(undefined, { "POST /identity/auth/register": () => new HttpFailure(409, { title: "Conflict" }) }); await toStep4();
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     expect(await screen.findByText("No pudimos crear la cuenta con esos datos. Prueba con otro correo, o entra si ya tienes cuenta.")).toBeTruthy();
     expect(step()).toBe("4");
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).value).toBe(PASSWORD);
@@ -290,7 +305,7 @@ describe("MV-D2 · step 4: one password, the terms and the news", () => {
   });
   it("an expired or spent proof (422 on registrationProof) goes back to ask for a new code, with the rest kept", async () => {
     const { calls } = setup(undefined, { "POST /identity/auth/register": () => new HttpFailure(422, { errors: [{ field: "registrationProof", message: "invalid" }] }) }); await toStep4();
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     expect(await screen.findByText("La verificación del correo venció. Pide un código nuevo para seguir.")).toBeTruthy();
     expect(step()).toBe("1");
     expect(readRegistrationDraft()).toMatchObject({ givenName: "Ana", proof: null, email: EMAIL });
@@ -298,38 +313,40 @@ describe("MV-D2 · step 4: one password, the terms and the news", () => {
   });
   it("another 422 and a dead network are reported without leaking server text, and the typed password stays", async () => {
     const invalid = setup(undefined, { "POST /identity/auth/register": () => new HttpFailure(422, { errors: [{ field: "password", message: "bean validation: size must be between 12 and 128" }] }) }); await toStep4();
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     expect(await screen.findByText("Algunos datos no son válidos. Revisa los campos marcados.")).toBeTruthy();
     expect(screen.queryByText(/bean validation/)).toBeNull();
     invalid.view.unmount(); clearRegistrationDraft();
     setup(undefined, { "POST /identity/auth/register": () => { throw new TypeError("offline"); } }); await toStep4();
-    type("Contraseña", PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     expect(await screen.findByText(/Sin conexión por ahora/)).toBeTruthy();
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).value).toBe(PASSWORD);
   });
   it("B6/PF-10: the terms and the privacy policy are one tap away from step 4", async () => {
     const navigate = vi.fn();
     setup(<RegisterScreen onNavigate={navigate} />); await toStep4();
-    fireEvent.click(screen.getByRole("link", { name: "Términos de uso" })); fireEvent.click(screen.getByRole("link", { name: "Política de privacidad" }));
+    // E9: inside the checkbox's sentence, not loose under it.
+    const consent = screen.getByRole("checkbox", { name: "Acepto los Términos de uso y la Política de privacidad." }).parentElement!;
+    fireEvent.click(within(consent).getByRole("link", { name: "Abrir los Términos de uso" })); fireEvent.click(within(consent).getByRole("link", { name: "Abrir la Política de privacidad" }));
     expect(navigate.mock.calls.map(([href]) => href)).toEqual(["/terminos", "/privacidad"]);
   });
 });
 
 describe("MV-D2 · the draft lives in memory only (R6, PF-1)", () => {
   it("reading the terms (leaving the screen) and coming back keeps the verified e-mail and the typed data, but never the password", async () => {
-    const first = setup(); await toStep4(); type("Contraseña", PASSWORD); acceptTerms();
+    const first = setup(); await toStep4(); typePasswords(PASSWORD); acceptTerms();
     first.view.unmount();
     const { calls } = setup();
     expect(step()).toBe("4");
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("checkbox", { name: "Acepto los Términos de uso y la Política de privacidad." }).getAttribute("aria-checked")).toBe("true");
-    type("Contraseña", PASSWORD); press("Crear mi cuenta");
+    typePasswords(PASSWORD); press("Crear mi cuenta");
     await waitFor(() => expect(calls.some((call) => call.path === "/identity/auth/register")).toBe(true));
     expect(calls.find((call) => call.path === "/identity/auth/register")?.body).toMatchObject({ email: EMAIL, givenName: "Ana", registrationProof: PROOF });
   });
   it("nothing of the draft, the code or the proof is written to localStorage, sessionStorage or the URL", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
-    setup(); await toStep4(); type("Contraseña", PASSWORD);
+    setup(); await toStep4(); typePasswords(PASSWORD);
     expect(setItem).not.toHaveBeenCalled();
     expect(localStorage.length).toBe(0); expect(sessionStorage.length).toBe(0);
     expect(window.location.href).not.toMatch(/@|123456|p{20}/);

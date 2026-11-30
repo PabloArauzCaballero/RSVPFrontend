@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient, toApiError } from "@rsvp/api-client";
-import { IdentityClient, SessionManager, createCookieDeviceTokenStore, createMemorySessionStore, createNativeDeviceTokenStore, deviceResendAfterOf, isDeviceVerificationRequired, isEmailVerificationRequired, parseClaims, problemCodeOf, sessionFromTokens, verificationCodeSchema, validate, type SecureKeyValueStore } from "../src/index.js";
+import { IdentityClient, SessionManager, passwordConfirmationError, createCookieDeviceTokenStore, createMemorySessionStore, createNativeDeviceTokenStore, deviceResendAfterOf, isDeviceVerificationRequired, isEmailVerificationRequired, parseClaims, problemCodeOf, sessionFromTokens, verificationCodeSchema, validate, type SecureKeyValueStore } from "../src/index.js";
 import { fakeJwt, tokens } from "./helpers.js";
 
 const json = (status: number, body: unknown): Response => new Response(status === 204 || status === 202 ? null : JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
@@ -122,5 +122,58 @@ describe("e-mail verification by code", () => {
     expect(parseClaims(fakeJwt({ email_verified: false })).emailVerified).toBe(false);
     expect(sessionFromTokens(tokens({ email_verified: true })).emailVerified).toBe(true);
     expect("emailVerified" in sessionFromTokens(tokens())).toBe(false);
+  });
+});
+
+describe("E7 · the trusted-device token rotates at every sign-in that presents one", () => {
+  it("loginOnDevice and the SessionManager hand back the rotated token (login alone still answers only the session)", async () => {
+    const fetchFn = vi.fn(async () => json(200, { ...tokens(), deviceToken: "rotated-2" })) as unknown as typeof fetch;
+    const identity = clientWith(fetchFn);
+    expect((await identity.loginOnDevice({ email: "a@b.co", password: "pw", deviceToken: "old-1" })).deviceToken).toBe("rotated-2");
+    expect("deviceToken" in (await identity.login({ email: "a@b.co", password: "pw" }))).toBe(false);
+    const manager = new SessionManager(createMemorySessionStore(), identity);
+    const result = await manager.signInOnDevice({ email: "a@b.co", password: "pw", deviceToken: "old-1" });
+    expect(result.deviceToken).toBe("rotated-2");
+    expect(manager.getState().status).toBe("authenticated");
+    // A web answer carries no token in the body (it is the cookie): nothing to keep.
+    const web = clientWith(vi.fn(async () => json(200, tokens())) as unknown as typeof fetch, "cookie");
+    expect((await web.loginOnDevice({ email: "a@b.co", password: "pw" })).deviceToken).toBeNull();
+  });
+  it("sign-up asks to remember the device with its name and returns the token Identity answers", async () => {
+    const fetchFn = vi.fn(async () => json(201, { id: "u", email: "a@b.co", roles: ["HOST"], ...tokens(), deviceToken: "signup-1" })) as unknown as typeof fetch;
+    const manager = new SessionManager(createMemorySessionStore(), clientWith(fetchFn));
+    const result = await manager.registerOnDevice({ email: "a@b.co", password: "correct-horse-battery", role: "HOST", registrationProof: "p".repeat(43), rememberDevice: true, deviceName: "iPhone · app DOne" });
+    expect(result.deviceToken).toBe("signup-1");
+    const [, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ rememberDevice: true, deviceName: "iPhone · app DOne" });
+  });
+});
+
+describe("E1 · password recovery with a code", () => {
+  it("calls the three Identity 2.5.0 endpoints, in the person's language, and the reset opens this device's session", async () => {
+    const fetchFn = vi.fn(async (url: string) => url.endsWith("/code") ? json(202, null) : url.endsWith("/verify") ? json(200, { resetToken: "t".repeat(43), expiresIn: 900 }) : json(200, { ...tokens(), deviceToken: "after-reset" })) as unknown as typeof fetch;
+    const identity = clientWith(fetchFn);
+    await identity.requestPasswordRecoveryCode("a@b.co", "en-US");
+    expect(await identity.verifyPasswordRecoveryCode("a@b.co", "123456")).toEqual({ resetToken: "t".repeat(43), expiresIn: 900 });
+    const manager = new SessionManager(createMemorySessionStore(), identity);
+    const reset = await manager.signInWithRecoveryCode({ resetToken: "t".repeat(43), newPassword: "una frase nueva y larga", rememberDevice: true });
+    expect(reset.deviceToken).toBe("after-reset");
+    expect(manager.getState().status).toBe("authenticated");
+    const calls = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls as Array<[string, RequestInit]>;
+    expect(calls.map(([url]) => url)).toEqual(["http://gw/identity/auth/password-recovery/code", "http://gw/identity/auth/password-recovery/code/verify", "http://gw/identity/auth/password-recovery/reset"]);
+    expect(new Headers(calls[0]?.[1].headers).get("accept-language")).toBe("en-US");
+    expect(JSON.parse(String(calls[1]?.[1].body))).toEqual({ email: "a@b.co", code: "123456" });
+    expect(JSON.parse(String(calls[2]?.[1].body))).toEqual({ resetToken: "t".repeat(43), newPassword: "una frase nueva y larga", rememberDevice: true });
+  });
+  it("the web reset asks for the cookie transport, like login", async () => {
+    const fetchFn = vi.fn(async () => json(200, tokens())) as unknown as typeof fetch;
+    await clientWith(fetchFn, "cookie").resetPasswordWithCode({ resetToken: "t".repeat(43), newPassword: "una frase nueva y larga", rememberDevice: false });
+    const [, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get("x-session-transport")).toBe("cookie");
+  });
+  it("the confirmation of a new password: missing, different, or the same", () => {
+    expect(passwordConfirmationError("una frase larga", "")).toBe("required");
+    expect(passwordConfirmationError("una frase larga", "una frase larg")).toBe("passwordMismatch");
+    expect(passwordConfirmationError("una frase larga", "una frase larga")).toBeNull();
   });
 });
