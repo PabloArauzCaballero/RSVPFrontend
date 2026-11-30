@@ -1,0 +1,100 @@
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { MOCK_CELEBRATION_ID } from "@rsvp/testing/contract-mock";
+
+// L4 · geometry of the NATIVE editor drawn by react-native-web in a real Chrome (`/editor-nativo`, development builds only), at the
+// widths of an iPhone SE (375) and an iPhone 13-16 (390), light and dark. It proves layout on the web renderer, not on iOS or
+// Android: nothing wider than the screen, one navigation bar, five 44 pt tools, a half-height sheet below the invitation.
+//   CHROMIUM_PATH=... yarn workspace @rsvp/universal exec playwright test --project=editor-nativo
+//   EDITOR_SHOTS=<dir> also saves the screenshots of every step.
+const DOCUMENT = JSON.parse(readFileSync(join(__dirname, "fixtures", "design-document.json"), "utf8")) as unknown;
+const record = { id: "d-1", kind: "CELEBRATION", celebrationId: MOCK_CELEBRATION_ID, name: "Mi invitación", draftVersion: 1, publishedVersion: null, hasUnpublishedChanges: false, document: DOCUMENT, createdAt: "2026-11-29T00:00:00Z", updatedAt: "2026-11-29T00:00:00Z" };
+const TEMPLATES = [
+  { id: "t-classic", name: "Clásico marfil", status: "PUBLISHED", version: 1, publishedAt: null, eventTypeTags: ["wedding"], layout: "classic", theme: { palette: { canvas: "#FFFBF4", surface: "#FFFFFF", text: "#302C28", accent: "#865E36", muted: "#6F665D" }, typography: { heading: "Georgia, serif", body: "Arial, sans-serif" }, sectionStyle: "bands" }, sectionOrder: ["story", "schedule", "rsvp"] },
+  { id: "t-minimal", name: "Minimalista", status: "PUBLISHED", version: 1, publishedAt: null, eventTypeTags: ["wedding"], layout: "minimal", theme: { palette: { canvas: "#FFFFFF", surface: "#F7F7F5", text: "#1C1C1A", accent: "#2F5D50", muted: "#5F5F5A" }, typography: { heading: "Arial, sans-serif", body: "Arial, sans-serif" }, sectionStyle: "plain" }, sectionOrder: ["schedule", "story"] }
+];
+const SHOTS = process.env["EDITOR_SHOTS"];
+test.use({ locale: "es-BO" });
+test.setTimeout(180_000);
+
+async function open(page: Page, width: number, height: number, scheme: "light" | "dark"): Promise<void> {
+  let draftVersion = 1;
+  await page.route("**/media/**", (route) => {
+    const request = route.request();
+    const url = request.url();
+    if (/\/versions/.test(url)) return route.fulfill({ json: { items: [], nextBefore: null } });
+    if (/\/media\/templates/.test(url)) return route.fulfill({ json: { items: TEMPLATES } });
+    if (/\/assets/.test(url)) return route.fulfill({ json: { items: [] } });
+    if (request.method() === "PUT" && /\/draft/.test(url)) { draftVersion += 1; return route.fulfill({ json: { ...record, draftVersion } }); }
+    return /design/.test(url) ? route.fulfill({ json: record }) : route.continue();
+  });
+  await page.setViewportSize({ width, height });
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await page.goto(`/editor-nativo?c=${MOCK_CELEBRATION_ID}`, { waitUntil: "networkidle" });
+  await expect(page.getByTestId("tool-templates")).toBeVisible({ timeout: 60_000 });
+}
+
+/** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
+async function nothingCut(page: Page, width: number): Promise<void> {
+  const overflow = await page.evaluate((limit) => {
+    const root = document.querySelector("[data-testid='design-editor-native']");
+    if (!root) return ["no editor"];
+    const out: string[] = [];
+    for (const node of root.querySelectorAll<HTMLElement>("button, [role='tab'], [role='switch'], input, textarea, [role='heading'], [data-testid]")) {
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      // Cards of a horizontal list scroll inside it on purpose; the list itself must fit.
+      if (node.closest("[data-testid^='template-card-']") && node.closest("[data-testid^='template-card-']") !== node) continue;
+      if (node.matches("[data-testid^='template-card-']")) continue;
+      if (box.right > limit + 0.5 || box.left < -0.5) out.push(`${node.getAttribute("data-testid") ?? node.getAttribute("aria-label") ?? node.tagName} ${Math.round(box.left)}-${Math.round(box.right)}`);
+    }
+    return out;
+  }, width);
+  expect(overflow).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: join(SHOTS, `${name}.png`) });
+}
+
+for (const [width, height] of [[375, 667], [390, 844]] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`editor nativo ${width}x${height} ${scheme}: una barra, cinco herramientas de 44 pt, hoja de media altura y nada cortado`, async ({ page }) => {
+      const tag = `${width}x${height}-${scheme}`;
+      await open(page, width, height, scheme);
+      await page.waitForTimeout(1500);
+      await shot(page, `${tag}-01-editor`);
+      await expect(page.getByTestId("editor-back")).toHaveCount(1);
+      const tabs = page.getByRole("tab");
+      await expect(tabs).toHaveCount(5);
+      for (const tab of await tabs.all()) expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const preview = (await page.getByTestId("editor-preview").boundingBox())!;
+      expect(preview.height).toBeGreaterThan(height * 0.5);
+      await nothingCut(page, width);
+
+      for (const [index, tool] of (["templates", "texts", "sections", "style", "publish"] as const).entries()) {
+        await page.getByTestId(`tool-${tool}`).click();
+        const sheet = (await page.getByTestId(`sheet-${tool}`).boundingBox())!;
+        const area = (await page.getByTestId("editor-preview").boundingBox())!;
+        // Half height: the sheet never takes more than ~55% and the invitation stays in view above it, never under it.
+        expect(sheet.height).toBeLessThanOrEqual(height * 0.55);
+        expect(area.y + area.height).toBeLessThanOrEqual(sheet.y + 1);
+        expect(area.height).toBeGreaterThan(height * 0.2);
+        await page.waitForTimeout(tool === "templates" ? 2500 : 400);
+        await nothingCut(page, width);
+        await shot(page, `${tag}-0${index + 2}-${tool}`);
+      }
+
+      // Sections: the arrows move a section and save on their own; the status says so.
+      await page.getByTestId("tool-sections").click();
+      await page.getByTestId("section-down-story").click();
+      await expect(page.getByTestId("save-status")).toHaveText(/Sin guardar|Guardando|Guardado/);
+      await expect(page.getByTestId("save-status")).toHaveText("Guardado", { timeout: 10_000 });
+      await shot(page, `${tag}-07-seccion-movida`);
+    });
+  }
+}

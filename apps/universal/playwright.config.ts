@@ -34,6 +34,7 @@ export default defineConfig({
     { name: "anon", testMatch: /anon\.visual\.spec\.ts/, use: { baseURL: `http://localhost:${ANON_PORT}` } },
     { name: "transitions", testMatch: /transitions\.spec\.ts/, use: { baseURL: `http://localhost:${AUTHED_PORT}` } },
     { name: "diseno-layout", testMatch: /diseno-layout\.spec\.ts/, use: { baseURL: `http://localhost:${AUTHED_PORT}` } },
+    { name: "editor-nativo", testMatch: /editor-nativo\.spec\.ts/, use: { baseURL: `http://localhost:${AUTHED_PORT}` } },
     { name: "gestion-layout", testMatch: /gestion-filtros-layout\.spec\.ts/, use: { baseURL: `http://localhost:${AUTHED_PORT}` } },
     { name: "auth-geometry", testMatch: /auth-short-forms-geometry\.spec\.ts/, use: { baseURL: `http://localhost:${ANON_PORT}` } },
     { name: "authed-dark", testMatch: /authed\.dark\.visual\.spec\.ts/, use: { baseURL: `http://localhost:${AUTHED_PORT}` } },
