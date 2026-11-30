@@ -5,7 +5,7 @@ import { Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { useInfiniteLeads, useProviderGeo, type Lead, type LeadFilters, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ActionButton, ChoiceGroup, EmptyState, Notice, PageIntro, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, EmptyState, Notice, useStyles } from "../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "./errors";
 import { PortalScreen } from "./frame";
 import { RowsSkeleton } from "./parts";
@@ -35,7 +35,8 @@ function LeadRow({ lead, timeZone, cities }: { readonly lead: Lead; readonly tim
   const city = lead.city ?? lead.context?.city ?? null;
   return (
     <View style={{ gap: spacing[1], padding: spacing[5], marginBottom: spacing[3], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, ...depth(scheme) }} testID={`lead-${lead.id}`}>
-      <View style={[styles.row, { justifyContent: "space-between", flexWrap: "nowrap" }]}><Text style={[styles.label, { flex: 1 }]}>{t(`portal.leads.kind.${lead.kind}`)}</Text><Chip tone={lead.valid ? "yes" : "no"}>{lead.valid ? t("portal.leads.valid") : t(`portal.leads.invalid.${lead.invalidReason ?? "OTHER"}`)}</Chip></View>
+      {/* A long reason («Duplicado (mismo visitante en 24 h)») wraps under the kind instead of running past the card. */}
+      <View style={[styles.row, { justifyContent: "space-between", flexWrap: "wrap", rowGap: spacing[2] }]}><Text style={[styles.label, { flexGrow: 1, flexShrink: 1, flexBasis: 120 }]}>{t(`portal.leads.kind.${lead.kind}`)}</Text><Chip tone={lead.valid ? "yes" : "no"}>{lead.valid ? t("portal.leads.valid") : t(`portal.leads.invalid.${lead.invalidReason ?? "OTHER"}`)}</Chip></View>
       <Text style={styles.muted}>{formatCelebrationDate(lead.occurredAt, { locale, timeZone })}</Text>
       <Text style={styles.body} testID={`product-of-${lead.id}`}>{t("portal.leads.product", { title: lead.listingTitle ?? t("portal.leads.productUnknown") })}</Text>
       {lead.destination ? <Text style={styles.body}>{t("portal.leads.destination", { destination: destinationLabel(lead.destination) })}</Text> : null}
@@ -64,7 +65,6 @@ function Leads({ provider }: { readonly provider: Provider }): ReactNode {
   const failed = leads.isError && !leads.data;
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.leads.intro")}</PageIntro>
       <LeadFilterBar provider={provider} value={filters} onChange={setFilters} allMonths ns="portal.leads" />
       {leads.isPending ? <RowsSkeleton count={4} minHeight={92} /> : failed ? <PortalErrorState error={leads.error} onRetry={() => { void leads.refetch(); }} /> : (
         <View style={{ gap: spacing[4], opacity: leads.isPlaceholderData ? 0.5 : 1 }} aria-busy={leads.isPlaceholderData} testID="leads-body">
@@ -85,5 +85,5 @@ function Leads({ provider }: { readonly provider: Provider }): ReactNode {
 
 export function LeadsScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.leads.title")} current="leads">{(provider) => <Leads provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.leads.title")} intro={t("portal.leads.intro")} current="leads">{(provider) => <Leads provider={provider} />}</PortalScreen>;
 }

@@ -356,8 +356,13 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     </Pressable>
   );
 
+  const invitationPath = `/c/${encodeURIComponent(slug)}`;
+  const back = onlyItemId ? { label: t("gifts.detail.back"), onPress: () => go(listPath), testID: "gifts-list" }
+    : credential ? { label: t("gifts.guest.backToRsvp"), onPress: () => go(rsvpPath), testID: "gifts-back" }
+    : { label: t("gifts.back"), onPress: () => go(invitationPath), testID: "gifts-invitation" };
+
   return (
-    <GuestFrame {...cover} scrollRef={scroller}>
+    <GuestFrame {...cover} scrollRef={scroller} back={back}>
       {listClosed ? (
         <View ref={closedNote} tabIndex={-1} testID="gift-list-closed">
           <Notice kind="info">
@@ -370,9 +375,6 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
       <View style={{ gap: spacing[2] }}>
         {onlyItemId || listClosed ? null : <Text style={styles.body}>{t("gifts.guest.intro")}</Text>}
         {onlyItemId || listClosed ? null : <Text style={styles.muted}>{t("gifts.guest.rule")}</Text>}
-        {onlyItemId ? link(t("gifts.detail.back"), listPath, "gifts-list") : null}
-        {credential ? link(t("gifts.guest.backToRsvp"), rsvpPath, "gifts-back") : null}
-        {link(t("gifts.back"), `/c/${encodeURIComponent(slug)}`, "gifts-invitation")}
       </View>
       {outcome?.kind === "reserved" && !reservedInList ? reservedNote(outcome) : null}
       {cancelled ? <View testID="reservation-cancelled"><SuccessNote message={t(cancelled.left ? "gifts.guest.group.leaveDone" : "gifts.guest.mine.done", { title: cancelled.title })} /></View> : null}
@@ -391,6 +393,11 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
       {list.data && visibleCount > 0 && items.length === 0 ? <EmptyState illustration="emptySearch" title={t("gifts.empty.filtered")} body={t("gifts.empty.filteredBody")} /> : null}
       {partner.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupPartner")}</Text><Stagger>{partner.map(renderGift)}</Stagger></View> : null}
       {other.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupOther")}</Text><Stagger>{other.map(renderGift)}</Stagger></View> : null}
+      {/* The way back is the control under the logo; the places it does not cover stay as quiet links at the end of the list. */}
+      {onlyItemId || credential ? <View style={{ gap: spacing[1] }}>
+        {onlyItemId && credential ? link(t("gifts.guest.backToRsvp"), rsvpPath, "gifts-back") : null}
+        {link(t("gifts.back"), invitationPath, "gifts-invitation")}
+      </View> : null}
       <ConfirmDialog visible={cancelTarget !== null} danger busy={cancel.isPending} title={t(leaving ? "gifts.guest.group.leaveTitle" : "gifts.guest.mine.confirmTitle")} body={cancelTarget ? t(leaving ? (listClosed ? "gifts.guest.group.leaveBodyClosed" : "gifts.guest.group.leaveBody") : (listClosed ? "gifts.guest.mine.confirmBodyClosed" : "gifts.guest.mine.confirmBody"), { title: cancelTarget.item.title }) : ""}
         confirmLabel={cancel.isPending ? t(leaving ? "gifts.guest.group.leaveBusy" : "gifts.guest.mine.cancelling") : t(leaving ? "gifts.guest.group.leaveConfirm" : "gifts.guest.mine.confirm")} cancelLabel={t(leaving ? "gifts.guest.group.leaveKeep" : "gifts.guest.mine.keep")} confirmTestID="cancel-reservation-confirm" cancelTestID="cancel-reservation-keep"
         onCancel={() => { setCancelTarget(null); cancel.reset(); }} onConfirm={confirmCancel}>

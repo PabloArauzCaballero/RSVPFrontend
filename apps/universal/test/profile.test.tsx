@@ -196,10 +196,10 @@ describe("Datos personales", () => {
   it("the back button returns to the profile with the celebration", async () => {
     const go = vi.fn();
     renderApp(<ProfileDetailsScreen celebrationId="c-1" onNavigate={go} />, fakeClient(meHandler()).client);
-    // A compact link in the header (chevron + «Perfil»), named in full for screen readers.
-    expect(screen.getByTestId("profile-back").getAttribute("aria-label")).toBe(es("host.profile.back"));
-    expect(screen.getByTestId("profile-back").textContent).toBe(es("host.profile.title"));
-    click("profile-back");
+    // L6: the standard back control above the title (chevron + «Perfil»), named in full for screen readers; never beside the title.
+    expect(screen.getByTestId("screen-back").getAttribute("aria-label")).toBe(es("host.profile.back"));
+    expect(screen.getByTestId("screen-back").textContent).toBe(es("host.profile.title"));
+    click("screen-back");
     expect(go).toHaveBeenCalledWith("/perfil?c=c-1");
   });
 });

@@ -53,7 +53,7 @@ export function WhatsappTemplateField({ own, value, fallback, fallbackIsProvider
   };
   return (
     <View style={{ gap: spacing[3] }} testID="whatsapp-template">
-      {heading ? <Text accessibilityRole="header" style={styles.itemTitle}>{t("portal.product.whatsapp.title")}</Text> : null}
+      {heading ? <Text accessibilityRole="header" aria-level={2} style={styles.itemTitle}>{t("portal.product.whatsapp.title")}</Text> : null}
       <ToggleChip label={ownLabel ?? t("portal.product.whatsapp.useOwn")} on={own} disabled={disabled} onPress={() => onOwn(!own)} testID="template-own" />
       {own ? (
         <>

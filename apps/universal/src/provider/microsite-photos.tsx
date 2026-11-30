@@ -119,7 +119,7 @@ export function MicrositePhotos({ providerId, pictures, onChange }: { readonly p
 
   return (
     <View style={{ gap: spacing[4] }} testID="microsite-photos">
-      <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.microsite.photos.title")}</Text>
+      <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.microsite.photos.title")}</Text>
       <Text style={styles.muted}>{t("portal.microsite.photos.intro")}</Text>
 
       <Text style={styles.label}>{t("portal.microsite.photos.LOGO.title")}</Text>

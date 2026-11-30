@@ -24,7 +24,7 @@ export function LeadReportSection({ provider }: { readonly provider: Provider })
   return (
     <View style={{ gap: spacing[4] }} testID="report-leads">
       <View style={{ gap: spacing[1] }}>
-        <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.leadReport.title")}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.leadReport.title")}</Text>
         <Text style={styles.muted}>{t("portal.leadReport.intro")}</Text>
       </View>
       <LeadFilterBar provider={provider} value={filters} onChange={(next) => setFilters({ ...next, month: next.month || filters.month })} ns="portal.leadReport" />
@@ -36,7 +36,7 @@ export function LeadReportSection({ provider }: { readonly provider: Provider })
           <View style={{ gap: spacing[4] }}>
             {own ? <ProviderTotals provider={own} ns="portal.leadReport" testID="report-totals" /> : null}
             <View>
-              <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.leadReport.rowsTitle")}</Text>
+              <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.leadReport.rowsTitle")}</Text>
               <ReportRows rows={report.data.rows} ns="portal.leadReport" />
             </View>
             <Notice>{t("portal.leadReport.dedupeNote")}</Notice>

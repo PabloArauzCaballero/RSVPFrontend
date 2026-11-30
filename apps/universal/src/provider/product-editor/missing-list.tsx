@@ -38,7 +38,7 @@ export function MissingList({ missing, onOpen, title = true }: { readonly missin
   if (missing.length === 0) return null;
   return (
     <View style={{ gap: spacing[2] }} testID="missing-list">
-      {title ? <Text accessibilityRole="header" style={styles.itemTitle}>{t("portal.product.missing.title")}</Text> : null}
+      {title ? <Text accessibilityRole="header" aria-level={2} style={styles.itemTitle}>{t("portal.product.missing.title")}</Text> : null}
       {/* Only list items inside the list: the heading stays outside (axe aria-required-children). */}
       <View role="list" aria-label={t("portal.product.missing.title")} style={{ gap: spacing[2] }}>
         {missing.map((code) => <View key={code} role="listitem"><MissingRow code={code} onOpen={onOpen} /></View>)}

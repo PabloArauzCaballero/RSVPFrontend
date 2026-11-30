@@ -6,7 +6,7 @@ import {
   categoryBySlug, categoryLabel, cityBySlug, createImpressionBatcher, DEFAULT_RADIUS_KM, pageCount, parseGeo, PROVIDER_CATEGORIES, PROVIDER_CITIES, RADIUS_OPTIONS_KM,
   recordImpressions, useDirectorySearch, useOfferCategories, type DirectoryCard, type DirectoryPage, type DirectoryQuery
 } from "@rsvp/query-hooks";
-import { Checkbox, DatePicker, EmptyState, Logo, Select, Skeleton, fonts, useColors } from "@rsvp/ui";
+import { Checkbox, DatePicker, EmptyState, FilterSelect, Logo, Skeleton, fonts, useColors, useTheme } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { PARTNER_REQUEST_ROUTE } from "../auth/routes";
 import { ActionButton, Field, useStyles } from "../host/ui";
@@ -121,15 +121,27 @@ export function SearchForm({ values, onNavigate }: { readonly values: SearchValu
   const set = (key: keyof SearchValues, value: string): void => setDraft((current) => ({ ...current, [key]: value }));
   const submit = (next: SearchValues = draft): void => onNavigate(searchPath({ ...next, page: "" }));
   const any = { label: t("directory.filters.any"), value: "" };
+  // The same label as the fields around them (Precio máximo, Disponible el), so the form reads as one.
+  const fieldLabel = useTheme().styles.label;
   return (
     <View accessibilityRole="search" aria-label={t("directory.filters.legend")} style={{ gap: spacing[4] }} testID="directory-search">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("directory.filters.legend")}</Text>
-      <Select label={t("directory.filters.category")} value={draft.categoria ?? ""} onChange={(value) => set("categoria", value)} options={[any, ...PROVIDER_CATEGORIES.map((category) => ({ label: t(`directory.category.${category.code}`), value: category.slug }))]} />
-      <Select label={t("directory.filters.city")} value={draft.ciudad ?? ""} onChange={(value) => set("ciudad", value)} options={[any, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
+      {/* L6: a closed selector, full width (20+ categories as an open list of radios filled the whole phone screen). */}
+      <View style={{ gap: spacing[1] }}>
+        <Text style={fieldLabel}>{t("directory.filters.category")}</Text>
+        <FilterSelect testID="directory-category" label={t("directory.filters.category")} value={draft.categoria ?? ""} onChange={(value) => set("categoria", value)} options={[any, ...PROVIDER_CATEGORIES.map((category) => ({ label: t(`directory.category.${category.code}`), value: category.slug }))]} />
+      </View>
+      <View style={{ gap: spacing[1] }}>
+        <Text style={fieldLabel}>{t("directory.filters.city")}</Text>
+        <FilterSelect testID="directory-city" label={t("directory.filters.city")} value={draft.ciudad ?? ""} onChange={(value) => set("ciudad", value)} options={[any, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
+      </View>
       <Field label={t("directory.filters.maxPrice")} value={draft.precioMax ?? ""} onChange={(value) => set("precioMax", value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" testID="directory-max-price" />
       <DatePicker label={t("directory.filters.date")} value={draft.fecha ?? ""} onChange={(value: string) => set("fecha", value)} testID="directory-date" />
       <Checkbox label={t("directory.filters.verifiedOnly")} value={draft.verificado === "1"} onChange={(checked) => set("verificado", checked ? "1" : "")} />
-      <Select label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
+      <View style={{ gap: spacing[1] }}>
+        <Text style={fieldLabel}>{t("search.radius")}</Text>
+        <FilterSelect testID="directory-radius" label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
+      </View>
       <NearMe onLocated={(lat, lng) => submit({ ...draft, lat, lng })} />
       {draft.lat && draft.lng ? (
         <View role="status" style={{ gap: spacing[1] }}>

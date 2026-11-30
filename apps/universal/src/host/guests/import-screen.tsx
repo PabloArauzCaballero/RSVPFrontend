@@ -8,7 +8,7 @@ import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, Field, ScreenActions, useStyles } from "../ui";
-import { FailureNotice, TextAction } from "./parts";
+import { FailureNotice, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { csvLimitProblem, MAX_CSV_BYTES } from "./csv-limits";
 import { csvEmailProblems, type CsvEmailProblem } from "./csv-emails";
@@ -119,7 +119,6 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
       {run.data ? null : (
         <ScreenActions label={t("common.actions")}>
           <ActionButton label={run.isPending ? t("guests.import.running") : t("guests.import.run")} busy={run.isPending} onPress={submit} testID="run-import" />
-          <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
         </ScreenActions>
       )}
     </View>
@@ -128,5 +127,6 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
 
 export function ImportGuestsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="guests" title={t("guests.import.title")} intro={t("guests.import.intro")}>{({ celebration }) => <ImportBody celebrationId={celebration.id} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
+  return <CelebrationScreen {...props} back={back} current="guests" title={t("guests.import.title")} intro={t("guests.import.intro")}>{({ celebration }) => <ImportBody celebrationId={celebration.id} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

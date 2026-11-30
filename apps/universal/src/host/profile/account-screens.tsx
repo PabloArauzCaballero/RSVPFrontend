@@ -5,7 +5,6 @@ import { fieldErrorsOf, passwordChangeSchema, validate } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { PROFILE_NAME_MAX, useDeleteAccount, useMe, useRevokeTrustedDevice, useTrustedDevices, useUpdateMe, type Me, type ProfilePatch, type TrustedDevice } from "@rsvp/query-hooks";
-import { fonts, useColors } from "@rsvp/ui";
 import { useAuth } from "../../auth/auth-context";
 import { AuthField } from "../../auth/auth-ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -25,21 +24,10 @@ const CITY_MAX = 80;
 
 interface AccountScreenProps { readonly celebrationId?: string; readonly onNavigate: (href: string) => void }
 
-/** «Back to profile» as a compact control at the top right of the header (a 44 px target, drawn chevron), not an action button in the content. */
-function BackLink({ label, accessibilityLabel, onPress }: { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void }): ReactNode {
-  const palette = useColors();
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel} onPress={onPress} testID="profile-back" style={{ minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", gap: spacing[1], paddingHorizontal: spacing[2] }}>
-      <View aria-hidden style={{ width: 8, height: 8, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: palette.text, transform: [{ rotate: "45deg" }], marginLeft: 2 }} />
-      <Text style={{ color: palette.text, fontSize: 15, fontWeight: "600", fontFamily: fonts.sans }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function AccountFrame({ title, intro, celebrationId, onNavigate, children }: AccountScreenProps & { readonly title: string; readonly intro: string; readonly children: ReactNode }): ReactNode {
   const t = useT();
   return (
-    <Screen title={title} intro={intro} nav={hostNav(t, celebrationId)} current="profile" onNavigate={onNavigate} menu={<BackLink label={t("host.profile.title")} accessibilityLabel={t("host.profile.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.profile, celebrationId))} />}>
+    <Screen title={title} intro={intro} nav={hostNav(t, celebrationId)} current="profile" onNavigate={onNavigate} back={{ label: t("host.profile.title"), accessibilityLabel: t("host.profile.back"), onPress: () => onNavigate(withCelebration(HOST_ROUTES.profile, celebrationId)) }}>
       {children}
     </Screen>
   );

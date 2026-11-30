@@ -5,7 +5,7 @@ import { formatNumber } from "@rsvp/i18n";
 import { Stagger, useColors } from "@rsvp/ui";
 import { categoryLabel, useMetrics, useOfferCategories, type MetricTotals, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ChoiceGroup, DateInput, EmptyState, FilterSelect, Notice, PageIntro, useStyles } from "../host/ui";
+import { ChoiceGroup, DateInput, EmptyState, FilterSelect, Notice, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PortalScreen, usePortalHeader } from "./frame";
 import { RowsSkeleton } from "./parts";
@@ -107,7 +107,6 @@ function Metrics({ provider }: { readonly provider: Provider }): ReactNode {
   const peak = Math.max(1, ...rows.map(reachOf));
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.metrics.intro")}</PageIntro>
       <View style={{ gap: spacing[1], maxWidth: 360 }}>
         <Text style={styles.label}>{t("portal.metrics.period")}</Text>
         <FilterSelect<Period> label={t("portal.metrics.period")} value={period} onChange={(next) => { setPeriod(next); setError(null); }} options={(["d7", "d30", "d90", "custom"] as const).map((value) => ({ value, label: t(`portal.metrics.periods.${value}`) }))} testID="metrics-period" />
@@ -126,7 +125,7 @@ function Metrics({ provider }: { readonly provider: Provider }): ReactNode {
         <>
           <RangeTotals totals={metrics.data.totals} />
           <View>
-            <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.metrics.groupsTitle", { group: t(`portal.metrics.group.${group}`).toLowerCase() })}</Text>
+            <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.metrics.groupsTitle", { group: t(`portal.metrics.group.${group}`).toLowerCase() })}</Text>
             {rows.length === 0 ? <EmptyState illustration="emptySearch" title={t("portal.metrics.emptyTitle")} body={t("portal.metrics.empty")} /> : (
               <Stagger>
                 {rows.map((row, index) => {
@@ -155,5 +154,5 @@ function Metrics({ provider }: { readonly provider: Provider }): ReactNode {
 
 export function MetricsScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.metrics.title")} current="metrics">{(provider) => <Metrics provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.metrics.title")} intro={t("portal.metrics.intro")} current="metrics">{(provider) => <Metrics provider={provider} />}</PortalScreen>;
 }

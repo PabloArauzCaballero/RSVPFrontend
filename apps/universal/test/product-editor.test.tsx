@@ -127,10 +127,16 @@ describe("model (pure)", () => {
 });
 
 describe("new product (Básico creates the draft)", () => {
-  it("cancels before creating a draft and returns to Offers", async () => {
+  it("leaves before creating a draft by the header's way back to Offers (no second button in the bar)", async () => {
     const { client, calls } = fakeClient(handlers());
     renderApp(<NewProductScreen />, client, HOST);
-    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await screen.findByTestId("product-title");
+    // L6: the sticky bar keeps one primary; the way out is the standard back control above the title, named in full.
+    expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    const back = screen.getByTestId("screen-back");
+    expect(back.getAttribute("aria-label")).toBe("Volver a ofertas");
+    expect(back.textContent).toBe("Ofertas");
+    fireEvent.click(back);
     expect(routerCalls).toContainEqual({ method: "dismissTo", target: "/portal/servicios" });
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });

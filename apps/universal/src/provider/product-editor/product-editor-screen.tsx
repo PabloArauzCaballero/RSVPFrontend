@@ -14,7 +14,7 @@ import { formatMinor } from "@rsvp/i18n";
 import { parseMinor } from "../../host/gifts/money";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { portalRedirectUrl } from "../../platform/partner-link";
-import { ActionButton, EmptyState, Notice, PageIntro, ScreenActions, Section, SuccessNote, useStyles } from "../../host/ui";
+import { ActionButton, EmptyState, Notice, ScreenActions, Section, SuccessNote, useStyles, type ScreenBack } from "../../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "../errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader } from "../frame";
 import { RowsSkeleton } from "../parts";
@@ -242,7 +242,6 @@ function ProductEditor({ provider, listingId, initialStep, duplicated }: EditorP
   const back = previousStep(step);
   return (
     <View style={{ gap: spacing[5] }}>
-      <PageIntro>{t("portal.product.intro")}</PageIntro>
       {showCopyNote ? <SuccessNote message={t("portal.product.summary.duplicated")} /> : null}
       <StepList step={step} missing={missing} created={!creating} locked={busy} onOpen={open} />
       {sheet ? <View style={[styles.row, { gap: spacing[2] }]}><CompletenessChip state={sheet.completeness} /><Text style={styles.muted}>{sheet.title}</Text></View> : null}
@@ -263,9 +262,8 @@ function ProductEditor({ provider, listingId, initialStep, duplicated }: EditorP
               ) : (
                 <ActionButton icon="arrow" label={creating ? (create.isPending ? t("portal.product.actions.creating") : t("portal.product.actions.create")) : patch.isPending ? t("portal.product.actions.saving") : t("portal.product.actions.next")} busy={create.isPending || patch.isPending} disabled={busy} onPress={() => save(step)} testID="step-next" />
               )}
-              {creating ? (
-                <ActionButton icon="close" variant="secondary" label={t("portal.services.new.cancel")} disabled={busy} onPress={() => router.dismissTo(PORTAL_ROUTES.services as Href)} testID="product-cancel" />
-              ) : back ? (
+              {/* Leaving a new sheet is the header's way back to Ofertas; the bar keeps one primary and, from step two, «Atrás». */}
+              {!creating && back ? (
                 <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" />
               ) : null}
             </ScreenActions>
@@ -338,17 +336,26 @@ function Summary({ sheet, provider, published, onOpen }: { readonly sheet: Produ
   );
 }
 
+/** The product sheet is a drill-down of Ofertas: the standard way back sits above the title. */
+function useOffersBack(): ScreenBack {
+  const t = useT();
+  const router = useRouter();
+  return { label: t("portal.dest.offers"), accessibilityLabel: t("portal.product.actions.backToOffers"), onPress: () => router.dismissTo(PORTAL_ROUTES.services as Href) };
+}
+
 export function NewProductScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.product.newTitle")} current="products">{(provider) => <ProductEditor provider={provider} listingId={undefined} initialStep="basic" duplicated={false} />}</PortalScreen>;
+  const back = useOffersBack();
+  return <PortalScreen title={t("portal.product.newTitle")} intro={t("portal.product.intro")} back={back} current="products">{(provider) => <ProductEditor provider={provider} listingId={undefined} initialStep="basic" duplicated={false} />}</PortalScreen>;
 }
 
 export function ProductEditorScreen(): ReactNode {
   const t = useT();
   const params = useLocalSearchParams<{ lid?: string; paso?: string; copia?: string }>();
   const listingId = typeof params.lid === "string" ? params.lid : undefined;
+  const back = useOffersBack();
   return (
-    <PortalScreen title={t("portal.product.editTitle")} current="products">
+    <PortalScreen title={t("portal.product.editTitle")} intro={t("portal.product.intro")} back={back} current="products">
       {(provider) => listingId ? <ProductEditor key={listingId} provider={provider} listingId={listingId} initialStep={stepFromSlug(params.paso, "summary")} duplicated={params.copia === "1"} /> : null}
     </PortalScreen>
   );

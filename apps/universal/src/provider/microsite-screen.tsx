@@ -5,7 +5,7 @@ import { spacing } from "@rsvp/design-tokens";
 import { useMicrosite, useProviderMedia, useSaveMicrosite, type Microsite, type MicrositeInput, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
 import type { MapPoint } from "@rsvp/celebration-theme/model";
-import { ActionButton, Field, Notice, PageIntro, TimeInput } from "../host/ui";
+import { ActionButton, Field, Notice, TimeInput } from "../host/ui";
 import { MapPicker } from "../host/map-picker";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PortalScreen, usePortalHeader } from "./frame";
@@ -114,7 +114,6 @@ function Editor({ microsite, providerId, onReload }: { readonly microsite: Micro
   usePortalHeader({ label: save.isPending ? t("portal.microsite.saving") : t("portal.microsite.save"), busy: save.isPending, disabled: save.isPending, onPress: submit, testID: "microsite-save" });
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.microsite.intro")}</PageIntro>
       {/* A20: a rejected microsite is unpublished; the owner sees why and that it stays hidden until a newer version is approved. */}
       {microsite.moderation?.status === "REJECTED" && microsite.moderation.reason ? <View testID="microsite-moderation-rejected"><Notice kind="error">{t("portal.microsite.moderationRejected", { reason: microsite.moderation.reason })}</Notice></View>
         : microsite.moderation && !microsite.moderation.published ? <View testID="microsite-moderation-held"><Notice>{t("portal.microsite.moderationHeld")}</Notice></View> : null}
@@ -165,5 +164,5 @@ function Microsites({ provider }: { readonly provider: Provider }): ReactNode {
 
 export function MicrositeScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.microsite.title")} current="microsite">{(provider) => <Microsites provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.microsite.title")} intro={t("portal.microsite.intro")} current="microsite">{(provider) => <Microsites provider={provider} />}</PortalScreen>;
 }

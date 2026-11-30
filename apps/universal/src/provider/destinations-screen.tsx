@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { useConfigureLeads, type Destination, type LeadConfig, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
-import { ChoiceGroup, Field, Notice, PageIntro, Section, ToggleChip, useStyles } from "../host/ui";
+import { ChoiceGroup, Field, Notice, Section, ToggleChip, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PortalScreen, usePortalHeader } from "./frame";
 import { useSingleMutation } from "../platform/single-flight";
@@ -49,7 +49,6 @@ function Destinations({ provider }: { readonly provider: Provider }): ReactNode 
   usePortalHeader({ label: save.isPending ? t("portal.destinations.saving") : t("portal.destinations.save"), busy: save.isPending, disabled: save.isPending, onPress: submit, testID: "destinations-save" });
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.destinations.intro")}</PageIntro>
       <Section title={t("portal.destinations.enabled")}>
         <View style={styles.row} role="group" aria-label={t("portal.destinations.enabled")}>
           {DESTINATIONS.map((destination) => {
@@ -79,5 +78,5 @@ function Destinations({ provider }: { readonly provider: Provider }): ReactNode 
 
 export function DestinationsScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.destinations.title")} current="destinations">{(provider) => <Destinations provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.destinations.title")} intro={t("portal.destinations.intro")} current="destinations">{(provider) => <Destinations provider={provider} />}</PortalScreen>;
 }

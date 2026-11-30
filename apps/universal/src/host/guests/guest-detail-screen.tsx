@@ -15,7 +15,7 @@ import { siteOrigin } from "../../platform/site-origin";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
-import { FailureNotice, RetryNotice, StatusBadge, TextAction, BlockSkeleton } from "./parts";
+import { FailureNotice, RetryNotice, StatusBadge, TextAction, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 
 /**
@@ -158,7 +158,6 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: {
   if (guest.isError) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
   const data = guest.data;
   const row = status.data?.items.find((item) => item.guestId === guestId);
-  const back = () => onNavigate(withCelebration(HOST_ROUTES.guests, celebration.id));
   return (
     <View style={{ gap: spacing[4] }}>
       <View style={[styles.card, { maxWidth: 720, flexDirection: "row", alignItems: "center", gap: spacing[4] }]}>
@@ -176,7 +175,6 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: {
       <GroupSection celebrationId={celebration.id} guestId={guestId} groupId={data.groupId} />
       <FailureNotice error={eraser.erase.error} onRetry={() => eraser.setConfirm(true)} />
       <ConfirmDialog visible={eraser.confirm} danger title={t("guests.detail.erase.confirmTitle", { name: data.name })} body={t("guests.detail.erase.confirmBody")} confirmLabel={t("guests.detail.erase.confirm")} onConfirm={eraser.run} onCancel={() => eraser.setConfirm(false)} />
-      <TextAction label={t("guests.form.back")} onPress={back} />
     </View>
   );
 }
@@ -191,11 +189,12 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
   const link = useGuestLink(celebration, guestId);
   const eraser = useEraseFlow(celebration, guestId, () => props.onNavigate(withCelebration(HOST_ROUTES.guests, props.celebrationId)));
   const ready = Boolean(guest.data);
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
   const primary = link.issued
     ? <ActionButton icon="copy" label={t("guests.detail.link.copy")} onPress={() => { void link.copy(); }} testID="copy-link" />
     : <ActionButton icon="check" label={t(link.hasWorkingLink ? "guests.detail.link.issueNew" : "guests.detail.link.issue")} busy={link.issue.isPending || link.status.isPending} disabled={link.status.isPending} onPress={link.start} testID="issue-link" />;
   return (
-    <CelebrationScreen {...props} current="guests" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
+    <CelebrationScreen {...props} back={back} current="guests" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
       actions={ready ? primary : undefined}
       menu={ready ? (
         <OverflowMenu label={t("guests.more")} testID="guest-more" items={[
