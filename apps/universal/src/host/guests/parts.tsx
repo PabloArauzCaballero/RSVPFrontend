@@ -162,6 +162,9 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
   const inset = select ? spacing[2] : narrow ? spacing[4] : spacing[6];
   const avatar = narrow ? 40 : 44;
   const gap = narrow ? spacing[3] : spacing[4];
+  // Phone with a footer: the answer moves out of the column onto ONE line with the footer («Sin responder ··· Enviar»),
+  // outside the pressable (a control inside a control is not allowed). Measured at 390 px: 156 → ~110 px a row (M2, round 3).
+  const metaLine = narrow && Boolean(footer);
   const main = (
     <PressFeedback accessibilityLabel={label} onPress={onPress} hoverTint>
       <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: spacing[4], paddingBottom: footer ? spacing[1] : spacing[4], paddingHorizontal: inset }}>
@@ -170,7 +173,7 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
           <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
           {detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
           {extra}
-          {narrow ? <View style={{ alignSelf: "flex-start", paddingTop: spacing[1] }}><StatusBadge status={status} /></View> : null}
+          {narrow && !metaLine ? <View style={{ alignSelf: "flex-start", paddingTop: spacing[1] }}><StatusBadge status={status} /></View> : null}
         </View>
         {narrow ? null : <StatusBadge status={status} />}
       </View>
@@ -183,7 +186,12 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
         {select}
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{main}</View>
       </View>
-      {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : inset) + avatar + gap, paddingRight: narrow ? spacing[4] : spacing[6] }}>{footer}</View> : null}
+      {footer ? (
+        <View testID="guest-row-meta" style={[{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : inset) + avatar + gap, paddingRight: narrow ? spacing[4] : spacing[6] }, metaLine ? { flexDirection: "row", alignItems: "flex-start", columnGap: spacing[3] } : null]}>
+          {metaLine ? <View style={{ minHeight: MIN_TOUCH, justifyContent: "center" }}><StatusBadge status={status} /></View> : null}
+          <View style={metaLine ? { flex: 1, minWidth: 0 } : undefined}>{footer}</View>
+        </View>
+      ) : null}
     </View>
   );
 }

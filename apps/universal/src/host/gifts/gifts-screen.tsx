@@ -282,8 +282,8 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
       {all.length === 0 ? (
         <>
           <EmptyState illustration="noGifts" title={t("gifts.host.list.emptyTitle")} body={t("gifts.host.list.emptyBody")} />
-          {list.data ? <View style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
-          <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
+          {list.data ? <View testID="gift-closure-card" style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
+          <View testID="gift-visibility-card" style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
         </>
       ) : (
         <>
@@ -305,7 +305,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
           ) : null}
           {/* Same width as the list above (the text inside keeps its 720 px measure), so the right edge does not step in on a wide screen. */}
           {list.data ? <View testID="gift-closure-card" style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
-          <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
+          <View testID="gift-visibility-card" style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
         </>
       )}
       <ConfirmDialog visible={rejectTarget !== null} danger title={t("gifts.host.rejectConfirm.title")} body={rejectTarget ? t("gifts.host.rejectConfirm.body", { title: rejectTarget.title }) : ""} confirmLabel={t("gifts.host.rejectProposal")}
