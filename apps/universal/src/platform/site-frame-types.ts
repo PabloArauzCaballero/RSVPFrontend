@@ -34,6 +34,8 @@ export interface PageFrameProps extends SiteFrameBase {
 export interface PreviewFrameProps extends SiteFrameBase {
   readonly mode: "preview";
   readonly payload: PreviewPayload;
+  /** A thumbnail inside a control that already names it (M6, the template cards): out of the tab order and of the accessibility tree. */
+  readonly decorative?: boolean;
 }
 
 export type SiteFrameProps = PageFrameProps | PreviewFrameProps;

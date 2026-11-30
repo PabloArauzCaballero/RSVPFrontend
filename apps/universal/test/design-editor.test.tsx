@@ -191,7 +191,17 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     const { client, calls } = fakeClient(handlers);
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByRole("heading", { name: "Elige tu plantilla" })).toBeTruthy();
+    // M6: every template is a card with a real thumbnail of THIS invitation (the site's renderer), decorative inside a named choice.
+    const cards = await screen.findAllByTestId("picker-card");
+    expect(cards).toHaveLength(TEMPLATES.length);
+    for (const card of cards) {
+      const thumb = card.querySelector("[data-testid='preview-mobile']");
+      expect(thumb).not.toBeNull();
+      expect(thumb?.closest("[aria-hidden='true']")).not.toBeNull();
+    }
+    expect(screen.getByRole("radio", { name: TEMPLATES[0]?.name ?? "" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(await screen.findByRole("radio", { name: TEMPLATES[1]?.name ?? "" }));
+    expect(screen.getByRole("radio", { name: TEMPLATES[1]?.name ?? "" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Usar esta plantilla" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Diseño de la invitación" })).toBeTruthy();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", templateId: TEMPLATES[1]?.id });

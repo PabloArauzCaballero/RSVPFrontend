@@ -72,7 +72,7 @@ function PageFrame({ origin, url, slug, credential, title, testID, onApp, onExte
 
 const inject = (payload: PreviewPayload): string => `window.${PREVIEW_BRIDGE}&&window.${PREVIEW_BRIDGE}(${JSON.stringify(payload)});true;`;
 
-function PreviewWebFrame({ origin, payload, title, testID, onPhase }: PreviewFrameProps): ReactNode {
+function PreviewWebFrame({ origin, payload, title, testID, onPhase, decorative = false }: PreviewFrameProps): ReactNode {
   const canvas = useColors().canvas;
   const ref = useRef<WebView>(null);
   const ready = useRef(false);
@@ -91,8 +91,7 @@ function PreviewWebFrame({ origin, payload, title, testID, onPhase }: PreviewFra
       {...SECURE_WEBVIEW}
       ref={ref}
       testID={testID}
-      accessible
-      accessibilityLabel={title}
+      {...(decorative ? { accessible: false, importantForAccessibility: "no-hide-descendants" as const, accessibilityElementsHidden: true, pointerEvents: "none" as const } : { accessible: true, accessibilityLabel: title })}
       source={{ uri: `${origin}${PREVIEW_PATH}` }}
       originWhitelist={[origin]}
       onShouldStartLoadWithRequest={onShould}

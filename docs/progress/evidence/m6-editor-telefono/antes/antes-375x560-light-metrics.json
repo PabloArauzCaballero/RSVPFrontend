@@ -1,0 +1,192 @@
+{
+  "viewport": "375x560",
+  "scheme": "light",
+  "picker": {
+    "webShell": 0,
+    "preview": {
+      "top": 206,
+      "bottom": 588,
+      "h": 382,
+      "w": 327
+    },
+    "thumbnails": 0,
+    "cards": 0,
+    "small": [],
+    "hScroll": 0
+  },
+  "editor": {
+    "webShell": 0,
+    "webBack": 0,
+    "bar": {
+      "top": 0,
+      "bottom": 115,
+      "h": 115,
+      "w": 375
+    },
+    "preview": {
+      "top": 123,
+      "bottom": 494,
+      "h": 371,
+      "w": 351
+    },
+    "toolbar": {
+      "top": 503,
+      "bottom": 560,
+      "h": 57,
+      "w": 375
+    },
+    "previewShare": 0.66,
+    "smallOpen": [],
+    "tools": {
+      "Plantilla": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Colores": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Letras": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Fotos": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Textos": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Secciones": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Estilo": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      },
+      "Publicar": {
+        "sheet": {
+          "top": 279,
+          "bottom": 503,
+          "h": 224,
+          "w": 375
+        },
+        "sheetShare": 0.4,
+        "preview": {
+          "top": 123,
+          "bottom": 270,
+          "h": 147,
+          "w": 351
+        },
+        "small": []
+      }
+    },
+    "statusAfterColour": "Cambios sin guardar…",
+    "keyboard": {
+      "field": {
+        "top": 244,
+        "bottom": 301
+      },
+      "visibleHeight": 270,
+      "fieldVisible": false
+    },
+    "undoEnabled": true,
+    "status": "Borrador guardado.",
+    "saves": 2,
+    "hScroll": 0,
+    "posted": [
+      "{\"type\":\"rsvp.editor.dirty\",\"dirty\":false}",
+      "{\"type\":\"rsvp.editor.dirty\",\"dirty\":true}",
+      "{\"type\":\"rsvp.editor.dirty\",\"dirty\":false}",
+      "{\"type\":\"rsvp.editor.dirty\",\"dirty\":true}",
+      "{\"type\":\"rsvp.editor.dirty\",\"dirty\":false}"
+    ]
+  },
+  "errors": []
+}

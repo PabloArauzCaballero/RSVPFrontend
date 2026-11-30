@@ -11,6 +11,12 @@ export const EDITOR_MESSAGES = { dirty: "rsvp.editor.dirty", needSession: "rsvp.
 export const SESSION_EVENT = "rsvp:session";
 /** Where the app leaves the short-lived access token for the page's own session manager to read. */
 export const SESSION_GLOBAL = "__RSVP_APP_TOKEN__";
+/**
+ * The app's explicit word that this page runs inside its web view (M6): the page then draws no frame of its own (no web header, no
+ * second «Volver»), because the app already has its own. Set by the same script, before the page loads; never guessed from the user agent.
+ */
+export const EMBED_GLOBAL = "__RSVP_EMBEDDED__";
+export const EMBED_VALUE = "app";
 
 export type EditorMessage = { readonly kind: "dirty"; readonly dirty: boolean } | { readonly kind: "needSession" } | { readonly kind: "signedOut" };
 
@@ -42,9 +48,9 @@ export function decideEditorNavigation(raw: string, origin: string): EditorNavig
   return url.origin === new URL(origin).origin ? { kind: "allow" } : { kind: "external", url: url.toString() };
 }
 
-/** Runs before the page loads, main frame only, and only on the app's own origin: hands over the access token. */
+/** Runs before the page loads, main frame only, and only on the app's own origin: says «inside the app» and hands over the access token. */
 export function sessionScript(origin: string, accessToken: string): string {
-  return `(function(){try{if(window.location.origin!==${JSON.stringify(new URL(origin).origin)})return;window.${SESSION_GLOBAL}=${JSON.stringify(accessToken)};}catch(e){}})();true;`;
+  return `(function(){try{if(window.location.origin!==${JSON.stringify(new URL(origin).origin)})return;window.${EMBED_GLOBAL}=${JSON.stringify(EMBED_VALUE)};window.${SESSION_GLOBAL}=${JSON.stringify(accessToken)};}catch(e){}})();true;`;
 }
 
 /** A renewed session for the page already open (it asked for one because its token expired); null when the app has none. */

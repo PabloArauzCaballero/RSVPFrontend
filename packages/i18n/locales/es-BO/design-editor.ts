@@ -22,8 +22,9 @@ export const designEditorEsBO = {
     fontPairs: "Combinaciones de letras", pairUse: "Usar la combinación {{name}}", pairInUse: "{{name}}, la combinación en uso", pairApplied: "Combinación {{name}} aplicada.",
     pair: { classic: "Clásica", romantic: "Romántica", editorial: "Editorial", modern: "Moderna", festive: "Festiva", sober: "Sobria" }
   },
-  tools: { label: "Herramientas de diseño", template: "Plantilla", colours: "Colores", fonts: "Letras", photos: "Fotos", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", fold: "Ver invitación", levelsHint: "El nivel Avanzado te deja mover cada elemento en el lienzo.", noTemplates: "No hay otras plantillas para elegir aquí." },
+  tools: { label: "Herramientas de diseño", grab: "Cambiar el alto de la hoja", sheetHint: "Arrastra el tirador hacia abajo para ver más invitación; más abajo, se cierra.", template: "Plantilla", colours: "Colores", fonts: "Letras", photos: "Fotos", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", fold: "Ver invitación", levelsHint: "El nivel Avanzado te deja mover cada elemento en el lienzo.", noTemplates: "No hay otras plantillas para elegir aquí." },
   save: {
+    short: { saved: "Guardado", dirty: "Sin guardar", saving: "Guardando…", retrying: "Reintentando…", stopped: "Detenido" },
     saved: "Borrador guardado.",
     dirty: "Cambios sin guardar…",
     saving: "Guardando el borrador…",

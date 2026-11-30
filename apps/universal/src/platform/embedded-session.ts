@@ -1,7 +1,7 @@
 import { ApiError } from "@rsvp/api-client";
 import type { TokenPair } from "@rsvp/api-client";
 import type { IdentityApi, Session } from "@rsvp/auth";
-import { EDITOR_MESSAGES, SESSION_EVENT, SESSION_GLOBAL } from "../host/embedded-editor-model";
+import { EDITOR_MESSAGES, EMBED_GLOBAL, EMBED_VALUE, SESSION_EVENT, SESSION_GLOBAL } from "../host/embedded-editor-model";
 
 /**
  * The web app running inside the native app's web view (the design editor, decision 10). The app is the one that is signed in:
@@ -10,7 +10,7 @@ import { EDITOR_MESSAGES, SESSION_EVENT, SESSION_GLOBAL } from "../host/embedded
  */
 
 interface NativeBridge { postMessage(data: string): void }
-type Embedded = { ReactNativeWebView?: NativeBridge } & { [SESSION_GLOBAL]?: unknown };
+type Embedded = { ReactNativeWebView?: NativeBridge } & { [SESSION_GLOBAL]?: unknown; [EMBED_GLOBAL]?: unknown };
 
 const host = (): Embedded | null => (typeof window === "undefined" ? null : (window as unknown as Embedded));
 
@@ -26,8 +26,24 @@ export function embeddedAccessToken(): string | null {
   return typeof token === "string" && token ? token : null;
 }
 
-/** True when this page runs inside the app's web view. */
-export const isEmbedded = (): boolean => Boolean(host()?.ReactNativeWebView);
+/** Once the app said so, the page stays «inside the app» for its whole life (an in-page navigation never brings the web frame back). */
+let embedded = false;
+
+/**
+ * True when this page runs inside the app's web view. The signal is the app's explicit word: the script it injects before the page
+ * loads sets `EMBED_GLOBAL`. Never the user agent: a browser that looks like a phone is still a browser with its own frame. The web
+ * deploys on its own schedule, so the builds already installed (they inject the session but not this word) are still recognised by the
+ * bridge their web view adds; that fallback can go once the minimum supported build injects the word.
+ */
+export function isEmbedded(): boolean {
+  if (embedded) return true;
+  const page = host();
+  embedded = page?.[EMBED_GLOBAL] === EMBED_VALUE || Boolean(page?.ReactNativeWebView);
+  return embedded;
+}
+
+/** Tests only: forget what the app said. */
+export const resetEmbedded = (): void => { embedded = false; };
 
 /** Tells the app something about the page (never a secret). Does nothing outside the app. */
 export function postToApp(message: { readonly type: string; readonly [key: string]: unknown }): void {

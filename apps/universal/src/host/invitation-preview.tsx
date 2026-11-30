@@ -17,7 +17,7 @@ const ERROR_BAR_CLEARANCE = spacing[16];
  * hands the look, the content and the photos to the site's preview page, so the preview and the published page cannot differ.
  * Loading shows a skeleton; no connection (or the site down) shows what happened and a retry, never a blank frame.
  */
-export function InvitationPreview({ theme, view, gallery = [], title, testID }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string }): ReactNode {
+export function InvitationPreview({ theme, view, gallery = [], title, testID, decorative = false }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string; /** A thumbnail inside a control that names it: no tab stop, nothing for a screen reader. */ readonly decorative?: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -41,7 +41,7 @@ export function InvitationPreview({ theme, view, gallery = [], title, testID }: 
   }
   return (
     <View style={{ flex: 1 }}>
-      <SiteFrame key={attempt} mode="preview" origin={origin} payload={payload} title={title} testID={testID ?? "preview-frame"} onPhase={setPhase} />
+      <SiteFrame key={attempt} mode="preview" origin={origin} payload={payload} title={title} testID={testID ?? "preview-frame"} onPhase={setPhase} decorative={decorative} />
       {phase === "loading" ? (
         <View role="status" aria-busy accessibilityLabel={t("celebration.app.previewLoading")} style={[StyleSheet.absoluteFill, { backgroundColor: palette.canvas, padding: spacing[4], gap: spacing[3] }]} testID="preview-loading">
           <Skeleton width="60%" height={28} /><Skeleton width="100%" height={14} /><Skeleton width="90%" height={14} />

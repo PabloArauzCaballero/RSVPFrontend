@@ -79,8 +79,85 @@ describe("Basic level as tools beside the invitation (M4)", () => {
       expect(sheet.hidden).toBe(true);
       // Folding hides the button: the focus goes back to the tool's tab.
       expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Letras" }));
-      // The canvas switch moves into the bar, icons only, and keeps its names.
-      expect(within(screen.getByRole("banner")).getByRole("radio", { name: "Móvil" })).toBeTruthy();
+      // M6: the bar is one line (saving, undo, redo, «Publicar»); the canvas switch moves into «Estilo» and keeps its names.
+      expect(within(screen.getByRole("banner")).queryByRole("radio", { name: "Móvil" })).toBeNull();
+      fireEvent.click(screen.getByRole("tab", { name: "Estilo" }));
+      expect(within(screen.getByRole("tabpanel", { name: "Estilo" })).getByRole("radio", { name: "Móvil" })).toBeTruthy();
+      expect(within(screen.getByRole("tabpanel", { name: "Estilo" })).getByRole("radio", { name: "Escritorio" })).toBeTruthy();
+    } finally { restore(); }
+  });
+
+  it("M6 · on a phone the bottom bar has the seven tools, each with its mark and whole name; «Publicar» is the bar's button and opens a named panel", () => {
+    const restore = asPhone();
+    try {
+      mount();
+      const tabs = within(screen.getByRole("tablist", { name: "Herramientas de diseño" })).getAllByRole("tab");
+      expect(tabs.map((tab) => tab.textContent)).toEqual(TOOL_NAMES.slice(0, 7));
+      expect(tabs.every((tab) => tab.querySelector("svg[aria-hidden='true']") !== null)).toBe(true);
+      expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
+      fireEvent.keyDown(tabs[0] as HTMLElement, { key: "End" });
+      expect(tabs[6]?.getAttribute("aria-selected")).toBe("true");
+      fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Publicar" }));
+      const panel = screen.getByRole("region", { name: "Publicar" });
+      expect(panel.hidden).toBe(false);
+      expect(tabs.every((tab) => tab.getAttribute("aria-selected") === "false")).toBe(true);
+      // One «Publicar» button on screen: the panel's own (the bar's steps aside while it is open).
+      expect(screen.getAllByRole("button", { name: "Publicar" })).toHaveLength(1);
+      expect(within(panel).getByRole("button", { name: "Publicar" })).toBeTruthy();
+    } finally { restore(); }
+  });
+
+  it("M6 · the sheet has a handle: a tap or the arrows change its height (half, low), further down it folds; Escape folds it from inside", () => {
+    const restore = asPhone();
+    try {
+      mount();
+      fireEvent.click(screen.getByRole("tab", { name: "Colores" }));
+      const sheet = document.querySelector(".de-sheet") as HTMLElement;
+      const handle = screen.getByRole("button", { name: "Cambiar el alto de la hoja" });
+      expect(sheet.dataset["size"]).toBe("half");
+      fireEvent.click(handle);
+      expect(sheet.dataset["size"]).toBe("low");
+      fireEvent.keyDown(handle, { key: "ArrowUp" });
+      expect(sheet.dataset["size"]).toBe("half");
+      fireEvent.keyDown(handle, { key: "ArrowDown" });
+      expect(sheet.dataset["size"]).toBe("low");
+      fireEvent.keyDown(handle, { key: "ArrowDown" });
+      expect(sheet.hidden).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Colores" }));
+      // The height is kept from one tool to the next; Escape inside the sheet folds it and gives the focus back to the tab.
+      fireEvent.click(screen.getByRole("tab", { name: "Letras" }));
+      expect(sheet.dataset["size"]).toBe("low");
+      fireEvent.keyDown(screen.getByRole("tabpanel", { name: "Letras" }), { key: "Escape" });
+      expect(sheet.hidden).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Letras" }));
+    } finally { restore(); }
+  });
+
+  it("M6 · a drag of the handle moves the sheet with the finger and settles: down shrinks it, a short move is not a drag", () => {
+    const restore = asPhone();
+    try {
+      mount();
+      fireEvent.click(screen.getByRole("tab", { name: "Textos" }));
+      const sheet = document.querySelector(".de-sheet") as HTMLElement;
+      const head = sheet.querySelector(".de-sheet-head") as HTMLElement;
+      const pointer = (type: string, y: number): void => { fireEvent(head, Object.assign(new Event(type, { bubbles: true }), { pointerId: 1, clientY: y })); };
+      pointer("pointerdown", 100); pointer("pointermove", 103); pointer("pointerup", 103);
+      expect(sheet.dataset["size"]).toBe("half");
+      pointer("pointerdown", 100); pointer("pointermove", 160);
+      expect(sheet.style.transform).toBe("translateY(60px)");
+      pointer("pointerup", 160);
+      expect(sheet.style.transform).toBe("");
+      expect(sheet.dataset["size"]).toBe("low");
+    } finally { restore(); }
+  });
+
+  it("M6 · on a phone the bar says the saving state in a word, and the whole sentence to a screen reader", () => {
+    const restore = asPhone();
+    try {
+      mount();
+      const status = screen.getByTestId("save-status");
+      expect(status.querySelector("[aria-hidden='true']:not(svg)")?.textContent).toBe("Guardado");
+      expect(status.querySelector(".de-sr")?.textContent).toBe("Borrador guardado.");
     } finally { restore(); }
   });
 

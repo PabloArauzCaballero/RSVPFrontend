@@ -12,9 +12,9 @@ import { EditorProvider, type FocusTarget, type Translate } from "./editor-conte
 import { CustomCodePanel } from "./custom-code-panel.js";
 import { ImagePanel } from "./image-panel.js";
 import { useNarrow } from "./use-narrow.js";
-import { ToolPanel, type ToolId } from "./tool-panel.js";
+import { ToolPanel, type SheetSize, type ToolId } from "./tool-panel.js";
 import type { InvitationIdentity } from "./looks.js";
-import { useBoxHeight, useFitHeight } from "./use-fit-height.js";
+import { useBoxHeight, useFitHeight, useKeyboardOpen } from "./use-fit-height.js";
 import { AlertIcon, BackIcon, CheckIcon, ClockIcon, DesktopIcon, DotIcon, LayersIcon, LockIcon, PhoneIcon, RedoIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "./icons.js";
 
 export interface EditableDesign {
@@ -124,6 +124,14 @@ function statusText(status: SaveStatus, t: Translate): string {
     case "saving": return t(key("save.saving"));
     case "retrying": return t(key("save.retrying"), { seconds: Math.ceil(status.inMs / 1000) });
     case "conflict": case "rejected": return t(key("save.stopped"));
+  }
+}
+
+/** The phone's bar has room for a word, not a sentence (M6): the short form is what shows; the sentence stays for the screen reader. */
+function shortStatusText(status: SaveStatus, t: Translate): string {
+  switch (status.kind) {
+    case "conflict": case "rejected": return t(key("save.short.stopped"));
+    default: return t(key(`save.short.${status.kind}`));
   }
 }
 
@@ -315,6 +323,8 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   // Phone: the sheet starts folded so the invitation is the first thing seen; wide: the first tool is open beside it.
   const [focusRequest, setFocusRequest] = useState(0);
   const [tool, setTool] = useState<ToolId | null>(() => (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 960px)").matches ? null : "template"));
+  // Phone (M6): the sheet's height, at most half the screen; it is kept while the host moves between tools.
+  const [sheetSize, setSheetSize] = useState<SheetSize>("half");
 
   // The saver belongs to this design for as long as the editor is open: its version is the one the server last answered with,
   // never the one the host last fetched, so a refetch of the record cannot rewind it. The inputs are read once, here.
@@ -557,8 +567,14 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const shellStyle = (tools && fit !== null ? { "--de-fit": `${fit}px` } : undefined) as CSSProperties | undefined;
   const contrast = <ContrastPanel server={serverWarnings} fresh={status.kind === "saved"} />;
   const dock = tools && narrow;
+  // Phone: while the keyboard is up the bottom tool bar steps aside, so the sheet with the field sits right above the keyboard.
+  const keyboard = useKeyboardOpen(dock);
+  // Phone with a tool open: the invitation steps back (smaller, whole) instead of showing a strip of its top, so a colour or a font
+  // change is seen on the whole page. Its frame is about as wide as 4/5 of the free height: a phone screen's worth of the invitation.
+  const zoomOut = dock && tool !== null && viewHeight !== null && viewHeight > 0;
+  const viewBoxStyle = zoomOut && viewHeight !== null ? { maxWidth: Math.max(140, Math.round(viewHeight * 0.8)) } : undefined;
   const canvasSwitch = (
-    <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} compact={dock} role="canvas" options={[
+    <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} role="canvas" options={[
       { value: "mobile", text: t(key("canvas.mobile")), icon: <PhoneIcon /> }, { value: "desktop", text: t(key("canvas.desktop")), icon: <DesktopIcon /> }
     ]} />
   );
@@ -571,17 +587,16 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
 
   return (
     <EditorProvider value={api}>
-    <div className="de-shell" ref={shellRef} onKeyDown={onKeyDown} data-layout={tools ? (narrow ? "dock" : "side") : "flow"} data-fit={tools && fit !== null} style={shellStyle}>
+    <div className="de-shell" ref={shellRef} onKeyDown={onKeyDown} data-layout={tools ? (narrow ? "dock" : "side") : "flow"} data-fit={tools && fit !== null} data-keyboard={keyboard || undefined} style={shellStyle}>
       <div className="de-live" role="status" aria-live="polite" aria-atomic="true" data-testid="canvas-announcer"><span key={announcement.n}>{announcement.text}</span></div>
       <header className="de-bar">
         {onBack ? <button type="button" className="de-btn de-btn--icon de-back" onClick={onBack} data-testid="design-back" aria-label={backLabel ?? t(key("back"))} title={backLabel ?? t(key("back"))}><BackIcon /></button> : null}
         <h1 className="de-title">{source.name}</h1>
         <span className="de-status" data-testid="save-status" role="status" aria-live="polite" data-kind={status.kind}>
           <StatusIcon kind={status.kind} />
-          <span>{statusText(status, t)}</span>
+          {dock ? <><span aria-hidden="true">{shortStatusText(status, t)}</span><span className="de-sr">{statusText(status, t)}</span></> : <span>{statusText(status, t)}</span>}
         </span>
         <div className="de-tools">
-          {dock ? canvasSwitch : null}
           {dock ? null : modeSwitch}
           <div className="de-history">
             <button type="button" className="de-btn de-btn--icon" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })} title={t(key("history.undoShortcut"))} aria-keyshortcuts="Control+Z Meta+Z"><UndoIcon /><span className="de-btn-text">{t(key("history.undo"))}</span></button>
@@ -647,7 +662,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
             {preview ? (
               <section className="de-split-view" hidden={hideView} aria-label={t(key("view.previewTitle"))} aria-describedby={tools ? "de-preview-hint" : undefined} data-testid="live-preview">
                 <p className="de-hint" id="de-preview-hint">{t(key("view.previewHint"))}</p>
-                <div className="de-view-box" ref={viewBox}>
+                <div className="de-view-box" ref={viewBox} data-zoom={zoomOut || undefined} style={viewBoxStyle}>
                   {preview({ document, canvas: state.canvas, scheme, ...(tools && viewHeight !== null && viewHeight > 0 ? { height: viewHeight } : {}) })}
                 </div>
               </section>
@@ -655,7 +670,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           </div>
         </main>
         {tools ? (
-          <ToolPanel active={tool} onActive={setTool} focusRequest={focusRequest} dock={narrow} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: modeSwitch } : {})}
+          <ToolPanel active={tool} onActive={setTool} focusRequest={focusRequest} dock={narrow} size={sheetSize} onSize={setSheetSize} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: <>{modeSwitch}{canvasSwitch}</> } : {})}
             {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} {...(eventTags ? { eventTags } : {})} {...(identity ? { identity } : {})} />
         ) : (
           <aside className="de-panel" aria-label={t(key("basic.title"))}>

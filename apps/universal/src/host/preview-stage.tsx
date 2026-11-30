@@ -23,7 +23,7 @@ export function fitScale(deviceWidth: number, available: number | null): number 
   return Math.min(1, available / deviceWidth);
 }
 
-export function PreviewFrame({ device, theme, view, gallery = [], label, height, fitHeight }: { readonly device: Device; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly height?: number; /** The height the frame takes ON SCREEN (after scaling): it fills a box of that height instead of a fixed one. */ readonly fitHeight?: number }): ReactNode {
+export function PreviewFrame({ device, theme, view, gallery = [], label, height, fitHeight, decorative = false }: { readonly device: Device; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly height?: number; /** The height the frame takes ON SCREEN (after scaling): it fills a box of that height instead of a fixed one. */ readonly fitHeight?: number; /** A thumbnail inside a control that already names it (M6 template cards): no region, no tab stop, nothing for a screen reader. */ readonly decorative?: boolean }): ReactNode {
   const palette = useColors();
   const [available, setAvailable] = useState<number | null>(null);
   const width = DEVICE_WIDTHS[device];
@@ -32,10 +32,10 @@ export function PreviewFrame({ device, theme, view, gallery = [], label, height,
   const onLayout = (event: LayoutChangeEvent): void => setAvailable(event.nativeEvent.layout.width);
   return (
     <View onLayout={onLayout} style={{ width: "100%", alignItems: "center" }}>
-      <View testID={`preview-${device}`} role="region" aria-label={label} style={{ width: width * scale, height: frameHeight * scale, overflow: "hidden", borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: theme.palette.canvas }}>
+      <View testID={`preview-${device}`} {...(decorative ? { "aria-hidden": true, importantForAccessibility: "no-hide-descendants" as const } : { role: "region" as const, "aria-label": label })} style={{ width: width * scale, height: frameHeight * scale, overflow: "hidden", borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: theme.palette.canvas }}>
         <View style={{ width, height: frameHeight, transform: [{ scale }], transformOrigin: "top left" }}>
           {/* The site's own preview page scrolls inside the frame; the frame is a named region the keyboard and screen readers reach. */}
-          <InvitationPreview theme={theme} view={view} gallery={gallery} title={label} testID={`preview-frame-${device}`} />
+          <InvitationPreview theme={theme} view={view} gallery={gallery} title={label} testID={`preview-frame-${device}`} decorative={decorative} />
         </View>
       </View>
     </View>

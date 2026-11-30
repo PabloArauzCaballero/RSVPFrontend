@@ -6,7 +6,7 @@ import { createApiClient } from "@rsvp/api-client";
 import { SessionManager, createMemorySessionStore, inProcessCoordinator, sessionFromTokens, type IdentityApi } from "@rsvp/auth";
 import { DesignEditorScreen as NativeEditor } from "../src/host/design-editor-screen.native";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
-import { embeddedAccessToken, postToApp, renewFromApp } from "../src/platform/embedded-session";
+import { embeddedAccessToken, isEmbedded, postToApp, renewFromApp, resetEmbedded } from "../src/platform/embedded-session";
 import { decideEditorNavigation, editorUrl, parseEditorMessage, renewScript, sessionScript } from "../src/host/embedded-editor-model";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
 
@@ -15,7 +15,7 @@ const jwt = (exp: number): string => `${b64({ alg: "none" })}.${b64({ sub: "u-ho
 const FAR = 4_102_444_800;
 const ORIGIN = "https://app.example.test";
 
-afterEach(() => { cleanup(); resetWebViews(); vi.restoreAllMocks(); vi.unstubAllEnvs(); delete (window as unknown as Record<string, unknown>)["ReactNativeWebView"]; delete (window as unknown as Record<string, unknown>)["__RSVP_APP_TOKEN__"]; });
+afterEach(() => { cleanup(); resetWebViews(); vi.restoreAllMocks(); vi.unstubAllEnvs(); delete (window as unknown as Record<string, unknown>)["ReactNativeWebView"]; delete (window as unknown as Record<string, unknown>)["__RSVP_APP_TOKEN__"]; delete (window as unknown as Record<string, unknown>)["__RSVP_EMBEDDED__"]; resetEmbedded(); });
 
 // The stack navigator does not exist in jsdom; its guard has its own test of intent below.
 vi.mock("../src/host/leave-guard", () => ({ useLeaveGuard: vi.fn() }));
@@ -45,6 +45,25 @@ describe("editor dentro de la app · modelo", () => {
 });
 
 describe("editor dentro de la app · lado web", () => {
+  it("M6 · el script de la app dice explícitamente «dentro de la app» antes de cargar la página, solo en su origen", () => {
+    const script = sessionScript(ORIGIN, "T");
+    expect(script).toContain('window.__RSVP_EMBEDDED__="app"');
+    expect(script.indexOf("__RSVP_EMBEDDED__")).toBeLessThan(script.indexOf("__RSVP_APP_TOKEN__"));
+    expect(script.indexOf(JSON.stringify(ORIGIN))).toBeLessThan(script.indexOf("__RSVP_EMBEDDED__"));
+  });
+  it("M6 · la página se sabe dentro de la app por la señal de la app (no por el navegador) y no lo olvida al navegar", () => {
+    expect(isEmbedded()).toBe(false); // a plain browser tab, phone or not, keeps its own frame
+    (window as unknown as Record<string, unknown>)["__RSVP_EMBEDDED__"] = "otra";
+    expect(isEmbedded()).toBe(false); // only the app's exact word counts
+    (window as unknown as Record<string, unknown>)["__RSVP_EMBEDDED__"] = "app";
+    expect(isEmbedded()).toBe(true);
+    delete (window as unknown as Record<string, unknown>)["__RSVP_EMBEDDED__"];
+    expect(isEmbedded()).toBe(true);
+  });
+  it("M6 · las versiones ya instaladas (sin la señal) se reconocen por el puente de su vista web", () => {
+    (window as unknown as Record<string, unknown>)["ReactNativeWebView"] = { postMessage: vi.fn() };
+    expect(isEmbedded()).toBe(true);
+  });
   it("solo usa el token que dejó la app y solo dentro de su vista web", () => {
     (window as unknown as Record<string, unknown>)["__RSVP_APP_TOKEN__"] = "T";
     expect(embeddedAccessToken()).toBeNull(); // a plain browser tab never borrows a session

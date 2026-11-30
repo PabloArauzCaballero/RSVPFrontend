@@ -42,7 +42,7 @@ function PageHandOff({ origin, url, credential, onPhase }: PageFrameProps): Reac
   return null;
 }
 
-function PreviewIframe({ origin, payload, title, testID, onPhase }: PreviewFrameProps): ReactNode {
+function PreviewIframe({ origin, payload, title, testID, onPhase, decorative = false }: PreviewFrameProps): ReactNode {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const payloadRef = useRef(payload);
@@ -75,7 +75,7 @@ function PreviewIframe({ origin, payload, title, testID, onPhase }: PreviewFrame
   // Every edit is sent again, to the site's origin only.
   useEffect(() => { if (ready.current) frame.current?.contentWindow?.postMessage(previewMessage(payload), origin); }, [payload, origin]);
 
-  return <iframe ref={frame} title={title} data-testid={testID} src={`${origin}${PREVIEW_PATH}`} referrerPolicy="no-referrer" style={{ border: 0, width: "100%", height: "100%", display: "block", background: "transparent" }} />;
+  return <iframe ref={frame} title={title} data-testid={testID} src={`${origin}${PREVIEW_PATH}`} referrerPolicy="no-referrer" {...(decorative ? { tabIndex: -1, "aria-hidden": true, loading: "lazy" as const } : {})} style={{ border: 0, width: "100%", height: "100%", display: "block", background: "transparent", ...(decorative ? { pointerEvents: "none" as const } : {}) }} />;
 }
 
 export function SiteFrame(props: SiteFrameProps): ReactNode {

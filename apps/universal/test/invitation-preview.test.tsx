@@ -21,6 +21,16 @@ function show(view: PublicCelebrationView = VIEW) {
 }
 
 describe("P10 · native: the preview is the site's preview page in a web view", () => {
+  it("M6 · a decorative thumbnail is hidden from the screen reader and does not take touches", () => {
+    const { client } = fakeClient({});
+    renderApp(<PreviewFrame device="mobile" theme={theme} view={VIEW} label="Vista previa" decorative />, client);
+    const view = webViews.byId.get("preview-frame-mobile") as unknown as Record<string, unknown>;
+    expect(view["accessible"]).toBe(false);
+    expect(view["importantForAccessibility"]).toBe("no-hide-descendants");
+    expect(view["pointerEvents"]).toBe("none");
+    expect(screen.queryByRole("region", { name: "Vista previa" })).toBeNull();
+  });
+
   it("loads only the site's preview page and opens nothing else; the frame has an accessible name", () => {
     show();
     const view = webViews.byId.get("preview-frame-mobile");
@@ -96,6 +106,18 @@ describe("P10 · web: an iframe of the preview page, fed by postMessage from the
     expect(frame.getAttribute("src")).toBe(`${SITE}/vista-previa`);
     expect(frame.getAttribute("title")).toBe("Vista previa");
     expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
+    // An ordinary preview is a stop of the keyboard and a named frame for a screen reader.
+    expect(frame.hasAttribute("tabindex")).toBe(false);
+    expect(frame.hasAttribute("aria-hidden")).toBe(false);
+  });
+
+  it("M6 · a thumbnail inside a template card is decorative: no tab stop, hidden from screen readers, untouchable, loaded lazily", () => {
+    render(<SiteFrame {...props()} decorative />);
+    const frame = screen.getByTestId("frame") as HTMLIFrameElement;
+    expect(frame.getAttribute("tabindex")).toBe("-1");
+    expect(frame.getAttribute("aria-hidden")).toBe("true");
+    expect(frame.getAttribute("loading")).toBe("lazy");
+    expect(frame.style.pointerEvents).toBe("none");
   });
 
   it("answers the page's ready message with the payload, addressed to the site's origin only; ignores other origins and other windows", () => {

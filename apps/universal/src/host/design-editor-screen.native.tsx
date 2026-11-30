@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, Linking, View } from "react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewHttpErrorEvent } from "react-native-webview/lib/WebViewTypes";
 import { spacing } from "@rsvp/design-tokens";
-import { useColors } from "@rsvp/ui";
+import { NavIcon, fonts, useColors } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useT } from "../platform/providers";
 import { appOrigin } from "../platform/site-origin";
@@ -25,8 +25,15 @@ const SECURE_WEBVIEW = {
   thirdPartyCookiesEnabled: false,
   allowsLinkPreview: false,
   // The editor uploads photos from the library: the web view needs the picker, nothing else.
-  allowsInlineMediaPlayback: true
+  allowsInlineMediaPlayback: true,
+  // The editor fits its page to the screen and scrolls its own panels: the page itself never bounces or zooms under the finger.
+  bounces: false,
+  overScrollMode: "never",
+  setBuiltInZoomControls: false
 } as const;
+
+/** The smallest target a finger hits reliably (Apple HIG 44 pt, Material 48 dp ≈ the same on screen). */
+const MIN_TOUCH = 44;
 
 /**
  * The library sends to the system browser EVERY address outside this list, inner frames included and before asking `onShould`: with only
@@ -46,7 +53,8 @@ type Phase = "loading" | "ready" | "failed" | "signedOut";
 export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
   const t = useT();
   const auth = useAuth();
-  const canvas = useColors().canvas;
+  const colors = useColors();
+  const canvas = colors.canvas;
   const origin = useMemo(() => appOrigin(), []);
   const webview = useRef<WebView>(null);
   const unsaved = useRef(false);
@@ -97,7 +105,13 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   const stopped = phase === "failed" || phase === "signedOut";
   return (
     <View style={{ flex: 1, backgroundColor: canvas }}>
-      <View style={{ padding: spacing[3], alignItems: "flex-start" }}><ActionButton icon="back" variant="secondary" label={t("designEditor.native.back")} onPress={back} testID="editor-back" /></View>
+      {/* M6: one thin row, not a bordered button in a padded band: the editor inside gets the height (the page draws no frame of its own). */}
+      <View style={{ minHeight: MIN_TOUCH, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[1], borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }}>
+        <Pressable onPress={back} testID="editor-back" accessibilityRole="button" accessibilityLabel={t("designEditor.native.back")} hitSlop={4} style={({ pressed }) => ({ minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, flexDirection: "row", alignItems: "center", gap: spacing[1], paddingHorizontal: spacing[2], borderRadius: 8, opacity: pressed ? 0.6 : 1 })}>
+          <NavIcon name="back" size={22} color={colors.text} />
+          <Text style={{ fontFamily: fonts.sans, fontWeight: "500", fontSize: 16, color: colors.text }}>{t("designEditor.native.back")}</Text>
+        </Pressable>
+      </View>
       {stopped ? (
         <View style={{ padding: spacing[6], gap: spacing[4] }}>
           <Notice kind="error">{phase === "signedOut" ? t("designEditor.native.signedOut") : t("designEditor.native.failed")}</Notice>

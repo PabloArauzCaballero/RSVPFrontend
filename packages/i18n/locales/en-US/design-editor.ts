@@ -25,8 +25,9 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
     fontPairs: "Font pairings", pairUse: "Use the {{name}} pairing", pairInUse: "{{name}}, the pairing in use", pairApplied: "{{name}} pairing applied.",
     pair: { classic: "Classic", romantic: "Romantic", editorial: "Editorial", modern: "Modern", festive: "Festive", sober: "Sober" }
   },
-  tools: { label: "Design tools", template: "Template", colours: "Colours", fonts: "Fonts", photos: "Photos", texts: "Texts", sections: "Sections", style: "Style", publish: "Publish", fold: "See invitation", levelsHint: "The Advanced level lets you move each element on the canvas.", noTemplates: "There are no other templates to choose here." },
+  tools: { label: "Design tools", grab: "Change the height of the sheet", sheetHint: "Drag the handle down to see more of the invitation; further down, it closes.", template: "Template", colours: "Colours", fonts: "Fonts", photos: "Photos", texts: "Texts", sections: "Sections", style: "Style", publish: "Publish", fold: "See invitation", levelsHint: "The Advanced level lets you move each element on the canvas.", noTemplates: "There are no other templates to choose here." },
   save: {
+    short: { saved: "Saved", dirty: "Not saved", saving: "Saving…", retrying: "Retrying…", stopped: "Stopped" },
     saved: "Draft saved.",
     dirty: "Unsaved changes…",
     saving: "Saving the draft…",

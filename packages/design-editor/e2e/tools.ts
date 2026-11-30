@@ -6,6 +6,12 @@ import type { Page } from "@playwright/test";
  */
 export async function openTool(page: Page, name: string | RegExp): Promise<void> {
   const tab = page.getByRole("tab", { name, exact: typeof name === "string" });
+  // M6: on a phone «Publicar» is the bar's own button (the bottom bar keeps the seven tools); it opens the same panel.
+  await page.locator(".de-shell").waitFor();
+  if ((await tab.count()) === 0) {
+    await page.getByTestId("open-publish").click();
+    return;
+  }
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
 }
 
