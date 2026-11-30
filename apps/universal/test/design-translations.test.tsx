@@ -4,6 +4,8 @@ import { design } from "@rsvp/celebration-theme/model";
 import { designTemplate } from "@rsvp/celebration-theme/design-documents";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { TranslationEditorScreen } from "../src/host/translation-editor";
+import { saveProblem } from "../src/host/save-problems";
+import { toApiError } from "@rsvp/api-client";
 import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, TEMPLATES } from "./support";
 import { previewSeenBy } from "./preview-frame";
 
@@ -83,6 +85,19 @@ describe("M7 · the language screen translates the texts of the design", () => {
     fireEvent.click(screen.getByTestId("translation-design-retry"));
     expect(await screen.findByText("Original: Bienvenidos a nuestra boda")).toBeTruthy();
     expect(field("Título 1").value).toBe("Welcome");
+  });
+
+  it("the design texts come first, and a design with unpublished changes says guests see the translations once it is published", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => ({ ...record, hasUnpublishedChanges: true }) });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const section = await screen.findByTestId("translation-design-texts");
+    expect(section.compareDocumentPosition(field("Nombre")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/Tu diseño tiene cambios sin publicar/)).toBeTruthy();
+  });
+
+  it("a refusal of the server (422 INVALID_BLOCK_TRANSLATION) is told in the host's words, on the languages part", () => {
+    const problem = saveProblem(toApiError(422, "test", { title: "x", status: 422, code: "INVALID_BLOCK_TRANSLATION", field: "translations.en-US.blocks.b-hero.text" }));
+    expect(problem).toEqual({ key: "host.errors.save.INVALID_BLOCK_TRANSLATION", section: "languages", field: null });
   });
 
   it("an invitation without a design shows only the content fields", async () => {

@@ -39,6 +39,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
       INVALID_LOCALES: "Check the languages: we could not save them.",
       INVALID_TRANSLATION: "Translations cannot include dates or times.",
+      INVALID_BLOCK_TRANSLATION: "Check the design texts: one is empty or longer than allowed.",
       INVALID_EVENT_END: "Check the end date and time. The end must be at or after the start.",
       INVALID_TIME_ZONE: "That time zone is not valid.",
       UNSUPPORTED_CURRENCY: "That currency is not available.",
@@ -293,6 +294,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}",
     design: {
       title: "Design texts", intro: "The headings, texts and buttons you wrote in your invitation design.", loading: "Loading the design texts…", failed: "We couldn't load the design texts. You can still translate and save everything else.",
+      unpublished: "Your design has unpublished changes. You see its current texts here; your guests will see these translations once you publish the design.",
       blocks: { heading: "Heading {{n}}", text: "Text {{n}}", quote: "Quote {{n}}", button: "Button {{n}}", rsvpCta: "Reply button {{n}}", giftsCta: "Gifts button {{n}}" }
     }
   },

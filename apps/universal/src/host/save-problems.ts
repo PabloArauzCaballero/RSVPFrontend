@@ -38,6 +38,7 @@ const BY_CODE: Readonly<Record<string, SaveProblem>> = {
   INVALID_LOCALES: { key: save("INVALID_LOCALES"), section: "languages", field: null },
   UNSUPPORTED_LOCALE: { key: save("INVALID_LOCALES"), section: "languages", field: null },
   INVALID_TRANSLATION: { key: save("INVALID_TRANSLATION"), section: "languages", field: null },
+  INVALID_BLOCK_TRANSLATION: { key: save("INVALID_BLOCK_TRANSLATION"), section: "languages", field: null },
   INVALID_EVENT_END: { key: save("INVALID_EVENT_END"), section: "general", field: "eventEndsAt" },
   INVALID_TIME_ZONE: { key: save("INVALID_TIME_ZONE"), section: null, field: null },
   UNSUPPORTED_CURRENCY: { key: save("UNSUPPORTED_CURRENCY"), section: null, field: null },

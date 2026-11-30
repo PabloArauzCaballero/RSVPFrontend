@@ -125,6 +125,8 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
           <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t(`celebration.language.${locale ?? ""}`)}</Text>
           <Text style={styles.muted}>{t("host.translations.progress", progress)}</Text>
         </View>
+        {/* The design's headings and buttons are the most visible texts of the invitation: they come first. */}
+        <DesignTexts blocks={designBlocks} unpublished={design.data?.hasUnpublishedChanges === true} loading={design.isPending && design.fetchStatus !== "idle"} failed={design.isError} onRetry={() => { void design.refetch(); }} value={(item) => blockValue(current, item)} onChange={setBlock} />
         {TEXT_FIELDS.map((field) => (
           <Field key={field} label={t(`host.translations.fields.${field}`)} value={asText(current[field])} onChange={(value) => set(field, value)} multiline={field === "story"} {...(overLimit(asText(current[field]), LIMITS.translation) !== null ? { error: t("host.limits.tooLong", { count: overLimit(asText(current[field]), LIMITS.translation) ?? 0, max: LIMITS.translation }) } : {})}
             help={asText(celebration.content[field]) ? t("host.translations.original", { text: asText(celebration.content[field]) }) : undefined} />
@@ -142,7 +144,6 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
           <Field key={item.id} label={t("host.translations.scheduleItem", { n: index + 1 })} value={asText(asRecord(labels[item.id])["title"])} help={t("host.translations.original", { text: item.title })}
             onChange={(value) => set("scheduleLabels", { ...labels, [item.id]: { title: value } })} />
         ))}
-        <DesignTexts blocks={designBlocks} loading={design.isPending && design.fetchStatus !== "idle"} failed={design.isError} onRetry={() => { void design.refetch(); }} value={(item) => blockValue(current, item)} onChange={setBlock} />
       </View>
     </View>
   );
@@ -150,8 +151,8 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
 
 /** M7 · the texts of the design, in reading order, each next to its original. Nothing is shown when the invitation has no design
  *  or its design has no text of its own; a design that cannot be loaded says so and leaves the rest of the screen usable. */
-function DesignTexts({ blocks, loading, failed, onRetry, value, onChange }: {
-  readonly blocks: readonly TranslatableBlock[]; readonly loading: boolean; readonly failed: boolean; readonly onRetry: () => void;
+function DesignTexts({ blocks, unpublished, loading, failed, onRetry, value, onChange }: {
+  readonly blocks: readonly TranslatableBlock[]; readonly unpublished: boolean; readonly loading: boolean; readonly failed: boolean; readonly onRetry: () => void;
   readonly value: (item: TranslatableBlock) => string; readonly onChange: (item: TranslatableBlock, value: string) => void;
 }): ReactNode {
   const t = useT();
@@ -170,9 +171,11 @@ function DesignTexts({ blocks, loading, failed, onRetry, value, onChange }: {
   return (
     <View style={{ gap: spacing[3] }} testID="translation-design-texts">
       <View style={{ gap: spacing[1] }}>
-        <Text accessibilityRole="header" aria-level={3} style={styles.label}>{t("host.translations.design.title")}</Text>
+        <Text accessibilityRole="header" aria-level={3} style={styles.subtitle}>{t("host.translations.design.title")}</Text>
         <Text style={styles.muted}>{t("host.translations.design.intro")}</Text>
       </View>
+      {/* The list follows the draft; guests see the published version until the host publishes again. */}
+      {unpublished ? <Notice>{t("host.translations.design.unpublished")}</Notice> : null}
       {blocks.map((item) => {
         const n = (counts.get(item.type) ?? 0) + 1;
         counts.set(item.type, n);

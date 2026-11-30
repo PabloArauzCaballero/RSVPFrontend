@@ -36,6 +36,7 @@ export const hostEsBO = {
       HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
       INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
       INVALID_TRANSLATION: "Las traducciones no pueden llevar fechas ni horas.",
+      INVALID_BLOCK_TRANSLATION: "Revisa los textos del diseño: alguno está vacío o es más largo de lo permitido.",
       INVALID_EVENT_END: "Revisa la fecha y la hora de fin. El fin debe ser igual o posterior al inicio.",
       INVALID_TIME_ZONE: "La zona horaria no es válida.",
       UNSUPPORTED_CURRENCY: "Esa moneda no está disponible.",
@@ -290,6 +291,7 @@ export const hostEsBO = {
     fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}",
     design: {
       title: "Textos del diseño", intro: "Los títulos, textos y botones que escribiste en el diseño de tu invitación.", loading: "Cargando los textos del diseño…", failed: "No pudimos cargar los textos del diseño. Lo demás se puede traducir y guardar igual.",
+      unpublished: "Tu diseño tiene cambios sin publicar. Aquí ves sus textos actuales; tus invitados verán estas traducciones cuando publiques el diseño.",
       blocks: { heading: "Título {{n}}", text: "Texto {{n}}", quote: "Cita {{n}}", button: "Botón {{n}}", rsvpCta: "Botón de confirmar {{n}}", giftsCta: "Botón de regalos {{n}}" }
     }
   },
