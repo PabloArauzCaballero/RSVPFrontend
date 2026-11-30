@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTranslator } from "@rsvp/i18n";
 import { IdentityClient, SessionManager, createMemorySessionStore, type Role } from "@rsvp/auth";
 import { ILLUSTRATIONS, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL } from "../../../packages/ui/src/illustrations";
 import { tones } from "@rsvp/design-tokens";
@@ -55,7 +56,7 @@ async function toStep4(email = EMAIL): Promise<void> {
   await screen.findByText("Crea tu contraseña");
 }
 /** What the app sends to Identity besides the credentials (the test renders es-BO). */
-const PROFILE = { termsVersion: "2026-11-28", givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
+const PROFILE = { termsVersion: createTranslator("es-BO")("legal.version"), givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO", locale: "es-BO", marketingOptIn: false, timeZone: expect.any(String) };
 
 beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF", "true"); resetSecureStore(); localStorage.clear(); sessionStorage.clear(); clearRegistrationDraft(); clearLoginEmail(); });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });

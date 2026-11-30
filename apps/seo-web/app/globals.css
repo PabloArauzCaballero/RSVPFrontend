@@ -592,18 +592,33 @@ body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
-.legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; }
-.legal-doc { max-width: 68ch; display: grid; gap: 1rem; }
-.legal-doc h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
-.legal-doc h2 { margin: 1.5rem 0 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); }
-.legal-doc p, .legal-doc li { margin: 0; line-height: 1.6; }
-.legal-doc ul, .legal-doc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .4rem; }
-.legal-doc section { display: grid; gap: .75rem; scroll-margin-top: 5rem; }
-.legal-draft { padding: .85rem 1rem; border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: .5rem; background: var(--canvas); font-weight: 600; }
-.legal-version { color: var(--text-muted); font-size: .9rem; }
-.legal-lead { font-size: 1.1rem; }
-.legal-toc { padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: .5rem; }
-.legal-toc a, .legal-other a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; }
+.legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }
+.legal-doc { max-width: 68ch; margin: 0 auto; display: grid; gap: 2rem; font-size: 1.0625rem; }
+.legal-header { display: grid; gap: .85rem; }
+.legal-doc h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.75rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.legal-doc h2 { margin: 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); line-height: 1.25; text-wrap: balance; }
+.legal-doc h3 { margin: .75rem 0 0; font-size: 1.0625rem; line-height: 1.35; }
+.legal-doc p, .legal-doc li { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.legal-doc ul, .legal-doc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; }
+.legal-doc ul { list-style: disc; }
+.legal-doc li::marker { color: var(--text-muted); }
+.legal-section { display: grid; gap: .85rem; padding-top: 2rem; border-top: 1px solid var(--border); scroll-margin-top: 5rem; }
+.legal-num { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: .15em; }
+.legal-draft { margin: 0; padding: .85rem 1rem; border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: .5rem; background: var(--canvas); font-weight: 600; line-height: 1.5; }
+.legal-version { color: var(--text-muted); font-size: .9375rem; }
+.legal-lead { font-size: 1.1875rem; }
+.legal-placeholder { padding: 0 .25em; border-radius: .25rem; background: var(--accent-muted); color: var(--text); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.legal-toc { padding: 1.25rem 1.25rem 1.25rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-cell); background: var(--surface); scroll-margin-top: 5rem; }
+.legal-doc .legal-toc-title { margin: 0 0 .5rem .25rem; font-size: 1rem; }
+.legal-toc ol { gap: 0; padding-left: 1.75rem; list-style: decimal; }
+.legal-toc li { line-height: 1.4; }
+.legal-toc li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.legal-toc a { display: block; padding: .6rem 0; min-height: 44px; box-sizing: border-box; }
+@media (min-width: 48rem) { .legal-toc ol { display: block; columns: 2; column-gap: 2.5rem; } .legal-toc li { break-inside: avoid; } }
+.legal-toc a, .legal-footer a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: .2em; }
+.legal-toc a:hover, .legal-footer a:hover { text-decoration-color: currentColor; }
+.legal-footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.legal-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .rsvp-legal { margin: -.25rem 0 0; font-size: .95rem; }
 .rsvp-legal a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; min-height: 44px; display: inline-flex; align-items: center; }
 

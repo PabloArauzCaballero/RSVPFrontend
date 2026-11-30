@@ -1,28 +1,54 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LEGAL_DOCUMENTS, createTranslator } from "@rsvp/i18n";
 import { LegalScreen } from "../src/legal/legal-screen";
 import { AppProviders } from "../src/platform/providers";
 
 afterEach(cleanup);
 
-describe("B6 · legal texts inside the app", () => {
-  it("privacy: no draft notice, version, every section and a link to the terms (es-BO)", () => {
+const CLAIMS = { userId: null, roles: [], organizationIds: [] };
+
+describe("B6 / L5 · legal texts inside the app", () => {
+  it("privacy (es-BO): draft notice, version and effective date, a numbered index with every section, and the real facts", () => {
     const navigate = vi.fn();
-    render(<AppProviders locale="es-BO" claims={{ userId: null, roles: [], organizationIds: [] }}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
-    expect(screen.queryByText(/Borrador pendiente de revisión legal/)).toBeNull();
-    expect(screen.getByText("La app de Android")).toBeTruthy();
-    expect(screen.getByText("Versión 2026-11-28")).toBeTruthy();
-    for (const heading of ["Quién es responsable", "Qué datos tratamos", "Para qué los usamos", "Con qué base", "Cuánto tiempo los guardamos", "Tus derechos"]) expect(screen.getByText(heading)).toBeTruthy();
-    expect(screen.getByText(/Notas de alimentación o de salud/)).toBeTruthy();
-    expect(screen.getByText(/12 meses después de la fecha del evento/)).toBeTruthy();
+    render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
+    const t = createTranslator("es-BO");
+    expect(screen.getByTestId("legal-draft").textContent).toMatch(/faltan los datos legales marcados entre corchetes/);
+    expect(screen.getByText(`Versión ${t("legal.version")} · Vigente desde el 30 de noviembre de 2026`)).toBeTruthy();
+    const index = screen.getByRole("navigation", { name: "En esta página" });
+    LEGAL_DOCUMENTS.privacy.sections.forEach((section, position) => {
+      const heading = t(`legal.privacy.sections.${section}.heading`);
+      expect(within(index).getByRole("link", { name: `${position + 1}. ${heading}` })).toBeTruthy();
+    });
+    for (const heading of ["Quién es el responsable", "Qué datos recogemos", "Transferencias internacionales", "Cookies y almacenamiento en tu dispositivo", "Menores de edad"]) {
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText("Si eres invitado")).toBeTruthy();
+    expect(screen.getAllByText(/Resend \(Estados Unidos\)/).length).toBe(1);
+    expect(screen.getAllByText(/12 meses después de la fecha del evento/).length).toBe(1);
+    // The missing legal details are visible marks, not hidden text.
+    expect(screen.getAllByText("[RAZÓN SOCIAL]").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("[CORREO DE PRIVACIDAD]").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("link", { name: "Términos de uso" }));
     expect(navigate).toHaveBeenCalledWith("/terminos");
   });
-  it("terms in en-US link back to the privacy policy", () => {
+
+  it("an index entry and «Volver al índice» are links that stay on the page (they scroll, they do not navigate)", () => {
     const navigate = vi.fn();
-    render(<AppProviders locale="en-US" claims={{ userId: null, roles: [], organizationIds: [] }}><LegalScreen document="terms" onNavigate={navigate} /></AppProviders>);
-    expect(screen.getByText("Terms of use")).toBeTruthy();
-    expect(screen.queryByText(/Draft pending legal review/)).toBeNull();
+    render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
+    fireEvent.click(screen.getByTestId("legal-toc-rights"));
+    fireEvent.click(screen.getByRole("link", { name: "Volver al índice" }));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("terms in en-US: every section is listed and the page links back to the privacy policy", () => {
+    const navigate = vi.fn();
+    render(<AppProviders locale="en-US" claims={CLAIMS}><LegalScreen document="terms" onNavigate={navigate} /></AppProviders>);
+    expect(screen.getAllByText("Terms of use").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Draft: the legal details in square brackets/)).toBeTruthy();
+    const index = screen.getByRole("navigation", { name: "On this page" });
+    expect(within(index).getAllByRole("link")).toHaveLength(LEGAL_DOCUMENTS.terms.sections.length);
+    expect(screen.getAllByText("Your rights as a consumer").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("link", { name: "Privacy policy" }));
     expect(navigate).toHaveBeenCalledWith("/privacidad");
   });

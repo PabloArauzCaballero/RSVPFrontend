@@ -56,9 +56,42 @@ describe("B6 · legal texts", () => {
     expect(createTranslator("en-US")("legal.privacy.sections.retention.body")).toMatch(/12 months after the event date[\s\S]*90 days/);
   });
 
-  it("splits a body into paragraphs and lists", async () => {
+  it("splits a body into paragraphs, lists and subheadings", async () => {
     const { legalBlocks } = await import("../src/index.js");
     expect(legalBlocks("Intro:\n- uno\n- dos\n\nCierre.")).toEqual([{ kind: "paragraph", text: "Intro:" }, { kind: "list", items: ["uno", "dos"] }, { kind: "paragraph", text: "Cierre." }]);
+    expect(legalBlocks("### Anfitriones\n- nombre\n### Invitados\nTexto\n- respuesta")).toEqual([
+      { kind: "heading", text: "Anfitriones" }, { kind: "list", items: ["nombre"] }, { kind: "heading", text: "Invitados" }, { kind: "paragraph", text: "Texto" }, { kind: "list", items: ["respuesta"] }
+    ]);
+  });
+
+  it("L5 · marks the missing legal details and splits a text around them", async () => {
+    const { legalPlaceholders, legalSegments } = await import("../src/index.js");
+    expect(legalPlaceholders("Es [RAZÓN SOCIAL], NIT [NIT]. Escribe a [CORREO DE PRIVACIDAD] o a [NIT].")).toEqual(["[RAZÓN SOCIAL]", "[NIT]", "[CORREO DE PRIVACIDAD]"]);
+    expect(legalPlaceholders("Una lista [no es un marcador] ni [Esto].")).toEqual([]);
+    expect(legalSegments("Hola [NIT] fin")).toEqual([{ text: "Hola ", placeholder: false }, { text: "[NIT]", placeholder: true }, { text: " fin", placeholder: false }]);
+  });
+
+  it("L5 · a final version (without -borrador) cannot be published while a legal detail is still a placeholder; es-BO and en-US carry the same ones", async () => {
+    const { LEGAL_DOCUMENTS, isDraftLegalVersion, legalPlaceholders } = await import("../src/index.js");
+    const all = (locale: "es-BO" | "en-US"): string[] => {
+      const t = createTranslator(locale);
+      return Object.entries(LEGAL_DOCUMENTS).flatMap(([document, { sections }]) => sections.map((section) => t(`legal.${document}.sections.${section}.body`))).flatMap(legalPlaceholders);
+    };
+    const es = [...new Set(all("es-BO"))].sort();
+    expect([...new Set(all("en-US"))].sort()).toEqual(es);
+    expect(es).toEqual(expect.arrayContaining(["[RAZÓN SOCIAL]", "[NIT]", "[DOMICILIO]", "[CORREO DE PRIVACIDAD]"]));
+    if (!isDraftLegalVersion(createTranslator("es-BO")("legal.version"))) expect(es).toEqual([]);
+  });
+
+  it("L5 · the privacy policy covers every subject the product needs, with tú and never voseo", async () => {
+    const { LEGAL_DOCUMENTS } = await import("../src/index.js");
+    const t = createTranslator("es-BO");
+    const privacy = LEGAL_DOCUMENTS.privacy.sections.map((section) => `${t(`legal.privacy.sections.${section}.heading`)}\n${t(`legal.privacy.sections.${section}.body`)}`).join("\n");
+    for (const subject of [/Contabo/, /Francia/, /Resend/, /OpenStreetMap/, /motor de código abierto instalado en nuestro propio servidor/, /artículo 21/, /artículo 130/, /RGPD/, /18 años/, /cookies/i, /90 días/]) expect(privacy).toMatch(subject);
+    const terms = t("legal.terms.sections.consumer.body") + t("legal.terms.sections.law.body");
+    for (const subject of [/Ley 453/, /Ley 164/, /Código de Comercio/]) expect(terms).toMatch(subject);
+    // Voseo forms that must never appear (tú: puedes, tienes, escribe; never podés, tenés, escribí).
+    expect(privacy + terms).not.toMatch(/\b(podés|tenés|querés|sabés|escribí|elegí|aceptás|vos)\b/i);
   });
 
   it.each(["es-BO", "en-US"] as const)("WCAG 2.5.3 · %s: the accessible name of each media button starts with the text the button shows", (locale) => {
