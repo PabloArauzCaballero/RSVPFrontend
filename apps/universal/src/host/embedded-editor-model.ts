@@ -20,6 +20,8 @@ export const EMBED_VALUE = "app";
 
 export type EditorMessage = { readonly kind: "dirty"; readonly dirty: boolean } | { readonly kind: "needSession" } | { readonly kind: "signedOut" };
 
+import { LOCALE_STORAGE_KEY } from "../platform/locale-key";
+
 const trimSlash = (value: string): string => value.replace(/\/+$/, "");
 
 /** `${origin}/diseno?c={id}`: the editor of that celebration. */
@@ -48,9 +50,13 @@ export function decideEditorNavigation(raw: string, origin: string): EditorNavig
   return url.origin === new URL(origin).origin ? { kind: "allow" } : { kind: "external", url: url.toString() };
 }
 
-/** Runs before the page loads, main frame only, and only on the app's own origin: says «inside the app» and hands over the access token. */
-export function sessionScript(origin: string, accessToken: string): string {
-  return `(function(){try{if(window.location.origin!==${JSON.stringify(new URL(origin).origin)})return;window.${EMBED_GLOBAL}=${JSON.stringify(EMBED_VALUE)};window.${SESSION_GLOBAL}=${JSON.stringify(accessToken)};}catch(e){}})();true;`;
+/**
+ * Runs before the page loads, main frame only, and only on the app's own origin: says «inside the app» (M6), hands over the access token
+ * and, when given, the app's language (the page otherwise picks its own from the device, so an app switched to English opened a Spanish editor).
+ */
+export function sessionScript(origin: string, accessToken: string, locale?: string): string {
+  const language = locale ? `try{window.localStorage.setItem(${JSON.stringify(LOCALE_STORAGE_KEY)},${JSON.stringify(locale)});}catch(e){}` : "";
+  return `(function(){try{if(window.location.origin!==${JSON.stringify(new URL(origin).origin)})return;window.${EMBED_GLOBAL}=${JSON.stringify(EMBED_VALUE)};window.${SESSION_GLOBAL}=${JSON.stringify(accessToken)};${language}}catch(e){}})();true;`;
 }
 
 /** A renewed session for the page already open (it asked for one because its token expired); null when the app has none. */

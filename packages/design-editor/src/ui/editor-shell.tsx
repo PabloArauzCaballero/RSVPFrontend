@@ -15,6 +15,7 @@ import { useNarrow } from "./use-narrow.js";
 import { ToolPanel, type SheetSize, type ToolId } from "./tool-panel.js";
 import type { InvitationIdentity } from "./looks.js";
 import { useBoxHeight, useFitHeight, useKeyboardOpen } from "./use-fit-height.js";
+import { useEditorFonts } from "./editor-fonts.js";
 import { AlertIcon, BackIcon, CheckIcon, ClockIcon, DesktopIcon, DotIcon, LayersIcon, LockIcon, PhoneIcon, RedoIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "./icons.js";
 
 export interface EditableDesign {
@@ -319,6 +320,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const narrow = useNarrow();
   const scheme = useScheme();
   const document = documentOf(state);
+  useEditorFonts(document);
   const [view, setView] = useState<"edit" | "preview">("edit");
   // Phone: the sheet starts folded so the invitation is the first thing seen; wide: the first tool is open beside it.
   const [focusRequest, setFocusRequest] = useState(0);

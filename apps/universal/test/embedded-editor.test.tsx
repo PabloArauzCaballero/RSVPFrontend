@@ -28,6 +28,11 @@ describe("editor dentro de la app · modelo", () => {
     expect(script).toContain(JSON.stringify(ORIGIN)); // only runs on the app's own origin
     expect(editorUrl(ORIGIN, "c-1")).not.toContain("SECRET");
   });
+  it("el editor abre en el idioma de la app, no en el del teléfono", () => {
+    const script = sessionScript(ORIGIN, "SECRET.TOKEN.X", "en-US");
+    expect(script).toContain('localStorage.setItem("rsvp.locale","en-US")');
+    expect(sessionScript(ORIGIN, "SECRET.TOKEN.X")).not.toContain("localStorage");
+  });
   it("deja el editor en su origen, saca lo demás al navegador y bloquea lo que no es web", () => {
     expect(decideEditorNavigation(`${ORIGIN}/diseno?c=c-1`, ORIGIN)).toEqual({ kind: "allow" });
     expect(decideEditorNavigation("https://otro.test/x", ORIGIN)).toEqual({ kind: "external", url: "https://otro.test/x" });
