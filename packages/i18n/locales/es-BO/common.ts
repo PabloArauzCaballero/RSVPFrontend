@@ -56,7 +56,7 @@ export const esBO = {
   stubs: { host: { title: "Panel del anfitrión", description: "Gestiona tu celebración desde un solo lugar." }, provider: { title: "Portal del proveedor", description: "Revisa y responde tus solicitudes." }, guest: { title: "Tu invitación", description: "Confirma tu asistencia y descubre los detalles." } },
   ui: {
     partnerDisclaimer: "Enlace patrocinado: al abrirlo sales de DOne. DOne conecta, pero no presta ni garantiza el servicio del proveedor.", action: "Acción", loading: "Cargando…", empty: "No hay información disponible.", genericError: "No se pudo completar la acción.", close: "Cerrar", emptyTable: "No hay registros.", chooseFile: "Seleccionar archivo", dismiss: "Descartar aviso", moreOptions: "Más opciones", searchPlaceholder: "Buscar", searchNoResults: "Sin resultados",
-    datePlaceholder: "Elegir fecha", datePreviousMonth: "Mes anterior", dateNextMonth: "Mes siguiente", dateToday: "Hoy", dateClear: "Borrar fecha", timePlaceholder: "Elegir hora", timeAm: "a. m.", timePm: "p. m.", timeHour: "Hora", timeMinute: "Minutos", timePeriod: "Mañana o tarde", timeDone: "Listo", timeClear: "Borrar", confirmChange: "Confirmar cambio", cancel: "Cancelar",
+    formatLocale: "es-BO", datePlaceholder: "Elegir fecha", datePreviousMonth: "Mes anterior", dateNextMonth: "Mes siguiente", dateToday: "Hoy", dateClear: "Borrar fecha", timePlaceholder: "Elegir hora", timeAm: "a. m.", timePm: "p. m.", timeHour: "Hora", timeMinute: "Minutos", timePeriod: "Mañana o tarde", timeDone: "Listo", timeClear: "Borrar", confirmChange: "Confirmar cambio", cancel: "Cancelar",
     catalogTitle: "Catálogo de componentes", catalogIntro: "Cada bloque es un estado. Mismos tokens en claro y oscuro.", catalogActions: "Acciones", catalogState: "Estado:", catalogSave: "Guardar", catalogBlocked: "Bloqueado",
     catalogOpenDialog: "Abrir diálogo", catalogOpenPanel: "Abrir panel", catalogName: "Nombre", catalogNamePlaceholder: "Escribe tu nombre", catalogNameError: "Escribe tu nombre completo.", catalogOption: "Opción", catalogOptionOne: "Opción uno", catalogOptionTwo: "Opción dos", catalogOptionError: "Elige una opción.",
     catalogTerms: "Acepto los términos", catalogTermsError: "Debes aceptar.", catalogDate: "Fecha", catalogAttachment: "Adjunto", catalogCard: "Contenido de la tarjeta", catalogRowName: "Invitación", catalogRowStatus: "Activa", catalogColName: "Nombre", catalogColStatus: "Estado",
@@ -86,6 +86,10 @@ export const esBO = {
       accepted: "Listo, ya eres parte del equipo.", declined: "Rechazaste la invitación.", goToTeams: "Ver mis organizaciones",
       errors: { notFound: "Esta invitación ya no está disponible: venció, ya fue respondida o es para otra cuenta. Entra con la cuenta del correo invitado.", forbidden: "Para responder, abre el enlace del correo de la invitación o verifica tu correo.", conflict: "Ya perteneces a esta organización." }
     }
+  },
+  places: {
+    country: "País", city: "Ciudad", cityNone: "Sin ciudad", cityOther: "Otra ciudad", cityOtherLabel: "Escribe tu ciudad", cityOtherPlaceholder: "Por ejemplo, Vallegrande",
+    countries: { BO: "Bolivia", AR: "Argentina", BR: "Brasil", CL: "Chile", CO: "Colombia", EC: "Ecuador", PY: "Paraguay", PE: "Perú", UY: "Uruguay", VE: "Venezuela", MX: "México", US: "Estados Unidos", ES: "España" }
   },
   theme: {
     title: "Apariencia", label: "Tema de la app", darkMode: "Modo oscuro", system: "Sistema", light: "Claro", dark: "Oscuro",

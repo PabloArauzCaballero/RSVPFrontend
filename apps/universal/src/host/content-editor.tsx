@@ -98,8 +98,9 @@ const LIST_WIDTH = 232;
 const PART_MAX_WIDTH = 720;
 const SUBHEADING_SIZE = 16;
 const PREVIEW_DIALOG_WIDTH = 640;
-const FIELD_BASIS = 160;
-const TIME_BASIS = 150;
+/** The day reads in full («18 de diciembre de 2026»): at 375 px the date takes the row and the time goes under it; wider, they share it. */
+const FIELD_BASIS = 220;
+const TIME_BASIS = 120;
 const DEFAULT_END_TIME = "23:59";
 
 /** A part of the invitation: its name, one line about it and its fields, laid on the page rather than in a card of its own. */

@@ -6,7 +6,7 @@ import { useColors } from "@rsvp/ui";
 import { ActionButton, useStyles } from "../host/ui";
 import { useT } from "./providers";
 import { copyText } from "./clipboard";
-import { siteOrigin } from "./site-origin";
+import { publicSiteOrigin } from "./site-origin";
 
 /**
  * A place shown in the app (the public address of a partner): the text always, and with a marked point «Ver mapa» (the map is the
@@ -31,7 +31,7 @@ export function PlaceView({ name, address, point }: PlaceViewProps): ReactNode {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
-  const origin = siteOrigin();
+  const origin = publicSiteOrigin();
   const searchHref = point ? null : placeSearchHref(name, address);
   const directions = point ? directionsHref(point) : searchHref;
   const url = point ? mapEmbedUrl(origin, { ...point, zoom: ZOOM }, "view") : null;

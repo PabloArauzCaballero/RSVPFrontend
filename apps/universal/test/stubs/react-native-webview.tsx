@@ -18,13 +18,13 @@ export interface StubWebViewProps {
   readonly onHttpError?: (event: { readonly nativeEvent: { readonly statusCode: number } }) => void;
   readonly onMessage?: (event: { readonly nativeEvent: { readonly data: string } }) => void;
 }
-export const webViews: { current: StubWebViewProps | null; injected: string[]; byId: Map<string, StubWebViewProps>; injectedById: Map<string, string[]> } = { current: null, injected: [], byId: new Map(), injectedById: new Map() };
-export const resetWebViews = (): void => { webViews.current = null; webViews.injected = []; webViews.byId.clear(); webViews.injectedById.clear(); };
+export const webViews: { current: StubWebViewProps | null; injected: string[]; posted: string[]; byId: Map<string, StubWebViewProps>; injectedById: Map<string, string[]> } = { current: null, injected: [], posted: [], byId: new Map(), injectedById: new Map() };
+export const resetWebViews = (): void => { webViews.current = null; webViews.injected = []; webViews.posted = []; webViews.byId.clear(); webViews.injectedById.clear(); };
 
-export const WebView = forwardRef(function WebView(props: StubWebViewProps, ref: Ref<{ injectJavaScript: (script: string) => void }>) {
+export const WebView = forwardRef(function WebView(props: StubWebViewProps, ref: Ref<{ injectJavaScript: (script: string) => void; postMessage: (message: string) => void }>) {
   webViews.current = props;
   if (props.testID) webViews.byId.set(props.testID, props);
-  useImperativeHandle(ref, () => ({ injectJavaScript: (script: string) => { webViews.injected.push(script); if (props.testID) webViews.injectedById.set(props.testID, [...(webViews.injectedById.get(props.testID) ?? []), script]); } }));
+  useImperativeHandle(ref, () => ({ postMessage: (message: string) => { webViews.posted.push(message); }, injectJavaScript: (script: string) => { webViews.injected.push(script); if (props.testID) webViews.injectedById.set(props.testID, [...(webViews.injectedById.get(props.testID) ?? []), script]); } }));
   return <div data-testid={props.testID} role="document" aria-label={props.accessibilityLabel} data-uri={props.source?.uri} />;
 });
 export default WebView;

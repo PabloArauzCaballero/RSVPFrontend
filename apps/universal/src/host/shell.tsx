@@ -234,7 +234,7 @@ function Sidebar({ nav, current, onNavigate }: { readonly nav: readonly NavItem[
         })}
       </ScrollView>
       {nav.some((item) => item.account) ? null : <View style={{ marginTop: spacing[2] }}><ThemeSwitch /></View>}
-      {auth.state.status === "authenticated" ? (
+      {auth.state.status === "authenticated" && !(current && FOCUSED_FLOWS.includes(current)) ? (
         <Pressable role="button" accessibilityLabel={t("common.signOut")} onPress={() => confirmSignOut()} style={[s.signOut, ringColor]}>
           <NavIcon name="logout" size={20} color={palette.textMuted} />
           <Text style={s.sidebarText}>{t("common.signOut")}</Text>
@@ -340,8 +340,14 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
   );
 }
 
-/** Focused flows without sections (onboarding, access denied): the logo and sign-out, nothing else. */
-function BareTopBar(): ReactNode {
+/** Screens that are a focused flow: the top bar shows the logo only, so «Cerrar sesión» never sits in the middle of the steps. */
+export const FOCUSED_FLOWS: readonly string[] = ["onboarding"];
+
+/**
+ * Screens without sections (onboarding, access denied, account screens): the logo and sign-out, nothing else. In a focused flow
+ * (`FOCUSED_FLOWS`) only the logo: the flow offers its own way out where it does not interrupt (the first step of onboarding).
+ */
+function BareTopBar({ current }: { readonly current: string | undefined }): ReactNode {
   const confirmSignOut = useConfirmSignOut();
   const s = useThemedStyles(createShellStyles);
   const palette = useColors();
@@ -350,7 +356,7 @@ function BareTopBar(): ReactNode {
   return (
     <View style={s.topBar}>
       <Logo tone="auto" height={24} />
-      {auth.state.status === "authenticated" ? (
+      {auth.state.status === "authenticated" && !(current && FOCUSED_FLOWS.includes(current)) ? (
         <Pressable role="button" accessibilityLabel={t("common.signOut")} onPress={() => confirmSignOut()} style={[{ minHeight: MIN_TOUCH, justifyContent: "center" }, ring(palette.primary)]}>
           <Text style={s.sidebarText}>{t("common.signOut")}</Text>
         </Pressable>
@@ -411,7 +417,7 @@ function ShellChrome({ nav, current, onNavigate, testID, children }: PropsWithCh
   const { width } = useWindowDimensions();
   const hasNav = nav.length > 0;
   const wide = width >= WIDE;
-  const chrome = !hasNav ? <BareTopBar /> : wide ? <Sidebar nav={nav} current={current} onNavigate={onNavigate} /> : <MobileTopBar />;
+  const chrome = !hasNav ? <BareTopBar current={current} /> : wide ? <Sidebar nav={nav} current={current} onNavigate={onNavigate} /> : <MobileTopBar />;
   return (
     <View style={[s.root, hasNav && wide && s.rootWide]} testID={testID}>
       {chrome}

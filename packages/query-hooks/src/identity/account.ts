@@ -18,9 +18,9 @@ export interface Me {
   readonly id: string; readonly email: string; readonly roles: readonly string[]; readonly emailVerified: boolean;
   readonly profile: AccountProfile; readonly createdAt: string; readonly updatedAt: string;
 }
-/** Partial update: only the keys sent change; `null` clears a name, the phone or the city. */
+/** Partial update: only the keys sent change; `null` clears a name, the phone or the city. `country` is ISO 3166-1 alpha-2 and cannot be cleared. */
 export interface ProfilePatch {
-  readonly givenName?: string | null; readonly familyName?: string | null; readonly phone?: string | null; readonly city?: string | null;
+  readonly givenName?: string | null; readonly familyName?: string | null; readonly phone?: string | null; readonly city?: string | null; readonly country?: string;
 }
 export const PROFILE_NAME_MAX = 80;
 export const PROFILE_PHONE_MAX = 32;

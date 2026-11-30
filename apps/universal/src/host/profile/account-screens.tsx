@@ -9,6 +9,7 @@ import { fonts, useColors } from "@rsvp/ui";
 import { useAuth } from "../../auth/auth-context";
 import { AuthField } from "../../auth/auth-ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
+import { CountryCityField, placeCity, placeDraft, type PlaceDraft } from "../../platform/country-city-field";
 import { HOST_ROUTES, hostNav, withCelebration } from "../routes";
 import { ActionButton, ConfirmDialog, ErrorNotice, Field, Loading, Notice, Screen, ScreenActions, Section, useStyles } from "../ui";
 
@@ -50,8 +51,8 @@ const clean = (value: string): string | null => (value.trim() ? value.trim() : n
 const compactPhone = (value: string): string => value.replace(/[\s().-]/g, "");
 
 /** Only the keys that changed, so a save never rewrites what the person did not touch. */
-export function profilePatch(me: Pick<Me, "profile">, draft: { readonly givenName: string; readonly familyName: string; readonly phone: string; readonly city: string }): ProfilePatch {
-  const next = { givenName: clean(draft.givenName), familyName: clean(draft.familyName), phone: clean(compactPhone(draft.phone)), city: clean(draft.city) };
+export function profilePatch(me: Pick<Me, "profile">, draft: { readonly givenName: string; readonly familyName: string; readonly phone: string; readonly city: string; readonly country?: string }): ProfilePatch {
+  const next = { givenName: clean(draft.givenName), familyName: clean(draft.familyName), phone: clean(compactPhone(draft.phone)), city: clean(draft.city), ...(draft.country ? { country: draft.country.toUpperCase() } : {}) };
   return Object.fromEntries(Object.entries(next).filter(([key, value]) => (me.profile[key as keyof typeof next] ?? null) !== value)) as ProfilePatch;
 }
 
@@ -59,7 +60,9 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const update = useUpdateMe(useApiClient());
-  const [draft, setDraft] = useState({ givenName: me.profile.givenName ?? "", familyName: me.profile.familyName ?? "", phone: me.profile.phone ?? "", city: me.profile.city ?? "" });
+  const [draft, setDraft] = useState({ givenName: me.profile.givenName ?? "", familyName: me.profile.familyName ?? "", phone: me.profile.phone ?? "" });
+  const [place, setPlace] = useState<PlaceDraft>(() => placeDraft(me.profile.country, me.profile.city));
+  const city = placeCity(place);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<"saved" | "unchanged" | null>(null);
   const inFlight = useRef(false);
@@ -68,11 +71,11 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
     if (inFlight.current) return;
     const found: Record<string, string> = {};
     for (const key of ["givenName", "familyName"] as const) if (draft[key].trim().length > PROFILE_NAME_MAX) found[key] = t("host.profile.details.tooLong", { max: PROFILE_NAME_MAX });
-    if (draft.city.trim().length > CITY_MAX) found["city"] = t("host.profile.details.tooLong", { max: CITY_MAX });
+    if (city.trim().length > CITY_MAX) found["city"] = t("host.profile.details.tooLong", { max: CITY_MAX });
     if (draft.phone.trim() && !PHONE.test(compactPhone(draft.phone))) found["phone"] = t("host.profile.details.invalidPhone");
     setErrors(found);
     if (Object.keys(found).length) return;
-    const patch = profilePatch(me, draft);
+    const patch = profilePatch(me, { ...draft, city, country: place.country });
     if (!Object.keys(patch).length) { setMessage("unchanged"); return; }
     inFlight.current = true;
     update.mutate(patch, {
@@ -94,7 +97,7 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
         <Field label={t("host.profile.details.givenName")} value={draft.givenName} onChange={set("givenName")} error={errors["givenName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-given-name" />
         <Field label={t("host.profile.details.familyName")} value={draft.familyName} onChange={set("familyName")} error={errors["familyName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-family-name" />
         <Field label={t("host.profile.details.phone")} help={t("host.profile.details.phoneHelp")} keyboardType="phone-pad" value={draft.phone} onChange={set("phone")} error={errors["phone"]} maxLength={32} testID="details-phone" />
-        <Field label={t("host.profile.details.city")} value={draft.city} onChange={set("city")} error={errors["city"]} maxLength={CITY_MAX + 20} onSubmit={save} testID="details-city" />
+        <CountryCityField value={place} onChange={(next) => { setPlace(next); setMessage(null); }} cityError={errors["city"] ?? errors["country"]} testID="details" />
         {message ? <Notice kind={message === "saved" ? "success" : "info"}>{t(`host.profile.details.${message}`)}</Notice> : null}
         {update.isError && !Object.keys(fieldErrorsOf(update.error)).length ? <ErrorNotice error={update.error} /> : null}
       </Section>

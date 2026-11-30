@@ -1,6 +1,6 @@
 import { CustomizeAction } from "./customize";
 import { useState, type ReactNode } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { MAIN_LOCATION, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { Enter, PressFeedback, Skeleton, SkeletonList, StepTransition, useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
@@ -20,6 +20,7 @@ import { previewView, type PreviewSource } from "./preview-model";
 import { PreviewFrame } from "./preview-stage";
 import { LocationField } from "./location-field";
 import { MoreOptions } from "./more-options";
+import { useConfirmSignOut } from "../auth/sign-out";
 import { StepProgress } from "./step-progress";
 import { ActionButton, Celebrate, ChoiceGroup, DateInput, Field, FilterSelect, Illustration, Notice, Screen, TimeInput, useStyles } from "./ui";
 
@@ -34,6 +35,9 @@ import { ActionButton, Celebrate, ChoiceGroup, DateInput, Field, FilterSelect, I
 export const TIME_ZONES = ["America/La_Paz", "America/Lima", "America/Bogota", "America/Santiago", "America/Argentina/Buenos_Aires", "America/Asuncion", "America/Mexico_City", "America/New_York", "Europe/Madrid"] as const;
 export const CURRENCIES = ["BOB", "USD", "EUR", "ARS", "BRL", "CLP", "PEN", "PYG", "MXN"] as const;
 const LANGUAGES = ["es-BO", "en-US"] as const;
+/** The day reads in full («18 de diciembre de 2026»): at 375 px the date takes the row and the time goes under it; wider, they share it. */
+const DATE_BASIS = 220;
+const TIME_BASIS = 120;
 /** The currency people in each listed zone pay with; anything else starts at BOB and can be changed. */
 const ZONE_CURRENCY: Readonly<Record<string, (typeof CURRENCIES)[number]>> = {
   "America/La_Paz": "BOB", "America/Lima": "PEN", "America/Santiago": "CLP", "America/Argentina/Buenos_Aires": "ARS", "America/Asuncion": "PYG", "America/Mexico_City": "MXN", "America/New_York": "USD", "Europe/Madrid": "EUR"
@@ -110,9 +114,10 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
   const [location, setLocation] = useState<CelebrationLocation | null>(null);
   const [tried, setTried] = useState(false);
   const once = useSingleFlight();
+  const confirmSignOut = useConfirmSignOut();
   const type = types.data?.items.find((item) => item.code === (typeCode ?? existing.data?.eventTypeCode));
   const wide = width >= WIDE;
-  if (!canUseHostWorkspace(claims)) return <Screen title={t("host.onboarding.title")}><Notice kind="error">{t("host.common.accessDenied")}</Notice></Screen>;
+  if (!canUseHostWorkspace(claims)) return <Screen title={t("host.onboarding.title")} current="onboarding"><Notice kind="error">{t("host.common.accessDenied")}</Notice></Screen>;
 
   const join = (first: string, second: string): string => t("host.onboarding.joinNames", { first, second });
   const effectiveTitle = titleEdited ? title : suggestedTitle(type, hosts, join);
@@ -184,7 +189,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
 
   if (celebrationId) {
     return (
-      <Screen title={t("host.onboarding.title")}>
+      <Screen title={t("host.onboarding.title")} current="onboarding">
         {existing.isPending ? <SkeletonList label={t("host.common.loading")}><View style={{ gap: spacing[4], alignItems: "center" }}><Skeleton width={96} height={96} radius={radius.xl} /><Skeleton width="60%" height={24} /><Skeleton width={PREVIEW_WIDTH} height={PREVIEW_READY} radius={radius.xl} /></View></SkeletonList> : null}
         {existing.data ? (
           <View style={{ gap: spacing[5] }}>
@@ -226,6 +231,10 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
         {types.isError ? <LoadFailed title={t("host.onboarding.typeTitle")} error={types.error} onRetry={() => { void types.refetch(); }} /> : null}
         <ChoiceGroup label={t("host.onboarding.typeLabel")} value={typeCode} onChange={(code) => { if (code !== typeCode) { setHosts({}); setDetails((current): Record<string, string> => (current["venueName"] ? { venueName: current["venueName"] } : {})); } setTypeCode(code); }} choices={(types.data?.items ?? []).map((item) => ({ value: item.code, label: item.name }))} />
         {type?.description ? <Text style={styles.muted}>{type.description}</Text> : null}
+        {/* The way out of the flow lives here, at its start, not in the top bar over every step. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.signOut")} onPress={() => confirmSignOut()} testID="onboarding-sign-out" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+          <Text style={styles.muted}>{t("common.signOut")}</Text>
+        </Pressable>
       </View>
     ),
     who: () => (
@@ -241,8 +250,8 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
         {(type?.hostRoles ?? []).map((role) => <Field key={role.role} label={role.label} value={hosts[role.role] ?? ""} {...(requiredRoles.includes(role.role) ? missing(hosts[role.role] ?? "") : {})} {...tooLong(hosts[role.role] ?? "", LIMITS.hostName)} onChange={(name) => setHosts((current) => ({ ...current, [role.role]: name }))} />)}
         {ownFields.map((field) => <Field key={field} label={fieldLabel(t, field)} value={detail(field)} {...missing(detail(field))} {...tooLong(detail(field), LIMITS.extraField)} onChange={(value) => setDetail(field, value)} testID={`onboarding-${field}`} />)}
         <View style={[styles.row, { alignItems: "flex-start" }]}>
-          <View style={{ flexGrow: 1, flexBasis: 160 }}><DateInput label={t("host.onboarding.dateLabel")} value={when.date} onChange={(date) => setDatePart("date", date)} minimumDate={eventCalendarDay(timeZone)} calendar={{ locale, timeZone }} testID="onboarding-date" {...(dateErrorKey ? { error: t(dateErrorKey) } : {})} /></View>
-          <View style={{ flexGrow: 1, flexBasis: 150 }}><TimeInput label={t("host.onboarding.timeLabel")} value={when.time} onChange={(time) => setDatePart("time", time)} testID="onboarding-time" {...(tried && (!when.time.trim() || (!dateMissing && !wall.ok)) ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
+          <View style={{ flexGrow: 1, flexBasis: DATE_BASIS }}><DateInput label={t("host.onboarding.dateLabel")} value={when.date} onChange={(date) => setDatePart("date", date)} minimumDate={eventCalendarDay(timeZone)} calendar={{ locale, timeZone }} testID="onboarding-date" {...(dateErrorKey ? { error: t(dateErrorKey) } : {})} /></View>
+          <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={when.time} onChange={(time) => setDatePart("time", time)} testID="onboarding-time" {...(tried && (!when.time.trim() || (!dateMissing && !wall.ok)) ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(timeZone) })}</Text>
         <LocationField name={detail("venueName")} onName={(value) => setDetail("venueName", value)} location={location} onLocation={setLocation} placeholder={eventCopy(t, typeCode ?? undefined, "venuePlaceholder")} referenceHelp={eventCopy(t, typeCode ?? undefined, "referenceHelp")} referencePlaceholder={eventCopy(t, typeCode ?? undefined, "referencePlaceholder")} testID="onboarding-venue"
@@ -264,16 +273,17 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
         <View style={{ gap: spacing[2] }}>
           <Text style={styles.muted}>{t("host.onboarding.defaultsSummary", { timeZone: zoneLabel(timeZone), language: t(`celebration.language.${language}`), currency })}</Text>
           <MoreOptions label={t("ui.moreOptions")} testID="onboarding-more">
-            <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
+            {/* One column, every control as wide as the form: the zone first (it sets the currency), then the currency, then the language. */}
+            <View style={{ gap: spacing[2] }}>
               <Text style={styles.label}>{t("host.onboarding.timeZoneLabel")}</Text>
               <FilterSelect label={t("host.onboarding.timeZoneLabel")} value={timeZone} onChange={(zone) => { if (serverDateError) create.reset(); setTimeZone(zone); setCurrency(defaultCurrency(zone)); }} options={zoneChoices().map((zone) => ({ value: zone, label: zoneLabel(zone) }))} testID="onboarding-time-zone" />
               <Text style={styles.muted}>{t("host.onboarding.timeZoneHelp")}</Text>
             </View>
-            <ChoiceGroup label={t("host.onboarding.languageLabel")} value={language} onChange={setLanguage} choices={LANGUAGES.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} />
-            <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
+            <View style={{ gap: spacing[2] }}>
               <Text style={styles.label}>{t("host.onboarding.currencyLabel")}</Text>
               <FilterSelect label={t("host.onboarding.currencyLabel")} value={currency} onChange={setCurrency} options={CURRENCIES.map((value) => ({ value, label: value }))} testID="onboarding-currency" />
             </View>
+            <ChoiceGroup label={t("host.onboarding.languageLabel")} value={language} onChange={setLanguage} choices={LANGUAGES.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} />
           </MoreOptions>
         </View>
         <CelebrationErrorNotice error={create.error} />
@@ -304,7 +314,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     </View>
   );
   return (
-    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} actions={primary}>
+    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} current="onboarding" actions={primary}>
       {wide ? (
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           {form}

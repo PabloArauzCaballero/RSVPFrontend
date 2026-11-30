@@ -175,10 +175,13 @@ describe("Datos personales", () => {
     const made = fakeClient({ ...meHandler(), "PATCH /identity/users/me": (call) => ({ ...ME, updatedAt: "2026-11-30T00:00:00Z", profile: { ...ME.profile, ...(call.body as object) } }) });
     renderApp(<ProfileDetailsScreen celebrationId="c-1" onNavigate={vi.fn()} />, made.client);
     expect((await screen.findByTestId("details-email")).textContent).toBe("ana@example.test");
-    fireEvent.change(screen.getByTestId("details-city"), { target: { value: "Santa Cruz" } });
+    // E10 · the city is chosen from the list (the sheet's search finds it), not typed.
+    click("details-city");
+    fireEvent.change(await screen.findByTestId("details-city-search"), { target: { value: "santa cruz" } });
+    click("details-city-option-Santa Cruz de la Sierra");
     click("details-save");
     expect(await screen.findByText(es("host.profile.details.saved"))).toBeTruthy();
-    expect(made.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([{ city: "Santa Cruz" }]);
+    expect(made.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([{ city: "Santa Cruz de la Sierra" }]);
   });
 
   it("negative: a phone without the country code is refused before sending; nothing changed says so", async () => {

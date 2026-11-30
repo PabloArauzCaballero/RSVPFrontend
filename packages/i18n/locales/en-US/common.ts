@@ -56,7 +56,7 @@ export const enUS = {
   stubs: { host: { title: "Host dashboard", description: "Manage your celebration from one place." }, provider: { title: "Provider portal", description: "Review and answer your requests." }, guest: { title: "Your invitation", description: "Confirm your attendance and see the details." } },
   ui: {
     partnerDisclaimer: "Sponsored link: opening it takes you out of DOne. DOne connects you, but does not provide or guarantee the provider's service.", action: "Action", loading: "Loading…", empty: "No information available.", genericError: "The action could not be completed.", close: "Close", emptyTable: "No records.", chooseFile: "Choose file", dismiss: "Dismiss notice", moreOptions: "More options", searchPlaceholder: "Search", searchNoResults: "No results",
-    datePlaceholder: "Choose a date", datePreviousMonth: "Previous month", dateNextMonth: "Next month", dateToday: "Today", dateClear: "Clear date", timePlaceholder: "Choose a time", timeAm: "AM", timePm: "PM", timeHour: "Hour", timeMinute: "Minutes", timePeriod: "AM or PM", timeDone: "Done", timeClear: "Clear", confirmChange: "Confirm change", cancel: "Cancel",
+    formatLocale: "en-US", datePlaceholder: "Choose a date", datePreviousMonth: "Previous month", dateNextMonth: "Next month", dateToday: "Today", dateClear: "Clear date", timePlaceholder: "Choose a time", timeAm: "AM", timePm: "PM", timeHour: "Hour", timeMinute: "Minutes", timePeriod: "AM or PM", timeDone: "Done", timeClear: "Clear", confirmChange: "Confirm change", cancel: "Cancel",
     catalogTitle: "Component catalog", catalogIntro: "Each block is a state. Same tokens in light and dark.", catalogActions: "Actions", catalogState: "State:", catalogSave: "Save", catalogBlocked: "Blocked",
     catalogOpenDialog: "Open dialog", catalogOpenPanel: "Open panel", catalogName: "Name", catalogNamePlaceholder: "Type your name", catalogNameError: "Type your full name.", catalogOption: "Option", catalogOptionOne: "Option one", catalogOptionTwo: "Option two", catalogOptionError: "Choose an option.",
     catalogTerms: "I accept the terms", catalogTermsError: "You must accept.", catalogDate: "Date", catalogAttachment: "Attachment", catalogCard: "Card content", catalogRowName: "Invitation", catalogRowStatus: "Active", catalogColName: "Name", catalogColStatus: "Status",
@@ -86,6 +86,10 @@ export const enUS = {
       accepted: "Done, you are part of the team.", declined: "You declined the invitation.", goToTeams: "See my organizations",
       errors: { notFound: "This invitation is no longer available: it expired, was already answered or is for another account. Sign in with the invited email's account.", forbidden: "To answer, open the link in the invitation email or verify your email.", conflict: "You already belong to this organization." }
     }
+  },
+  places: {
+    country: "Country", city: "City", cityNone: "No city", cityOther: "Other city", cityOtherLabel: "Type your city", cityOtherPlaceholder: "For example, Vallegrande",
+    countries: { BO: "Bolivia", AR: "Argentina", BR: "Brazil", CL: "Chile", CO: "Colombia", EC: "Ecuador", PY: "Paraguay", PE: "Peru", UY: "Uruguay", VE: "Venezuela", MX: "Mexico", US: "United States", ES: "Spain" }
   },
   theme: {
     title: "Appearance", label: "App theme", darkMode: "Dark mode", system: "System", light: "Light", dark: "Dark",

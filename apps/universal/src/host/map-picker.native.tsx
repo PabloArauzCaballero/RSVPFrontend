@@ -6,7 +6,7 @@ import type { MapPlace } from "@rsvp/api-client";
 import { MAP_BRIDGE, mapEmbedUrl, parseMapToNative, startFromQuery } from "@rsvp/celebration-theme/model";
 import { Button, overlayAnimation, useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { siteOrigin } from "../platform/site-origin";
+import { publicSiteOrigin } from "../platform/site-origin";
 import { useMapConfig } from "../platform/map-config";
 import { useT } from "../platform/providers";
 import type { MapPickerProps } from "./map-picker";
@@ -35,7 +35,7 @@ export function MapPicker({ initial, query, onPick, onClose }: MapPickerProps): 
   const styles = useStyles();
   const palette = useColors();
   const { height } = useWindowDimensions();
-  const origin = siteOrigin();
+  const origin = publicSiteOrigin();
   const web = useRef<WebView>(null);
   const centre = useRef<{ lat: number; lng: number } | null>(initial ? { lat: initial.lat, lng: initial.lng } : null);
   const shownPlace = useRef<MapPlace | null>(null);
