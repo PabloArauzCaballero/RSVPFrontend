@@ -300,7 +300,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   preview: {
     title: "Preview", intro: "This is how your invitation looks on each screen.", devices: { mobile: "Phone", tablet: "Tablet", desktop: "Desktop" }, device: "Size", frame: "Preview of your invitation",
-    openPublic: "Open my published invitation", templateFallback: "Meanwhile we use the basic design, not the style you picked.", notPublished: "It isn't published yet: this is how it will look when you publish.", changeStyle: "Change style",
+    openPublic: "Open my published invitation", templateFallback: "Meanwhile we use the basic design, not the style you picked.", notPublished: "It isn't published yet: this is how it will look when you publish.", changeStyle: "Change style", language: "Preview language", designUnpublished: "Your design has unpublished changes: you see the new version here, but your guests still see the previous one.", designNeverPublished: "Your design is not published yet: your guests see the template's basic style.", publishDesign: "Publish my design",
     guestProviders: { title: "Providers for your guests", body: "This is how your guests see «Providers for my event». It opens on the public site, without your sign-in details.", open: "See providers as my guests" }
   },
   publish: {
