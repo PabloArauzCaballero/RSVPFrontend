@@ -452,14 +452,14 @@ const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
  * The way back of a drill-down screen (a form, a detail, an account page): `label` names the screen it returns to, `accessibilityLabel`
  * says it in full when the short name alone would not ("Volver a Perfil").
  */
-export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void }
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string }
 
 /** The standard back control: a drawn chevron and the parent's name, at the left above the title, 44 pt tall. Never beside the title. */
 function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
   const s = useThemedStyles(createShellStyles);
   const palette = useColors();
   return (
-    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID="screen-back" style={[s.back, ring(palette.primary)]}>
+    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, ring(palette.primary)]}>
       <View style={s.backInner}>
         <NavIcon name="back" size={20} color={palette.text} />
         <Text numberOfLines={1} style={s.backText}>{back.label}</Text>

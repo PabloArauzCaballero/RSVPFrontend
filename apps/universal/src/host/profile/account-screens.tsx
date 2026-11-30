@@ -27,7 +27,8 @@ interface AccountScreenProps { readonly celebrationId?: string; readonly onNavig
 function AccountFrame({ title, intro, celebrationId, onNavigate, children }: AccountScreenProps & { readonly title: string; readonly intro: string; readonly children: ReactNode }): ReactNode {
   const t = useT();
   return (
-    <Screen title={title} intro={intro} nav={hostNav(t, celebrationId)} current="profile" onNavigate={onNavigate} back={{ label: t("host.profile.title"), accessibilityLabel: t("host.profile.back"), onPress: () => onNavigate(withCelebration(HOST_ROUTES.profile, celebrationId)) }}>
+    <Screen title={title} intro={intro} nav={hostNav(t, celebrationId)} current="profile" onNavigate={onNavigate}
+      back={{ label: t("host.profile.title"), accessibilityLabel: t("host.profile.back"), onPress: () => onNavigate(withCelebration(HOST_ROUTES.profile, celebrationId)), testID: "profile-back" }}>
       {children}
     </Screen>
   );
