@@ -5,7 +5,7 @@ import type { ShouldStartLoadRequest, WebViewHttpErrorEvent } from "react-native
 import { spacing } from "@rsvp/design-tokens";
 import { useColors } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
-import { useT } from "../platform/providers";
+import { useLocale, useT } from "../platform/providers";
 import { appOrigin } from "../platform/site-origin";
 import { LoadingContent } from "../platform/loading-content";
 import { useLeaveGuard } from "./leave-guard";
@@ -77,7 +77,8 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   }, [leave, leaveText]);
   useLeaveGuard({ unsaved, allow: allowLeave, text: leaveText });
 
-  const before = useMemo(() => (token ? sessionScript(origin, token) : undefined), [origin, token]);
+  const locale = useLocale();
+  const before = useMemo(() => (token ? sessionScript(origin, token, locale) : undefined), [origin, token, locale]);
   const onShould = useCallback((request: ShouldStartLoadRequest): boolean => {
     if (request.isTopFrame === false) return true;
     const decision = decideEditorNavigation(request.url, origin);
