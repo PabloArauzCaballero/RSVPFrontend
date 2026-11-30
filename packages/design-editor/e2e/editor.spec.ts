@@ -3,13 +3,15 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
+import { openTool } from "./tools.js";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/plantillas-f5");
 mkdirSync(EVIDENCE, { recursive: true });
 const shot = (name: string) => join(EVIDENCE, `a-${name}.png`);
 const WIDTHS = [360, 768, 1280] as const;
 const THEMES = ["claro", "oscuro"] as const;
-const accent = (page: Page) => page.getByRole("group", { name: /Modo claro|Light mode/ }).getByLabel(/Acento|Accent/);
+/** The light accent picker, in the «Colores» tool (opened first, as a host does). */
+const accent = async (page: Page) => { await openTool(page, /^(Colores|Colours)$/); return page.getByRole("group", { name: /Modo claro|Light mode/ }).getByLabel(/Acento|Accent/); };
 const serious = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
 
 test.describe("editor shell (PR a, ronda 2)", () => {
@@ -64,7 +66,7 @@ test.describe("editor shell (PR a, ronda 2)", () => {
 
   test("editar guarda con If-Match y deshacer/rehacer restauran el color", async ({ page }) => {
     await page.goto("/");
-    const input = accent(page);
+    const input = await accent(page);
     const original = await input.inputValue();
     await input.fill("#1f6f5c");
     await expect(page.getByTestId("save-status")).toContainText("Cambios sin guardar");
@@ -85,11 +87,11 @@ test.describe("editor shell (PR a, ronda 2)", () => {
   test("el panel Colores no recorta el anillo de foco del selector de color (m-7)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    const input = accent(page);
+    const input = await accent(page);
     await input.focus();
     const room = await input.evaluate((el) => {
       const box = el.getBoundingClientRect();
-      const clip = el.closest(".de-sticky")!.getBoundingClientRect();
+      const clip = el.closest(".de-sheet, .de-sticky")!.getBoundingClientRect();
       const ring = parseFloat(getComputedStyle(el).outlineWidth) + parseFloat(getComputedStyle(el).outlineOffset);
       return { left: box.left - clip.left, right: clip.right - box.right, ring };
     });
@@ -122,7 +124,7 @@ test.describe("editor shell (PR a, ronda 2)", () => {
   test("estado guardando: el borrador en vuelo se ve y se anuncia", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?slow=1");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByTestId("save-status")).toContainText("Guardando el borrador", { timeout: 3000 });
     await page.screenshot({ path: shot("estado-guardando-1280") });
   });
@@ -143,7 +145,7 @@ test.describe("editor shell (PR a, ronda 2)", () => {
         const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: tema === "oscuro" ? "dark" : "light" });
         const page = await context.newPage();
         await page.goto(`/?fail=409&theme=${tema === "oscuro" ? "dark" : "light"}`);
-        await accent(page).fill("#1f6f5c");
+        await (await accent(page)).fill("#1f6f5c");
         await expect(page.getByRole("alert")).toContainText("Alguien guardó otra versión mientras editabas", { timeout: 5000 });
         await expect(page.getByTestId("save-status")).toContainText("El guardado se detuvo");
         await page.getByRole("button", { name: "Cargar la versión nueva" }).click();
@@ -152,8 +154,8 @@ test.describe("editor shell (PR a, ronda 2)", () => {
         expect(await serious(page)).toEqual([]);
         await page.getByRole("button", { name: "Sí, descartar y cargar" }).click();
         await expect(page.getByRole("alert")).toHaveCount(0);
-        expect(await accent(page).inputValue()).toBe("#1f6f5c");
-        await accent(page).fill("#654321");
+        expect(await (await accent(page)).inputValue()).toBe("#1f6f5c");
+        await (await accent(page)).fill("#654321");
         await expect(page.getByTestId("save-status")).toContainText("Borrador guardado", { timeout: 5000 });
         const saves = await page.evaluate(() => window.__saves);
         expect(saves.at(-1)?.version).toBe(9);
@@ -165,20 +167,20 @@ test.describe("editor shell (PR a, ronda 2)", () => {
   test("rechazo 422: dice qué pasó, deja reintentar y la siguiente edición reanuda", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?fail=422");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByRole("alert")).toContainText("demasiado grande", { timeout: 5000 });
     await expect(page.getByRole("alert")).toContainText("Código para soporte: DESIGN_TOO_LARGE");
     await page.screenshot({ path: shot("estado-rechazo-1280") });
     expect(await serious(page)).toEqual([]);
     const before = (await page.evaluate(() => window.__saves)).length;
-    await accent(page).fill("#654321");
+    await (await accent(page)).fill("#654321");
     await expect.poll(async () => (await page.evaluate(() => window.__saves)).length, { timeout: 5000 }).toBeGreaterThan(before);
   });
 
   test("sesión terminada 401 y falta de permiso 403", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?fail=401");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     const login = page.getByRole("link", { name: "Iniciar sesión en otra pestaña" });
     await expect(login).toHaveAttribute("target", "_blank", { timeout: 5000 });
     await expect(login).toHaveAttribute("rel", "noopener");
@@ -187,17 +189,17 @@ test.describe("editor shell (PR a, ronda 2)", () => {
     const [popup] = await Promise.all([page.waitForEvent("popup"), login.click()]);
     await popup.close();
     expect(page.url()).toContain("fail=401");
-    expect(await accent(page).inputValue()).toBe("#1f6f5c");
+    expect(await (await accent(page)).inputValue()).toBe("#1f6f5c");
     await page.screenshot({ path: shot("estado-sesion-1280") });
     await page.goto("/?fail=403");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByRole("alert")).toContainText("No puedes cambiar este diseño", { timeout: 5000 });
     await page.screenshot({ path: shot("estado-sin-permiso-1280") });
   });
 
   test("sin conexión reintenta con cuenta atrás", async ({ page }) => {
     await page.goto("/?fail=offline");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByTestId("save-status")).toContainText("Reintentamos en 2 s", { timeout: 5000 });
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
@@ -205,7 +207,7 @@ test.describe("editor shell (PR a, ronda 2)", () => {
   test("avisos de contraste P19: se listan con palabras y la sugerencia se aplica", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?warn=1");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByTestId("design-warnings")).toContainText("En el tema oscuro, acento sobre fondo tiene contraste 3.21:1", { timeout: 5000 });
     await page.screenshot({ path: shot("estado-avisos-contraste-1280") });
     expect(await serious(page)).toEqual([]);
@@ -216,7 +218,7 @@ test.describe("editor shell (PR a, ronda 2)", () => {
   test("el aviso de conflicto no desborda a 360 px y los botones llevan nombre", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/?fail=409");
-    await accent(page).fill("#1f6f5c");
+    await (await accent(page)).fill("#1f6f5c");
     await expect(page.getByRole("alert")).toBeVisible({ timeout: 5000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });

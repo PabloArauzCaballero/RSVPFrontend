@@ -305,10 +305,10 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 .de-mini-sub { font: 400 10px/1.3 var(--mi-body); color: var(--mi-muted); }
 .de-mini-button { width: 60%; height: 12px; border-radius: 3px; background: var(--mi-fill); margin-top: 4px; }
 .de-palettes, .de-pairs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.de-palette, .de-pair { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--de-border); border-radius: 8px; background: var(--de-surface); color: var(--de-text); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
-.de-palette:hover, .de-pair:hover { border-color: var(--de-field); }
-.de-palette[aria-current="true"], .de-pair[aria-current="true"] { border: 2px solid var(--de-primary); padding: 5px 9px; }
-.de-palette > svg, .de-pair > svg { margin-left: auto; flex: none; color: var(--de-ok); }
+.de-pcard, .de-pair { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--de-border); border-radius: 8px; background: var(--de-surface); color: var(--de-text); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.de-pcard:hover, .de-pair:hover { border-color: var(--de-field); }
+.de-pcard[aria-current="true"], .de-pair[aria-current="true"] { border: 2px solid var(--de-primary); padding: 5px 9px; }
+.de-pcard > svg, .de-pair > svg { margin-left: auto; flex: none; color: var(--de-ok); }
 .de-palette-swatches { display: inline-flex; flex: none; }
 .de-palette-swatches span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--de-field); margin-left: -5px; }
 .de-palette-swatches span:first-child { margin-left: 0; }
@@ -319,3 +319,13 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 .de-pair-name { font-weight: 500; }
 /* Teléfono: las tarjetas en una fila que se desliza, para que la hoja no crezca. */
 .de-shell[data-layout="dock"] .de-cards { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 112px; overflow-x: auto; padding-bottom: 4px; }
+/* Teléfono: la barra en una rejilla de dos filas. Volver | nombre y guardado | deshacer/rehacer; debajo, lienzo y nivel. */
+.de-shell[data-layout="dock"] .de-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back title history" "back status history" "canvas mode mode"; align-items: center; gap: 0 10px; row-gap: 0; }
+.de-shell[data-layout="dock"] .de-tools { display: contents; }
+.de-shell[data-layout="dock"] .de-back { grid-area: back; }
+.de-shell[data-layout="dock"] .de-title { grid-area: title; align-self: end; }
+.de-shell[data-layout="dock"] .de-status { grid-area: status; align-self: start; min-height: 0; font-size: 13px; gap: 4px; }
+.de-shell[data-layout="dock"] .de-status svg { width: 14px; height: 14px; }
+.de-shell[data-layout="dock"] .de-history { grid-area: history; margin: 0; gap: 6px; }
+.de-shell[data-layout="dock"] .de-group[data-bar="canvas"] { grid-area: canvas; margin-top: 8px; justify-self: start; }
+.de-shell[data-layout="dock"] .de-group[data-bar="mode"] { grid-area: mode; margin-top: 8px; justify-self: end; }

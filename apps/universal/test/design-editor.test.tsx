@@ -13,7 +13,9 @@ const document = design.convertV1ToV2(
 const record = { id: "d-1", kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", draftVersion: 4, publishedVersion: null, hasUnpublishedChanges: true, document, createdAt: "2026-11-24T00:00:00Z", updatedAt: "2026-11-24T00:00:00Z" };
 
 // The Basic panel groups the colours by theme: the light accent is the "Acento" of the "Modo claro" group.
-const accentLight = (): HTMLInputElement => within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento") as HTMLInputElement;
+/** Opens a tool of the editor's Basic level, as a host does (its controls are only on screen while it is open). */
+const tool = (name: string): void => { const tab = screen.getByRole("tab", { name }); if (tab.getAttribute("aria-selected") !== "true") fireEvent.click(tab); };
+const accentLight = (): HTMLInputElement => { tool("Colores"); return within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento") as HTMLInputElement; };
 
 describe("plantillas F5 · pantalla del editor (web)", () => {
   it("abre el diseño de la celebración y guarda el borrador con If-Match y la versión que editó", async () => {
@@ -22,7 +24,7 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByRole("heading", { level: 1, name: "Diseño de la invitación" })).toBeTruthy();
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fireEvent.change(within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento"), { target: { value: "#123456" } });
+    fireEvent.change(accentLight(), { target: { value: "#123456" } });
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     vi.useRealTimers();
     const save = calls.find((call) => call.method === "PUT");
@@ -43,6 +45,7 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByText("Versión 1")).toBeTruthy();
     expect(screen.getByText(/11:30/)).toBeTruthy();
+    tool("Publicar");
     fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
     expect(await screen.findByText("Publicada la versión 2.")).toBeTruthy();
     expect(calls.find((call) => call.method === "POST" && call.path.endsWith("/publish"))?.headers.get("if-match")).toBe('"4"');
@@ -58,8 +61,11 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     const handlers = { ...baseHandlers(), "GET /media/celebrations/c-1/design": () => record, "GET /media/designs/d-1/versions": () => ({ items: [] }), "GET /media/templates": () => ({ items: TEMPLATES }) };
     const { client, calls } = fakeClient(handlers);
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    const select = await screen.findByLabelText("Cambiar de plantilla");
-    expect([...(select as HTMLSelectElement).options].map((option) => option.text)).toContain(TEMPLATES[0]?.name);
+    expect(await screen.findByLabelText("Cambiar de plantilla")).toBeTruthy();
+    // One card per compatible template, drawn with the celebration's own title and date (its zone), not a sample couple.
+    const card = await screen.findByRole("button", { name: `Usar la plantilla ${TEMPLATES[1]?.name ?? ""}` });
+    expect(card.textContent).toContain("Ana y Luis");
+    expect(card.textContent).toMatch(/19 de diciembre de 2026/);
     expect(calls.some((call) => call.path === "/media/templates")).toBe(true);
   });
 
@@ -72,6 +78,7 @@ describe("plantillas F5 · pantalla del editor (web)", () => {
     const { client, calls } = fakeClient(handlers);
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByText("Versión 3")).toBeTruthy();
+    tool("Publicar");
     handlers["GET /media/designs/d-1/versions"] = () => ({ items: [page(2), page(1)], nextBefore: null });
     fireEvent.click(screen.getByRole("button", { name: "Ver más versiones" }));
     expect(await screen.findByText("Versión 1")).toBeTruthy();

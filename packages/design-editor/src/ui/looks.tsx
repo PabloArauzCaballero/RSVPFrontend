@@ -75,7 +75,7 @@ export function PaletteCards({ tags }: { readonly tags: readonly string[] | unde
           const chosen = current === option.id;
           return (
             <li key={option.id}>
-              <button type="button" className="de-palette" aria-current={chosen ? "true" : undefined} aria-label={chosen ? t(key("paletteInUse"), { name }) : t(key("paletteUse"), { name })} data-palette={option.id}
+              <button type="button" className="de-pcard" aria-current={chosen ? "true" : undefined} aria-label={chosen ? t(key("paletteInUse"), { name }) : t(key("paletteUse"), { name })} data-palette={option.id}
                 onClick={() => { dispatch({ type: "edit", op: applyPalettes(option.palettes), at: now() }); announce(t(key("paletteApplied"), { name })); }}>
                 <span className="de-palette-swatches" aria-hidden="true">{SWATCH_ROLES.map((role) => <span key={role} style={{ background: option.palettes.light[role] }} />)}</span>
                 <span className="de-palette-name">{name}</span>

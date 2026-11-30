@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
+import { openTool } from "./tools.js";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/plantillas-f5");
 mkdirSync(EVIDENCE, { recursive: true });
@@ -13,6 +14,7 @@ const panel = (page: Page) => page.locator(".de-publish");
 test("contrast warns live in ONE list and suggests a fix; publishing creates a version; restoring asks, copies it to the draft without publishing, and can be undone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/");
+  await openTool(page, "Colores");
   await expect(page.getByText("Todos los textos se leen bien")).toBeVisible();
   await page.getByRole("group", { name: "Modo claro" }).getByLabel("Acento").fill("#cccccc");
   await expect(page.getByTestId("design-warnings")).toHaveCount(1);
@@ -21,6 +23,7 @@ test("contrast warns live in ONE list and suggests a fix; publishing creates a v
   await page.screenshot({ path: join(EVIDENCE, "e-aviso-contraste-1280.png"), fullPage: true });
   await page.getByRole("button", { name: /^Usar #\w+ en acento del tema claro, sobre fondo/ }).click();
   await expect(page.getByTestId("design-warnings")).toHaveCount(0);
+  await openTool(page, "Publicar");
   await expect(page.getByText("Versión 1")).toBeVisible();
   await expect(page.getByText(/11:30 a\. m\./)).toBeVisible();
   await page.getByLabel("Nombre de esta versión (opcional)").fill("Con acento nuevo");
@@ -28,14 +31,17 @@ test("contrast warns live in ONE list and suggests a fix; publishing creates a v
   await expect(page.getByText("Publicada la versión 2.")).toBeVisible();
   await page.screenshot({ path: join(EVIDENCE, "e-publicar-versiones-1280.png"), fullPage: true });
   const accent = page.getByRole("group", { name: "Modo claro" }).getByLabel("Acento");
+  await openTool(page, "Colores");
   const published = await accent.inputValue();
   await accent.fill("#1f6f5c");
+  await openTool(page, "Publicar");
   await page.getByRole("button", { name: "Restaurar versión 1" }).click();
   await expect(page.getByText(/reemplaza tu borrador actual/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Sí, restaurar la versión 1" })).toBeFocused();
   await page.screenshot({ path: join(EVIDENCE, "e-restaurar-confirmar-1280.png"), fullPage: true });
   await page.getByRole("button", { name: "Sí, restaurar la versión 1" }).click();
   await expect(page.getByText(/Versión 1 copiada al borrador/)).toBeVisible();
+  await openTool(page, "Colores");
   expect(await accent.inputValue()).not.toBe(published);
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(accent).toHaveValue("#1f6f5c");
@@ -46,6 +52,7 @@ test("contrast warns live in ONE list and suggests a fix; publishing creates a v
 test("English and dark at 360 px: panels fit", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?lang=en-US&theme=dark");
+  await openTool(page, "Publish");
   await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: join(EVIDENCE, "e-publicar-oscuro-en-360.png"), fullPage: true });
@@ -66,6 +73,7 @@ for (const tema of ["light", "dark"] as const) {
       test(`estado de versiones «${state.name}» · ${tema} · ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`/?theme=${tema}&${state.query}`);
+        await openTool(page, "Publicar");
         if ("act" in state) await state.act(page);
         await state.expect(page);
         await panel(page).scrollIntoViewIfNeeded();
@@ -80,9 +88,11 @@ for (const tema of ["light", "dark"] as const) {
 test("error de lista: «Reintentar» vuelve a pedirla; «Ver más versiones» sigue nextBefore hasta la versión 1", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?versions=error");
+  await openTool(page, "Publicar");
   await page.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.getByText("Versión 1")).toBeVisible();
   await page.goto("/?versions=many");
+  await openTool(page, "Publicar");
   await expect(page.getByText("Versión 100", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Restaurar versión / })).toHaveCount(50);
   await page.getByRole("button", { name: "Ver más versiones" }).click();
@@ -93,6 +103,7 @@ test("error de lista: «Reintentar» vuelve a pedirla; «Ver más versiones» si
 test("publicar con 409: el aviso de conflicto y «Cargar la versión del servidor» llevan a la confirmación", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?publish=409");
+  await openTool(page, "Publicar");
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(page.getByTestId("save-status")).toContainText("El guardado se detuvo");
   await page.getByRole("button", { name: "Cargar la versión del servidor" }).click();

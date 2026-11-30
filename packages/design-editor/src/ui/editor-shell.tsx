@@ -137,7 +137,9 @@ function StatusIcon({ kind }: { readonly kind: SaveStatus["kind"] }): ReactNode 
   }
 }
 
-function Segmented<T extends string>({ label, value, options, onChange, compact = false }: {
+function Segmented<T extends string>({ label, value, options, onChange, compact = false, role }: {
+  /** Where it sits in the phone bar's grid. */
+  readonly role?: "canvas" | "mode";
   readonly label: string; readonly value: T; readonly onChange: (next: T) => void;
   /** Icons only on screen (the text stays as the accessible name), where the bar is short of room. */
   readonly compact?: boolean;
@@ -150,7 +152,7 @@ function Segmented<T extends string>({ label, value, options, onChange, compact 
     if (next) onChange(next.value);
   };
   return (
-    <div className="de-group" role="radiogroup" aria-label={label} data-compact={compact}>
+    <div className="de-group" role="radiogroup" aria-label={label} data-compact={compact} data-bar={role}>
       {options.map((option, index) => (
         <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={option.value === value ? 0 : -1} onKeyDown={(event) => move(event, index)} onClick={() => onChange(option.value)}>
           {option.icon}{compact ? <span className="de-btn-text">{option.text}</span> : option.text}
@@ -555,7 +557,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const contrast = <ContrastPanel server={serverWarnings} fresh={status.kind === "saved"} />;
   const dock = tools && narrow;
   const canvasSwitch = (
-    <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} compact={dock} options={[
+    <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} compact={dock} role="canvas" options={[
       { value: "mobile", text: t(key("canvas.mobile")), icon: <PhoneIcon /> }, { value: "desktop", text: t(key("canvas.desktop")), icon: <DesktopIcon /> }
     ]} />
   );
@@ -574,7 +576,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
         </span>
         <div className="de-tools">
           {dock ? canvasSwitch : null}
-          <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} options={[
+          <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} role="mode" options={[
             { value: "basic", text: t(key("mode.basic")), icon: <SlidersIcon /> }, { value: "advanced", text: t(key("mode.advanced")), icon: <LayersIcon /> }
           ]} />
           <div className="de-history">
@@ -621,7 +623,8 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           ) : null}
           <div className="de-split" data-split={split} data-narrow={narrow} data-canvas={state.canvas}>
             {preview !== undefined && !advanced ? null : (
-              <div className="de-split-edit" hidden={hideEdit}>
+              // In the Basic level without a live view the sketch scrolls inside the stage: a tab stop lets the keyboard scroll it.
+              <div className="de-split-edit" hidden={hideEdit} tabIndex={tools ? 0 : undefined}>
                 {advanced ? <CanvasEditor /> : <Wireframe document={document} canvas={state.canvas} scheme={scheme} t={t} />}
               </div>
             )}

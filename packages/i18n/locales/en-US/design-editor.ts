@@ -18,7 +18,7 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   history: { undo: "Undo", redo: "Redo", undoShortcut: "Undo (Ctrl or ⌘ + Z)", redoShortcut: "Redo (Ctrl or ⌘ + Shift + Z)" },
   looks: {
     sampleTitle: "Your invitation", inUse: "In use", templateUse: "Use the {{name}} template", templateInUse: "{{name}}, the template in use",
-    palettes: "Palettes for your event", palettesHint: "Each palette comes with its light and dark version, and every text stays readable. You can undo it.",
+    palettes: "Palettes for your event", palettesHint: "Each palette comes with its light and dark version, with good contrast. You can undo it.",
     paletteUse: "Use the {{name}} palette", paletteInUse: "{{name}}, the palette in use", paletteApplied: "{{name}} palette applied.",
     palette: { "marfil-oro": "Ivory and gold", salvia: "Sage", "rosa-empolvado": "Dusty rose", "noche-azul": "Night blue", lila: "Lilac", fucsia: "Fuchsia", champan: "Champagne", turquesa: "Turquoise", confeti: "Confetti", menta: "Mint", cielo: "Sky", uva: "Grape", celeste: "Light blue", "rosa-palido": "Pale pink", "salvia-suave": "Soft sage", arena: "Sand", oro: "Gold", plata: "Silver", vino: "Wine", esmeralda: "Emerald", grafito: "Graphite", marino: "Navy", petroleo: "Petrol", terracota: "Terracotta" },
     ownColours: "Your colours", ownFonts: "Choose each font",
