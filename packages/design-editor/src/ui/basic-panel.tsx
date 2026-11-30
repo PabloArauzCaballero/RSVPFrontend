@@ -2,7 +2,8 @@ import { design } from "@rsvp/celebration-theme";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COVER_VARIANTS, coverVariantOf, coverVeilOf, PAGE_ANIMATIONS, pageAnimationOf, setCoverVariant, setCoverVeil, setPageAnimation, setVideoPoster, videoPosterOf, type AnimationName, type CoverVariant } from "../model/fidelity.js";
 import { giftsBlock, giftsPlacement } from "../model/guards.js";
-import { applyPaddingPreset, applySpacingPreset, applyTemplateDocument, coverDrawingOf, coverPhotoOf, editableTexts, hiddenElements, PADDING_PRESETS, setBlockText, setCoverDrawing, setCoverPhoto, setBasicColour, setFontFamily, setSectionOrder, setSectionVisible, sharedPadding, SPACING_PRESETS, spacingPresetOf, switchableSections, textLimit, type PaddingPreset, type SpacingPreset, type TextField } from "../model/ops.js";
+import { moveSection, sectionSwitch } from "../model/basic.js";
+import { applyPaddingPreset, applySpacingPreset, applyTemplateDocument, coverDrawingOf, coverPhotoOf, editableTexts, PADDING_PRESETS, setBlockText, setCoverDrawing, setCoverPhoto, setBasicColour, setFontFamily, sharedPadding, SPACING_PRESETS, spacingPresetOf, switchableSections, textLimit, type PaddingPreset, type SpacingPreset, type TextField } from "../model/ops.js";
 import { useEditor } from "./editor-context.js";
 import { FontPairs, PaletteCards, TemplateCards, type InvitationIdentity } from "./looks.js";
 
@@ -201,7 +202,7 @@ export function useBasicSections({ templates, drawings, media, eventTags, identi
   const [mediaLoad, retryMedia] = useList(media);
   const [justUploaded, setJustUploaded] = useState<string | null>(null);
   /** What the host hid by hand inside a section, kept while the section is off so switching it on again respects it (m2). */
-  const hiddenByHand = useRef(new Map<string, ReadonlySet<string>>());
+  const switchSection = useRef(sectionSwitch());
 
   const giftsPageId = giftsPlacement(document)?.page.id;
   const gifts = giftsBlock(document);
@@ -212,19 +213,8 @@ export function useBasicSections({ templates, drawings, media, eventTags, identi
   const drawing = coverDrawingOf(document);
   const photo = coverPhotoOf(document);
 
-  const move = (section: string, by: -1 | 1): void => {
-    const order = sections.map((page) => page.section ?? "");
-    const at = order.indexOf(section);
-    const to = at + by;
-    if (to < 0 || to >= order.length) return;
-    const next = [...order];
-    [next[at], next[to]] = [next[to] as string, next[at] as string];
-    dispatch({ type: "edit", op: setSectionOrder(next), at: now() });
-  };
-  const toggle = (section: string, on: boolean, currentlyOn: boolean): void => {
-    if (!on && currentlyOn) hiddenByHand.current.set(section, hiddenElements(document, section));
-    dispatch({ type: "edit", op: setSectionVisible(section, on, on ? hiddenByHand.current.get(section) : undefined), at: now() });
-  };
+  const move = (section: string, by: -1 | 1): void => dispatch({ type: "edit", op: moveSection(section, by), at: now() });
+  const toggle = (section: string, on: boolean): void => dispatch({ type: "edit", op: switchSection.current(document, section, on), at: now() });
   const choose = <T extends { readonly id: string }>(items: readonly T[], id: string, apply: (picked: T) => void): void => { const picked = items.find((item) => item.id === id); if (picked) apply(picked); };
 
   return {
@@ -355,7 +345,7 @@ export function useBasicSections({ templates, drawings, media, eventTags, identi
             return (
               <li key={page.id}>
                 <label>
-                  <input type="checkbox" checked={locked || on} disabled={locked} onChange={(event) => toggle(section, event.target.checked, on)} />
+                  <input type="checkbox" checked={locked || on} disabled={locked} onChange={(event) => toggle(section, event.target.checked)} />
                   <span>{t(`celebration.sections.${section}`)}</span>
                 </label>
                 {locked ? <small className="de-hint">{t(key("sections.locked"))}</small> : !on ? <small className="de-hint">{t("designEditor.outline.hidden")}</small> : null}

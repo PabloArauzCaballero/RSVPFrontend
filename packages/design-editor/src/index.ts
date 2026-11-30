@@ -9,3 +9,6 @@ export * from "./custom/css.js";
 export * from "./custom/ops.js";
 export * from "./model/canvas.js";
 export * from "./model/fidelity.js";
+export * from "./model/basic.js";
+export * from "./model/palettes.js";
+export * from "./save/publish.js";

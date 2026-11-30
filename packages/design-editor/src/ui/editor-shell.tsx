@@ -8,6 +8,7 @@ import { ComponentPalette, ElementInspector } from "./canvas-panels.js";
 import { ContrastPanel } from "./contrast-panel.js";
 import { PublishPanel, type VersionsApi, type VersionsList } from "./publish-panel.js";
 import type { PublishOutcome, VersionsGateway } from "../save/versions.js";
+import { draftRefusal, publishDraft } from "../save/publish.js";
 import { EditorProvider, type FocusTarget, type Translate } from "./editor-context.js";
 import { CustomCodePanel } from "./custom-code-panel.js";
 import { ImagePanel } from "./image-panel.js";
@@ -78,8 +79,6 @@ const FORBIDDEN = 403;
 const TOO_LARGE = 413;
 /** The saver gave up for now: what was typed after the last save is only in this editor. */
 const UNSAVED: ReadonlySet<SaveStatus["kind"]> = new Set(["retrying", "conflict", "rejected"]);
-const CONFLICT = 409;
-const INVALID = 422;
 
 /** A translated label, or the raw id when the catalogue has none (a block type of a later release). */
 function labelOf(t: Translate, group: string, id: string | undefined): string {
@@ -379,17 +378,6 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
     );
   }, [versionsGateway, source.id]);
 
-  /** What the host says when a call about the draft is refused: each answer has its own words and, for a 409, the way out the editor already has. */
-  const refused = useCallback((error: unknown): { readonly kind: "conflict" | "signIn" | "forbidden" | "rejected" | "failed"; readonly code?: string; readonly current?: number } => {
-    const failure = error as { status?: number; problem?: { code?: string; currentVersion?: number } };
-    const code = failure.problem?.code;
-    if (failure.status === CONFLICT) return { kind: "conflict", ...(failure.problem?.currentVersion === undefined ? {} : { current: failure.problem.currentVersion }) };
-    if (failure.status === UNAUTHORIZED) return { kind: "signIn" };
-    if (failure.status === FORBIDDEN) return { kind: "forbidden" };
-    if (failure.status === INVALID) return { kind: "rejected", ...(code ? { code } : {}) };
-    return { kind: "failed" };
-  }, []);
-
   const publish = useCallback(async (label: string): Promise<PublishOutcome> => {
     if (!versionsGateway || !saver.current) return { kind: "failed" };
     const gate = saver.current;
@@ -407,27 +395,13 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
       setBusy(null);
       return outcome;
     };
-    await gate.flush();
-    if (gate.status.kind !== "saved") return finish({ kind: "blocked" });
-    // What is published is what was saved; whatever is typed while the request runs is a later edit and is saved afterwards.
-    const sent = documentRef.current;
-    const release = gate.hold();
-    try {
-      const result = await versionsGateway.publish(source.id, gate.draftVersion, label.trim());
-      gate.resume(result.draftVersion, sent);
-      const unchanged = result.version.version <= published.current;
-      published.current = Math.max(published.current, result.version.version);
-      setList((current) => (current.kind === "ready" && !current.items.some((item) => item.version === result.version.version) ? { ...current, items: [...current.items, result.version] } : current));
-      release();
-      if (documentRef.current !== sent) gate.notify(documentRef.current);
-      return finish({ kind: unchanged ? "unchanged" : "published", version: result.version.version });
-    } catch (error) {
-      const why = refused(error);
-      if (why.kind === "conflict") gate.markConflict(why.current);
-      release();
-      return finish(why.kind === "rejected" ? { kind: "rejected", code: why.code ?? String(INVALID) } : { kind: why.kind });
+    const { outcome, version } = await publishDraft({ saver: gate, gateway: versionsGateway, designId: source.id, label, publishedVersion: published.current, current: () => documentRef.current });
+    if (version) {
+      published.current = Math.max(published.current, version.version);
+      setList((current) => (current.kind === "ready" && !current.items.some((item) => item.version === version.version) ? { ...current, items: [...current.items, version] } : current));
     }
-  }, [versionsGateway, source.id, t, refused]);
+    return finish(outcome);
+  }, [versionsGateway, source.id, t]);
 
   const confirmRestore = useCallback(async (): Promise<void> => {
     if (!versionsGateway || !saver.current || asked === null) return;
@@ -449,7 +423,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
       release();
       setMessage({ kind: "ok", text: t(key("publish.restored"), { version }) });
     } catch (error) {
-      const why = refused(error);
+      const why = draftRefusal(error);
       if (why.kind === "conflict") gate.markConflict(why.current);
       release();
       setAsked(null);
@@ -461,7 +435,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
       });
     }
     setBusy(null);
-  }, [versionsGateway, source.id, t, refused, asked, status.kind, now]);
+  }, [versionsGateway, source.id, t, asked, status.kind, now]);
 
   const versionsApi = useMemo<VersionsApi>(() => ({
     list, busy, message, canReload: onReload !== undefined,
