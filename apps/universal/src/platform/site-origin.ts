@@ -19,12 +19,3 @@ export const siteOrigin = (): string => personalLinkOrigin(environment());
  * EXPO_PUBLIC_SITE_URL; without it the RSVP origin is used (right when one domain serves both).
  */
 export const publicSiteOrigin = (): string => resolvePublicSiteOrigin(environment());
-
-/**
- * Origin of the web app itself (this Expo web build): where iOS and Android open the design editor in a web view. Set it with
- * EXPO_PUBLIC_APP_URL; without it the RSVP origin is used, right only when one domain serves the app and the site.
- */
-export const appOrigin = (): string => {
-  const app = process.env.EXPO_PUBLIC_APP_URL?.trim();
-  return app ? app.replace(/\/+$/, "") : siteOrigin();
-};
