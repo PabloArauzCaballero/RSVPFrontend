@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { applyTemplateDocument, wearsLook } from "@rsvp/design-editor/core";
 import type { TemplateChoice } from "@rsvp/design-editor/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
@@ -10,19 +10,27 @@ import { useStyles } from "../ui";
 import { DesignLivePreview } from "../design-live-preview";
 import type { DesignEditorSources } from "../design-editor-data";
 import type { DesignSession } from "./use-design-session";
-import { chosenStyle, SheetGroup, SheetStatus, smallText, useSourceList } from "./parts";
+import { chosenStyle, SheetGroup, SheetStatus, useSourceList } from "./parts";
 
-const CARD_WIDTH = 148;
-const THUMB_HEIGHT = 232;
+/** The thumbnail follows the screen: on an iPhone SE the whole card (picture and name) fits the half-height sheet without scrolling. */
+const THUMB_SHARE = 0.21;
+const THUMB_MIN = 130;
+const THUMB_MAX = 232;
+/** A phone's proportions (360 × 560 frame), so the cover reads as in the real invitation. */
+const THUMB_RATIO = 0.64;
+export const thumbSize = (windowHeight: number): { readonly width: number; readonly height: number } => {
+  const height = Math.round(Math.min(THUMB_MAX, Math.max(THUMB_MIN, windowHeight * THUMB_SHARE)));
+  return { width: Math.round(height * THUMB_RATIO), height };
+};
 
 /**
  * The real invitation in a template, small: the public site's renderer with the celebration's own names, date and photos, so the
  * host chooses by looking. It is a picture to choose by: hidden from the screen reader (the card names the template) and untouchable.
  */
-function TemplateThumb({ celebration, eventType, template }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly template: TemplateChoice }): ReactNode {
+function TemplateThumb({ celebration, eventType, template, size }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly template: TemplateChoice; readonly size: { readonly width: number; readonly height: number } }): ReactNode {
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: CARD_WIDTH, height: THUMB_HEIGHT, overflow: "hidden", borderRadius: radius.md }}>
-      <DesignLivePreview celebration={celebration} eventType={eventType} document={template.document} canvas="mobile" height={THUMB_HEIGHT} />
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size.width, height: size.height, overflow: "hidden", borderRadius: radius.md }}>
+      <DesignLivePreview celebration={celebration} eventType={eventType} document={template.document} canvas="mobile" height={size.height} />
     </View>
   );
 }
@@ -33,10 +41,11 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
   const styles = useStyles();
   const palette = useColors();
   const [load, retry] = useSourceList(sources.templates);
+  const size = thumbSize(useWindowDimensions().height);
   if (load.state !== "ready") return load.state === "loading" ? <SheetStatus busy text={t("designEditor.basic.template.loading")} /> : <SheetStatus text={t("designEditor.basic.template.failed")} retry={retry} retryLabel={t("designEditor.basic.retry")} />;
   if (load.items.length === 0) return <SheetStatus text={t("designEditor.basic.template.none")} />;
   return (
-    <SheetGroup hint={t("designEditor.native.templates.hint")}>
+    <SheetGroup>
       <FlatList
         horizontal
         data={load.items}
@@ -54,16 +63,18 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
             <Pressable accessibilityRole="button" accessibilityState={{ selected: inUse }} aria-selected={inUse}
               accessibilityLabel={inUse ? t("designEditor.looks.templateInUse", { name: item.name }) : t("designEditor.looks.templateUse", { name: item.name })}
               onPress={() => session.edit(applyTemplateDocument(item.document))} testID={`template-card-${item.id}`}
-              style={({ pressed }) => [{ width: CARD_WIDTH + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
-              <TemplateThumb celebration={sources.celebration} eventType={sources.eventType} template={item} />
-              <View style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: spacing[1], paddingHorizontal: spacing[1] }}>
+              style={({ pressed }) => [{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
+              <TemplateThumb celebration={sources.celebration} eventType={sources.eventType} template={item} size={size} />
+              <View style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: spacing[1], paddingHorizontal: spacing[1] }}>
                 <Text numberOfLines={2} style={[styles.label, { flex: 1 }]}>{item.name}</Text>
-                {inUse ? <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><NavIcon name="check" size={16} color={palette.text} /><Text style={[styles.muted, smallText]}>{t("designEditor.looks.inUse")}</Text></View> : null}
+                {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden><NavIcon name="check" size={16} color={palette.text} /></View> : null}
               </View>
             </Pressable>
           );
         }}
       />
+      {/* Under the cards: on a short screen the cards come first, whole, and the explanation after. */}
+      <Text style={styles.muted}>{t("designEditor.native.templates.hint")}</Text>
     </SheetGroup>
   );
 }

@@ -85,6 +85,11 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
         expect(area.y + area.height).toBeLessThanOrEqual(sheet.y + 1);
         expect(area.height).toBeGreaterThan(height * 0.2);
         await page.waitForTimeout(tool === "templates" ? 2500 : 400);
+        if (tool === "templates") {
+          // The first card, picture and name, is whole inside the sheet without scrolling it, even on an iPhone SE.
+          const card = (await page.locator("[data-testid^='template-card-']").first().boundingBox())!;
+          expect(card.y + card.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
+        }
         await nothingCut(page, width);
         await shot(page, `${tag}-0${index + 2}-${tool}`);
       }
