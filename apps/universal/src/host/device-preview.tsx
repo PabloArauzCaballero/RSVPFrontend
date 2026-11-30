@@ -51,7 +51,8 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
   // when guests still see an older published design (the public page reads the published one, this preview the draft).
   const design = useCelebrationDesign(client, celebration.id);
   const { focused } = useScreenFocused();
-  useEffect(() => { if (focused) void design.refetch(); }, [focused]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refetchDesign = design.refetch;
+  useEffect(() => { if (focused) void refetchDesign(); }, [focused, refetchDesign]);
   const record = design.data;
   const designNotice = record ? (record.publishedVersion === null ? "designNeverPublished" : record.hasUnpublishedChanges ? "designUnpublished" : null) : null;
   // One action: open the public page once it exists, otherwise go and publish. Changing the style is secondary.
