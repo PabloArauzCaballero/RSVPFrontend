@@ -163,8 +163,9 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
             : data.items.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
             <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden", ...depth(scheme) }}>
               {appearing.map((guest) => (
-                <View key={`new-${guest.at}-${guest.name}`} role="listitem" testID="appearing-guest" style={{ flexDirection: "row", alignItems: "center", gap: spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: spacing[6], borderBottomWidth: 1, borderBottomColor: palette.border }}>
-                  <Avatar name={guest.name} size={44} />
+                <View key={`new-${guest.at}-${guest.name}`} role="listitem" testID="appearing-guest" style={{ flexDirection: "row", alignItems: "center", gap: narrow ? spacing[3] : spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: narrow ? spacing[4] : spacing[6], borderBottomWidth: 1, borderBottomColor: palette.border }}>
+                  {/* Same inset and avatar as a listed row (`GuestRow`), so nothing shifts when the real row replaces this one. */}
+                  <Avatar name={guest.name} size={narrow ? 40 : 44} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={styles.itemTitle} numberOfLines={2}>{guest.name}</Text>
                     <Text style={styles.muted} numberOfLines={1}>{guest.email ?? guest.phone ?? ""}</Text>

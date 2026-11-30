@@ -424,7 +424,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     <View role="navigation" aria-label={t("host.editor.list")} style={{ gap: spacing[1] }}>
       {profile.parts.map((item) => (
         // Phone: the open part and its fields are one bordered block, so it is clear which fields belong to which part (M2).
-        <View key={item} style={!wide && item === shown ? { borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, backgroundColor: palette.surface, padding: spacing[1] } : undefined}>
+        <View key={item} {...(!wide && item === shown ? { testID: "editor-open-part" } : {})} style={!wide && item === shown ? { borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, backgroundColor: palette.surface, padding: spacing[1] } : undefined}>
           <SectionRow section={item} name={partName(item)} state={states[item]} current={item === shown} onPress={() => go(item)} />
           {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingTop: spacing[4], paddingBottom: spacing[3], paddingHorizontal: spacing[3] }}>{body(item)}</View></Enter> : null}
         </View>

@@ -1,5 +1,5 @@
-import { useState, type PropsWithChildren, type ReactNode, type Ref } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type KeyboardTypeOptions, type TextInput } from "react-native";
+import { useState, useSyncExternalStore, type PropsWithChildren, type ReactNode, type Ref } from "react";
+import { Dimensions, Modal, Pressable, StyleSheet, Text, View, type KeyboardTypeOptions, type TextInput } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
 import { Button, CheckMark, DatePicker, Enter, fonts, Input, NoticeMark, OverlayEnter, overlayAnimation, pressVisual, TimePicker, useColors, useReducedMotion, useTheme } from "@rsvp/ui";
@@ -72,9 +72,19 @@ const sheets: Readonly<Record<ColorTheme, Readonly<Record<"wide" | "compact", Ho
   dark: { wide: createHostStyles(colors.dark, false), compact: createHostStyles(colors.dark, true) }
 };
 
-/** True on a phone-sized window (below `COMPACT_BELOW`): cards and tiles tighten their inner padding. */
+const subscribeToWindow = (onChange: () => void): (() => void) => {
+  const subscription = Dimensions.addEventListener("change", onChange);
+  return () => subscription.remove();
+};
+const isCompactWindow = (): boolean => Dimensions.get("window").width < COMPACT_BELOW;
+
+/**
+ * True on a phone-sized window (below `COMPACT_BELOW`): cards and tiles tighten their inner padding.
+ * It reads a boolean snapshot, not the width: `useStyles()` runs in hundreds of components, and a resize or a rotation
+ * only re-renders them when the window crosses 600 px, never for every pixel (`useWindowDimensions` would).
+ */
 export function useCompact(): boolean {
-  return useWindowDimensions().width < COMPACT_BELOW;
+  return useSyncExternalStore(subscribeToWindow, isCompactWindow, isCompactWindow);
 }
 
 /** The shared host/admin/provider styles for the active scheme and window size. Call it in the component that draws. */
