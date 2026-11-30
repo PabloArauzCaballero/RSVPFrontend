@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DraftGateway } from "../save/autosave.js";
 import { EditorShell } from "../ui/editor-shell.js";
 import { fixture } from "./fixture.js";
+import { openTool } from "./tools.js";
 
 const t = createTranslator("es-BO");
 const design = { id: "d1", name: "Mi invitación", draftVersion: 5, document: fixture() };
@@ -15,7 +16,7 @@ function mount(gateway: DraftGateway = { saveDraft: vi.fn(async (_id: string, ve
   render(<EditorShell design={design} gateway={gateway} t={t} debounceMs={100} {...extra} />);
   return gateway;
 }
-const accentLight = () => within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento") as HTMLInputElement;
+const accentLight = () => { openTool("Colores"); return within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento") as HTMLInputElement; };
 
 describe("EditorShell", () => {
   it("renders the toolbar, pages and a wireframe of the active canvas in es-BO", () => {
@@ -272,8 +273,9 @@ describe("EditorShell", () => {
     const text = document.body.textContent ?? "";
     for (const raw of ["dressCode", "giftsCta", "rsvpCta", "recommendations", "story"]) expect(text, raw).not.toContain(raw);
     expect(within(screen.getByTestId("design-frame")).getAllByText("Botón de regalos").length).toBeGreaterThan(0);
-    expect(within(screen.getByRole("navigation", { name: "Páginas" })).getByText("Código de vestimenta")).toBeTruthy();
     expect(screen.getByText("Obligatorio")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
+    expect(within(screen.getByRole("navigation", { name: "Páginas" })).getByText("Código de vestimenta")).toBeTruthy();
     cleanup();
     render(<EditorShell design={design} gateway={{ saveDraft: vi.fn() }} t={createTranslator("en-US")} />);
     expect(within(screen.getByTestId("design-frame")).getAllByText("Gifts button").length).toBeGreaterThan(0);
@@ -286,8 +288,16 @@ describe("EditorShell", () => {
     expect(screen.getAllByText("hologram").length).toBeGreaterThan(0);
   });
 
-  it("has one main, one navigation and one complementary landmark, none nested in another landmark", () => {
+  it("has one main and one complementary landmark (plus the page list in Advanced), none nested in another landmark", () => {
     mount();
+    // Basic: the invitation (main) and the tools (complementary); the page list is an Advanced aid.
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.queryAllByRole("navigation")).toHaveLength(0);
+    expect(screen.getAllByRole("complementary")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: "Herramientas de diseño" })).toBeTruthy();
+    expect(screen.getByRole("main").closest("section, [role='region']")).toBeNull();
+    expect(screen.getByRole("complementary").closest("section, [role='region'], main")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.getAllByRole("complementary")).toHaveLength(1);
@@ -295,8 +305,11 @@ describe("EditorShell", () => {
     expect(screen.getByRole("complementary").closest("section, [role='region'], main")).toBeNull();
   });
 
-  it("the canvas switch sits with the stage and the caption names the view", () => {
+  it("the canvas switch sits with the stage; in Advanced the caption names the view, in Basic no pixel jargon", () => {
     mount();
+    expect(within(screen.getByRole("main")).getByRole("radio", { name: "Móvil" })).toBeTruthy();
+    expect(screen.getByRole("main").textContent).not.toContain("390 px");
+    fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
     const main = screen.getByRole("main");
     expect(within(main).getByRole("radio", { name: "Móvil" })).toBeTruthy();
     expect(main.textContent).toContain("Vista móvil · 390 px");
@@ -309,6 +322,10 @@ describe("EditorShell", () => {
     window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
     try {
       mount();
+      // Basic on a phone: the tool sheet starts folded, so the invitation is what the host sees first.
+      expect(screen.getAllByRole("tab").every((tab) => tab.getAttribute("aria-selected") === "false")).toBe(true);
+      expect(document.querySelector(".de-sheet")?.hasAttribute("hidden")).toBe(true);
+      fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
       const fold = document.querySelector("details.de-pages-fold") as HTMLDetailsElement;
       expect(fold.open).toBe(false);
       expect(fold.querySelector("summary")?.textContent).toBe("Páginas (10)");
@@ -354,6 +371,7 @@ describe("EditorShell", () => {
       return <button type="button" onClick={() => dispatch({ type: "edit", op: setElementVisible("mobile", id, false), at: now() })}>Ocultar regalos</button>;
     }
     const gateway = mount(undefined, { children: <HideGifts /> });
+    openTool("Estilo");
     fireEvent.click(screen.getByRole("button", { name: "Ocultar regalos" }));
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("El botón de regalos siempre se ve");
