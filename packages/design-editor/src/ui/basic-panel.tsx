@@ -131,6 +131,9 @@ function LookSection({ media, mediaLoad, retryMedia }: { readonly media: MediaSo
           </select>
         </label>
       ) : null}
+      {/* One entrance per page: ten selects in a row buried the rest, so they fold under one line that says how many are on. */}
+      <details className="de-fold" data-testid="animations-fold">
+        <summary>{t(key("look.animationsSummary"), { count: document.pages.filter((page) => pageAnimationOf(page) !== null).length })}</summary>
       {document.pages.map((page) => (
         <label key={page.id} className="de-field">
           <span>{t(key("look.animation"), { page: pageName(page) })}</span>
@@ -141,6 +144,7 @@ function LookSection({ media, mediaLoad, retryMedia }: { readonly media: MediaSo
         </label>
       ))}
       <p id={hintId} className="de-hint">{t(key("look.animationHint"))}</p>
+      </details>
       {veil !== null ? (
         <>
           <label className="de-field de-field--check">

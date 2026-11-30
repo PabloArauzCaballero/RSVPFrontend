@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { giftsIssues, giftsPlacement } from "../model/guards.js";
 import { EditorShell } from "../ui/editor-shell.js";
 import { fixture } from "./fixture.js";
+import { openTool } from "./tools.js";
 
 // jsdom has no PointerEvent: without it the coordinates of fireEvent.pointer* are lost.
 if (!("PointerEvent" in window)) {
@@ -15,6 +16,8 @@ const gateway = { saveDraft: vi.fn(async (_id: string, version: number) => ({ dr
 
 function advanced(translate: typeof t = t, mode = "Avanzado") {
   render(<EditorShell design={{ id: "d1", name: "Mi invitación", draftVersion: 1, document: fixture() }} gateway={gateway} t={translate} debounceMs={50} />);
+  // On a phone the Basic level keeps the level switch in its «Estilo» tool (the bar has no room); wide, it is in the bar.
+  if (!screen.queryByRole("radio", { name: mode })) openTool(translate("designEditor.tools.style"));
   fireEvent.click(screen.getByRole("radio", { name: mode }));
 }
 const page = (name: string) => screen.getByRole("region", { name });

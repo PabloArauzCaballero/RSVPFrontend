@@ -319,13 +319,33 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 .de-pair-name { font-weight: 500; }
 /* Teléfono: las tarjetas en una fila que se desliza, para que la hoja no crezca. */
 .de-shell[data-layout="dock"] .de-cards { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 112px; overflow-x: auto; padding-bottom: 4px; }
-/* Teléfono: la barra en una rejilla de dos filas. Volver | nombre y guardado | deshacer/rehacer; debajo, lienzo y nivel. */
-.de-shell[data-layout="dock"] .de-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back title history" "back status history" "canvas mode mode"; align-items: center; gap: 0 10px; row-gap: 0; }
+/* Teléfono: la barra en una rejilla. Volver | nombre y guardado | deshacer/rehacer; debajo, lienzo y «Publicar». */
+.de-shell[data-layout="dock"] .de-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "back title history" "back status history" "canvas canvas publish"; align-items: center; gap: 0 10px; }
 .de-shell[data-layout="dock"] .de-tools { display: contents; }
 .de-shell[data-layout="dock"] .de-back { grid-area: back; }
 .de-shell[data-layout="dock"] .de-title { grid-area: title; align-self: end; }
-.de-shell[data-layout="dock"] .de-status { grid-area: status; align-self: start; min-height: 0; font-size: 13px; gap: 4px; }
-.de-shell[data-layout="dock"] .de-status svg { width: 14px; height: 14px; }
+.de-shell[data-layout="dock"] .de-status { grid-area: status; align-self: start; min-height: 0; font-size: 13px; gap: 4px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.de-shell[data-layout="dock"] .de-status > span { overflow: hidden; text-overflow: ellipsis; }
+.de-shell[data-layout="dock"] .de-status svg { width: 14px; height: 14px; flex: none; }
 .de-shell[data-layout="dock"] .de-history { grid-area: history; margin: 0; gap: 6px; }
 .de-shell[data-layout="dock"] .de-group[data-bar="canvas"] { grid-area: canvas; margin-top: 8px; justify-self: start; }
-.de-shell[data-layout="dock"] .de-group[data-bar="mode"] { grid-area: mode; margin-top: 8px; justify-self: end; }
+
+/* Pasada 3: guardado visible, publicar a un toque y la hoja que entra sin saltos. */
+.de-status { padding: 0 12px; border-radius: 999px; }
+.de-shell:not([data-layout="dock"]) .de-status { min-height: 36px; align-self: center; background: var(--de-surface-muted); }
+.de-shell:not([data-layout="dock"]) .de-status[data-kind="conflict"], .de-shell:not([data-layout="dock"]) .de-status[data-kind="rejected"] { background: var(--de-danger-bg); }
+.de-shell[data-layout="dock"] .de-status { padding: 0; }
+.de-publish-cta { order: 4; }
+.de-shell[data-layout="side"] .de-publish-cta { margin-left: 4px; }
+.de-shell[data-layout="dock"] .de-publish-cta { grid-area: publish; margin-top: 8px; padding: 0 12px; }
+.de-levels { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--de-border); }
+.de-levels .de-group { display: inline-flex; }
+.de-fold { margin: 0 0 12px; border: 1px solid var(--de-border); border-radius: 8px; padding: 0 12px; }
+.de-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.de-fold[open] { padding-bottom: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .de-sheet:not([hidden]) { animation: de-sheet-in 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes de-sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+/* Lo oculto a la vista (títulos para el lector, la región viva) se posiciona dentro de su caja: no estira el desplazamiento de la app. */
+.de-shell[data-fit="true"], .de-sheet, .de-tabpanel { position: relative; }

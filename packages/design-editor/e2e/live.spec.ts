@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toAdvanced } from "./tools.js";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/lienzo-invitacion-real");
 mkdirSync(EVIDENCE, { recursive: true });
@@ -33,7 +34,7 @@ for (const width of [360, 768, 1280]) {
       expect(view && view.y >= 0 && view.y + view.height <= 900 + 1 && view.height >= 120).toBe(true);
       await page.screenshot({ path: join(EVIDENCE, `basico-${width}-${scheme}.png`), fullPage: true });
       // Advanced: canvas + live view beside it (wide) or behind «Editar / Ver» (phone).
-      await page.getByRole("radio", { name: "Avanzado" }).click();
+      await toAdvanced(page);
       if (width <= 960) {
         await expect(page.getByRole("radio", { name: "Editar" })).toBeVisible();
         await expect(page.getByTestId("live-preview")).toBeHidden();

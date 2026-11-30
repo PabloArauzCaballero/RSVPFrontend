@@ -22,7 +22,7 @@ export const designEditorEsBO = {
     fontPairs: "Combinaciones de letras", pairUse: "Usar la combinación {{name}}", pairInUse: "{{name}}, la combinación en uso", pairApplied: "Combinación {{name}} aplicada.",
     pair: { classic: "Clásica", romantic: "Romántica", editorial: "Editorial", modern: "Moderna", festive: "Festiva", sober: "Sobria" }
   },
-  tools: { label: "Herramientas de diseño", template: "Plantilla", colours: "Colores", fonts: "Letras", photos: "Fotos", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", fold: "Ver invitación", noTemplates: "No hay otras plantillas para elegir aquí." },
+  tools: { label: "Herramientas de diseño", template: "Plantilla", colours: "Colores", fonts: "Letras", photos: "Fotos", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", fold: "Ver invitación", levelsHint: "El nivel Avanzado te deja mover cada elemento en el lienzo.", noTemplates: "No hay otras plantillas para elegir aquí." },
   save: {
     saved: "Borrador guardado.",
     dirty: "Cambios sin guardar…",
@@ -79,6 +79,7 @@ export const designEditorEsBO = {
       variants: { classic: "Clásica", minimal: "Minimalista", editorial: "Editorial", festive: "Festiva", corporate: "Corporativa", arch: "Arco con marco doble", hanging: "Colgante de cordel", deco: "Art déco con puertas", poster: "Póster a sangre" },
       animation: "Animación de {{page}}",
       animations: { none: "Ninguna", aparecer: "Aparecer", "revelar-telon": "Revelar como telón", "abrir-puertas": "Abrir puertas" },
+      animationsSummary_one: "Animaciones de entrada ({{count}} activa)", animationsSummary_other: "Animaciones de entrada ({{count}} activas)",
       animationHint: "Se juega una vez y se omite si la persona pidió menos movimiento. La duración la fija el diseño.",
       veil: "Velo de la foto",
       veilGraded: "Degradado: fuerte solo detrás del texto",

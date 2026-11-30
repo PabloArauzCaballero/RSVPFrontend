@@ -135,3 +135,34 @@ describe("the accent is the colour of the buttons too", () => {
     expect(setBasicColour("light", "canvas", same.tokens.palettes.light.canvas)(same)).toBe(same);
   });
 });
+
+describe("saving and publishing are clear (M4, pass 3)", () => {
+  it("«Publicar» sits in the bar, opens the publishing tool and steps aside while it is open; without versions there is none", () => {
+    mount();
+    const cta = within(screen.getByRole("banner")).getByRole("button", { name: "Publicar" });
+    fireEvent.click(cta);
+    expect(screen.getByRole("tab", { name: "Publicar" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("button", { name: "Publicar" })).toHaveLength(1);
+    expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Publicar" })).toBeTruthy();
+    cleanup();
+    render(<EditorShell design={{ id: "d1", name: "Ana y Luis", draftVersion: 1, document: fixture() }} gateway={{ saveDraft: vi.fn() }} t={t} />);
+    expect(screen.queryByTestId("open-publish")).toBeNull();
+  });
+
+  it("undo and redo name their keyboard shortcuts", () => {
+    mount();
+    expect(screen.getByRole("button", { name: "Deshacer" }).getAttribute("aria-keyshortcuts")).toContain("Control+Z");
+    expect(screen.getByRole("button", { name: "Rehacer" }).getAttribute("aria-keyshortcuts")).toContain("Control+Shift+Z");
+  });
+
+  it("the entrance of every page folds under one line that says how many are on", () => {
+    mount();
+    openTool("Estilo");
+    const fold = screen.getByTestId("animations-fold") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector("summary")?.textContent).toBe("Animaciones de entrada (0 activas)");
+    fireEvent.change(screen.getByRole("combobox", { name: "Animación de Portada" }), { target: { value: "aparecer" } });
+    expect(fold.querySelector("summary")?.textContent).toBe("Animaciones de entrada (1 activa)");
+  });
+});
+

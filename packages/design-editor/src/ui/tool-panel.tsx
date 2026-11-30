@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useBasicSections, type BasicSources } from "./basic-panel.js";
 import { useEditor } from "./editor-context.js";
 
@@ -20,6 +20,8 @@ export interface ToolPanelProps extends BasicSources {
   readonly publish: ReactNode;
   /** Extra panels of later editor levels, under «Estilo». */
   readonly extra?: ReactNode;
+  /** Phone: the Basic / Advanced switch, which does not fit the bar there; it heads «Estilo» (Advanced puts it back in the bar). */
+  readonly levels?: ReactNode;
 }
 
 /**
@@ -27,11 +29,14 @@ export interface ToolPanelProps extends BasicSources {
  * a sheet over the tab bar (phone), so the invitation stays in view while it changes. Every tool stays mounted while hidden: a
  * text being typed, a list already loaded or an upload in progress survive switching tools.
  */
-export function ToolPanel({ active, onActive, dock, contrast, publish, extra, ...sources }: ToolPanelProps) {
+export function ToolPanel({ active, onActive, dock, contrast, publish, extra, levels, ...sources }: ToolPanelProps) {
   const { t } = useEditor();
   const sections = useBasicSections(sources);
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sheet = useRef<HTMLDivElement | null>(null);
+  // Each tool opens at its top, not where the previous one was scrolled to.
+  useEffect(() => { if (sheet.current) sheet.current.scrollTop = 0; }, [active]);
   const tools = TOOLS.filter((tool) => tool !== "publish" || publish !== null);
   const panels: Readonly<Record<ToolId, ReactNode>> = {
     template: sections.template ?? <p className="de-hint">{t(key("noTemplates"))}</p>,
@@ -40,7 +45,7 @@ export function ToolPanel({ active, onActive, dock, contrast, publish, extra, ..
     photos: <>{sections.photos}{sections.drawings}</>,
     texts: sections.texts,
     sections: <>{sections.sections}{sections.giftsNote}</>,
-    style: <>{sections.spacing}{sections.look}{extra}</>,
+    style: <>{levels ? <div className="de-levels"><p className="de-hint">{t(key("levelsHint"))}</p>{levels}</div> : null}{sections.spacing}{sections.look}{extra}</>,
     publish
   };
   const pick = (tool: ToolId): void => onActive(dock && active === tool ? null : tool);
@@ -67,7 +72,7 @@ export function ToolPanel({ active, onActive, dock, contrast, publish, extra, ..
           </button>
         ))}
       </div>
-      <div className="de-sheet" hidden={active === null}>
+      <div className="de-sheet" ref={sheet} hidden={active === null}>
         {dock && active !== null ? (
           <div className="de-sheet-head">
             {/* The tool's own section keeps the real heading; this one only repeats its name on screen. */}

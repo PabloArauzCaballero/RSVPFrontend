@@ -561,6 +561,11 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
       { value: "mobile", text: t(key("canvas.mobile")), icon: <PhoneIcon /> }, { value: "desktop", text: t(key("canvas.desktop")), icon: <DesktopIcon /> }
     ]} />
   );
+  const modeSwitch = (
+    <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} role="mode" options={[
+      { value: "basic", text: t(key("mode.basic")), icon: <SlidersIcon /> }, { value: "advanced", text: t(key("mode.advanced")), icon: <LayersIcon /> }
+    ]} />
+  );
   const publishPanel = versionsGateway ? <><PublishPanel versions={versionsApi} timeZone={timeZone} locale={locale} /><p className="de-hint">{t(key("basic.hint"))}</p></> : null;
 
   return (
@@ -576,13 +581,15 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
         </span>
         <div className="de-tools">
           {dock ? canvasSwitch : null}
-          <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} role="mode" options={[
-            { value: "basic", text: t(key("mode.basic")), icon: <SlidersIcon /> }, { value: "advanced", text: t(key("mode.advanced")), icon: <LayersIcon /> }
-          ]} />
+          {dock ? null : modeSwitch}
           <div className="de-history">
-            <button type="button" className="de-btn de-btn--icon" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })} title={t(key("history.undoShortcut"))}><UndoIcon /><span className="de-btn-text">{t(key("history.undo"))}</span></button>
-            <button type="button" className="de-btn de-btn--icon" disabled={!canRedo(state)} onClick={() => dispatch({ type: "redo" })} title={t(key("history.redoShortcut"))}><RedoIcon /><span className="de-btn-text">{t(key("history.redo"))}</span></button>
+            <button type="button" className="de-btn de-btn--icon" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })} title={t(key("history.undoShortcut"))} aria-keyshortcuts="Control+Z Meta+Z"><UndoIcon /><span className="de-btn-text">{t(key("history.undo"))}</span></button>
+            <button type="button" className="de-btn de-btn--icon" disabled={!canRedo(state)} onClick={() => dispatch({ type: "redo" })} title={t(key("history.redoShortcut"))} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><RedoIcon /><span className="de-btn-text">{t(key("history.redo"))}</span></button>
           </div>
+          {/* The goal of the screen, always one tap away: it opens the publishing tool (and hides while that tool is open, so there is one «Publicar»). */}
+          {tools && versionsGateway && tool !== "publish" ? (
+            <button type="button" className="de-btn de-btn--primary de-publish-cta" data-testid="open-publish" onClick={() => setTool("publish")}><CheckIcon />{t(key("tools.publish"))}</button>
+          ) : null}
         </div>
       </header>
       {stopped ? (
@@ -639,7 +646,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           </div>
         </main>
         {tools ? (
-          <ToolPanel active={tool} onActive={setTool} dock={narrow} contrast={contrast} publish={publishPanel} extra={children}
+          <ToolPanel active={tool} onActive={setTool} dock={narrow} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: modeSwitch } : {})}
             {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} {...(eventTags ? { eventTags } : {})} {...(identity ? { identity } : {})} />
         ) : (
           <aside className="de-panel" aria-label={t(key("basic.title"))}>

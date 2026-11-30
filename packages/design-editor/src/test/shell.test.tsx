@@ -325,6 +325,8 @@ describe("EditorShell", () => {
       // Basic on a phone: the tool sheet starts folded, so the invitation is what the host sees first.
       expect(screen.getAllByRole("tab").every((tab) => tab.getAttribute("aria-selected") === "false")).toBe(true);
       expect(document.querySelector(".de-sheet")?.hasAttribute("hidden")).toBe(true);
+      expect(within(screen.getByRole("banner")).queryByRole("radio", { name: "Avanzado" })).toBeNull();
+      openTool("Estilo");
       fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
       const fold = document.querySelector("details.de-pages-fold") as HTMLDetailsElement;
       expect(fold.open).toBe(false);
