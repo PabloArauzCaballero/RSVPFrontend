@@ -187,7 +187,10 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: spacing[2] }}>
                 <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.publish.share")}</Text>
                 {justPublished ? null : <Text style={styles.muted}>{t("host.publish.status.PUBLISHED")}</Text>}
-                <Text selectable style={styles.body} accessibilityLabel={t("host.publish.link")}>{url}</Text>
+                {/* The link sits in its own quiet box: it is the thing this screen hands over, so it reads as a value, not as one more sentence (M2). */}
+                <View style={{ borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surfaceMuted, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[3] }}>
+                  <Text selectable style={[styles.body, { fontWeight: "500" }]} accessibilityLabel={t("host.publish.link")}>{url}</Text>
+                </View>
                 {copied ? <Notice kind="success">{t("host.publish.copied")}</Notice> : null}
               </View>
             </View>
@@ -203,13 +206,15 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
             />
             <CelebrationErrorNotice error={indexing.error} onReload={refetch} />
           </View>
-          <Text style={styles.label}>{t("host.publish.whatsappPreview")}</Text>
-          <View style={[styles.card, { maxWidth: OG_WIDTH, padding: 0, overflow: "hidden" }]} testID="whatsapp-card">
-            {cover ? <Image source={{ uri: cover }} style={{ width: OG_WIDTH, height: OG_HEIGHT }} accessibilityIgnoresInvertColors /> : null}
-            <View style={{ padding: 12, gap: 4 }}>
-              <Text style={styles.label}>{title}</Text>
-              <Text style={styles.muted}>{description}</Text>
-              <Text style={styles.muted}>{url}</Text>
+          <View style={{ gap: spacing[2], paddingTop: spacing[2] }}>
+            <Text style={styles.label}>{t("host.publish.whatsappPreview")}</Text>
+            <View style={[styles.card, { width: "100%", maxWidth: OG_WIDTH, padding: 0, gap: 0, overflow: "hidden" }]} testID="whatsapp-card">
+              {cover ? <Image source={{ uri: cover }} style={{ width: "100%", aspectRatio: OG_WIDTH / OG_HEIGHT }} accessibilityIgnoresInvertColors /> : null}
+              <View style={{ padding: 12, gap: 4 }}>
+                <Text style={styles.label}>{title}</Text>
+                <Text style={styles.muted}>{description}</Text>
+                <Text style={styles.muted}>{url}</Text>
+              </View>
             </View>
           </View>
         </View>
