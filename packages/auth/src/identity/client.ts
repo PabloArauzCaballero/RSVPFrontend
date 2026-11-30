@@ -34,6 +34,8 @@ export type RegistrationLocale = "es-BO" | "en-US";
 export interface PasswordRecoveryInput { email: string; }
 /** `token` is the `token` query parameter of the e-mail link. */
 export interface PasswordResetInput { token: string; newPassword: string; }
+/** Signed-in password change: the current password and the new one (12 to 128 characters). */
+export interface PasswordChangeInput { currentPassword: string; newPassword: string; }
 
 /**
  * How the refresh token travels. `body` (native): in JSON, kept in the keychain. `cookie` (web):
@@ -95,6 +97,13 @@ export class IdentityClient {
   /** Consumes the single-use link, sets the new password and ends every session (Identity 1.3.0). */
   async resetPassword(input: PasswordResetInput): Promise<void> {
     await this.api.request<void, PasswordResetInput>("/identity/auth/password-reset", { method: "POST", body: input, auth: false, headers: this.headers });
+  }
+  /**
+   * Signed-in password change. 422 on `currentPassword` when it is wrong. Identity ends every other session (and forgets the
+   * trusted devices); the answer is a new session for this device, with the same transport rules as login.
+   */
+  async changePassword(accessToken: string, input: PasswordChangeInput): Promise<Session> {
+    return sessionFromTokens(await this.api.request<TokenPair, PasswordChangeInput>("/identity/auth/password", { method: "POST", body: input, auth: false, headers: { ...this.headers, authorization: `Bearer ${accessToken}` } }));
   }
   /** Consumes the single-use verification link (Identity 1.3.0). */
   async confirmEmail(token: string): Promise<void> {

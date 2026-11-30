@@ -75,6 +75,8 @@ export function validateRegistration(input: unknown): ReturnType<typeof validate
 /** Step 2 on its own, with the same company rule. */
 export function validateRegistrationAccount(input: unknown): ReturnType<typeof validate<typeof registrationAccountSchema>> { return withCompanyRule(registrationAccountSchema, input); }
 export const passwordResetSchema = z.object({ token: z.string().min(1, "linkInvalid").max(MAX_LINK_TOKEN, "linkInvalid"), newPassword });
+/** Signed-in password change: the current password is only checked by Identity (422 on `currentPassword`). */
+export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1, "required").max(MAX_PASSWORD, "tooLong"), newPassword });
 
 /** Validation keys are translated by the app (`auth.validation.<key>`); this returns the first issue per field. */
 export function validate<TSchema extends z.ZodTypeAny>(schema: TSchema, input: unknown): { readonly ok: true; readonly value: z.infer<TSchema> } | { readonly ok: false; readonly errors: Readonly<Record<string, string>> } {

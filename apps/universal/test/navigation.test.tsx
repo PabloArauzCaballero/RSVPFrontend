@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminNav, ADMIN_ROUTES } from "../src/admin/admin-screen";
 import { HOST_ROUTES, hostNav, type HostRoute } from "../src/host/routes";
 import { ActionButton, OverflowMenu } from "../src/host/ui";
-import { barSplit, isCurrentDestination, Screen } from "../src/host/shell";
+import { accountBar, barSplit, isCurrentDestination, Screen } from "../src/host/shell";
 import { portalNav, PORTAL_ROUTES } from "../src/provider/frame";
 import { baseHandlers, fakeClient, renderApp } from "./support";
 
@@ -12,12 +12,12 @@ const t = (key: string): string => key;
 const tabKeys = (nav: ReturnType<typeof hostNav>): string[] => nav.flatMap((item) => (item.tabs ?? []).map((tab) => tab.key));
 
 describe("two-level navigation", () => {
-  it("host: six destinations, and every route that used to be a menu entry is exactly one tab", () => {
+  it("host: seven destinations (M3 added Profile), and every route that used to be a menu entry is exactly one tab", () => {
     const nav = hostNav(t, "c-1");
-    expect(nav.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation", "alerts", "settings"]);
+    expect(nav.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation", "alerts", "settings", "profile"]);
     const keys = tabKeys(nav);
     expect(new Set(keys).size).toBe(keys.length);
-    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "design", "preview", "publish", "settings", "modes", "celebrations", "organizations"];
+    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "design", "preview", "publish", "settings", "modes", "celebrations", "organizations", "profile"];
     expect([...keys].sort()).toEqual([...formerEntries].sort());
     expect(Object.keys(HOST_ROUTES).length).toBeGreaterThan(keys.length); // sub-routes (import, groups…) report their parent tab
   });
@@ -61,6 +61,21 @@ describe("two-level navigation", () => {
     expect(barSplit(4, true)).toBe(4);
     expect(barSplit(5, true)).toBe(4);
     expect(barSplit(5, false)).toBe(5);
+  });
+
+  it("M3: on a phone the host bar is the four main destinations plus Profile; Notices and Settings are reached from Profile and light it", () => {
+    const nav = hostNav(t, "c-1");
+    const profile = nav.find((item) => item.key === "profile");
+    expect(profile).toMatchObject({ account: true, href: "/perfil?c=c-1", label: "host.dest.profile" });
+    expect(nav.filter((item) => item.viaAccount).map((item) => item.key)).toEqual(["alerts", "settings"]);
+    const bar = accountBar(nav, "summary");
+    expect(bar?.tabs.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation"]);
+    expect(bar?.account.key).toBe("profile");
+    expect(bar?.accountActive).toBe(false);
+    for (const current of ["profile", "notifications", "preferences", "settings", "publish", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
+    // Admin and provider areas have no account destination: they keep their «Más» sheet.
+    expect(accountBar(adminNav(t), "users")).toBeNull();
+    expect(accountBar(portalNav(t), "home")).toBeNull();
   });
 });
 
