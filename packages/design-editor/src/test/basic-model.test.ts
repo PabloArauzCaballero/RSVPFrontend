@@ -3,7 +3,7 @@ import { design } from "@rsvp/celebration-theme";
 import { applyFontPair, FONT_PAIRS, moveSection, sectionRows, sectionSwitch, wearsLook } from "../model/basic.js";
 import { setElementVisible } from "../model/ops.js";
 import { createAutosaver } from "../save/autosave.js";
-import { draftRefusal, publishDraft } from "../save/publish.js";
+import { draftRefusal, publishDraft, restoreDraft } from "../save/publish.js";
 import type { VersionsGateway } from "../save/versions.js";
 import { fixture } from "./fixture.js";
 
@@ -102,6 +102,64 @@ describe("publicar igual en todas las superficies", () => {
     const publish = vi.fn();
     expect((await publishDraft({ saver, gateway: gateway(publish), designId: "d1", label: "", publishedVersion: 0, current: () => doc })).outcome).toEqual({ kind: "blocked" });
     expect(publish).not.toHaveBeenCalled();
+    saver.dispose();
+  });
+
+  it("lo que se escribe mientras corre la publicación se guarda después, con la versión nueva", async () => {
+    const doc = fixture();
+    const save = vi.fn(async (_id: string, at: number) => ({ draftVersion: at + 1 }));
+    const saver = createAutosaver({ designId: "d1", draftVersion: 3, gateway: { saveDraft: save }, debounceMs: 5 });
+    const first = applyFontPair("fraunces", "dm-sans")(doc);
+    const typed = applyFontPair("marcellus", "figtree")(first);
+    let current = first;
+    saver.notify(first);
+    const publish = vi.fn(async (_id: string, at: number) => { current = typed; return { draftVersion: at + 1, version: version(2) }; });
+    const result = await publishDraft({ saver, gateway: gateway(publish), designId: "d1", label: "", publishedVersion: 1, current: () => current });
+    expect(result.outcome).toEqual({ kind: "published", version: 2 });
+    expect(publish).toHaveBeenCalledWith("d1", 4, "");
+    expect(saver.status.kind).toBe("dirty");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(save).toHaveBeenLastCalledWith("d1", 5, typed);
+    expect(saver.status.kind).toBe("saved");
+    saver.dispose();
+  });
+});
+
+describe("restaurar una versión igual en todas las superficies", () => {
+  const restoring = (restore: VersionsGateway["restore"]): VersionsGateway => ({ restore, list: async () => ({ items: [], nextBefore: null }), publish: async () => { throw new Error("x"); } });
+
+  it("guarda lo pendiente, restaura con la versión guardada y sigue desde el borrador del servidor", async () => {
+    const doc = fixture();
+    const save = vi.fn(async (_id: string, at: number) => ({ draftVersion: at + 1 }));
+    const saver = createAutosaver({ designId: "d1", draftVersion: 3, gateway: { saveDraft: save } });
+    saver.notify(applyFontPair("fraunces", "dm-sans")(doc));
+    const restore = vi.fn(async (_id: string, _version: number, at: number) => ({ draftVersion: at + 1, document: doc }));
+    const result = await restoreDraft({ saver, gateway: restoring(restore), designId: "d1", version: 1, warned: false });
+    expect(restore).toHaveBeenCalledWith("d1", 1, 4);
+    expect(result).toEqual({ kind: "restored", document: doc, draftVersion: 5 });
+    expect(saver.draftVersion).toBe(5);
+    expect(saver.status.kind).toBe("saved");
+    saver.dispose();
+  });
+
+  it("si lo pendiente no se pudo guardar y no se avisó, no restaura y pide volver a preguntar", async () => {
+    const doc = fixture();
+    const saver = createAutosaver({ designId: "d1", draftVersion: 3, gateway: { saveDraft: async () => { throw failure(422, { code: "X" }); } } });
+    saver.notify(applyFontPair("fraunces", "dm-sans")(doc));
+    const restore = vi.fn(async () => ({ draftVersion: 9, document: doc }));
+    expect(await restoreDraft({ saver, gateway: restoring(restore), designId: "d1", version: 1, warned: false })).toEqual({ kind: "unsaved" });
+    expect(restore).not.toHaveBeenCalled();
+    expect((await restoreDraft({ saver, gateway: restoring(restore), designId: "d1", version: 1, warned: true })).kind).toBe("restored");
+    saver.dispose();
+  });
+
+  it("un 409 al restaurar detiene el guardado", async () => {
+    const doc = fixture();
+    const saver = createAutosaver({ designId: "d1", draftVersion: 3, gateway: { saveDraft: async () => ({ draftVersion: 4 }) } });
+    const result = await restoreDraft({ saver, gateway: restoring(async () => { throw failure(409, { currentVersion: 7 }); }), designId: "d1", version: 1, warned: false });
+    expect(result).toEqual({ kind: "refused", refusal: { kind: "conflict", current: 7 } });
+    expect(saver.status).toEqual({ kind: "conflict", currentVersion: 7 });
+    void doc;
     saver.dispose();
   });
 });

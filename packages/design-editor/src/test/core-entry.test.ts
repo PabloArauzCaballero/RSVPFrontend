@@ -25,5 +25,8 @@ describe("entrada ./core para el editor nativo", () => {
     walk(join(src, "core.ts"), seen, outside);
     expect([...outside].filter((specifier) => !ALLOWED.has(specifier))).toEqual([]);
     expect([...seen].some((file) => file.includes(`${"/"}ui${"/"}`) || file.includes(`${"/"}custom${"/"}`))).toBe(false);
+    // Neither a dynamic import, a require nor a DOM global used without importing anything.
+    const offenders = [...seen].filter((file) => /\bimport\(|\brequire\(|\b(window|document|localStorage|navigator)\./.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
+    expect(offenders).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ import { ComponentPalette, ElementInspector } from "./canvas-panels.js";
 import { ContrastPanel } from "./contrast-panel.js";
 import { PublishPanel, type VersionsApi, type VersionsList } from "./publish-panel.js";
 import type { PublishOutcome, VersionsGateway } from "../save/versions.js";
-import { draftRefusal, publishDraft } from "../save/publish.js";
+import { publishDraft, restoreDraft } from "../save/publish.js";
 import { EditorProvider, type FocusTarget, type Translate } from "./editor-context.js";
 import { CustomCodePanel } from "./custom-code-panel.js";
 import { ImagePanel } from "./image-panel.js";
@@ -409,24 +409,17 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
     const version = asked;
     const warned = UNSAVED.has(status.kind);
     setBusy({ kind: "restoring", version }); setMessage(null);
-    await gate.flush();
+    const outcome = await restoreDraft({ saver: gate, gateway: versionsGateway, designId: source.id, version, warned });
     // The edits could not be saved and she was not told: say so now and let her decide again.
-    if (gate.status.kind !== "saved" && !warned) { setBusy(null); return; }
-    const release = gate.hold();
-    try {
-      const result = await versionsGateway.restore(source.id, version, gate.draftVersion);
+    if (outcome.kind === "unsaved") { setBusy(null); return; }
+    setAsked(null);
+    if (outcome.kind === "restored") {
       // One undoable step: the previous document stays in the history, so «Deshacer» really brings it back.
-      dispatch({ type: "replace", document: result.document, at: now() });
-      gate.resume(result.draftVersion, result.document);
-      setServerWarnings(result.warnings ?? null);
-      setAsked(null);
-      release();
+      dispatch({ type: "replace", document: outcome.document, at: now() });
+      setServerWarnings(outcome.warnings ?? null);
       setMessage({ kind: "ok", text: t(key("publish.restored"), { version }) });
-    } catch (error) {
-      const why = draftRefusal(error);
-      if (why.kind === "conflict") gate.markConflict(why.current);
-      release();
-      setAsked(null);
+    } else {
+      const why = outcome.refusal;
       setMessage({
         kind: "error",
         text: why.kind === "conflict" ? t(key("publish.restoreConflict")) : why.kind === "signIn" ? t(key("publish.restoreSignIn")) : why.kind === "forbidden" ? t(key("publish.restoreForbidden"))

@@ -65,3 +65,32 @@ export async function publishDraft({ saver, gateway, designId, label, publishedV
     return { outcome: why.kind === "rejected" ? { kind: "rejected", code: why.code ?? String(INVALID) } : { kind: why.kind } };
   }
 }
+
+export type RestoreDraftResult =
+  | { readonly kind: "restored"; readonly document: Doc; readonly draftVersion: number; readonly warnings?: readonly design.DesignWarning[] }
+  /** The pending edits could not be saved and the host had not been told: ask again, now saying so. */
+  | { readonly kind: "unsaved" }
+  | { readonly kind: "refused"; readonly refusal: DraftRefusal };
+
+/**
+ * Copies a published version into the draft (it does not publish, P15), the same way on every surface: save what is pending
+ * first; if that failed and the host was not warned, stop so the question can be asked again with the warning; keep the
+ * autosaver quiet during the request and carry on from the server's draft. The caller puts the returned document in the editor
+ * as ONE undoable step («Deshacer» brings the previous one back). A 409 stops the autosaver.
+ */
+export async function restoreDraft({ saver, gateway, designId, version, warned }: { readonly saver: Autosaver; readonly gateway: VersionsGateway; readonly designId: string; readonly version: number; readonly warned: boolean }): Promise<RestoreDraftResult> {
+  await saver.flush();
+  if (saver.status.kind !== "saved" && !warned) return { kind: "unsaved" };
+  const release = saver.hold();
+  try {
+    const result = await gateway.restore(designId, version, saver.draftVersion);
+    saver.resume(result.draftVersion, result.document);
+    release();
+    return { kind: "restored", document: result.document, draftVersion: result.draftVersion, ...(result.warnings ? { warnings: result.warnings } : {}) };
+  } catch (error) {
+    const refusal = draftRefusal(error);
+    if (refusal.kind === "conflict") saver.markConflict(refusal.current);
+    release();
+    return { kind: "refused", refusal };
+  }
+}

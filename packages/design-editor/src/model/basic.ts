@@ -24,10 +24,10 @@ export const FONT_PAIRS: readonly { readonly id: string; readonly heading: strin
 export const applyFontPair = (heading: string, body: string): DocumentOp => (doc) => setFontFamily("body", body)(setFontFamily("heading", heading)(doc));
 
 /** True when the document wears this template's look (palette and fonts): its card says «En uso». */
-export const wearsLook = (document: Doc, candidate: Doc): boolean =>
-  document.tokens.typography.heading.family === candidate.tokens.typography.heading.family
-  && document.tokens.typography.body.family === candidate.tokens.typography.body.family
-  && (Object.keys(candidate.tokens.palettes.light) as design.PaletteRole[]).every((role) => document.tokens.palettes.light[role] === candidate.tokens.palettes.light[role]);
+export const wearsLook = (doc: Doc, candidate: Doc): boolean =>
+  doc.tokens.typography.heading.family === candidate.tokens.typography.heading.family
+  && doc.tokens.typography.body.family === candidate.tokens.typography.body.family
+  && (Object.keys(candidate.tokens.palettes.light) as design.PaletteRole[]).every((role) => doc.tokens.palettes.light[role] === candidate.tokens.palettes.light[role]);
 
 /** One section page as the Basic level lists it: on or off, and locked when it holds the gifts button (P22: it can never be hidden). */
 export interface SectionRow { readonly pageId: string; readonly section: string; readonly on: boolean; readonly locked: boolean }
