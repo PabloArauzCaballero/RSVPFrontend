@@ -53,10 +53,21 @@ const pin: readonly NavShape[] = [{ t: 'path', d: 'M12 21 C8 16.5 5.5 13.6 5.5 1
 const clock: readonly NavShape[] = [{ t: 'circle', cx: 12, cy: 12, r: 8.5 }, { t: 'path', d: 'M12 7.5 V12 H16' }];
 const source: readonly NavShape[] = [{ t: 'circle', cx: 6, cy: 6, r: 2 }, { t: 'circle', cx: 6, cy: 18, r: 2 }, { t: 'circle', cx: 18, cy: 8, r: 2 }, { t: 'path', d: 'M6 8 V16 M18 10 C18 15 14 18 8 18' }];
 
+/** Editor of the invitation (native): its tools, history and the order of its sections. */
+const text: readonly NavShape[] = [{ t: 'path', d: 'M5.5 7 V5 H18.5 V7 M12 5 V19 M9 19 H15' }];
+const rows: readonly NavShape[] = [{ t: 'rect', x: 4, y: 4.5, w: 16, h: 6, rx: 1.5 }, { t: 'rect', x: 4, y: 13.5, w: 16, h: 6, rx: 1.5 }];
+const undo: readonly NavShape[] = [{ t: 'path', d: 'M9 13.5 L4.5 9 L9 4.5' }, { t: 'path', d: 'M4.5 9 H14.5 A5 5 0 0 1 14.5 19 H11' }];
+const redo: readonly NavShape[] = [{ t: 'path', d: 'M15 13.5 L19.5 9 L15 4.5' }, { t: 'path', d: 'M19.5 9 H9.5 A5 5 0 0 0 9.5 19 H13' }];
+const chevronBack: readonly NavShape[] = [{ t: 'path', d: 'M15 5 L8 12 L15 19' }];
+const chevronUp: readonly NavShape[] = [{ t: 'path', d: 'M6 15 L12 9 L18 15' }];
+const chevronDown: readonly NavShape[] = [{ t: 'path', d: 'M6 9 L12 15 L18 9' }];
+const lock: readonly NavShape[] = [{ t: 'rect', x: 5.5, y: 10.5, w: 13, h: 9.5, rx: 2 }, { t: 'path', d: 'M8.5 10.5 V8 A3.5 3.5 0 0 1 15.5 8 V10.5' }];
+
 export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
   review: shield, catalog: grid, people, operation: sliders, more,
-  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device
+  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device,
+  text, rows, undo, redo, chevronBack, chevronUp, chevronDown, lock
 };
 export const NAV_ICON_STROKE = 1.75;

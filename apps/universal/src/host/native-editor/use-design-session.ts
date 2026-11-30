@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import type { design } from "@rsvp/celebration-theme/model";
+import { canRedo, canUndo, createAutosaver, documentOf, editorReducer, initialEditorState, publishDraft, type Autosaver, type DocumentOp, type DraftGateway, type EditorState, type PublishOutcome, type SaveStatus, type VersionsGateway } from "@rsvp/design-editor/core";
+import type { EditableDesign } from "@rsvp/design-editor/ui";
+
+type Doc = design.DesignDocumentV2;
+
+export interface DesignSession {
+  readonly document: Doc;
+  readonly state: EditorState;
+  readonly status: SaveStatus;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  /** Applies one document operation; `key` merges quick edits of the same field into one undo step (typing). */
+  readonly edit: (op: DocumentOp, key?: string) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
+  readonly dismissRefusal: () => void;
+  readonly publishing: boolean;
+  readonly publish: (label: string) => Promise<PublishOutcome>;
+  /** Sends again the document a 4xx refused (after the session was renewed, for one). */
+  readonly retry: () => void;
+  /** After a conflict: replaces the document with the server's draft and saves from its version. */
+  readonly loadNewer: () => Promise<boolean>;
+  /** Saves what is pending now (before leaving). */
+  readonly flush: () => Promise<void>;
+}
+
+/**
+ * The editing session of the native editor: the same reducer, autosaver and publishing the web editor runs (`EditorShell`), over
+ * the same document. Only the drawing differs. The saver belongs to this design while the editor is open: its version is the one
+ * the server last answered with, never the one the record was fetched with, so a refetch cannot rewind it.
+ */
+export function useDesignSession({ source, gateway, versions, onReload, now = Date.now, debounceMs }: { readonly source: EditableDesign; readonly gateway: DraftGateway; readonly versions: VersionsGateway; readonly onReload: () => Promise<EditableDesign | null>; readonly now?: () => number; readonly debounceMs?: number }): DesignSession {
+  const [state, dispatch] = useReducer(editorReducer, source.document, initialEditorState);
+  const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
+  const [publishing, setPublishing] = useState(false);
+  const saver = useRef<Autosaver | null>(null);
+  const document = documentOf(state);
+  const documentRef = useRef(document);
+  documentRef.current = document;
+  const published = useRef(source.publishedVersion ?? 0);
+  const initial = useRef({ draftVersion: source.draftVersion, gateway });
+  initial.current.gateway = gateway;
+
+  useEffect(() => {
+    const live: DraftGateway = { saveDraft: (id, version, doc) => initial.current.gateway.saveDraft(id, version, doc) };
+    const created = createAutosaver({ designId: source.id, draftVersion: initial.current.draftVersion, gateway: live, onStatus: setStatus, ...(debounceMs === undefined ? {} : { debounceMs }) });
+    saver.current = created;
+    // Leaving the editor saves what is pending before the saver goes.
+    return () => { void created.flush().finally(() => created.dispose()); saver.current = null; };
+  }, [source.id, debounceMs]);
+
+  const revision = useRef(0);
+  useEffect(() => {
+    if (revision.current === state.revision) return;
+    revision.current = state.revision;
+    saver.current?.notify(document);
+  }, [state.revision, document]);
+
+  const edit = useCallback((op: DocumentOp, key?: string) => dispatch({ type: "edit", op, ...(key ? { key } : {}), at: now() }), [now]);
+  const publish = useCallback(async (label: string): Promise<PublishOutcome> => {
+    const gate = saver.current;
+    if (!gate) return { kind: "failed" };
+    setPublishing(true);
+    try {
+      const { outcome, version } = await publishDraft({ saver: gate, gateway: versions, designId: source.id, label, publishedVersion: published.current, current: () => documentRef.current });
+      if (version) published.current = Math.max(published.current, version.version);
+      return outcome;
+    } finally { setPublishing(false); }
+  }, [versions, source.id]);
+  const loadNewer = useCallback(async (): Promise<boolean> => {
+    try {
+      const next = await onReload();
+      if (!next) return false;
+      dispatch({ type: "load", document: next.document });
+      revision.current = 0;
+      saver.current?.resume(next.draftVersion, next.document);
+      return true;
+    } catch { return false; }
+  }, [onReload]);
+
+  return {
+    document, state, status, canUndo: canUndo(state), canRedo: canRedo(state), edit, publishing, publish, loadNewer,
+    undo: useCallback(() => dispatch({ type: "undo" }), []),
+    redo: useCallback(() => dispatch({ type: "redo" }), []),
+    dismissRefusal: useCallback(() => dispatch({ type: "dismissRefusal" }), []),
+    retry: useCallback(() => { void saver.current?.retry(); }, []),
+    flush: useCallback(async () => { await saver.current?.flush(); }, [])
+  };
+}
