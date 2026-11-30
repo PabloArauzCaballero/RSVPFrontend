@@ -97,7 +97,7 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
         <Field label={t("host.profile.details.givenName")} value={draft.givenName} onChange={set("givenName")} error={errors["givenName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-given-name" />
         <Field label={t("host.profile.details.familyName")} value={draft.familyName} onChange={set("familyName")} error={errors["familyName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-family-name" />
         <Field label={t("host.profile.details.phone")} help={t("host.profile.details.phoneHelp")} keyboardType="phone-pad" value={draft.phone} onChange={set("phone")} error={errors["phone"]} maxLength={32} testID="details-phone" />
-        <CountryCityField value={place} onChange={(next) => { setPlace(next); setMessage(null); }} cityError={errors["city"] ?? errors["country"]} testID="details" />
+        <CountryCityField value={place} onChange={(next) => { setPlace(next); setMessage(null); }} cityError={errors["city"]} countryError={errors["country"]} onSubmit={save} testID="details" />
         {message ? <Notice kind={message === "saved" ? "success" : "info"}>{t(`host.profile.details.${message}`)}</Notice> : null}
         {update.isError && !Object.keys(fieldErrorsOf(update.error)).length ? <ErrorNotice error={update.error} /> : null}
       </Section>

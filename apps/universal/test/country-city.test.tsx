@@ -79,6 +79,19 @@ describe("E10 · Datos personales: país y ciudad", () => {
     expect(patches(made.calls)).toEqual([{ city: "Vallegrande" }]);
   });
 
+  it("«Intro» en «Otra ciudad» guarda, como antes en el campo de ciudad", async () => {
+    const made = open();
+    await screen.findByTestId("details-email");
+    click("details-city");
+    click(`details-city-option-${OTHER_CITY}`);
+    const other = screen.getByTestId("details-city-other");
+    fireEvent.change(other, { target: { value: "Samaipata del Sur" } });
+    fireEvent.keyDown(other, { key: "Enter" });
+    fireEvent.submit(other);
+    await screen.findByText(es("host.profile.details.saved"));
+    expect(patches(made.calls)).toEqual([{ city: "Samaipata del Sur" }]);
+  });
+
   it("cambiar de país vacía la ciudad y ofrece las de ese país; se guardan los dos", async () => {
     const made = open({ ...ME, profile: { ...ME.profile, city: "La Paz" } });
     await screen.findByTestId("details-email");

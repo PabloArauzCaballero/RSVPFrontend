@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Keyboard } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { DateField } from './date-field.native';
 import { TimeField } from './time-field.native';
 
@@ -51,17 +52,27 @@ describe('REQ-F03-01 · E6 · native DatePicker: the iOS calendar in a bottom sh
     expect(picker.getAttribute('data-min')).toBe('20');
     expect(onChange).not.toHaveBeenCalled();
   });
-  it('the date and the time never open together: the sheet covers the form, nothing of the clock is mounted', () => {
-    render(<><DateField label="Fecha" state="default" testID="d" /><TimeField label="Hora" state="default" testID="t" /></>);
+  it('the date and the time never open together: opening one cancels the other, even with the first still open', () => {
+    const onDate = vi.fn();
+    render(<><DateField label="Fecha" state="default" onChange={onDate} testID="d" /><TimeField label="Hora" state="default" testID="t" /></>);
     fireEvent.click(screen.getByTestId('d'));
-    expect(screen.getByText('stub-date')).toBeTruthy();
-    expect(screen.queryByText('stub-time')).toBeNull();
     expect(screen.getByTestId('d-sheet')).toBeTruthy();
     expect(screen.queryByTestId('t-sheet')).toBeNull();
-    fireEvent.click(screen.getByTestId('d-sheet-cancel'));
+    // The date sheet is still open: the time field is opened anyway (no cancel first).
     fireEvent.click(screen.getByTestId('t'));
+    expect(screen.getByTestId('t-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('d-sheet')).toBeNull();
     expect(screen.queryByText('stub-date')).toBeNull();
-    expect(screen.getByText('stub-time')).toBeTruthy();
+    expect(onDate).not.toHaveBeenCalled();
+  });
+  it('the sheet clears the home indicator with the device safe area, and keeps a plain margin without one', () => {
+    const { unmount } = render(<SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 34, left: 0, right: 0 }}><DateField label="Fecha" state="default" testID="d" /></SafeAreaInsetsContext.Provider>);
+    fireEvent.click(screen.getByTestId('d'));
+    expect(getComputedStyle(screen.getByTestId('d-sheet')).paddingBottom).toBe('34px');
+    unmount();
+    render(<DateField label="Fecha" state="default" testID="d" />);
+    fireEvent.click(screen.getByTestId('d'));
+    expect(getComputedStyle(screen.getByTestId('d-sheet')).paddingBottom).toBe('16px');
   });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });

@@ -117,7 +117,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
   const confirmSignOut = useConfirmSignOut();
   const type = types.data?.items.find((item) => item.code === (typeCode ?? existing.data?.eventTypeCode));
   const wide = width >= WIDE;
-  if (!canUseHostWorkspace(claims)) return <Screen title={t("host.onboarding.title")} current="onboarding"><Notice kind="error">{t("host.common.accessDenied")}</Notice></Screen>;
+  if (!canUseHostWorkspace(claims)) return <Screen title={t("host.onboarding.title")}><Notice kind="error">{t("host.common.accessDenied")}</Notice></Screen>;
 
   const join = (first: string, second: string): string => t("host.onboarding.joinNames", { first, second });
   const effectiveTitle = titleEdited ? title : suggestedTitle(type, hosts, join);
@@ -189,7 +189,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
 
   if (celebrationId) {
     return (
-      <Screen title={t("host.onboarding.title")} current="onboarding">
+      <Screen title={t("host.onboarding.title")}>
         {existing.isPending ? <SkeletonList label={t("host.common.loading")}><View style={{ gap: spacing[4], alignItems: "center" }}><Skeleton width={96} height={96} radius={radius.xl} /><Skeleton width="60%" height={24} /><Skeleton width={PREVIEW_WIDTH} height={PREVIEW_READY} radius={radius.xl} /></View></SkeletonList> : null}
         {existing.data ? (
           <View style={{ gap: spacing[5] }}>

@@ -28,7 +28,7 @@ export function placeDraft(country: string | null | undefined, city: string | nu
 /** The city text the draft saves: the chosen city, what was typed under «Otra ciudad», or nothing. */
 export const placeCity = (draft: PlaceDraft): string => (draft.choice === OTHER_CITY ? draft.otherCity : draft.choice);
 
-export function CountryCityField({ value, onChange, cityError, testID = "place" }: { readonly value: PlaceDraft; readonly onChange: (next: PlaceDraft) => void; readonly cityError?: string | undefined; readonly testID?: string }): ReactNode {
+export function CountryCityField({ value, onChange, cityError, countryError, onSubmit, testID = "place" }: { readonly value: PlaceDraft; readonly onChange: (next: PlaceDraft) => void; readonly cityError?: string | undefined; readonly countryError?: string | undefined; /** «Intro» in the «Otra ciudad» text field. */ readonly onSubmit?: () => void; readonly testID?: string }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -47,6 +47,7 @@ export function CountryCityField({ value, onChange, cityError, testID = "place" 
         <Text style={fieldLabel}>{t("places.country")}</Text>
         <FilterSelect label={t("places.country")} value={value.country} options={countries.map((code) => ({ value: code, label: countryName(code) }))} testID={`${testID}-country`}
           onChange={(country) => { if (country !== value.country) onChange({ country, choice: "", otherCity: "" }); }} />
+        {countryError ? <Text role="alert" style={[styles.muted, { color: palette.danger, marginTop: spacing[1] }]}>{countryError}</Text> : null}
       </View>
       <View>
         <Text style={fieldLabel}>{t("places.city")}</Text>
@@ -54,7 +55,7 @@ export function CountryCityField({ value, onChange, cityError, testID = "place" 
         {cityError && value.choice !== OTHER_CITY ? <Text role="alert" style={[styles.muted, { color: palette.danger, marginTop: spacing[1] }]}>{cityError}</Text> : null}
       </View>
       {value.choice === OTHER_CITY ? (
-        <Field label={t("places.cityOtherLabel")} placeholder={t("places.cityOtherPlaceholder")} value={value.otherCity} onChange={(otherCity) => onChange({ ...value, otherCity })} error={cityError} testID={`${testID}-city-other`} />
+        <Field label={t("places.cityOtherLabel")} placeholder={t("places.cityOtherPlaceholder")} value={value.otherCity} onChange={(otherCity) => onChange({ ...value, otherCity })} error={cityError} testID={`${testID}-city-other`} {...(onSubmit ? { onSubmit } : {})} />
       ) : null}
     </View>
   );

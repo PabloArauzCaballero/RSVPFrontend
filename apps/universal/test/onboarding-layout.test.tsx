@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createTranslator } from "@rsvp/i18n";
 import { OnboardingScreen } from "../src/host/onboarding";
 import { Screen } from "../src/host/ui";
-import { fakeClient, renderApp, WEDDING } from "./support";
+import { fakeClient, GUEST, renderApp, WEDDING } from "./support";
 
 /** L2 · the «Crea tu invitación» form: no «Cerrar sesión» over the steps, «Más opciones» in one ordered column. */
 const es = createTranslator("es-BO");
@@ -19,6 +19,12 @@ describe("L2 · disposición del formulario de crear invitación", () => {
     fireEvent.click(screen.getByTestId("onboarding-next"));
     await screen.findByTestId("onboarding-date");
     expect(signOutButtons()).toHaveLength(0);
+  });
+
+  it("negativo: una cuenta sin rol de anfitrión que llega al onboarding ve «Acceso denegado» y puede cerrar sesión (no queda atrapada)", () => {
+    renderApp(<OnboardingScreen step={1} onNavigate={vi.fn()} />, fakeClient({ "GET /celebrations/event-types": () => ({ items: [WEDDING] }) }).client, { ...GUEST, roles: ["PROVIDER"] });
+    expect(screen.getByText(es("host.common.accessDenied"))).toBeTruthy();
+    expect(signOutButtons()).toHaveLength(1);
   });
 
   it("una pantalla sin secciones que no es un flujo (p. ej. una cuenta) sigue mostrando «Cerrar sesión» arriba", () => {

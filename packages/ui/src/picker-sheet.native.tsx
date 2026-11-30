@@ -1,5 +1,6 @@
-import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
-import { Keyboard, Modal as NativeModal, Platform, Pressable, Text, View } from 'react-native';
+import { useContext, useEffect, useRef, type PropsWithChildren, type ReactNode } from 'react';
+import { Keyboard, Modal as NativeModal, Pressable, Text, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { ActionDockContext } from './action-dock-shared';
@@ -7,18 +8,33 @@ import { overlayAnimation } from './index';
 import { useTheme } from './theme';
 
 const TOUCH = 44;
-/** The home indicator of a Face ID iPhone: the sheet's last row never sits under it (the modal covers the whole screen). */
-const HOME_INDICATOR = 34;
 const FIELD_HEIGHT = 48;
+
+/**
+ * The one picker sheet open in the app: opening another one cancels it first. The modal already covers the form on iOS, so a
+ * person cannot reach a second field, but the rule does not depend on that (a programmatic open, a field inside another overlay).
+ */
+let openSheet: { readonly cancel: () => void } | null = null;
 
 /**
  * iOS: the bottom sheet that holds the system picker of a date or time field. «Cancelar» on the left, the field's name in the
  * middle and «Listo» on the right, as iOS draws its own sheets; tapping outside also cancels. Opening it hides the keyboard, and
- * because it is a modal over the whole screen (no opening motion on native, as every overlay: `overlayAnimation`), a second picker can never be open at the same time.
+ * only one sheet is ever open (`openSheet`); it is a modal over the whole screen, with no opening motion on native, as every overlay
+ * (`overlayAnimation`). Its last row clears the home indicator with the device's real safe area.
  */
 export function PickerSheet({ title, onCancel, onDone, testID, footer, children }: PropsWithChildren<{ readonly title: string; readonly onCancel: () => void; readonly onDone: () => void; readonly testID?: string | undefined; readonly footer?: ReactNode }>) {
   const { palette, strings } = useTheme();
-  useEffect(() => { Keyboard.dismiss(); }, []);
+  // The device's safe area (home indicator, rounded corners) from the app's SafeAreaProvider; without a provider, a plain margin.
+  const insets = useContext(SafeAreaInsetsContext);
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
+  useEffect(() => {
+    Keyboard.dismiss();
+    const me = { cancel: () => cancelRef.current() };
+    openSheet?.cancel();
+    openSheet = me;
+    return () => { if (openSheet === me) openSheet = null; };
+  }, []);
   const headerButton = (label: string, onPress: () => void, id: string | undefined, strong: boolean) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={id} hitSlop={4}
       style={{ minHeight: TOUCH, minWidth: TOUCH, justifyContent: 'center', paddingHorizontal: spacing[2] }}>
@@ -31,7 +47,7 @@ export function PickerSheet({ title, onCancel, onDone, testID, footer, children 
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable accessibilityLabel={strings.close} onPress={onCancel} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.scrim }} />
           <View accessibilityViewIsModal role="dialog" aria-label={title} testID={testID}
-            style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, paddingBottom: Platform.OS === 'ios' ? HOME_INDICATOR : spacing[4] }}>
+            style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, paddingBottom: Math.max(insets?.bottom ?? 0, spacing[4]), paddingLeft: insets?.left ?? 0, paddingRight: insets?.right ?? 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[2], borderBottomWidth: 1, borderBottomColor: palette.border }}>
               {headerButton(strings.cancel, onCancel, testID ? `${testID}-cancel` : undefined, false)}
               <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '600', textAlign: 'center' }}>{title}</Text>

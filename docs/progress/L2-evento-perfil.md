@@ -18,7 +18,17 @@ Rama `fix/l2-evento`, base `chore/deploy-contabo-coolify`. Fecha: 2026-11-30.
 
 ## No probado
 
-- iPhone real, simulador de iOS o build de EAS. En este entorno no hay macOS ni Xcode. El camino iOS se ejercitó con react-native-web: `Platform.OS` vale «web» y toma la misma rama que iOS. Falta probarlo en un iPhone: buscar un lugar, mover el pin, pulsar «Listo», la hoja de fecha y hora, el área segura inferior y el modo oscuro del selector.
+- iPhone real, simulador de iOS o build de EAS. En este entorno no hay macOS ni Xcode. El camino iOS se ejercitó con react-native-web: `Platform.OS` vale «web» y toma la misma rama que iOS. Falta probarlo en un iPhone: buscar un lugar, mover el pin, pulsar «Listo», la hoja de fecha y hora, el área segura inferior (ahora tomada de `SafeAreaInsetsContext` de la app) y el modo oscuro del selector.
 - Android: el diálogo del sistema no cambió de comportamiento. No se ejecutó.
 - TEST (`dev.doneapp.events`, `invita-dev.doneapp.events`): el proxy de este entorno bloquea esos dominios (403). No se comprobaron las cabeceras desplegadas.
 - Recorrido con backend real (Docker o gateway): no se levantó. Las capturas usan el mock de contrato de la suite visual (`scripts/visual-mock.ts`) y `/identity/users/me` simulado con Playwright.
+
+## Ronda 2 (reseña de la revisora, 2026-11-30)
+
+- **Bloqueante corregido.** La pantalla «Acceso denegado» del onboarding y la pantalla de invitación lista ya no se marcan como flujo enfocado, así que conservan «Cerrar sesión». Prueba negativa en `onboarding-layout.test.tsx`: una cuenta `PROVIDER` ve 1 botón; sin el arreglo ve 0 y la prueba falla.
+- **Nunca dos hojas a la vez.** Ya no depende de que el modal tape el formulario: `PickerSheet` guarda la hoja abierta y, al abrirse otra, cancela la anterior. La prueba abre la hora con la fecha todavía abierta. Si se quita la coordinación, la prueba falla.
+- **Área segura.** El margen inferior de la hoja sale de `SafeAreaInsetsContext` (`react-native-safe-area-context` 5.6.2, la misma versión que ya usa la app, ahora declarada también en `@rsvp/ui`). Sin proveedor, el margen es de 16 px. Hay una prueba con un inset de 34.
+- **Perfil.** «Intro» en «Otra ciudad» vuelve a guardar. El error de `country` que devuelve el servidor aparece bajo «País».
+- **Normalización a propósito.** Si una ciudad guardada a mano coincide con una de la lista (sin importar mayúsculas ni tildes), al guardar cualquier cambio se reescribe con el nombre de la lista (por ejemplo, «santa cruz de la sierra» pasa a «Santa Cruz de la Sierra»).
+- **Pendiente (BLOCKED-EXTERNAL).** Falta la salida de `eas env:list --environment production`, sin valores, que confirme que `EXPO_PUBLIC_SITE_URL` apunta al dominio de seo-web. También falta la prueba en el iPhone y correr gitleaks.
+- **Pendiente, viene de antes.** A 375 px se corta el texto de ejemplo del lugar («Iglesia, hacienda o salón») junto al botón «Buscar». No lo cambié en este PR.
