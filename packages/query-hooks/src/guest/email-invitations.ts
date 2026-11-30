@@ -1,6 +1,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
+import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
 
 /**
@@ -134,7 +135,9 @@ export function emailStatusPollInterval(rows: readonly EmailInvitationStatus[] |
 
 /** GET .../status, every page: one row per live guest (`NONE` included). Without `complete`, a guest with no row is unknown. */
 export function useEmailInvitationStatus(client: ApiClient, celebrationId: string, enabled = true) {
+  const active = useScreenActive();
   return useQuery({
+    subscribed: active,
     queryKey: queryKeys.guest.emailStatus(celebrationId),
     queryFn: ({ signal }) => readAllEmailStatus(client, celebrationId, signal),
     enabled: Boolean(celebrationId) && enabled, ...cachePolicy.notification,

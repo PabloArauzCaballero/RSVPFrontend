@@ -12,6 +12,8 @@ export interface RequestOptions<TBody = unknown> {
   responseType?: "json" | "text";
   /** `no-store` for answers that must never be reused (a single-use challenge); the default follows the browser. */
   cache?: RequestCache;
+  /** Deadline of this request in ms, instead of the client's default for its kind (`DEFAULT_TIMEOUTS`); 0 waits without one. */
+  timeoutMs?: number;
 }
 
 export interface TokenPair {

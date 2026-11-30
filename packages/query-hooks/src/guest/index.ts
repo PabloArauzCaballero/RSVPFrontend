@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
+import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
 import { usePublicCelebration } from "../celebration/index.js";
@@ -84,12 +85,14 @@ export interface GuestListFilters { readonly status?: "PENDING" | "CONFIRMED" | 
 const PROJECTION_REFRESH_MS = 2_000;
 
 export function useGuestList(client: ApiClient, celebrationId: string, filters: GuestListFilters = {}) {
-  return useQuery({ queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: keepPreviousData, ...cachePolicy.guest,
+  const active = useScreenActive();
+  return useQuery({ subscribed: active, queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: keepPreviousData, ...cachePolicy.guest,
     refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : false,
     refetchIntervalInBackground: false });
 }
 export function useGuestSummary(client: ApiClient, celebrationId: string) {
-  return useQuery({ queryKey: queryKeys.guest.summary(celebrationId), queryFn: () => hostGuestsApi(client).summary(celebrationId), enabled: Boolean(celebrationId), refetchInterval: (query) => (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : 30_000, refetchIntervalInBackground: false, ...cachePolicy.guest });
+  const active = useScreenActive();
+  return useQuery({ subscribed: active, queryKey: queryKeys.guest.summary(celebrationId), queryFn: () => hostGuestsApi(client).summary(celebrationId), enabled: Boolean(celebrationId), refetchInterval: (query) => (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : 30_000, refetchIntervalInBackground: false, ...cachePolicy.guest });
 }
 export function useHostRsvps(client: ApiClient, celebrationId: string) {
   return useQuery({ queryKey: queryKeys.guest.rsvps(celebrationId), queryFn: () => hostGuestsApi(client).rsvps(celebrationId, { limit: 1000, offset: 0 }), enabled: Boolean(celebrationId), ...cachePolicy.guest });

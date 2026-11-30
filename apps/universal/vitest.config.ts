@@ -7,11 +7,14 @@ const MIN_LINE_COVERAGE_PERCENT = 85;
 
 const stub = (name: string): string => fileURLToPath(new URL(`./test/stubs/${name}.${name === "react-native-webview" ? "tsx" : "ts"}`, import.meta.url));
 
+// jsdom that keeps Node's AbortController, so a signal reaches Node's fetch (contract server, MSW) on Node 24 (`.nvmrc`).
+const environment = fileURLToPath(new URL("../../packages/testing/src/vitest-jsdom-environment.ts", import.meta.url));
+
 export default defineConfig({
   esbuild: { jsx: "automatic" },
   define: { __DEV__: "true" },
   test: {
-    environment: "jsdom",
+    environment,
     setupFiles: ["./test/setup.ts"],
     // Playwright specs (visual gate) run with `yarn test:visual`, not here.
     exclude: ["e2e/**", "node_modules/**"],
