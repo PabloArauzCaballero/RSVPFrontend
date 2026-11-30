@@ -12,7 +12,7 @@ export default function AuthLayout() {
   // U12: the tab names the screen (sign-in, register, recovery, verification), not just the app.
   useRouteDocumentTitle({
     login: t('auth.signInTitle'), registro: t('auth.registerTitle'), recuperar: t('auth.recoverTitle'),
-    restablecer: t('auth.reset.title'), 'verificar-correo': t('auth.verify.title')
+    restablecer: t('auth.reset.title'), 'verificar-correo': t('auth.verify.title'), bienvenida: t('welcome.label')
   });
   return <Stack screenOptions={stackScreenOptions} />;
 }

@@ -25,7 +25,9 @@ export type IllustrationName =
   // Public home (site and web app): the promise and the three taps
   | 'landingSend' | 'landingCreate' | 'landingShare' | 'landingReplies'
   // Sign-up in four steps (MV-D4): one drawing per step, none with a face
-  | 'emailCode' | 'nameBadge' | 'cityPin' | 'accessKey';
+  | 'emailCode' | 'nameBadge' | 'cityPin' | 'accessKey'
+  // First-launch welcome (M5): the two ideas no other drawing already told
+  | 'templatePick' | 'giftsVendors';
 
 /**
  * Semantic tone, never a hex. `ink` draws dark ink on a light ground, `onDark` draws light ink on a dark ground and `auto`
@@ -48,7 +50,9 @@ export const ILLUSTRATION_GROUPS: Record<IllustrationName, IllustrationGroup> = 
   noAccess: 'access', searching: 'system', serverError: 'system', maintenance: 'system', notFound: 'system',
   landingSend: 'guest', landingCreate: 'host', landingShare: 'guest', landingReplies: 'host',
   // The sign-up drawings are 'guest' so their one piece of colour is blue, never the host group's yellow (MV-D4).
-  emailCode: 'guest', nameBadge: 'guest', cityPin: 'guest', accessKey: 'guest'
+  emailCode: 'guest', nameBadge: 'guest', cityPin: 'guest', accessKey: 'guest',
+  // The vendors' drawing keeps the provider group's green; the template one is the host's.
+  templatePick: 'host', giftsVendors: 'provider'
 };
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_GROUPS) as IllustrationName[];
 export const ILLUSTRATION_VIEWBOX = 120;
@@ -500,6 +504,23 @@ const RAW: Record<IllustrationName, readonly Shape[]> = {
     { layer: 'soft', d: circle(38, 56, 8) },
     { layer: 'solid', d: rect(58, 50, 48, 12, 4) },
     { layer: 'solid', d: rect(84, 60, 8, 16, 2) + rect(96, 60, 8, 11, 2) }
+  ],
+
+  // ---- First-launch welcome (M5): one drawing per idea that the set did not have yet ------------------------------------
+  /** Pick a template and make it yours: a second design waits behind in stone, the chosen one in ink, and the pastel drop of colour. */
+  templatePick: [
+    ...stage(34),
+    { layer: 'stone', d: archCard(54, 16, 42, 64, 10) },
+    { layer: 'solid', d: archCard(22, 28, 50, 70, 10) },
+    { layer: 'knock', w: 3, d: `${circle(47, 56, 6)}M35 74H59M39 84H55` },
+    { layer: 'knockFill', d: 'M88 61C88 61 72 79 72 88a16 16 0 0 0 32 0C104 79 88 61 88 61Z' },
+    { layer: 'soft', d: 'M88 66C88 66 76 80 76 88a12 12 0 0 0 24 0C100 80 88 66 88 66Z' }
+  ],
+  /** Gifts and vendors: the gift in front with its pastel ribbon, a vendor's stall (awning and counter) waiting behind it in stone. */
+  giftsVendors: [
+    ...stage(38),
+    { layer: 'stone', d: 'M64 24H96L100 38a6 6 0 0 1-12 0a6 6 0 0 1-12 0a6 6 0 0 1-12 0Z' + rect(66, 48, 32, 50, 6) },
+    ...gift(-14)
   ]
 };
 

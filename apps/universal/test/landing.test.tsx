@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetSecureStore } from "expo-secure-store";
 import { createTranslator, LANDING_FAQ, LANDING_GUESTS, LANDING_STYLES, LANDING_TYPES } from "@rsvp/i18n";
 import Index from "../app/index";
 import { LandingScreen } from "../src/landing/landing-screen";
 import { AnonymousHome as NativeAnonymousHome } from "../src/landing/anonymous-home";
 import { AnonymousHome as WebAnonymousHome } from "../src/landing/anonymous-home.web";
+import { markWelcomeSeen, resetWelcomeCache } from "../src/welcome/welcome-state";
 import type { SessionClaims } from "../src/platform/session";
 import { ADMIN, HOST, fakeClient, renderApp } from "./support";
 
@@ -85,14 +87,17 @@ describe("Portada en la web · `/` sin sesión muestra la misma portada que el s
 });
 
 describe("Portada en la web, login en el celular · `/` por plataforma y sesión", () => {
+  // The welcome (M5) opens only on the first launch; these cases are every later launch. `welcome.test.tsx` covers the first one.
+  beforeEach(async () => { resetSecureStore(); resetWelcomeCache(); await markWelcomeSeen(); });
+
   it("web without a session: the public home", () => {
     renderApp(<WebAnonymousHome />, fakeClient({}).client, ANONYMOUS);
     expect(screen.getByTestId("landing-screen")).toBeTruthy();
   });
 
-  it("iOS/Android without a session: sign-in, never the home", () => {
+  it("iOS/Android without a session: sign-in, never the home", async () => {
     const { container } = render(<NativeAnonymousHome />);
-    expect(container.textContent).toBe("redirect:/login");
+    await waitFor(() => expect(container.textContent).toBe("redirect:/login"));
   });
 
   it("with a session, on every platform: the home of the role", () => {
@@ -103,8 +108,8 @@ describe("Portada en la web, login en el celular · `/` por plataforma y sesión
     expect(admin.container.textContent).toBe("redirect:/admin");
   });
 
-  it("without a session the entry defers to the platform's anonymous home (here the native one: sign-in)", () => {
+  it("without a session the entry defers to the platform's anonymous home (here the native one: sign-in)", async () => {
     const { container } = renderApp(<Index />, fakeClient({}).client, ANONYMOUS);
-    expect(container.textContent).toBe("redirect:/login");
+    await waitFor(() => expect(container.textContent).toBe("redirect:/login"));
   });
 });

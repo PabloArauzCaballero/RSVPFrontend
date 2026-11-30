@@ -1,7 +1,7 @@
 import { homeGroupFor, safeReturnTo, canAccessRoute, type Role, type RouteGroup } from "@rsvp/auth";
 
 /** Public URLs of the auth group and the landing page of every private group (expo-router groups are not part of the path). */
-export const AUTH_ROUTES = { login: "/login", register: "/registro", recover: "/recuperar" } as const;
+export const AUTH_ROUTES = { login: "/login", register: "/registro", recover: "/recuperar", welcome: "/bienvenida" } as const;
 /**
  * The (account) group: pages for ANY signed-in account, whatever its roles. `/cuenta/solicitud-partner` is the partner request
  * form (DPA-10): after DPA-1 a provider without a partner has no PROVIDER role, so the form cannot live under `/portal`.

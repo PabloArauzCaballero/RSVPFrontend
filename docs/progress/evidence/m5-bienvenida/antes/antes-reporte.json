@@ -1,0 +1,98 @@
+[
+  {
+    "route": "/",
+    "w": 390,
+    "scheme": "light",
+    "file": "antes-raiz-390-light.png",
+    "url": "/",
+    "errors": []
+  },
+  {
+    "route": "/login",
+    "w": 390,
+    "scheme": "light",
+    "file": "antes-login-390-light.png",
+    "url": "/login",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 390,
+    "scheme": "light",
+    "file": "antes-bienvenida-390-light.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "w": 1280,
+    "scheme": "light",
+    "file": "antes-raiz-1280-light.png",
+    "url": "/",
+    "errors": []
+  },
+  {
+    "route": "/login",
+    "w": 1280,
+    "scheme": "light",
+    "file": "antes-login-1280-light.png",
+    "url": "/login",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 1280,
+    "scheme": "light",
+    "file": "antes-bienvenida-1280-light.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "w": 390,
+    "scheme": "dark",
+    "file": "antes-raiz-390-dark.png",
+    "url": "/",
+    "errors": []
+  },
+  {
+    "route": "/login",
+    "w": 390,
+    "scheme": "dark",
+    "file": "antes-login-390-dark.png",
+    "url": "/login",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 390,
+    "scheme": "dark",
+    "file": "antes-bienvenida-390-dark.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "w": 1280,
+    "scheme": "dark",
+    "file": "antes-raiz-1280-dark.png",
+    "url": "/",
+    "errors": []
+  },
+  {
+    "route": "/login",
+    "w": 1280,
+    "scheme": "dark",
+    "file": "antes-login-1280-dark.png",
+    "url": "/login",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 1280,
+    "scheme": "dark",
+    "file": "antes-bienvenida-1280-dark.png",
+    "url": "/bienvenida",
+    "errors": []
+  }
+]
