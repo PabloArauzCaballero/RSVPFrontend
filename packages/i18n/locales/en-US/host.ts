@@ -290,7 +290,11 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     title: "Languages", intro: "Write your invitation in each language. Whatever you don't translate shows in the main language.",
     language: "Language", addLanguage: "Add language", emptyTitle: "Your invitation speaks one language", emptyBody: "Add another and write here how it reads in it.", loadFailedTitle: "We couldn't load your languages",
     progress: "{{done}} of {{total}} texts translated", original: "Original: {{text}}",
-    fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}"
+    fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}",
+    design: {
+      title: "Design texts", intro: "The headings, texts and buttons you wrote in your invitation design.", loading: "Loading the design texts…", failed: "We couldn't load the design texts. You can still translate and save everything else.",
+      blocks: { heading: "Heading {{n}}", text: "Text {{n}}", quote: "Quote {{n}}", button: "Button {{n}}", rsvpCta: "Reply button {{n}}", giftsCta: "Gifts button {{n}}" }
+    }
   },
   customize: { accessible: "Customize my invitation", applyAndOpen: "Use and customize", action: "Customize", failed: "We couldn't open the editor. Try again." },
   templates: {

@@ -287,7 +287,11 @@ export const hostEsBO = {
     title: "Idiomas", intro: "Escribe tu invitación en cada idioma. Lo que no traduzcas se muestra en el idioma principal.",
     language: "Idioma", addLanguage: "Agregar idioma", emptyTitle: "Tu invitación habla un solo idioma", emptyBody: "Agrega otro y escribe aquí cómo se lee en él.", loadFailedTitle: "No pudimos cargar tus idiomas",
     progress: "{{done}} de {{total}} textos traducidos", original: "Original: {{text}}",
-    fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}"
+    fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}",
+    design: {
+      title: "Textos del diseño", intro: "Los títulos, textos y botones que escribiste en el diseño de tu invitación.", loading: "Cargando los textos del diseño…", failed: "No pudimos cargar los textos del diseño. Lo demás se puede traducir y guardar igual.",
+      blocks: { heading: "Título {{n}}", text: "Texto {{n}}", quote: "Cita {{n}}", button: "Botón {{n}}", rsvpCta: "Botón de confirmar {{n}}", giftsCta: "Botón de regalos {{n}}" }
+    }
   },
   customize: { accessible: "Personalizar mi invitación", applyAndOpen: "Usar y personalizar", action: "Personalizar", failed: "No pudimos abrir el editor. Inténtalo de nuevo." },
   templates: {

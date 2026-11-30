@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
+import { design as designModel } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { supportedLocales } from "@rsvp/i18n";
-import { useEditCelebration, type Celebration } from "@rsvp/query-hooks";
+import { useCelebrationDesign, useEditCelebration, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "./gate";
 import { asRecord, asRecords, asText, scheduleDraft } from "./content-draft";
@@ -10,12 +11,18 @@ import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { LIMITS, overLimit } from "./limits";
 import { useSaveHeader } from "./save-bar";
-import { ChoiceGroup, EmptyState, Field, OverflowMenu, useStyles } from "./ui";
+import { ActionButton, ChoiceGroup, EmptyState, Field, Notice, OverflowMenu, useStyles } from "./ui";
 
-/** C13 · The same content in each language of the site (REQ-F11-03). Times are never translated. */
+/** C13 · The same content in each language of the site (REQ-F11-03). Times are never translated.
+ *  M7 · and the texts of the invitation's design (headings, texts, quotes and button labels), by block id. */
 
 const TEXT_FIELDS = ["title", "subtitle", "story", "dressCode"] as const;
+const BLOCKS = designModel.BLOCK_TRANSLATIONS_KEY;
 type Overrides = Record<string, unknown>;
+type TranslatableBlock = designModel.TranslatableBlock;
+
+/** The translation of one design block in these overrides ("" when there is none). */
+const blockValue = (overrides: Overrides, item: TranslatableBlock): string => asText(asRecord(asRecord(overrides[BLOCKS])[item.id])[item.key]);
 
 export function translatableLocales(celebration: Pick<Celebration, "supportedLocales" | "defaultLocale">): string[] {
   return celebration.supportedLocales.filter((locale) => locale !== celebration.defaultLocale);
@@ -24,19 +31,36 @@ export function translatableLocales(celebration: Pick<Celebration, "supportedLoc
 const filled = (value: unknown): boolean => asText(value).trim().length > 0;
 
 /** How many of the texts that exist in the original already have a translation in this language. */
-export function translationProgress(celebration: Pick<Celebration, "content" | "localTimes">, overrides: Overrides): { readonly done: number; readonly total: number } {
+export function translationProgress(celebration: Pick<Celebration, "content" | "localTimes">, overrides: Overrides, designBlocks: readonly TranslatableBlock[] = []): { readonly done: number; readonly total: number } {
   const faq = asRecords(celebration.content["faq"]);
   const faqDraft = asRecords(overrides["faq"]);
   const labels = asRecord(overrides["scheduleLabels"]);
   const pairs: boolean[] = [
     ...TEXT_FIELDS.filter((field) => filled(celebration.content[field])).map((field) => filled(overrides[field])),
     ...faq.flatMap((item, index) => (["question", "answer"] as const).filter((part) => filled(item[part])).map((part) => filled(faqDraft[index]?.[part]))),
-    ...scheduleDraft(celebration).filter((item) => item.title.trim()).map((item) => filled(asRecord(labels[item.id])["title"]))
+    ...scheduleDraft(celebration).filter((item) => item.title.trim()).map((item) => filled(asRecord(labels[item.id])["title"])),
+    ...designBlocks.map((item) => filled(blockValue(overrides, item)))
   ];
   return { done: pairs.filter(Boolean).length, total: pairs.length };
 }
 
-const clean = (overrides: Overrides): Overrides => Object.fromEntries(Object.entries(overrides).filter(([, value]) => (typeof value === "string" ? value.trim() : value !== undefined)));
+/** Blank texts are not translations: a block keeps only what was written, and a block with nothing left is dropped. Ids the design no
+ *  longer has stay (the published version may still show that block until the host publishes again); the page ignores the others. */
+function cleanBlocks(value: unknown): Overrides | undefined {
+  const entries = Object.entries(asRecord(value)).flatMap(([id, entry]): [string, Overrides][] => {
+    const kept = Object.fromEntries(Object.entries(asRecord(entry)).filter(([, text]) => typeof text === "string" && text.trim()));
+    return Object.keys(kept).length ? [[id, kept]] : [];
+  });
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
+function clean(overrides: Overrides): Overrides {
+  const withBlocks: Overrides = Object.hasOwn(overrides, BLOCKS) ? { ...overrides, [BLOCKS]: cleanBlocks(overrides[BLOCKS]) } : overrides;
+  return Object.fromEntries(Object.entries(withBlocks).filter(([, value]) => (typeof value === "string" ? value.trim() : value !== undefined)));
+}
+
+/** How many characters past its limit a design text is, or null. */
+const blockOverLimit = (value: string, item: TranslatableBlock): number | null => overLimit(value, designModel.BLOCK_TEXT_LIMITS[item.key]);
 
 function Translations({ celebration, refetch, saved, onSaved }: { readonly celebration: Celebration; readonly refetch: () => void; readonly saved: boolean; readonly onSaved: (saved: boolean) => void }): ReactNode {
   const t = useT();
@@ -53,9 +77,18 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
   const faq = asRecords(celebration.content["faq"]);
   const faqDraft = asRecords(current["faq"]);
   const labels = asRecord(current["scheduleLabels"]);
-  const progress = translationProgress(celebration, current);
+  // The draft of the design is what the host is working on: its blocks are the ones a translation can follow.
+  const design = useCelebrationDesign(client, locales.length ? celebration.id : undefined);
+  const document = design.data?.document;
+  const designBlocks = document && designModel.isDesignV2(document) ? designModel.translatableBlocks(document) : [];
+  const setBlock = (item: TranslatableBlock, value: string): void => {
+    const blocks = asRecord(current[BLOCKS]);
+    set(BLOCKS, { ...blocks, [item.id]: { ...asRecord(blocks[item.id]), [item.key]: value } });
+  };
+  const progress = translationProgress(celebration, current, designBlocks);
 
-  const tooLong = Object.values(current).some((value) => typeof value === "string" && overLimit(value, LIMITS.translation) !== null);
+  const tooLong = Object.values(current).some((value) => typeof value === "string" && overLimit(value, LIMITS.translation) !== null)
+    || designBlocks.some((item) => blockOverLimit(blockValue(current, item), item) !== null);
   const dirty = locale ? JSON.stringify(clean(current)) !== JSON.stringify(clean({ ...(celebration.translations[locale] ?? {}) })) : false;
   const save = (): void => {
     if (!locale || tooLong) return;
@@ -109,7 +142,49 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
           <Field key={item.id} label={t("host.translations.scheduleItem", { n: index + 1 })} value={asText(asRecord(labels[item.id])["title"])} help={t("host.translations.original", { text: item.title })}
             onChange={(value) => set("scheduleLabels", { ...labels, [item.id]: { title: value } })} />
         ))}
+        <DesignTexts blocks={designBlocks} loading={design.isPending && design.fetchStatus !== "idle"} failed={design.isError} onRetry={() => { void design.refetch(); }} value={(item) => blockValue(current, item)} onChange={setBlock} />
       </View>
+    </View>
+  );
+}
+
+/** M7 · the texts of the design, in reading order, each next to its original. Nothing is shown when the invitation has no design
+ *  or its design has no text of its own; a design that cannot be loaded says so and leaves the rest of the screen usable. */
+function DesignTexts({ blocks, loading, failed, onRetry, value, onChange }: {
+  readonly blocks: readonly TranslatableBlock[]; readonly loading: boolean; readonly failed: boolean; readonly onRetry: () => void;
+  readonly value: (item: TranslatableBlock) => string; readonly onChange: (item: TranslatableBlock, value: string) => void;
+}): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  if (loading) return <Text style={styles.muted} accessibilityLiveRegion="polite">{t("host.translations.design.loading")}</Text>;
+  if (failed) {
+    return (
+      <Notice kind="error">
+        <Text style={styles.body}>{t("host.translations.design.failed")}</Text>
+        <ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={onRetry} testID="translation-design-retry" />
+      </Notice>
+    );
+  }
+  if (!blocks.length) return null;
+  const counts = new Map<string, number>();
+  return (
+    <View style={{ gap: spacing[3] }} testID="translation-design-texts">
+      <View style={{ gap: spacing[1] }}>
+        <Text accessibilityRole="header" aria-level={3} style={styles.label}>{t("host.translations.design.title")}</Text>
+        <Text style={styles.muted}>{t("host.translations.design.intro")}</Text>
+      </View>
+      {blocks.map((item) => {
+        const n = (counts.get(item.type) ?? 0) + 1;
+        counts.set(item.type, n);
+        const current = value(item);
+        const over = blockOverLimit(current, item);
+        const max = designModel.BLOCK_TEXT_LIMITS[item.key];
+        return (
+          <Field key={item.id} testID={`translation-block-${item.id}`} label={t(`host.translations.design.blocks.${item.type}`, { n })} value={current} onChange={(text) => onChange(item, text)}
+            multiline={item.key === "text" && item.type !== "heading"} help={t("host.translations.original", { text: item.original })}
+            {...(over !== null ? { error: t("host.limits.tooLong", { count: over, max }) } : {})} />
+        );
+      })}
     </View>
   );
 }

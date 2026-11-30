@@ -21,6 +21,7 @@ import { gradedVeil, requiredScrim } from "./colour.js";
 import { familyById } from "./catalog.js";
 import { EXTRA_TEMPLATE_IDS } from "./documents/extra-ids.js";
 import { designPalette, fontStack } from "./read.js";
+import { blockText, blockTranslations, type BlockTranslations } from "./translate.js";
 import { MASKABLE_BLOCKS, type DesignAnimation, type DesignBackground, type PaletteRole, type DesignBlock, type DesignCanvas, type DesignDocumentV2, type DesignElement, type DesignLink, type DesignPage } from "./types.js";
 
 /**
@@ -55,6 +56,8 @@ interface Context {
   readonly cover?: GalleryImage;
   readonly t: Translate;
   readonly giftsHref: string;
+  /** M7: the texts of the design's blocks in the language shown (`content.blocks`); a block without one keeps the design's text. */
+  readonly blockTexts: BlockTranslations;
 }
 
 const ROLE_VAR: Readonly<Record<PaletteRole, string>> = {
@@ -189,8 +192,8 @@ function BlockBody({ block, element, context }: { readonly block: DesignBlock; r
   };
   switch (block.type) {
     case "cover": return <CoverBlock block={block} context={context} centred={element.typography?.align === "center" && PHOTO_ON_TEXT_AXIS.has(context.theme.id)} />;
-    case "giftsCta": return <GiftsAction {...sectionProps} label={str(settings["label"])} variant={str(settings["style"])} />;
-    case "rsvpCta": return <RsvpAction {...sectionProps} label={str(settings["label"])} variant={str(settings["style"])} />;
+    case "giftsCta": return <GiftsAction {...sectionProps} label={blockText(block, "label", context.blockTexts)} variant={str(settings["style"])} />;
+    case "rsvpCta": return <RsvpAction {...sectionProps} label={blockText(block, "label", context.blockTexts)} variant={str(settings["style"])} />;
     case "story": case "schedule": case "venues": case "gallery": case "faq": case "recommendations": {
       const Body = SECTIONS[block.type];
       return <div className="cdesign-section-body" data-display={str(settings["display"])}><Body {...sectionProps} /></div>;
@@ -210,14 +213,14 @@ function BlockBody({ block, element, context }: { readonly block: DesignBlock; r
     case "heading": {
       const level = Math.min(3, Math.max(2, Number(settings["level"]) || 2));
       const Tag = `h${level}` as "h2" | "h3";
-      return <Tag className="cdesign-heading">{str(settings["text"])}</Tag>;
+      return <Tag className="cdesign-heading">{blockText(block, "text", context.blockTexts)}</Tag>;
     }
-    case "text": return <p className="cdesign-text">{str(settings["text"])}</p>;
-    case "quote": return <blockquote className="cdesign-quote"><p>{str(settings["text"])}</p></blockquote>;
+    case "text": return <p className="cdesign-text">{blockText(block, "text", context.blockTexts)}</p>;
+    case "quote": return <blockquote className="cdesign-quote"><p>{blockText(block, "text", context.blockTexts)}</p></blockquote>;
     case "spacer": return <span className="cdesign-spacer" aria-hidden="true" />;
     case "button": {
       const href = hrefOf(element.link, context);
-      const label = str(settings["label"]);
+      const label = blockText(block, "label", context.blockTexts);
       return href && label ? <a className="celebration-cta" href={href} data-variant={str(settings["style"])} {...linkAttributes(element.link)}><span>{label}</span></a> : null;
     }
     case "image": {
@@ -471,7 +474,7 @@ export function DesignRenderer(props: DesignRendererProps): ReactNode {
   const merged = !props.only && placed.some((page) => isActionsBlock(page));
   const giftsPage = placed.find((page) => page.kind === "section" && page.section === "gifts");
   const giftsApart = merged && giftsPage !== undefined && hasOwnContent(giftsPage, design);
-  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), merged, giftsApart };
+  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), merged, giftsApart, blockTexts: blockTranslations(view.content) };
   const pages = props.only ? placed.filter((page) => page.kind === "section" && page.section === props.only) : placed.filter((page) => !(merged && page === giftsPage && !giftsApart));
   return (
     <article className="celebration celebration-design" data-design="2" data-layout={theme.layout} data-color-scheme={scheme ?? "light"} data-scheme-source={scheme ? "prop" : "system"}
