@@ -1,4 +1,4 @@
-import type { design } from "@rsvp/celebration-theme";
+import type { design } from "@rsvp/celebration-theme/model";
 import { isGiftsElement } from "./guards.js";
 import type { DocumentOp } from "./ops.js";
 

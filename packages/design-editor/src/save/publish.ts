@@ -1,4 +1,4 @@
-import type { design } from "@rsvp/celebration-theme";
+import type { design } from "@rsvp/celebration-theme/model";
 import type { Autosaver } from "./autosave.js";
 import type { PublishOutcome, VersionSummary, VersionsGateway } from "./versions.js";
 

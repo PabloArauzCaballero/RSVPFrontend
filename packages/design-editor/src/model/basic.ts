@@ -1,4 +1,4 @@
-import type { design } from "@rsvp/celebration-theme";
+import type { design } from "@rsvp/celebration-theme/model";
 import { giftsPlacement } from "./guards.js";
 import { hiddenElements, setFontFamily, setSectionOrder, setSectionVisible, switchableSections, type DocumentOp, type HiddenByHand } from "./ops.js";
 

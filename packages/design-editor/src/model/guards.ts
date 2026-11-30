@@ -1,4 +1,4 @@
-import { design } from "@rsvp/celebration-theme";
+import { design } from "@rsvp/celebration-theme/model";
 
 type Doc = design.DesignDocumentV2;
 type Element = design.DesignElement;
