@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "expo-router";
-import { useCelebration, useEventTypes, useMyCelebrations, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
+import { View } from "react-native";
+import { spacing } from "@rsvp/design-tokens";
+import { retryTransient, useCelebration, useEventTypes, useMyCelebrations, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { LoadingContent } from "../platform/loading-content";
 import { HOST_LOADING, loadingProfile } from "../platform/loading-profiles";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
@@ -97,7 +99,16 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   if (!celebrationId && (mine.isPending || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);
   if (!celebrationId) return frame(<EmptyState illustration="invitation" title={t("host.common.noCelebrationTitle")} body={t("host.common.noCelebrationBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
   if (query.isPending) return frame(<LoadingContent kind={loadingKind} />);
-  if (query.isError || !query.data) return frame(<ErrorNotice error={query.error} />);
+  // M1: a load that failed for a passing reason (no answer within the deadline, offline, 5xx, 429) offers to try again; before, every
+  // host screen stayed on the message with no way out but leaving. A 403/404 is final, so it keeps the message alone.
+  if (query.isError || !query.data) {
+    return frame(
+      <View style={{ gap: spacing[2] }}>
+        <ErrorNotice error={query.error} />
+        {retryTransient(0, query.error) ? <ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void query.refetch(); }} testID="celebration-load-retry" /> : null}
+      </View>
+    );
+  }
   const celebration = query.data;
   if (manage && celebration.access === "READ") return frame(<Notice kind="error">{t("host.common.forbidden")}</Notice>);
   // An archived celebration is read-only for the API (409 CELEBRATION_ARCHIVED): editing screens say so instead of offering buttons that cannot work.

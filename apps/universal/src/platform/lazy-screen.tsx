@@ -10,6 +10,7 @@ import { LoadingContent } from "./loading-content";
 import { loadingProfile } from "./loading-profiles";
 import { useT } from "./providers";
 import { useHostRoute } from "./route";
+import { ScreenFocusGate } from "./screen-focus";
 
 /**
  * Code splitting by zone (M13). A route file of a zone that most visitors never open (administration, provider portal)
@@ -26,7 +27,7 @@ export function lazyScreen<TZone, TProps extends object>(load: () => Promise<TZo
   let current = create();
   function LazyScreen(props: TProps): ReactNode {
     const Screen = current;
-    return <Suspense fallback={<ScreenLoading />}><Screen {...props} /></Suspense>;
+    return <ScreenFocusGate><Suspense fallback={<ScreenLoading />}><Screen {...props} /></Suspense></ScreenFocusGate>;
   }
   return LazyScreen;
 }

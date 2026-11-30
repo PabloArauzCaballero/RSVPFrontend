@@ -26,6 +26,21 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The request got no complete answer within its deadline (M1). It is not an `ApiError`: the server said nothing, so like a network
+ * failure it is transient (React Query's `retryTransient` tries once more) and never ends a session.
+ */
+export class RequestTimeoutError extends Error {
+  public readonly path: string;
+  public readonly timeoutMs: number;
+  public constructor(path: string, timeoutMs: number) {
+    super(`No answer from ${path} within ${timeoutMs} ms`);
+    this.name = "RequestTimeoutError";
+    this.path = path;
+    this.timeoutMs = timeoutMs;
+  }
+}
+
 export class UnauthorizedError extends ApiError { public constructor(id: string, p?: ProblemDetails) { super(401, id, p); this.name = "UnauthorizedError"; } }
 export class ForbiddenError extends ApiError { public constructor(id: string, p?: ProblemDetails) { super(403, id, p); this.name = "ForbiddenError"; } }
 export class ConflictError extends ApiError { public constructor(id: string, p?: ProblemDetails) { super(409, id, p); this.name = "ConflictError"; } }
