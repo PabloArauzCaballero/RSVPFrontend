@@ -1,0 +1,309 @@
+{
+  "tag": "p1",
+  "runs": [
+    {
+      "scheme": "light",
+      "w": 390,
+      "pages": [
+        {
+          "i": 1,
+          "file": "p1-pagina1-390-light.png",
+          "status": "Página 1 de 5",
+          "dots": "Página 1 de 5"
+        },
+        {
+          "i": 2,
+          "file": "p1-pagina2-390-light.png",
+          "status": "Página 2 de 5",
+          "dots": "Página 2 de 5"
+        },
+        {
+          "i": 3,
+          "file": "p1-pagina3-390-light.png",
+          "status": "Página 3 de 5",
+          "dots": "Página 3 de 5"
+        },
+        {
+          "i": 4,
+          "file": "p1-pagina4-390-light.png",
+          "status": "Página 4 de 5",
+          "dots": "Página 4 de 5"
+        },
+        {
+          "i": 5,
+          "file": "p1-pagina5-390-light.png",
+          "status": "Página 5 de 5",
+          "dots": "Página 5 de 5"
+        }
+      ],
+      "targets": {
+        "skip": {
+          "w": 66,
+          "h": 44
+        },
+        "next": {
+          "w": 342,
+          "h": 44
+        },
+        "register": {
+          "w": 342,
+          "h": 44
+        },
+        "signIn": {
+          "w": 342,
+          "h": 44
+        }
+      },
+      "errors": [],
+      "skipOnLast": 0,
+      "registerGoesTo": "/registro",
+      "skipGoesTo": "/login"
+    },
+    {
+      "scheme": "light",
+      "w": 1280,
+      "pages": [
+        {
+          "i": 1,
+          "file": "p1-pagina1-1280-light.png",
+          "status": "Página 1 de 5",
+          "dots": "Página 1 de 5"
+        },
+        {
+          "i": 2,
+          "file": "p1-pagina2-1280-light.png",
+          "status": "Página 2 de 5",
+          "dots": "Página 2 de 5"
+        },
+        {
+          "i": 3,
+          "file": "p1-pagina3-1280-light.png",
+          "status": "Página 3 de 5",
+          "dots": "Página 3 de 5"
+        },
+        {
+          "i": 4,
+          "file": "p1-pagina4-1280-light.png",
+          "status": "Página 4 de 5",
+          "dots": "Página 4 de 5"
+        },
+        {
+          "i": 5,
+          "file": "p1-pagina5-1280-light.png",
+          "status": "Página 5 de 5",
+          "dots": "Página 5 de 5"
+        }
+      ],
+      "targets": {
+        "skip": {
+          "w": 66,
+          "h": 44
+        },
+        "next": {
+          "w": 512,
+          "h": 44
+        },
+        "register": {
+          "w": 512,
+          "h": 44
+        },
+        "signIn": {
+          "w": 512,
+          "h": 44
+        }
+      },
+      "errors": [],
+      "skipOnLast": 0,
+      "registerGoesTo": "/registro",
+      "skipGoesTo": "/login"
+    },
+    {
+      "scheme": "dark",
+      "w": 390,
+      "pages": [
+        {
+          "i": 1,
+          "file": "p1-pagina1-390-dark.png",
+          "status": "Página 1 de 5",
+          "dots": "Página 1 de 5"
+        },
+        {
+          "i": 2,
+          "file": "p1-pagina2-390-dark.png",
+          "status": "Página 2 de 5",
+          "dots": "Página 2 de 5"
+        },
+        {
+          "i": 3,
+          "file": "p1-pagina3-390-dark.png",
+          "status": "Página 3 de 5",
+          "dots": "Página 3 de 5"
+        },
+        {
+          "i": 4,
+          "file": "p1-pagina4-390-dark.png",
+          "status": "Página 4 de 5",
+          "dots": "Página 4 de 5"
+        },
+        {
+          "i": 5,
+          "file": "p1-pagina5-390-dark.png",
+          "status": "Página 5 de 5",
+          "dots": "Página 5 de 5"
+        }
+      ],
+      "targets": {
+        "skip": {
+          "w": 66,
+          "h": 44
+        },
+        "next": {
+          "w": 342,
+          "h": 44
+        },
+        "register": {
+          "w": 342,
+          "h": 44
+        },
+        "signIn": {
+          "w": 342,
+          "h": 44
+        }
+      },
+      "errors": [],
+      "skipOnLast": 0,
+      "registerGoesTo": "/registro",
+      "skipGoesTo": "/login"
+    },
+    {
+      "scheme": "dark",
+      "w": 1280,
+      "pages": [
+        {
+          "i": 1,
+          "file": "p1-pagina1-1280-dark.png",
+          "status": "Página 1 de 5",
+          "dots": "Página 1 de 5"
+        },
+        {
+          "i": 2,
+          "file": "p1-pagina2-1280-dark.png",
+          "status": "Página 2 de 5",
+          "dots": "Página 2 de 5"
+        },
+        {
+          "i": 3,
+          "file": "p1-pagina3-1280-dark.png",
+          "status": "Página 3 de 5",
+          "dots": "Página 3 de 5"
+        },
+        {
+          "i": 4,
+          "file": "p1-pagina4-1280-dark.png",
+          "status": "Página 4 de 5",
+          "dots": "Página 4 de 5"
+        },
+        {
+          "i": 5,
+          "file": "p1-pagina5-1280-dark.png",
+          "status": "Página 5 de 5",
+          "dots": "Página 5 de 5"
+        }
+      ],
+      "targets": {
+        "skip": {
+          "w": 66,
+          "h": 44
+        },
+        "next": {
+          "w": 512,
+          "h": 44
+        },
+        "register": {
+          "w": 512,
+          "h": 44
+        },
+        "signIn": {
+          "w": 512,
+          "h": 44
+        }
+      },
+      "errors": [],
+      "skipOnLast": 0,
+      "registerGoesTo": "/registro",
+      "skipGoesTo": "/login"
+    }
+  ],
+  "swipe-light": {
+    "timing": {
+      "frames": 239,
+      "ms": 3966,
+      "fps": 60,
+      "slow": 0,
+      "worstMs": 17
+    },
+    "statusAfterFourSwipes": "Página 1 de 5",
+    "video": "p1-deslizar-390-light.webm"
+  },
+  "swipe-dark": {
+    "timing": {
+      "frames": 239,
+      "ms": 3966,
+      "fps": 60,
+      "slow": 0,
+      "worstMs": 17
+    },
+    "statusAfterFourSwipes": "Página 1 de 5",
+    "video": "p1-deslizar-390-dark.webm"
+  },
+  "boot-light-no-preference": {
+    "clickAtSeconds": 3.124,
+    "goneAfterMs": 831,
+    "phases": [
+      "boot-curtain-hold",
+      "boot-curtain-leaving",
+      "gone"
+    ],
+    "timing": {
+      "frames": 82,
+      "ms": 1367,
+      "fps": 59,
+      "slow": 1,
+      "worstMs": 33
+    },
+    "video": "p1-arranque-390-light-no-preference.webm"
+  },
+  "boot-dark-no-preference": {
+    "clickAtSeconds": 3.038,
+    "goneAfterMs": 810,
+    "phases": [
+      "boot-curtain-hold",
+      "boot-curtain-leaving",
+      "gone"
+    ],
+    "timing": {
+      "frames": 83,
+      "ms": 1367,
+      "fps": 60,
+      "slow": 0,
+      "worstMs": 17
+    },
+    "video": "p1-arranque-390-dark-no-preference.webm"
+  },
+  "boot-light-reduce": {
+    "clickAtSeconds": 3.128,
+    "goneAfterMs": 274,
+    "phases": [
+      "boot-curtain-hold",
+      "gone"
+    ],
+    "timing": {
+      "frames": 83,
+      "ms": 1383,
+      "fps": 59,
+      "slow": 1,
+      "worstMs": 33
+    },
+    "video": "p1-arranque-390-light-reduce.webm"
+  }
+}

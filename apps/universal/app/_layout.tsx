@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { Stack } from 'expo-router';
 import { stackScreenOptions } from '../src/platform/stack-options';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTheme } from '@rsvp/ui';
 import { useDocumentLanguage } from '../src/platform/document-language';
@@ -11,6 +11,10 @@ import { errorBoundaryFor } from '../src/platform/error-boundary';
 import { useBrandFonts } from '../src/platform/fonts';
 import { AppProviders, useLocale } from '../src/platform/providers';
 import { SafeFrame } from '../src/platform/safe-frame';
+import { useAuth } from '../src/auth/auth-context';
+import { BootCurtain } from '../src/welcome/boot-curtain';
+import { BOOT_CURTAIN_ENABLED } from '../src/welcome/boot-curtain-enabled';
+import { hasSeenWelcome } from '../src/welcome/welcome-state';
 
 /** M11: a render error anywhere in the app ends here (unless a group catches it first): a localized retry, and a report to telemetry. */
 export const ErrorBoundary = errorBoundaryFor('root');
@@ -37,16 +41,33 @@ function AppNavigation() {
   );
 }
 
+/** Tells the launch curtain when the session is known (the first screen no longer shows "checking"). */
+function SessionKnown({ onKnown }: { readonly onKnown: () => void }) {
+  const { state } = useAuth();
+  const known = state.status !== 'loading';
+  useEffect(() => { if (known) onKnown(); }, [known, onKnown]);
+  return null;
+}
+
+// The welcome flag is asked for while the splash is still up, so `/` can choose between the welcome and sign-in at once.
+if (BOOT_CURTAIN_ENABLED) void hasSeenWelcome();
+
 export default function RootLayout() {
-  // Native waits for the bundled brand font so no screen paints once in the system face and then jumps.
+  // Native waits for the bundled brand font so no screen paints once in the system face and then jumps. Meanwhile the launch
+  // curtain (M5) holds the splash's ground and mark: no frame of the app is ever blank.
   const fontsReady = useBrandFonts();
-  if (!fontsReady) return null;
+  const [sessionKnown, setSessionKnown] = useState(false);
+  const markKnown = useMemo(() => () => setSessionKnown(true), []);
   return (
     <SafeAreaProvider>
-      <AppProviders>
-        <DocumentLanguage />
-        <AppNavigation />
-      </AppProviders>
+      {fontsReady ? (
+        <AppProviders>
+          <DocumentLanguage />
+          <SessionKnown onKnown={markKnown} />
+          <AppNavigation />
+        </AppProviders>
+      ) : null}
+      <BootCurtain ready={fontsReady && sessionKnown} enabled={BOOT_CURTAIN_ENABLED} />
     </SafeAreaProvider>
   );
 }

@@ -40,7 +40,16 @@ export const MOTION = {
   staggerMax: 8,
   /** Loading skeleton: one slow opacity pulse on the whole group (the only loop, only while loading). */
   skeletonMs: 1400,
-  skeletonLow: 0.6
+  skeletonLow: 0.6,
+  /**
+   * Launch (M5): the curtain that continues the native splash waits at most `bootWaitMs` for the session, then leaves in `bootMs`
+   * (the mark dips, opens and fades with the ground). Both together stay under 1.2 s; with data ready it leaves at once.
+   */
+  bootWaitMs: 500,
+  bootMs: 560,
+  /** Welcome pages: the drawing of the page lags `pageShift` px behind the swipe and settles at 1 (`pageScale` at the edges). */
+  pageShift: 48,
+  pageScale: 0.94
 } as const;
 
 /** Minimum touch target in px (WCAG 2.2 AA 2.5.8 with margin; the product rule is 44). */
