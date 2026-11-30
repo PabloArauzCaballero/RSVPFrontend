@@ -1,6 +1,6 @@
 # M7 FE · Traducción de los textos del diseño
 
-- Fecha: 2026-11-30. Rama `feat/m7-traducir-diseno`, desde `origin/chore/deploy-contabo-coolify` (`4f5736fc`).
+- Fecha: 2026-11-30. Rama `feat/m7-traducir-diseno`, creada desde `origin/chore/deploy-contabo-coolify` en `7a32528e`; tras la revisión se fusionó la base actual (`c763c60b`, incluye #265) y las suites se volvieron a correr sobre ella (ver «Revisión, ronda 1 de #266»).
 - Queja del dueño (30/11): «no está funcionando lo de traducción». El PR #265 (aparte) arregla el selector de idioma de la vista
   previa y el idioma del editor del iPhone. Este carril arregla la causa de fondo: en una invitación con diseño
   (DesignDocumentV2) casi todo el texto visible sale de los bloques y no se podía traducir.
@@ -108,3 +108,20 @@ botón de confirmar o de regalos 40 (`TranslatableBlock.max`). Pruebas: `transla
 `design-translations.test.tsx` comprueba que un título de 202 caracteres muestra «Quita 2 caracteres: el máximo es 200.» y no se
 guarda. `celebration-theme`: 27 archivos y 3870 pruebas en verde; typecheck de `celebration-theme` y `universal` en 0; eslint de
 los archivos tocados en 0.
+
+## Revisión, ronda 1 de #266 (2026-11-30)
+
+Base fusionada: `origin/chore/deploy-contabo-coolify` `c763c60b` (#265). Tras la fusión: `yarn typecheck` con exit 0, `yarn lint` con
+exit 0, `@rsvp/i18n` 33/33, `celebration-theme` 3870/3870, y `universal` aislado con 116 archivos y 1600 pruebas pasadas (1 omitida,
+preexistente).
+
+| Punto | Resolución |
+|---|---|
+| 1. ¿Arregla lo que vio el dueño? | Medido: las 3 plantillas de diseño del FE y las **36 plantillas v2 sembradas** del backend (`seeds/templates/**`) no traen ningún bloque con `text`/`label`. Todo el texto visible de una plantilla sin tocar sale del contenido (ya traducible) o de i18n. Al pintar `marfil`, `pinata` y `gala` en en-US no apareció ninguna palabra de una lista de términos en español buscados. Los textos del diseño solo existen cuando el anfitrión los escribe en el editor de diseño (títulos, textos, citas, botones, etiquetas de confirmar y regalos): eso es lo que arregla este PR. **Pregunta abierta al dueño:** qué texto concreto vio en español en el build 27, para añadirlo como prueba de punta a punta. |
+| 2. Límite por tipo | Hecho en `e67500ae`: título 200, texto 5000, cita 1000, botón 60, confirmar/regalos 40, con pruebas. |
+| 3. Traducciones obsoletas cuando cambia el original | **Decisión de producto, elevada al dueño, sin resolver aquí**. Opciones: guardar el original junto a la traducción y marcar «el original cambió», o no hacer nada. La primera cambia el contrato (`{ text, source }`). |
+| 4. Borrador frente a publicado | Aviso nuevo cuando el diseño tiene cambios sin publicar (`hasUnpublishedChanges`), con prueba. La traducción de un bloque que ya no está en el borrador se conserva pero no se puede editar desde aquí (limitación conocida). |
+| 5. `INVALID_BLOCK_TRANSLATION` | Llevado a «Idiomas» con mensaje propio en es-BO y en-US (`save-problems.ts`), con prueba. |
+| 6. `alt` y `lang` del texto sin traducir | No hecho. El `alt` de la imagen no está en el contrato 1.13 (solo `text`/`label`). Marcar `lang` en un bloque sin traducir necesita el idioma por omisión en `PublicCelebrationView`, que hoy no lo trae. Queda como seguimiento. |
+| 7. Diseño en el teléfono | La sección va ahora **primero** (antes del nombre) y su encabezado usa el estilo de subtítulo. El «Original: …» sigue debajo del campo porque es la ayuda (`accessibilityHint`) del `Field` compartido, igual que en el resto de la pantalla; moverlo cambia el patrón de todos los campos. |
+| 8. Pruebas de vista previa | De acuerdo: protegen el camino de datos (que `previewView` entregue `content.blocks`), no el dibujo. El dibujo lo protegen `translate.test.tsx` y el recorrido real. |
