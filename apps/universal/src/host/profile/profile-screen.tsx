@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import type { AppLocale } from "@rsvp/i18n";
-import { useMe, useMyCelebrations, type Me } from "@rsvp/query-hooks";
+import { useHostNotifications, useMe, useMyCelebrations, type Me } from "@rsvp/query-hooks";
 import { CheckMark, fonts, useThemedStyles, type Palette } from "@rsvp/ui";
 import { useAuth } from "../../auth/auth-context";
 import { useConfirmSignOut } from "../../auth/sign-out";
@@ -65,9 +65,9 @@ function Identity({ me, loading, failed, verified, onVerify }: { readonly me: Me
           ) : (
             <View style={s.status} testID="profile-unverified"><View aria-hidden style={s.dot} /><Text style={[s.statusText, s.statusWarn]}>{t("host.profile.unverified")}</Text></View>
           )}
+          {verified === false ? <View style={{ alignSelf: "flex-start", marginTop: spacing[2] }}><ActionButton variant="secondary" icon="check" label={t("host.profile.verify")} onPress={onVerify} testID="profile-verify" /></View> : null}
         </View>
       </View>
-      {verified === false ? <View style={{ alignSelf: "flex-start" }}><ActionButton variant="secondary" icon="check" label={t("host.profile.verify")} onPress={onVerify} testID="profile-verify" /></View> : null}
       {failed ? <Notice kind="error">{t("host.profile.loadError")}</Notice> : null}
     </View>
   );
@@ -94,6 +94,9 @@ export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly 
   // The API is the source of truth; the token's claim answers while it loads (and when it cannot be read).
   const verified = me.data ? me.data.emailVerified : (auth.state.session?.emailVerified ?? null);
   const scoped = (path: string): string => withCelebration(path, celebrationId);
+  // The inbox is not a preference: it gets its own row on top, with what is still unread (same query and cache as the inbox screen).
+  const inbox = useHostNotifications(client, celebrationId ?? "");
+  const unread = inbox.data?.items.filter((item) => !item.readAt).length ?? 0;
   const { version, build } = appVersion();
   return (
     <Screen title={t("host.profile.title")} intro={t("host.profile.intro")} nav={hostNav(t, celebrationId)} current="profile" onNavigate={onNavigate}>
@@ -101,10 +104,16 @@ export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly 
         <Identity me={me.data} loading={me.isPending} failed={me.isError} verified={justVerified ? true : verified} onVerify={() => setVerifying(true)} />
         {justVerified ? <Notice kind="success">{t("host.profile.verifyDone")}</Notice> : null}
 
+        {celebrationId ? (
+          <SettingsGroup testID="profile-inbox">
+            <SettingsRow icon="archive" label={t("host.profile.rows.inbox")} hint={unread ? t("host.profile.rows.unread", { count: unread }) : undefined} onPress={() => onNavigate(scoped(HOST_ROUTES.notifications))} testID="row-inbox" />
+          </SettingsGroup>
+        ) : null}
+
         <SettingsGroup title={t("host.profile.sections.account")} testID="profile-account">
           <SettingsRow icon="profile" label={t("host.profile.rows.details")} hint={t("host.profile.rows.detailsHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.profileDetails))} testID="row-details" />
-          <SettingsRow icon="review" label={t("host.profile.rows.password")} hint={t("host.profile.rows.passwordHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.profilePassword))} testID="row-password" />
-          <SettingsRow icon="copy" label={t("host.profile.rows.devices")} hint={t("host.profile.rows.devicesHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.profileDevices))} testID="row-devices" />
+          <SettingsRow icon="key" label={t("host.profile.rows.password")} hint={t("host.profile.rows.passwordHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.profilePassword))} testID="row-password" />
+          <SettingsRow icon="review" label={t("host.profile.rows.devices")} hint={t("host.profile.rows.devicesHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.profileDevices))} testID="row-devices" />
           <SettingsRow icon="people" label={t("host.profile.rows.organizations")} onPress={() => onNavigate(HOST_ROUTES.organizations)} testID="row-organizations" />
           <SettingsRow icon="invitation" label={t("host.profile.rows.invitations")} onPress={() => onNavigate(HOST_ROUTES.invitations)} testID="row-invitations" />
           <SettingsRow kind="link" tone="danger" icon="trash" label={t("host.profile.rows.deleteAccount")} onPress={() => onNavigate(scoped(HOST_ROUTES.profileDelete))} testID="row-delete-account" />
@@ -113,9 +122,8 @@ export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly 
         <SettingsGroup title={t("host.profile.sections.preferences")} testID="profile-preferences">
           <SettingsBlock testID="profile-theme"><ThemeChoice /></SettingsBlock>
           <SettingsBlock testID="profile-language"><LanguageChoice /></SettingsBlock>
-          {celebrationId ? <SettingsRow icon="operation" label={t("host.profile.rows.channels")} hint={t("host.profile.rows.channelsHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.preferences))} testID="row-channels" /> : null}
-          {celebrationId ? <SettingsRow icon="archive" label={t("host.profile.rows.inbox")} onPress={() => onNavigate(scoped(HOST_ROUTES.notifications))} testID="row-inbox" /> : null}
-          {celebrationId ? <SettingsRow icon="alerts" label={t("host.profile.rows.push")} onPress={() => onNavigate(scoped(HOST_ROUTES.push))} testID="row-push" /> : null}
+          {celebrationId ? <SettingsRow icon="alerts" label={t("host.profile.rows.channels")} hint={t("host.profile.rows.channelsHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.preferences))} testID="row-channels" /> : null}
+          {celebrationId ? <SettingsRow icon="device" label={t("host.profile.rows.push")} onPress={() => onNavigate(scoped(HOST_ROUTES.push))} testID="row-push" /> : null}
         </SettingsGroup>
 
         <SettingsGroup title={t("host.profile.sections.celebrations")} testID="profile-celebrations">

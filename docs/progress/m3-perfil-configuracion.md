@@ -61,3 +61,16 @@ Comandos, del 2026-11-30 (UTC):
 ## Hallazgo lateral (no corregido)
 
 Con el archivo de rutas tipadas que genera `expo start` (`.expo/types/router.d.ts`, ignorado por git), `src/push/lifecycle.tsx:73` deja de compilar porque `router.push(route)` recibe un `string`. En CI no aparece porque ese archivo no existe. No es de este carril.
+
+## Ronda 2: respuesta a la revisión 6111487376
+
+1. «Volver al perfil» ahora es un enlace compacto en la cabecera: chevron y «Perfil», con etiqueta accesible «Volver al perfil» y objetivo de 44 px. Ya no es un botón grande dentro del contenido. En `/perfil/dispositivos` a 390 px se ven los dos dispositivos en la primera pantalla.
+2. Contraseña: la tarjeta ya no tiene título que repita la página o el botón. «¿No la recuerdas?…» es un enlace de texto.
+3. La bandeja de avisos tiene su propia fila arriba, fuera de «Preferencias», con el número de avisos sin leer (misma consulta y caché que la bandeja). «Publicar invitación» sigue en «Celebraciones»: **la jerarquía queda pendiente de confirmación del dueño**.
+4. «Verificar correo» va dentro de la tarjeta de identidad.
+5. Íconos nuevos en `design-tokens`, solo trazo, sin color: `key` (contraseña) y `device` (notificaciones en este dispositivo). Dispositivos de confianza usa el escudo y avisos por canal la campana. Ya no hay íconos repetidos en la pantalla.
+6. Un comentario explica por qué las fechas de los dispositivos usan la zona del dispositivo.
+7. Pestañas de sección cortadas a 390 px (`shell.tsx`, pestañas de Invitados y Mi invitación): **no se tocan en este PR**. Hay que registrarlo en `bugs/catalogo`, donde esta sesión no tiene escritura.
+8. El PR cita «Corrige: B6 (parcial)».
+
+Verificación de la ronda 2: typecheck 0, lint 0, `apps/universal` vitest 111 archivos / 1559 pasan / 1 omitida, `test/profile.test.tsx` 40/40 y `design-tokens` 92/92. Capturas regeneradas: 28, con 0 desbordes, 0 errores axe serios o críticos y 0 objetivos táctiles por debajo de 44 px.

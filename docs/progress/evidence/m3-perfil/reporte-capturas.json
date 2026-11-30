@@ -4,7 +4,7 @@
    "name": "perfil",
    "width": 390,
    "scheme": "light",
-   "ms": 13188,
+   "ms": 2007,
    "overflow": false,
    "blocking": []
   },
@@ -12,172 +12,12 @@
    "name": "perfil",
    "width": 390,
    "scheme": "dark",
-   "ms": 1987,
+   "ms": 1875,
    "overflow": false,
    "blocking": []
   },
   {
    "name": "perfil",
-   "width": 1280,
-   "scheme": "light",
-   "ms": 2052,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "perfil",
-   "width": 1280,
-   "scheme": "dark",
-   "ms": 1960,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "inicio-barra",
-   "width": 390,
-   "scheme": "light",
-   "ms": 1814,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "inicio-barra",
-   "width": 390,
-   "scheme": "dark",
-   "ms": 2079,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "inicio-barra",
-   "width": 1280,
-   "scheme": "light",
-   "ms": 1921,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "inicio-barra",
-   "width": 1280,
-   "scheme": "dark",
-   "ms": 2009,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "configuracion",
-   "width": 390,
-   "scheme": "light",
-   "ms": 2053,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "configuracion",
-   "width": 390,
-   "scheme": "dark",
-   "ms": 1966,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "configuracion",
-   "width": 1280,
-   "scheme": "light",
-   "ms": 1904,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "configuracion",
-   "width": 1280,
-   "scheme": "dark",
-   "ms": 1899,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "datos",
-   "width": 390,
-   "scheme": "light",
-   "ms": 1898,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "datos",
-   "width": 390,
-   "scheme": "dark",
-   "ms": 2115,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "datos",
-   "width": 1280,
-   "scheme": "light",
-   "ms": 2052,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "datos",
-   "width": 1280,
-   "scheme": "dark",
-   "ms": 2151,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "contrasena",
-   "width": 390,
-   "scheme": "light",
-   "ms": 2119,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "contrasena",
-   "width": 390,
-   "scheme": "dark",
-   "ms": 1753,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "contrasena",
-   "width": 1280,
-   "scheme": "light",
-   "ms": 2026,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "contrasena",
-   "width": 1280,
-   "scheme": "dark",
-   "ms": 1820,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "dispositivos",
-   "width": 390,
-   "scheme": "light",
-   "ms": 1976,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "dispositivos",
-   "width": 390,
-   "scheme": "dark",
-   "ms": 1940,
-   "overflow": false,
-   "blocking": []
-  },
-  {
-   "name": "dispositivos",
    "width": 1280,
    "scheme": "light",
    "ms": 1848,
@@ -185,34 +25,194 @@
    "blocking": []
   },
   {
-   "name": "dispositivos",
+   "name": "perfil",
    "width": 1280,
    "scheme": "dark",
-   "ms": 1943,
+   "ms": 1969,
    "overflow": false,
    "blocking": []
   },
   {
-   "name": "eliminar-cuenta",
+   "name": "inicio-barra",
    "width": 390,
    "scheme": "light",
-   "ms": 1806,
+   "ms": 1863,
    "overflow": false,
    "blocking": []
   },
   {
-   "name": "eliminar-cuenta",
+   "name": "inicio-barra",
    "width": 390,
    "scheme": "dark",
+   "ms": 1889,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "inicio-barra",
+   "width": 1280,
+   "scheme": "light",
    "ms": 1831,
    "overflow": false,
    "blocking": []
   },
   {
+   "name": "inicio-barra",
+   "width": 1280,
+   "scheme": "dark",
+   "ms": 1928,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "configuracion",
+   "width": 390,
+   "scheme": "light",
+   "ms": 2011,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "configuracion",
+   "width": 390,
+   "scheme": "dark",
+   "ms": 1973,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "configuracion",
+   "width": 1280,
+   "scheme": "light",
+   "ms": 1879,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "configuracion",
+   "width": 1280,
+   "scheme": "dark",
+   "ms": 2022,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "datos",
+   "width": 390,
+   "scheme": "light",
+   "ms": 1948,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "datos",
+   "width": 390,
+   "scheme": "dark",
+   "ms": 1903,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "datos",
+   "width": 1280,
+   "scheme": "light",
+   "ms": 1932,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "datos",
+   "width": 1280,
+   "scheme": "dark",
+   "ms": 1888,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "contrasena",
+   "width": 390,
+   "scheme": "light",
+   "ms": 1986,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "contrasena",
+   "width": 390,
+   "scheme": "dark",
+   "ms": 1920,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "contrasena",
+   "width": 1280,
+   "scheme": "light",
+   "ms": 1857,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "contrasena",
+   "width": 1280,
+   "scheme": "dark",
+   "ms": 1926,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "dispositivos",
+   "width": 390,
+   "scheme": "light",
+   "ms": 2204,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "dispositivos",
+   "width": 390,
+   "scheme": "dark",
+   "ms": 1872,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "dispositivos",
+   "width": 1280,
+   "scheme": "light",
+   "ms": 1937,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "dispositivos",
+   "width": 1280,
+   "scheme": "dark",
+   "ms": 1932,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "eliminar-cuenta",
+   "width": 390,
+   "scheme": "light",
+   "ms": 1784,
+   "overflow": false,
+   "blocking": []
+  },
+  {
+   "name": "eliminar-cuenta",
+   "width": 390,
+   "scheme": "dark",
+   "ms": 1764,
+   "overflow": false,
+   "blocking": []
+  },
+  {
    "name": "eliminar-cuenta",
    "width": 1280,
    "scheme": "light",
-   "ms": 1794,
+   "ms": 1952,
    "overflow": false,
    "blocking": []
   },
@@ -220,7 +220,7 @@
    "name": "eliminar-cuenta",
    "width": 1280,
    "scheme": "dark",
-   "ms": 1877,
+   "ms": 1844,
    "overflow": false,
    "blocking": []
   }

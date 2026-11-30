@@ -353,7 +353,7 @@ export const hostEsBO = {
       deleteAccount: "Eliminar cuenta",
       appearance: "Apariencia", language: "Idioma de la app",
       channels: "Avisos por canal", channelsHint: "Qué avisos te llegan y por dónde",
-      inbox: "Bandeja de avisos", push: "Notificaciones en este dispositivo",
+      inbox: "Bandeja de avisos", unread_one: "{{count}} aviso sin leer", unread_other: "{{count}} avisos sin leer", push: "Notificaciones en este dispositivo",
       celebrations: "Mis celebraciones", settings: "Ajustes de la celebración", settingsHint: "Idiomas, fecha límite, equipo e historial",
       modes: "Modos de control", publish: "Publicar invitación",
       noCelebration: "Abre una celebración para ver sus ajustes, avisos y modos.",

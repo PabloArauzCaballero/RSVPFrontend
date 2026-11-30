@@ -356,7 +356,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       deleteAccount: "Delete account",
       appearance: "Appearance", language: "App language",
       channels: "Notices by channel", channelsHint: "Which notices reach you and where",
-      inbox: "Notice inbox", push: "Notifications on this device",
+      inbox: "Notice inbox", unread_one: "{{count}} unread notice", unread_other: "{{count}} unread notices", push: "Notifications on this device",
       celebrations: "My celebrations", settings: "Celebration settings", settingsHint: "Languages, deadline, team and history",
       modes: "Control modes", publish: "Publish invitation",
       noCelebration: "Open a celebration to see its settings, notices and modes.",

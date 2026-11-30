@@ -76,6 +76,24 @@ describe("Profile screen", () => {
     expect(go).toHaveBeenCalledWith(href);
   });
 
+  it("the notice inbox is its own row on top (not a preference) and says how many are unread", async () => {
+    const go = vi.fn();
+    const items = [{ id: "n-1", readAt: null }, { id: "n-2", readAt: null }, { id: "n-3", readAt: "2026-11-29T10:00:00Z" }];
+    renderApp(<ProfileScreen celebrationId="c-1" onNavigate={go} />, fakeClient({ ...meHandler(), "GET /notifications/celebrations/c-1/notifications": () => ({ items }) }).client);
+    const row = await screen.findByText(es("host.profile.rows.unread", { count: 2 }));
+    expect(within(screen.getByTestId("profile-inbox")).getByTestId("row-inbox").contains(row)).toBe(true);
+    expect(within(screen.getByTestId("profile-preferences")).queryByTestId("row-inbox")).toBeNull();
+    expect(screen.getByTestId("profile-inbox").compareDocumentPosition(screen.getByTestId("profile-account")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByTestId("row-inbox"));
+    expect(go).toHaveBeenCalledWith("/notificaciones?c=c-1");
+  });
+
+  it("«Verificar correo» sits inside the identity card", async () => {
+    renderApp(<ProfileScreen celebrationId="c-1" onNavigate={vi.fn()} />, fakeClient(meHandler({ ...ME, emailVerified: false })).client);
+    await screen.findByTestId("profile-unverified");
+    expect(screen.getByTestId("profile-identity").contains(screen.getByTestId("profile-verify"))).toBe(true);
+  });
+
   it("«Escríbenos» opens an e-mail to the contact address", async () => {
     const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
     renderApp(<ProfileScreen celebrationId="c-1" onNavigate={vi.fn()} />, fakeClient(meHandler()).client);
@@ -178,6 +196,9 @@ describe("Datos personales", () => {
   it("the back button returns to the profile with the celebration", async () => {
     const go = vi.fn();
     renderApp(<ProfileDetailsScreen celebrationId="c-1" onNavigate={go} />, fakeClient(meHandler()).client);
+    // A compact link in the header (chevron + «Perfil»), named in full for screen readers.
+    expect(screen.getByTestId("profile-back").getAttribute("aria-label")).toBe(es("host.profile.back"));
+    expect(screen.getByTestId("profile-back").textContent).toBe(es("host.profile.title"));
     click("profile-back");
     expect(go).toHaveBeenCalledWith("/perfil?c=c-1");
   });

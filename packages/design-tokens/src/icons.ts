@@ -29,6 +29,9 @@ const grid: readonly NavShape[] = [
   { t: 'rect', x: 4, y: 13, w: 7, h: 7, rx: 1.5 }, { t: 'rect', x: 13, y: 13, w: 7, h: 7, rx: 1.5 }
 ];
 
+const key: readonly NavShape[] = [{ t: 'circle', cx: 8, cy: 15, r: 3.5 }, { t: 'path', d: 'M10.5 12.5 L19 4 M15.5 7.5 L18 10 M17.5 5.5 L20 8' }];
+const device: readonly NavShape[] = [{ t: 'rect', x: 7, y: 3.5, w: 10, h: 17, rx: 2 }, { t: 'path', d: 'M11 17.5 H13' }];
+
 const more: readonly NavShape[] = [{ t: 'circle', cx: 5.5, cy: 12, r: 1.4 }, { t: 'circle', cx: 12, cy: 12, r: 1.4 }, { t: 'circle', cx: 18.5, cy: 12, r: 1.4 }];
 
 const plus: readonly NavShape[] = [{ t: 'path', d: 'M12 5 V19 M5 12 H19' }];
@@ -54,6 +57,6 @@ export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
   review: shield, catalog: grid, people, operation: sliders, more,
-  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source
+  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device
 };
 export const NAV_ICON_STROKE = 1.75;
