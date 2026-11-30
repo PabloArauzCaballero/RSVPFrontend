@@ -230,8 +230,13 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     ),
     who: () => (
       <View style={{ gap: spacing[4] }}>
-        <Text accessibilityRole="header" style={styles.subtitle}>{t("host.onboarding.whoTitle")}</Text>
-        <Text style={styles.muted}>{eventCopy(t, typeCode ?? undefined, "hostsHelp")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
+          <Illustration name="calendar" tone="auto" size="md" />
+          <View style={{ flex: 1, gap: spacing[1] }}>
+            <Text accessibilityRole="header" style={styles.subtitle}>{t("host.onboarding.whoTitle")}</Text>
+            <Text style={styles.muted}>{eventCopy(t, typeCode ?? undefined, "hostsHelp")}</Text>
+          </View>
+        </View>
         {tried && whoIncomplete ? <Notice kind="error">{t("host.onboarding.requiredNotice")}</Notice> : null}
         {(type?.hostRoles ?? []).map((role) => <Field key={role.role} label={role.label} value={hosts[role.role] ?? ""} {...(requiredRoles.includes(role.role) ? missing(hosts[role.role] ?? "") : {})} {...tooLong(hosts[role.role] ?? "", LIMITS.hostName)} onChange={(name) => setHosts((current) => ({ ...current, [role.role]: name }))} />)}
         {ownFields.map((field) => <Field key={field} label={fieldLabel(t, field)} value={detail(field)} {...missing(detail(field))} {...tooLong(detail(field), LIMITS.extraField)} onChange={(value) => setDetail(field, value)} testID={`onboarding-${field}`} />)}
@@ -247,7 +252,10 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     ),
     name: () => (
       <View style={{ gap: spacing[4] }}>
-        <Text accessibilityRole="header" style={styles.subtitle}>{t("host.onboarding.nameTitle")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
+          <Illustration name="landingShare" tone="auto" size="md" />
+          <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1 }]}>{t("host.onboarding.nameTitle")}</Text>
+        </View>
         <Field label={t("host.onboarding.titleLabel")} placeholder={eventCopy(t, typeCode ?? undefined, "titlePlaceholder")} help={t("host.onboarding.titleHelp")} value={effectiveTitle} testID="onboarding-title" {...(titleProblem && (tried || effectiveTitle) ? { error: titleProblem } : {})}
           onChange={(value) => { setTitleEdited(true); setTitle(value); }} />
         <Field label={t("host.onboarding.slugLabel")} help={t("host.onboarding.slugHelp", { url: `/c/${effectiveSlug}` })} value={effectiveSlug} testID="onboarding-slug" {...(slugIssue && !effectiveSlug ? (tried ? { error: t("host.onboarding.slugRequired") } : {}) : slugIssue ? { error: t(`host.limits.slug${slugIssue === "length" ? "Length" : "Pattern"}`) } : {})}
