@@ -10,7 +10,7 @@ import { HOST_ROUTES, withCelebration } from "../routes";
 import { GiftErrorNotice } from "./gift-errors";
 import { ClosurePanel } from "./closure-panel";
 import { ReplacementsPanel, ReplacementsToggle, type SwapMutation } from "./replacements-panel";
-import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useStyles } from "../ui";
+import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useCompact, useStyles } from "../ui";
 import { Row, RowList } from "./offer-row";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
@@ -127,11 +127,14 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   );
 }
 
-/** One compact tile: the number first, its name under it. Three of them share a row even on a 360 px phone, so the list starts higher. */
-function Tally({ label, value, testID }: { readonly label: string; readonly value: number; readonly testID: string }): ReactNode {
+/**
+ * One compact tile: the number first, its name under it. Three of them share a row even on a 360 px phone, so the list starts higher.
+ * Four do not: on a phone they go two by two, so a word like «Disponibles» is never split in the middle (M2).
+ */
+function Tally({ label, value, testID, half }: { readonly label: string; readonly value: number; readonly testID: string; readonly half: boolean }): ReactNode {
   const palette = useColors();
   return (
-    <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, flexBasis: 0, minWidth: 0, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, paddingVertical: spacing[3], paddingHorizontal: spacing[3], gap: spacing[1] }}>
+    <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexShrink: 1, flexBasis: half ? "40%" : 0, minWidth: 0, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, paddingVertical: spacing[3], paddingHorizontal: spacing[3], gap: spacing[1] }}>
       <Text numberOfLines={1} style={{ color: palette.text, fontSize: 26, lineHeight: 30, fontWeight: "500", letterSpacing: -0.6, fontFamily: fonts.display, fontVariant: ["tabular-nums"] }}>{value}</Text>
       <Text numberOfLines={2} style={{ color: palette.textMuted, fontSize: 12, lineHeight: 16, fontWeight: "500", fontFamily: fonts.sans }}>{label}</Text>
     </View>
@@ -145,12 +148,13 @@ function GiftFigures({ items }: { readonly items: readonly GiftItem[] }): ReactN
   const available = live.filter((item) => item.status === "AVAILABLE" && !isGiftUnavailable(item)).length;
   const reserved = live.filter((item) => item.status === "COMMITTED").length;
   const review = live.filter((item) => item.status === "PROPOSED" || item.status === "PENDING_REVIEW").length;
+  const half = useCompact() && review > 0;
   return (
-    <View testID="gift-figures" style={{ flexDirection: "row", gap: spacing[3] }}>
-      <Tally testID="gift-count" label={t("gifts.host.figures.gifts")} value={live.length} />
-      <Tally testID="gift-available" label={t("gifts.host.figures.available")} value={available} />
-      <Tally testID="gift-reserved" label={t("gifts.host.figures.reserved")} value={reserved} />
-      {review > 0 ? <Tally testID="gift-review" label={t("gifts.host.figures.review")} value={review} /> : null}
+    <View testID="gift-figures" style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[3] }}>
+      <Tally half={half} testID="gift-count" label={t("gifts.host.figures.gifts")} value={live.length} />
+      <Tally half={half} testID="gift-available" label={t("gifts.host.figures.available")} value={available} />
+      <Tally half={half} testID="gift-reserved" label={t("gifts.host.figures.reserved")} value={reserved} />
+      {review > 0 ? <Tally half={half} testID="gift-review" label={t("gifts.host.figures.review")} value={review} /> : null}
     </View>
   );
 }
@@ -278,8 +282,8 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
       {all.length === 0 ? (
         <>
           <EmptyState illustration="noGifts" title={t("gifts.host.list.emptyTitle")} body={t("gifts.host.list.emptyBody")} />
-          {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
-          <RequesterVisibility celebrationId={celebrationId} settings={settings} />
+          {list.data ? <View style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
+          <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
         </>
       ) : (
         <>
@@ -299,8 +303,9 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
               <RowList>{unavailable.map(renderRow)}</RowList>
             </View>
           ) : null}
-          {list.data ? <ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /> : null}
-          <RequesterVisibility celebrationId={celebrationId} settings={settings} />
+          {/* Same width as the list above (the text inside keeps its 720 px measure), so the right edge does not step in on a wide screen. */}
+          {list.data ? <View testID="gift-closure-card" style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
+          <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
         </>
       )}
       <ConfirmDialog visible={rejectTarget !== null} danger title={t("gifts.host.rejectConfirm.title")} body={rejectTarget ? t("gifts.host.rejectConfirm.body", { title: rejectTarget.title }) : ""} confirmLabel={t("gifts.host.rejectProposal")}

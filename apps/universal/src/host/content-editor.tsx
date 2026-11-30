@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
-import { spacing } from "@rsvp/design-tokens";
+import { radius, spacing } from "@rsvp/design-tokens";
 import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { joinList, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -20,7 +20,7 @@ import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
 import { contentOverLimit, LIMITS, overLimit, overLimitSections, slugProblem } from "./limits";
 import { saveProblem } from "./save-problems";
-import { Enter } from "@rsvp/ui";
+import { Enter, useColors } from "@rsvp/ui";
 import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
 
 /** C7–C11 · Hosts, venues, story, schedule and other sections. Saving never loses what was typed. */
@@ -157,6 +157,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const t = useT();
   const locale = useLocale();
   const styles = useStyles();
+  const palette = useColors();
   const once = useSingleFlight();
   const client = useApiClient();
   const { width } = useWindowDimensions();
@@ -422,9 +423,10 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const list = (
     <View role="navigation" aria-label={t("host.editor.list")} style={{ gap: spacing[1] }}>
       {profile.parts.map((item) => (
-        <View key={item}>
+        // Phone: the open part and its fields are one bordered block, so it is clear which fields belong to which part (M2).
+        <View key={item} {...(!wide && item === shown ? { testID: "editor-open-part" } : {})} style={!wide && item === shown ? { borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, backgroundColor: palette.surface, padding: spacing[1] } : undefined}>
           <SectionRow section={item} name={partName(item)} state={states[item]} current={item === shown} onPress={() => go(item)} />
-          {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingVertical: spacing[4], paddingHorizontal: spacing[2] }}>{body(item)}</View></Enter> : null}
+          {!wide && item === shown ? <Enter from="down" key={item}><View style={{ paddingTop: spacing[4], paddingBottom: spacing[3], paddingHorizontal: spacing[3] }}>{body(item)}</View></Enter> : null}
         </View>
       ))}
     </View>

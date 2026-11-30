@@ -78,7 +78,7 @@ function RowActions({ row, archivedView, operation, onAction, layout }: { readon
   const busy = operation?.state === "pending";
   const id = row.celebration.id;
   const button = (kind: RowActionKind, variant: "primary" | "secondary"): ReactNode => (
-    <View key={kind} style={layout === "cards" ? { flexGrow: 1, flexBasis: 132, minHeight: TOUCH } : { minHeight: TOUCH }}>
+    <View key={kind} style={layout === "cards" ? { flexGrow: 1, flexBasis: 110, minHeight: TOUCH } : { minHeight: TOUCH }}>
       <ActionButton icon={ICON[kind]} variant={variant} label={t(`host.picker.actions.${kind}`)} accessibilityLabel={t(`host.picker.actionLabels.${kind}`, { title: row.title })} disabled={busy && kind !== "open"} busy={operation?.state === "pending" && operation.kind === kind} onPress={() => onAction(kind, row)} testID={`${kind}-${id}`} />
     </View>
   );
@@ -87,7 +87,10 @@ function RowActions({ row, archivedView, operation, onAction, layout }: { readon
   return (
     <View style={{ flexDirection: "row", flexWrap: layout === "cards" ? "wrap" : "nowrap", alignItems: "center", gap: spacing[2] }}>
       {button("open", "primary")}
-      {layout === "cards" ? secondary.map((kind) => button(kind, "secondary")) : null}
+      {/* Cards (phones): the primary «Abrir», the frequent «Personalizar», and the rarer duplicate/archive behind ⋯, instead of four buttons stacked two by two (M2). */}
+      {layout === "cards" && archivedView ? secondary.map((kind) => button(kind, "secondary")) : null}
+      {layout === "cards" && !archivedView ? button("customize", "secondary") : null}
+      {layout === "cards" && !archivedView ? <OverflowMenu label={t("host.picker.moreFor", { title: row.title })} testID={`more-${id}`} items={(["duplicate", "archive"] as const).map((kind) => ({ key: kind, label: t(`host.picker.actions.${kind}`), disabled: busy, onPress: () => onAction(kind, row), testID: `${kind}-${id}` }))} /> : null}
       {layout === "icons" || (layout === "menu" && archivedView) ? secondary.map(icon) : null}
       {layout === "menu" && !archivedView ? <OverflowMenu label={t("host.picker.moreFor", { title: row.title })} testID={`more-${id}`} items={secondary.map((kind) => ({ key: kind, label: t(`host.picker.actions.${kind}`), disabled: busy, onPress: () => onAction(kind, row), testID: `${kind}-${id}` }))} /> : null}
     </View>

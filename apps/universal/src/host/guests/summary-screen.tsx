@@ -7,7 +7,7 @@ import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { asText } from "../content-draft";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, EmptyState, OverflowMenu, useStyles } from "../ui";
+import { ActionButton, EmptyState, OverflowMenu, useCompact, useStyles } from "../ui";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
 
 
@@ -77,15 +77,16 @@ function deadlineLine(celebration: Celebration, t: ReturnType<typeof useT>, now:
 /** The one thing to do now, said as a plain card with a serif title and a soft entrance each time the step changes. Its button lives in the header (top right), where every screen keeps its single primary action. */
 function NextCard({ step, t }: { readonly step: Exclude<NextStep, { kind: "done" | "addGuests" }>; readonly t: ReturnType<typeof useT> }): ReactNode {
   const palette = useColors();
+  const compact = useCompact();
   const base = `guests.summary.next.${step.kind}`;
   const count = step.kind === "finish" ? step.missing : step.kind === "publish" ? 0 : step.count;
   const title = step.kind === "publish" ? t(`${base}.title`) : step.kind === "finish" ? t(`${base}.title`) : t(`${base}.title`, { count });
   const body = step.kind === "finish" ? t(`${base}.body`, { count }) : t(`${base}.body`);
   return (
     <Enter key={step.kind} from="down">
-      <View testID="next-step" style={{ backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: spacing[8], gap: spacing[3] }}>
-        <Text accessibilityRole="header" aria-level={2} style={{ color: palette.text, fontSize: 30, lineHeight: 34, fontWeight: "500", letterSpacing: -0.8, fontFamily: fonts.display, maxWidth: 560 }}>{title}</Text>
-        <Text style={{ color: palette.textMuted, fontSize: 16, lineHeight: 26, maxWidth: 520, fontFamily: fonts.sans }}>{body}</Text>
+      <View testID="next-step" style={{ backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: compact ? spacing[5] : spacing[8], gap: compact ? spacing[2] : spacing[3] }}>
+        <Text accessibilityRole="header" aria-level={2} style={{ color: palette.text, fontSize: compact ? 24 : 30, lineHeight: compact ? 30 : 34, fontWeight: "500", letterSpacing: -0.8, fontFamily: fonts.display, maxWidth: 560 }}>{title}</Text>
+        <Text style={{ color: palette.textMuted, fontSize: compact ? 15 : 16, lineHeight: compact ? 22 : 26, maxWidth: 520, fontFamily: fonts.sans }}>{body}</Text>
       </View>
     </Enter>
   );
@@ -95,14 +96,15 @@ function NextCard({ step, t }: { readonly step: Exclude<NextStep, { kind: "done"
 function StatTile({ testID, label, value, total, swatch }: { readonly testID: string; readonly label: string; readonly value: number; readonly total?: number; readonly swatch: string }): ReactNode {
   const palette = useColors();
   const t = useT();
+  const compact = useCompact();
   const share = total ? Math.round((value / total) * 100) : null;
   return (
-    <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexBasis: 150, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: spacing[6], gap: spacing[3], minWidth: 0 }}>
+    <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexBasis: compact ? 140 : 150, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: compact ? spacing[4] : spacing[6], gap: compact ? spacing[2] : spacing[3], minWidth: 0 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: swatch }} />
-        <Text style={{ color: palette.textMuted, fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.sans }}>{label}</Text>
+        <Text style={{ flexShrink: 1, color: palette.textMuted, fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: compact ? 0.3 : 0.6, textTransform: "uppercase", fontFamily: fonts.sans }}>{label}</Text>
       </View>
-      <CountUp value={value} style={{ color: palette.text, fontSize: 44, lineHeight: 46, fontWeight: "500", letterSpacing: -1.2, fontFamily: fonts.display, fontVariant: ["tabular-nums"] }} />
+      <CountUp value={value} style={{ color: palette.text, fontSize: compact ? 36 : 44, lineHeight: compact ? 40 : 46, fontWeight: "500", letterSpacing: -1.2, fontFamily: fonts.display, fontVariant: ["tabular-nums"] }} />
       <Text style={{ color: palette.textMuted, fontSize: 13, lineHeight: 18, fontFamily: fonts.sans }}>{share === null ? " " : t("guests.summary.shareOfGuests", { percent: share })}</Text>
     </View>
   );
@@ -113,6 +115,7 @@ function EventHero({ celebration, total, answered, t }: { readonly celebration: 
   const palette = useColors();
   const locale = useLocale();
   const narrow = useWindowDimensions().width < 640;
+  const compact = useCompact();
   const eventDate = asText(celebration.content["eventDate"]);
   const venue = asText(celebration.content["venueName"]);
   const when = eventDate ? Date.parse(eventDate) : Number.NaN;
@@ -120,7 +123,7 @@ function EventHero({ celebration, total, answered, t }: { readonly celebration: 
   const dateLabel = Number.isFinite(when) ? new Intl.DateTimeFormat(locale === "en-US" ? "en-US" : "es-BO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(when).replace(/^./, (first) => first.toUpperCase()) : "";
   if (!dateLabel && !venue && total === 0) return null;
   return (
-    <View testID="event-hero" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: spacing[6], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: spacing[8] }}>
+    <View testID="event-hero" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: compact ? spacing[4] : spacing[6], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: compact ? spacing[5] : spacing[8] }}>
       <View style={{ gap: spacing[2], flexShrink: 1, minWidth: 220 }}>
         {dateLabel ? <Text style={{ color: palette.text, fontSize: 20, lineHeight: 28, fontFamily: fonts.display, fontWeight: "500", letterSpacing: -0.3 }}>{dateLabel}</Text> : null}
         {venue ? <Text style={{ color: palette.textMuted, fontSize: 15, lineHeight: 22, fontFamily: fonts.sans }}>{venue}</Text> : null}
@@ -169,6 +172,7 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
   const { scheme } = useTheme();
   const t = useT();
   const { summary, step } = state;
+  const compact = useCompact();
   const go = (path: string) => () => onNavigate(withCelebration(path, celebration.id));
   if (summary.isPending) return <SummarySkeleton />;
   if (summary.isError) return <RetryNotice error={summary.error} onRetry={() => { void summary.refetch(); }} />;
@@ -177,7 +181,7 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
   const open = data.openCompanionRequests;
   const answered = data.confirmed + data.declined;
   return (
-    <View style={{ gap: spacing[5] }}>
+    <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
       {step?.kind === "addGuests" ? <Enter key="addGuests" from="down"><EmptyState illustration="welcomeHost" title={t("guests.summary.welcome.title")} body={t("guests.summary.welcome.body")} /></Enter> : null}
       {step?.kind === "done" ? <Enter key="done" from="down"><View role="status"><EmptyState illustration="success" title={t("guests.summary.next.done.title")} body={t("guests.summary.next.done.body")} /></View></Enter> : null}
       {answered === 1 && step && step.kind !== "addGuests" && step.kind !== "done" ? (
@@ -193,7 +197,7 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
         <>
           <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
           {data.total > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[4] }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing[3] : spacing[4] }}>
               <StatTile testID="count-confirmed" label={t("guests.summary.confirmed")} value={data.confirmed} total={data.total} swatch={chips[scheme].yes.dot} />
               <StatTile testID="count-pending" label={t("guests.summary.pending")} value={data.pending} total={data.total} swatch={chips[scheme].wait.dot} />
               <StatTile testID="count-declined" label={t("guests.summary.declined")} value={data.declined} total={data.total} swatch={chips[scheme].no.dot} />

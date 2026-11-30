@@ -75,7 +75,14 @@ describe("E1 · tabla de eventos", () => {
     expect(card.getByText("Borrador")).toBeTruthy();
     for (const label of ["Fecha", "Confirmados", "Regalos"]) expect(card.getByText(label)).toBeTruthy();
     await waitFor(() => expect(card.getByText("12")).toBeTruthy());
-    for (const action of ["Abrir Ana y Luis", "Personalizar Ana y Luis", "Duplicar Ana y Luis", "Archivar Ana y Luis"]) expect(card.getByLabelText(action)).toBeTruthy();
+    // M2 · the card shows the primary «Abrir» and «Personalizar»; duplicate and archive are one tap away in its «⋯» menu.
+    for (const action of ["Abrir Ana y Luis", "Personalizar Ana y Luis"]) expect(card.getByLabelText(action)).toBeTruthy();
+    expect(card.queryByLabelText("Duplicar Ana y Luis")).toBeNull();
+    fireEvent.click(card.getByTestId("more-c-1"));
+    expect(screen.getByTestId("duplicate-c-1")).toBeTruthy();
+    expect(screen.getByTestId("archive-c-1")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("archive-c-1"));
+    expect(await screen.findByTestId("archive-confirm")).toBeTruthy();
   });
 
   it("shows Published until the backend end and Finished afterwards in the table and cards", async () => {
