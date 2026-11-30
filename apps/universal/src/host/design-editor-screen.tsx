@@ -56,6 +56,15 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
     };
   }, [client]);
   const media = useMemo(() => designMediaSource(client, celebrationId ?? ""), [client, celebrationId]);
+  // The template thumbnails show the host's own names and date (in the celebration's zone), never a sample couple. Memoised: a new
+  // object on every render would redraw every thumbnail.
+  const identity = useMemo((): InvitationIdentity | undefined => {
+    if (!celebration.data) return undefined;
+    const type = eventTypes.data?.items.find((item) => item.code === celebration.data.eventTypeCode);
+    const content = readContent(previewView(celebration.data, type, locale));
+    const when = content.eventDate ? formatDate(content.eventDate, celebration.data.timeZone, locale) : content.venueName;
+    return { title: content.title, ...(when ? { subtitle: when } : {}) };
+  }, [celebration.data, eventTypes.data, locale]);
   const tags = eventTypes.data?.items.find((type) => type.code === celebration.data?.eventTypeCode)?.compatibleTemplateTags ?? [];
   const tagKey = tags.join(",");
   const templates = useMemo(() => ({
@@ -105,10 +114,6 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   }
   const record = found.data;
   const eventType = eventTypes.data?.items.find((type) => type.code === celebration.data.eventTypeCode);
-  // The template thumbnails show the host's own names and date (in the celebration's zone), never a sample couple.
-  const content = readContent(previewView(celebration.data, eventType, locale));
-  const when = content.eventDate ? formatDate(content.eventDate, celebration.data.timeZone, locale) : content.venueName;
-  const identity: InvitationIdentity = { title: content.title, ...(when ? { subtitle: when } : {}) };
   const livePreview = (input: { readonly document: DesignRecord["document"]; readonly canvas: "mobile" | "desktop"; readonly height?: number }): ReactNode => <DesignLivePreview celebration={celebration.data} eventType={eventType} document={input.document} canvas={input.canvas} {...(input.height === undefined ? {} : { height: input.height })} />;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
   // The web app's page does not scroll (the body is fixed to the viewport): the editor scrolls inside its own ScrollView, or its
@@ -116,7 +121,7 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll" accessibilityLabel={t("designEditor.title")} tabIndex={0}>
       {/* «Volver» lives in the editor's own bar so the editor can take the whole screen. Inside the app's web view the app has its own «Volver»: no second one here. */}
-      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(isEmbedded() ? {} : { onBack: () => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)), backLabel: t("designEditor.back") })} {...(eventTypes.data ? { preview: livePreview } : {})} eventTags={tags} identity={identity} />
+      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(isEmbedded() ? {} : { onBack: () => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)), backLabel: t("designEditor.back") })} {...(eventTypes.data ? { preview: livePreview } : {})} eventTags={tags} {...(identity ? { identity } : {})} />
     </ScrollView>
   );
 }

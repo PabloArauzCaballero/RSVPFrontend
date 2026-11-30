@@ -28,7 +28,8 @@ export const designEditorEsBO = {
     dirty: "Cambios sin guardar…",
     saving: "Guardando el borrador…",
     retrying: "No pudimos guardar. Reintentamos en {{seconds}} s; tus cambios siguen aquí.",
-    stopped: "El guardado se detuvo."
+    stopped: "El guardado se detuvo.",
+    retryNow: "Reintentar ahora"
   },
   outline: {
     title: "Páginas",

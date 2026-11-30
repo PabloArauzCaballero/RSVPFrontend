@@ -349,3 +349,14 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 }
 /* Lo oculto a la vista (títulos para el lector, la región viva) se posiciona dentro de su caja: no estira el desplazamiento de la app. */
 .de-shell[data-fit="true"], .de-sheet, .de-tabpanel { position: relative; }
+/* Teléfono: un guardado con problemas se lee entero y en su color, no como «Borrador guardado». */
+.de-shell[data-layout="dock"] .de-status[data-kind="retrying"] { color: var(--de-warn); font-weight: 500; }
+.de-shell[data-layout="dock"] .de-status[data-kind="conflict"], .de-shell[data-layout="dock"] .de-status[data-kind="rejected"] { color: var(--de-danger); font-weight: 600; }
+.de-save-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 6px 16px; background: var(--de-warn-bg); color: var(--de-warn); border-bottom: 1px solid var(--de-warn); font-size: 14px; }
+.de-save-strip > svg { flex: none; }
+.de-save-strip > span { flex: 1 1 180px; min-width: 0; }
+.de-save-strip .de-btn { color: var(--de-text); background: var(--de-surface); }
+/* La tira de herramientas del teléfono dice que sigue: se desvanece en el borde donde hay más. */
+.de-shell[data-layout="dock"] .de-tabs[data-more-end="true"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.de-shell[data-layout="dock"] .de-tabs[data-more-start="true"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.de-shell[data-layout="dock"] .de-tabs[data-more-start="true"][data-more-end="true"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }

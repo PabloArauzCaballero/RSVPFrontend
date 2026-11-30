@@ -313,6 +313,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const document = documentOf(state);
   const [view, setView] = useState<"edit" | "preview">("edit");
   // Phone: the sheet starts folded so the invitation is the first thing seen; wide: the first tool is open beside it.
+  const [focusRequest, setFocusRequest] = useState(0);
   const [tool, setTool] = useState<ToolId | null>(() => (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 960px)").matches ? null : "template"));
 
   // The saver belongs to this design for as long as the editor is open: its version is the one the server last answered with,
@@ -588,10 +589,18 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           </div>
           {/* The goal of the screen, always one tap away: it opens the publishing tool (and hides while that tool is open, so there is one «Publicar»). */}
           {tools && versionsGateway && tool !== "publish" ? (
-            <button type="button" className="de-btn de-btn--primary de-publish-cta" data-testid="open-publish" onClick={() => setTool("publish")}><CheckIcon />{t(key("tools.publish"))}</button>
+            <button type="button" className="de-btn de-btn--primary de-publish-cta" data-testid="open-publish" onClick={() => { setTool("publish"); setFocusRequest((count) => count + 1); }}><CheckIcon />{t(key("tools.publish"))}</button>
           ) : null}
         </div>
       </header>
+      {/* Phone: the bar's status is one short line; a failed save gets the whole sentence, full width, with a way to try now. */}
+      {dock && status.kind === "retrying" ? (
+        <div className="de-save-strip" data-testid="save-strip">
+          <ClockIcon />
+          <span aria-hidden="true">{statusText(status, t)}</span>
+          <button type="button" className="de-btn de-btn--small" onClick={() => { void saver.current?.retry(); }}>{t(key("save.retryNow"))}</button>
+        </div>
+      ) : null}
       {stopped ? (
         <Notice status={status} t={t} canReload={onReload !== undefined} reloading={reloading} confirming={confirming} reloadFailed={reloadFailed}
           onAskReload={() => setConfirming(true)} onCancelReload={() => setConfirming(false)} onConfirmReload={() => { void loadNewer(); }}
@@ -646,7 +655,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           </div>
         </main>
         {tools ? (
-          <ToolPanel active={tool} onActive={setTool} dock={narrow} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: modeSwitch } : {})}
+          <ToolPanel active={tool} onActive={setTool} focusRequest={focusRequest} dock={narrow} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: modeSwitch } : {})}
             {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} {...(eventTags ? { eventTags } : {})} {...(identity ? { identity } : {})} />
         ) : (
           <aside className="de-panel" aria-label={t(key("basic.title"))}>

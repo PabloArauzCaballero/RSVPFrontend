@@ -74,8 +74,11 @@ describe("Basic level as tools beside the invitation (M4)", () => {
       fireEvent.click(screen.getByRole("tab", { name: "Colores" }));
       expect(sheet.hidden).toBe(true);
       fireEvent.click(screen.getByRole("tab", { name: "Letras" }));
+      screen.getByRole("button", { name: "Ver invitación" }).focus();
       fireEvent.click(screen.getByRole("button", { name: "Ver invitación" }));
       expect(sheet.hidden).toBe(true);
+      // Folding hides the button: the focus goes back to the tool's tab.
+      expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Letras" }));
       // The canvas switch moves into the bar, icons only, and keeps its names.
       expect(within(screen.getByRole("banner")).getByRole("radio", { name: "Móvil" })).toBeTruthy();
     } finally { restore(); }
@@ -131,8 +134,43 @@ describe("the accent is the colour of the buttons too", () => {
     expect(surface.accentFill).toBe(before.accentFill);
     expect(surface.surface).toBe("#FAFAFA");
     expect(setBasicColour("light", "accent", "nope")(fixture())).toEqual(fixture());
+    // The dark fill derived from the template's accent follows the dark accent too.
+    const dark = setBasicColour("dark", "accent", "#E0B0C0")(fixture()).tokens.palettes.dark;
+    expect(dark.accentFill).toBe("#E0B0C0");
     const same = fixture();
     expect(setBasicColour("light", "canvas", same.tokens.palettes.light.canvas)(same)).toBe(same);
+  });
+});
+
+describe("colours the host did not touch stay as they are (review of #262)", () => {
+  const custom = (): design.DesignDocumentV2 => {
+    const doc = fixture();
+    const light = doc.tokens.palettes.light;
+    // The host took the contrast suggestion for the ink on the buttons: a cream that still reads on the fill.
+    const ink = design.nearestPassing("#F3E9D2", light.accentFill);
+    return { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, light: { ...light, onAccent: ink } } } };
+  };
+
+  it("an ink the host chose survives a change of another colour while it still reads", () => {
+    const doc = custom();
+    const after = setBasicColour("light", "muted", "#4A4A4A")(doc).tokens.palettes.light;
+    expect(after.onAccent).toBe(doc.tokens.palettes.light.onAccent);
+    expect(after.accentFill).toBe(doc.tokens.palettes.light.accentFill);
+  });
+
+  it("a fill the host set apart from the accent is kept when the accent changes", () => {
+    const doc = fixture();
+    const own = { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, light: { ...doc.tokens.palettes.light, accentFill: "#22313F", onAccent: "#FFFFFF" } } } };
+    const after = setBasicColour("light", "accent", "#7A2E46")(own).tokens.palettes.light;
+    expect(after.accent).toBe("#7A2E46");
+    expect(after.accentFill).toBe("#22313F");
+    expect(after.onAccent).toBe("#FFFFFF");
+  });
+
+  it("the ink is chosen again only when the fill changes or it stops reading", () => {
+    const doc = custom();
+    const recoloured = setBasicColour("light", "accent", "#F4E3B0")(doc).tokens.palettes.light;
+    expect(design.contrastRatio(recoloured.onAccent, recoloured.accentFill)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -140,8 +178,11 @@ describe("saving and publishing are clear (M4, pass 3)", () => {
   it("«Publicar» sits in the bar, opens the publishing tool and steps aside while it is open; without versions there is none", () => {
     mount();
     const cta = within(screen.getByRole("banner")).getByRole("button", { name: "Publicar" });
+    cta.focus();
     fireEvent.click(cta);
     expect(screen.getByRole("tab", { name: "Publicar" }).getAttribute("aria-selected")).toBe("true");
+    // The button that was pressed is gone: the focus lands in the publishing tool, not on the page.
+    expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Publicar" }));
     expect(screen.getAllByRole("button", { name: "Publicar" })).toHaveLength(1);
     expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Publicar" })).toBeTruthy();
     cleanup();
@@ -166,3 +207,40 @@ describe("saving and publishing are clear (M4, pass 3)", () => {
   });
 });
 
+
+describe("a saved v2 design opens and saves as it was (review of #262)", () => {
+  it("opening writes nothing, and an edit undone saves the very document that was opened", async () => {
+    vi.useFakeTimers();
+    const original = fixture();
+    const saveDraft = vi.fn(async (_id: string, version: number, _doc: design.DesignDocumentV2) => ({ draftVersion: version + 1 }));
+    render(<EditorShell design={{ id: "d1", name: "Ana y Luis", draftVersion: 1, document: fixture() }} gateway={{ saveDraft }} t={t} debounceMs={20} eventTags={["wedding"]} identity={{ title: "Ana y Luis" }} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(saveDraft).not.toHaveBeenCalled();
+    openTool("Colores");
+    fireEvent.click(screen.getByRole("button", { name: "Usar la paleta Salvia" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(saveDraft.mock.calls.at(-1)?.[2]).toEqual(original);
+  });
+});
+
+describe("a failed save is readable on a phone (review of #262)", () => {
+  it("shows the whole sentence in a strip with «Reintentar ahora», which sends the draft again", async () => {
+    vi.useFakeTimers();
+    const restore = asPhone();
+    try {
+      const saveDraft = vi.fn(async () => { throw new TypeError("offline"); });
+      render(<EditorShell design={{ id: "d1", name: "Ana y Luis", draftVersion: 1, document: fixture() }} gateway={{ saveDraft }} t={t} debounceMs={20} />);
+      fireEvent.click(screen.getByRole("tab", { name: "Colores" }));
+      fireEvent.change(within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento"), { target: { value: "#123456" } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(30); });
+      const strip = screen.getByTestId("save-strip");
+      expect(strip.textContent).toContain("No pudimos guardar. Reintentamos en 2 s; tus cambios siguen aquí.");
+      expect(screen.getByTestId("save-status").getAttribute("data-kind")).toBe("retrying");
+      const calls = saveDraft.mock.calls.length;
+      await act(async () => { fireEvent.click(within(strip).getByRole("button", { name: "Reintentar ahora" })); });
+      expect(saveDraft.mock.calls.length).toBe(calls + 1);
+    } finally { restore(); }
+  });
+});

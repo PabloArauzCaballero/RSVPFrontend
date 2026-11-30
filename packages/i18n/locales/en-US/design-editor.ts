@@ -31,7 +31,8 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
     dirty: "Unsaved changes…",
     saving: "Saving the draft…",
     retrying: "We couldn't save. Retrying in {{seconds}} s; your changes are still here.",
-    stopped: "Saving stopped."
+    stopped: "Saving stopped.",
+    retryNow: "Try now"
   },
   outline: {
     title: "Pages",
