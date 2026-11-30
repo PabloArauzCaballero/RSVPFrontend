@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, createElement, useContext, type PropsWithChildren, type ReactNode } from "react";
 
 /**
