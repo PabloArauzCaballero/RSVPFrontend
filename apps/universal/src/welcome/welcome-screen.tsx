@@ -84,7 +84,7 @@ export function WelcomeScreen({ onFinish }: WelcomeScreenProps): ReactNode {
     <View style={styles.root} role="main" accessibilityLabel={t("welcome.label")} testID="welcome">
       <View style={[styles.column, { width: pageWidth }]}>
         <View style={styles.top}>
-          <Logo height={24} label="DOne" />
+          <Logo height={24} />
           {last ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel={t("welcome.skipLabel")} onPress={() => onFinish("login")} style={styles.skip} testID="welcome-skip">
               <Text style={styles.skipText}>{t("welcome.skip")}</Text>

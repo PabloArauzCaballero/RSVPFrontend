@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { spacing } from '@rsvp/design-tokens';
 import { useTheme } from '@rsvp/ui';
+import { useT } from '../../src/platform/providers';
 import { BootCurtain } from '../../src/welcome/boot-curtain';
 import { WelcomeScreen } from '../../src/welcome/welcome-screen';
 
@@ -13,6 +14,7 @@ import { WelcomeScreen } from '../../src/welcome/welcome-screen';
  */
 export default function BootDemo(): ReactNode {
   const { palette } = useTheme();
+  const t = useT();
   const { listo } = useLocalSearchParams<{ listo?: string }>();
   const delay = Number(listo ?? 0);
   const [run, setRun] = useState(0);
@@ -25,7 +27,7 @@ export default function BootDemo(): ReactNode {
   return (
     <View style={{ flex: 1, backgroundColor: palette.canvas }}>
       <WelcomeScreen onFinish={() => undefined} />
-      <Pressable testID="boot-replay" accessibilityRole="button" accessibilityLabel="Repetir" onPress={replay} style={{ position: 'absolute', left: spacing[2], bottom: spacing[2], minHeight: 44, minWidth: 44, justifyContent: 'center', opacity: 0.01 }}>
+      <Pressable testID="boot-replay" accessibilityRole="button" accessibilityLabel={t('welcome.replay')} onPress={replay} style={{ position: 'absolute', left: spacing[2], bottom: spacing[2], minHeight: 44, minWidth: 44, justifyContent: 'center', opacity: 0.01 }}>
         <Text style={{ color: palette.text }}>↻</Text>
       </Pressable>
       <BootCurtain key={run} ready={ready} enabled />

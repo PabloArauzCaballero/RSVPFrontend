@@ -4,6 +4,8 @@ export const welcomeEsBO = {
   pageOf: "Página {{current}} de {{total}}",
   skip: "Saltar",
   skipLabel: "Saltar la bienvenida e ir a entrar",
+  /** Development demo /arranque only. */
+  replay: "Ver el arranque otra vez",
   next: "Siguiente",
   register: "Crear mi cuenta",
   signIn: "Ya tengo cuenta",

@@ -4,6 +4,8 @@ export const welcomeEnUS = {
   pageOf: "Page {{current}} of {{total}}",
   skip: "Skip",
   skipLabel: "Skip the welcome and go to sign in",
+  /** Development demo /arranque only. */
+  replay: "Play the launch again",
   next: "Next",
   register: "Create my account",
   signIn: "I already have an account",
