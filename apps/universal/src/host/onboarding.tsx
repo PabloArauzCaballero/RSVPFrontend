@@ -35,7 +35,7 @@ import { ActionButton, Celebrate, ChoiceGroup, DateInput, Field, FilterSelect, I
 export const TIME_ZONES = ["America/La_Paz", "America/Lima", "America/Bogota", "America/Santiago", "America/Argentina/Buenos_Aires", "America/Asuncion", "America/Mexico_City", "America/New_York", "Europe/Madrid"] as const;
 export const CURRENCIES = ["BOB", "USD", "EUR", "ARS", "BRL", "CLP", "PEN", "PYG", "MXN"] as const;
 const LANGUAGES = ["es-BO", "en-US"] as const;
-/** The day reads in full («18 de diciembre de 2026»): at 375 px the date takes the row and the time goes under it; wider, they share it. */
+/** The day reads in full («18 de diciembre de 2026»): on a phone (a column under ~352 px, so 375 and 390 too) the time goes under the date; on a tablet or a wide screen they share the row. */
 const DATE_BASIS = 220;
 const TIME_BASIS = 120;
 /** The currency people in each listed zone pay with; anything else starts at BOB and can be changed. */
@@ -233,7 +233,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
         {type?.description ? <Text style={styles.muted}>{type.description}</Text> : null}
         {/* The way out of the flow lives here, at its start, not in the top bar over every step. */}
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.signOut")} onPress={() => confirmSignOut()} testID="onboarding-sign-out" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
-          <Text style={styles.muted}>{t("common.signOut")}</Text>
+          <Text style={[styles.body, { color: palette.primary, textDecorationLine: "underline" }]}>{t("common.signOut")}</Text>
         </Pressable>
       </View>
     ),

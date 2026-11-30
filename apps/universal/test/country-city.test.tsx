@@ -59,6 +59,7 @@ describe("E10 · Datos personales: país y ciudad", () => {
     fireEvent.change(search, { target: { value: "coch" } });
     // Still open after typing: the panel and the search are there and only the matching city (and «Otra», pinned) is listed.
     expect(screen.getByTestId("details-city-panel")).toBeTruthy();
+    expect(screen.getByTestId("details-city-title").textContent).toBe(es("places.city"));
     expect(screen.getByTestId("details-city-option-Cochabamba")).toBeTruthy();
     expect(screen.queryByTestId("details-city-option-La Paz")).toBeNull();
     expect(screen.getByTestId(`details-city-option-${OTHER_CITY}`)).toBeTruthy();

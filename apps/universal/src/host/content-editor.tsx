@@ -98,7 +98,7 @@ const LIST_WIDTH = 232;
 const PART_MAX_WIDTH = 720;
 const SUBHEADING_SIZE = 16;
 const PREVIEW_DIALOG_WIDTH = 640;
-/** The day reads in full («18 de diciembre de 2026»): at 375 px the date takes the row and the time goes under it; wider, they share it. */
+/** The day reads in full («18 de diciembre de 2026»): on a phone the time goes under the date; on a tablet or a wide screen they share the row. */
 const FIELD_BASIS = 220;
 const TIME_BASIS = 120;
 const DEFAULT_END_TIME = "23:59";

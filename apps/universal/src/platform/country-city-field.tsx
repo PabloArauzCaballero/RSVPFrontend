@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { useColors, useTheme } from "@rsvp/ui";
+import { StateHint, useTheme } from "@rsvp/ui";
 import { DEFAULT_COUNTRY, PLACE_COUNTRIES, citiesOf, isPlaceCountry, placeChoice } from "@rsvp/auth";
-import { Field, FilterSelect, useStyles } from "../host/ui";
+import { Field, FilterSelect } from "../host/ui";
 import { useT } from "./providers";
 
 /**
@@ -30,9 +30,7 @@ export const placeCity = (draft: PlaceDraft): string => (draft.choice === OTHER_
 
 export function CountryCityField({ value, onChange, cityError, countryError, onSubmit, testID = "place" }: { readonly value: PlaceDraft; readonly onChange: (next: PlaceDraft) => void; readonly cityError?: string | undefined; readonly countryError?: string | undefined; /** «Intro» in the «Otra ciudad» text field. */ readonly onSubmit?: () => void; readonly testID?: string }): ReactNode {
   const t = useT();
-  const styles = useStyles();
-  const palette = useColors();
-  // The same label as `Field` (the profile's other inputs), not the host screens' sentence-case label.
+  // One style system, the primitives' (`Field`'s label and error), so the profile's inputs all read alike.
   const fieldLabel = useTheme().styles.label;
   const countries = isPlaceCountry(value.country) ? PLACE_COUNTRIES : [...PLACE_COUNTRIES, value.country];
   const countryName = (code: string): string => (isPlaceCountry(code) ? t(`places.countries.${code}`) : code);
@@ -47,12 +45,12 @@ export function CountryCityField({ value, onChange, cityError, countryError, onS
         <Text style={fieldLabel}>{t("places.country")}</Text>
         <FilterSelect label={t("places.country")} value={value.country} options={countries.map((code) => ({ value: code, label: countryName(code) }))} testID={`${testID}-country`}
           onChange={(country) => { if (country !== value.country) onChange({ country, choice: "", otherCity: "" }); }} />
-        {countryError ? <Text role="alert" style={[styles.muted, { color: palette.danger, marginTop: spacing[1] }]}>{countryError}</Text> : null}
+        {countryError ? <StateHint state="error" error={countryError} /> : null}
       </View>
       <View>
         <Text style={fieldLabel}>{t("places.city")}</Text>
         <FilterSelect label={t("places.city")} value={value.choice} options={cities} testID={`${testID}-city`} onChange={(choice) => onChange({ ...value, choice })} />
-        {cityError && value.choice !== OTHER_CITY ? <Text role="alert" style={[styles.muted, { color: palette.danger, marginTop: spacing[1] }]}>{cityError}</Text> : null}
+        {cityError && value.choice !== OTHER_CITY ? <StateHint state="error" error={cityError} /> : null}
       </View>
       {value.choice === OTHER_CITY ? (
         <Field label={t("places.cityOtherLabel")} placeholder={t("places.cityOtherPlaceholder")} value={value.otherCity} onChange={(otherCity) => onChange({ ...value, otherCity })} error={cityError} testID={`${testID}-city-other`} {...(onSubmit ? { onSubmit } : {})} />

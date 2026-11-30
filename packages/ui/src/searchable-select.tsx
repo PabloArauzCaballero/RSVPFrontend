@@ -75,6 +75,8 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                   : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing[6], maxHeight: Math.max(240, height * 0.8) }
               ]}
             >
+              {/* The sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}
+              <Text accessibilityRole="header" numberOfLines={1} testID={testID ? `${testID}-title` : undefined} style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '600', paddingHorizontal: spacing[1], paddingTop: spacing[1] }}>{label}</Text>
               <TextInput
                 ref={input}
                 autoFocus
