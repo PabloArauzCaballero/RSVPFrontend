@@ -528,6 +528,17 @@ describe("C13–C16 · translations, templates, preview, publishing", () => {
     expect(screen.getByTestId("preview-desktop")).toBeTruthy();
   });
 
+  it("the preview says when guests still see an older design and lets the host check each language", async () => {
+    const design = { id: "d-1", celebrationId: "c-1", version: 4, publishedVersion: 2, hasUnpublishedChanges: true, document: null };
+    const celebration = { ...CELEBRATION, supportedLocales: ["es-BO", "en-US"] };
+    const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1": () => celebration, "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /media/celebrations/c-1/design": () => design });
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect(await screen.findByText(/tus invitados todavía ven la anterior/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("preview-publish-design"));
+    expect(navigate).toHaveBeenCalledWith("/diseno?c=c-1");
+    expect(screen.getByRole("radio", { name: /English|Inglés/ })).toBeTruthy();
+  });
+
   it("REQ-F12-04 · missing fields from the API become actionable tasks; publish asks for confirmation", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1/publish-check": () => ({ ready: false, missingFields: ["venueName", "hosts.GROOM"], status: "DRAFT", version: 3 }), "GET /media/celebrations/c-1/assets": () => ({ items: [] }) });
     renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client);
