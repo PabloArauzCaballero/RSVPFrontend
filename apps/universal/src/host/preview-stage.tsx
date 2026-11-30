@@ -23,12 +23,12 @@ export function fitScale(deviceWidth: number, available: number | null): number 
   return Math.min(1, available / deviceWidth);
 }
 
-export function PreviewFrame({ device, theme, view, gallery = [], label, height }: { readonly device: Device; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly height?: number }): ReactNode {
+export function PreviewFrame({ device, theme, view, gallery = [], label, height, fitHeight }: { readonly device: Device; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly height?: number; /** The height the frame takes ON SCREEN (after scaling): it fills a box of that height instead of a fixed one. */ readonly fitHeight?: number }): ReactNode {
   const palette = useColors();
   const [available, setAvailable] = useState<number | null>(null);
   const width = DEVICE_WIDTHS[device];
   const scale = fitScale(width, available);
-  const frameHeight = height ?? FRAME_HEIGHT[device];
+  const frameHeight = fitHeight !== undefined && fitHeight > 0 ? Math.round(fitHeight / scale) : height ?? FRAME_HEIGHT[device];
   const onLayout = (event: LayoutChangeEvent): void => setAvailable(event.nativeEvent.layout.width);
   return (
     <View onLayout={onLayout} style={{ width: "100%", alignItems: "center" }}>
@@ -42,7 +42,7 @@ export function PreviewFrame({ device, theme, view, gallery = [], label, height 
   );
 }
 
-export function PreviewStage({ theme, view, gallery, label, device, onDevice, switcher = true, height }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly device?: Device; readonly onDevice?: (device: Device) => void; readonly switcher?: boolean; readonly height?: number }): ReactNode {
+export function PreviewStage({ theme, view, gallery, label, device, onDevice, switcher = true, height, fitHeight }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly device?: Device; readonly onDevice?: (device: Device) => void; readonly switcher?: boolean; readonly height?: number; readonly fitHeight?: number }): ReactNode {
   const t = useT();
   const [own, setOwn] = useState<Device>("mobile");
   const current = device ?? own;
@@ -50,7 +50,7 @@ export function PreviewStage({ theme, view, gallery, label, device, onDevice, sw
   return (
     <View style={{ gap: 12 }}>
       {switcher ? <ChoiceGroup label={t("host.preview.device")} value={current} onChange={choose} choices={DEVICES.map((value) => ({ value, label: `${t(`host.preview.devices.${value}`)} · ${DEVICE_WIDTHS[value]} px` }))} /> : null}
-      <PreviewFrame device={current} theme={theme} view={view} {...(gallery ? { gallery } : {})} label={label} {...(height ? { height } : {})} />
+      <PreviewFrame device={current} theme={theme} view={view} {...(gallery ? { gallery } : {})} label={label} {...(height ? { height } : {})} {...(fitHeight ? { fitHeight } : {})} />
     </View>
   );
 }

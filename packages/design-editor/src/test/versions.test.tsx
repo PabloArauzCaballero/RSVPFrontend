@@ -6,6 +6,7 @@ import type { design } from "@rsvp/celebration-theme";
 import { EditorShell } from "../ui/editor-shell.js";
 import { setPaletteColour } from "../model/ops.js";
 import { fixture } from "./fixture.js";
+import { openTool } from "./tools.js";
 
 const t = createTranslator("es-BO");
 afterEach(cleanup);
@@ -17,6 +18,8 @@ const lowAccent = () => setPaletteColour("light", "accent", "#CCCCCC")(fixture()
 
 function open(versions: VersionsGateway | undefined, document = fixture(), gateway: { saveDraft: typeof saved.saveDraft } = saved, extra: { publishedVersion?: number | null; onReload?: () => Promise<null>; debounceMs?: number } = {}) {
   render(<EditorShell design={{ id: "d1", name: "Mi invitación", draftVersion: 3, document, ...(extra.publishedVersion !== undefined ? { publishedVersion: extra.publishedVersion } : {}) }} gateway={gateway} versions={versions} t={t} debounceMs={extra.debounceMs ?? 50} {...(extra.onReload ? { onReload: extra.onReload } : {})} />);
+  // The host publishes from the «Publicar» tool; without versions the contrast list is read in «Colores».
+  openTool(versions ? "Publicar" : "Colores");
 }
 const gateway = (over: Partial<VersionsGateway> = {}): VersionsGateway => ({
   list: async () => ({ items: [v1], nextBefore: null }),

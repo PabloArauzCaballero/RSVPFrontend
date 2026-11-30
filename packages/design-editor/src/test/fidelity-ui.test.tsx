@@ -8,6 +8,7 @@ import { setCoverPhoto } from "../model/ops.js";
 import type { MediaSource } from "../ui/basic-panel.js";
 import { EditorShell } from "../ui/editor-shell.js";
 import { fixture } from "./fixture.js";
+import { openTool } from "./tools.js";
 
 const PHOTO = "0b9f6f4e-2d6c-4c0e-9a56-3f4d0f1f7a11";
 const SECOND = "6d1f2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b";
@@ -25,6 +26,8 @@ function open(locale: "es-BO" | "en-US", document = build(), media?: MediaSource
   const saved: design.DesignDocumentV2[] = [];
   const gateway = { saveDraft: vi.fn(async (_id: string, version: number, next: design.DesignDocumentV2) => { saved.push(next); return { draftVersion: version + 1 }; }) };
   render(<EditorShell design={{ id: "d1", name: "Mi invitación", draftVersion: 1, document }} gateway={gateway} {...(media ? { media } : {})} t={createTranslator(locale)} debounceMs={20} />);
+  // Cover style, animations, the veil and the video photo live in the «Estilo» tool of the Basic level.
+  openTool(locale === "en-US" ? "Style" : "Estilo");
   return { saved };
 }
 const MEDIA: MediaSource = { list: async () => [{ id: PHOTO, name: "Foto 1" }, { id: SECOND, name: "Foto 2" }] };

@@ -37,6 +37,7 @@ describe("V2 · /diseno dibuja la invitación real con los datos de la celebraci
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => record, "GET /media/designs/d-1/versions": () => ({ items: [] }) });
     renderApp(<DesignEditorScreen celebrationId="c-1" onNavigate={vi.fn()} />, client);
     await screen.findByTestId("live-preview");
+    fireEvent.click(screen.getByRole("tab", { name: "Colores" }));
     fireEvent.change(within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento"), { target: { value: "#123456" } });
     const sent = previewSeenBy("preview-frame-mobile");
     expect(sent).toContain("#123456");

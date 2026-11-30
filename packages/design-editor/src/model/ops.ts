@@ -32,6 +32,27 @@ export const setPaletteColour = (scheme: Scheme, role: design.PaletteRole, hex: 
   return { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, [scheme]: { ...doc.tokens.palettes[scheme], [role]: value } } } };
 };
 
+/**
+ * A colour as the Basic level offers it: the host picks five colours and the rest of the palette follows, the way a template's is
+ * derived (`convertV1ToV2`). The accent is also the fill of the buttons (gifts, RSVP), and the ink on that fill is chosen again so
+ * it keeps reading. Without this the «Acento» changed links but left every button in the old colour.
+ */
+export const setBasicColour = (scheme: Scheme, role: "accent" | "canvas" | "text" | "surface" | "muted", hex: string): DocumentOp => (doc) => {
+  if (!HEX.test(hex)) return doc;
+  const value = design.normalise(hex);
+  const current = doc.tokens.palettes[scheme];
+  const next = { ...current, [role]: value, ...(role === "accent" ? { accentFill: value } : {}) };
+  const palette = { ...next, onAccent: design.inkOnAccent(next.surface, next.canvas, next.text, next.accentFill) };
+  if ((Object.keys(palette) as design.PaletteRole[]).every((name) => palette[name] === current[name])) return doc;
+  return { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, [scheme]: palette } } };
+};
+
+/** A whole suggested palette (light and dark) in one step. */
+export const applyPalettes = (palettes: Doc["tokens"]["palettes"]): DocumentOp => (doc) => {
+  const same = (["light", "dark"] as const).every((scheme) => (Object.keys(palettes[scheme]) as design.PaletteRole[]).every((role) => doc.tokens.palettes[scheme][role] === palettes[scheme][role]));
+  return same ? doc : { ...doc, tokens: { ...doc.tokens, palettes: { light: { ...palettes.light }, dark: { ...palettes.dark } } } };
+};
+
 /** The curated catalogue only (P11). Weights are the ones the family offers, nearest to the ones already in use. */
 export const setFontFamily = (role: "heading" | "body" | "monogram", familyId: string): DocumentOp => (doc) => {
   const family = design.familyById(familyId);

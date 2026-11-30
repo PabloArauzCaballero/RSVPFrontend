@@ -12,7 +12,10 @@ import { EditorProvider, type FocusTarget, type Translate } from "./editor-conte
 import { CustomCodePanel } from "./custom-code-panel.js";
 import { ImagePanel } from "./image-panel.js";
 import { useNarrow } from "./use-narrow.js";
-import { AlertIcon, CheckIcon, ClockIcon, DesktopIcon, DotIcon, LayersIcon, LockIcon, PhoneIcon, RedoIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "./icons.js";
+import { ToolPanel, type ToolId } from "./tool-panel.js";
+import type { InvitationIdentity } from "./looks.js";
+import { useBoxHeight, useFitHeight } from "./use-fit-height.js";
+import { AlertIcon, BackIcon, CheckIcon, ClockIcon, DesktopIcon, DotIcon, LayersIcon, LockIcon, PhoneIcon, RedoIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "./icons.js";
 
 export interface EditableDesign {
   readonly id: string;
@@ -56,7 +59,14 @@ export interface EditorShellProps {
    * imports a renderer: the host hands this function. With it the stage shows the invitation instead of the wireframe, and the
    * advanced canvas gets the live view beside it (a phone: an «Editar / Ver» switch). Without it the wireframe stays.
    */
-  readonly preview?: (input: { readonly document: design.DesignDocumentV2; readonly canvas: CanvasName; readonly scheme: design.ColourScheme }) => ReactNode;
+  readonly preview?: (input: { readonly document: design.DesignDocumentV2; readonly canvas: CanvasName; readonly scheme: design.ColourScheme; /** The free height of the stage in CSS px, when the editor fits the screen: the live view fills it instead of scrolling the page. */ readonly height?: number }) => ReactNode;
+  /** Leaves the editor (the host's «Volver»). In the bar, so the editor can take the whole screen; without it there is no back button (the app's web view has its own). */
+  readonly onBack?: () => void;
+  /** Tags of the event type (`compatibleTemplateTags`): the palettes suggested for this kind of celebration. */
+  readonly eventTags?: readonly string[];
+  /** The host's own title and date, drawn on the template thumbnails instead of a sample couple. */
+  readonly identity?: InvitationIdentity;
+  readonly backLabel?: string;
   /** Extra panels of the following editor levels, rendered in the right column. */
   readonly children?: ReactNode;
 }
@@ -127,8 +137,12 @@ function StatusIcon({ kind }: { readonly kind: SaveStatus["kind"] }): ReactNode 
   }
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: {
+function Segmented<T extends string>({ label, value, options, onChange, compact = false, role }: {
+  /** Where it sits in the phone bar's grid. */
+  readonly role?: "canvas" | "mode";
   readonly label: string; readonly value: T; readonly onChange: (next: T) => void;
+  /** Icons only on screen (the text stays as the accessible name), where the bar is short of room. */
+  readonly compact?: boolean;
   readonly options: readonly { readonly value: T; readonly text: string; readonly icon?: ReactNode }[];
 }) {
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -138,10 +152,10 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
     if (next) onChange(next.value);
   };
   return (
-    <div className="de-group" role="radiogroup" aria-label={label}>
+    <div className="de-group" role="radiogroup" aria-label={label} data-compact={compact} data-bar={role}>
       {options.map((option, index) => (
         <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={option.value === value ? 0 : -1} onKeyDown={(event) => move(event, index)} onClick={() => onChange(option.value)}>
-          {option.icon}{option.text}
+          {option.icon}{compact ? <span className="de-btn-text">{option.text}</span> : option.text}
         </button>
       ))}
     </div>
@@ -283,7 +297,7 @@ function Notice(props: NoticeProps): ReactNode {
   );
 }
 
-export function EditorShell({ design: source, gateway, t, onReload, signInHref, onUnsavedChange, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", preview, children }: EditorShellProps) {
+export function EditorShell({ design: source, gateway, t, onReload, signInHref, onUnsavedChange, now = Date.now, debounceMs, versions: versionsGateway, templates, drawings, media, timeZone = "America/La_Paz", locale = "es-BO", preview, onBack, backLabel, eventTags, identity, children }: EditorShellProps) {
   const [state, dispatch] = useReducer(editorReducer, source.document, initialEditorState);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   /** The server's answer about the draft it holds (P19), or null while it has not said anything. */
@@ -298,6 +312,8 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const scheme = useScheme();
   const document = documentOf(state);
   const [view, setView] = useState<"edit" | "preview">("edit");
+  // Phone: the sheet starts folded so the invitation is the first thing seen; wide: the first tool is open beside it.
+  const [tool, setTool] = useState<ToolId | null>(() => (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 960px)").matches ? null : "template"));
 
   // The saver belongs to this design for as long as the editor is open: its version is the one the server last answered with,
   // never the one the host last fetched, so a refetch of the record cannot rewind it. The inputs are read once, here.
@@ -532,25 +548,48 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
   const split = preview !== undefined && advanced;
   const hideEdit = split && narrow && view === "preview";
   const hideView = split && narrow && view === "edit";
+  // The Basic level fits one screen: the invitation on the stage and the tools beside it or under it, never one scrolled away from the other.
+  const tools = !advanced;
+  const fit = useFitHeight(shellRef, tools);
+  const viewBox = useRef<HTMLDivElement | null>(null);
+  const viewHeight = useBoxHeight(viewBox, tools && preview !== undefined);
+  const shellStyle = (tools && fit !== null ? { "--de-fit": `${fit}px` } : undefined) as CSSProperties | undefined;
+  const contrast = <ContrastPanel server={serverWarnings} fresh={status.kind === "saved"} />;
+  const dock = tools && narrow;
+  const canvasSwitch = (
+    <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} compact={dock} role="canvas" options={[
+      { value: "mobile", text: t(key("canvas.mobile")), icon: <PhoneIcon /> }, { value: "desktop", text: t(key("canvas.desktop")), icon: <DesktopIcon /> }
+    ]} />
+  );
+  const modeSwitch = (
+    <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} role="mode" options={[
+      { value: "basic", text: t(key("mode.basic")), icon: <SlidersIcon /> }, { value: "advanced", text: t(key("mode.advanced")), icon: <LayersIcon /> }
+    ]} />
+  );
+  const publishPanel = versionsGateway ? <><PublishPanel versions={versionsApi} timeZone={timeZone} locale={locale} /><p className="de-hint">{t(key("basic.hint"))}</p></> : null;
 
   return (
     <EditorProvider value={api}>
-    <div className="de-shell" ref={shellRef} onKeyDown={onKeyDown}>
+    <div className="de-shell" ref={shellRef} onKeyDown={onKeyDown} data-layout={tools ? (narrow ? "dock" : "side") : "flow"} data-fit={tools && fit !== null} style={shellStyle}>
       <div className="de-live" role="status" aria-live="polite" aria-atomic="true" data-testid="canvas-announcer"><span key={announcement.n}>{announcement.text}</span></div>
       <header className="de-bar">
+        {onBack ? <button type="button" className="de-btn de-btn--icon de-back" onClick={onBack} data-testid="design-back" aria-label={backLabel ?? t(key("back"))} title={backLabel ?? t(key("back"))}><BackIcon /></button> : null}
         <h1 className="de-title">{source.name}</h1>
         <span className="de-status" data-testid="save-status" role="status" aria-live="polite" data-kind={status.kind}>
           <StatusIcon kind={status.kind} />
           <span>{statusText(status, t)}</span>
         </span>
         <div className="de-tools">
-          <Segmented label={t(key("mode.label"))} value={state.mode} onChange={setMode} options={[
-            { value: "basic", text: t(key("mode.basic")), icon: <SlidersIcon /> }, { value: "advanced", text: t(key("mode.advanced")), icon: <LayersIcon /> }
-          ]} />
+          {dock ? canvasSwitch : null}
+          {dock ? null : modeSwitch}
           <div className="de-history">
-            <button type="button" className="de-btn de-btn--icon" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })}><UndoIcon /><span className="de-btn-text">{t(key("history.undo"))}</span></button>
-            <button type="button" className="de-btn de-btn--icon" disabled={!canRedo(state)} onClick={() => dispatch({ type: "redo" })}><RedoIcon /><span className="de-btn-text">{t(key("history.redo"))}</span></button>
+            <button type="button" className="de-btn de-btn--icon" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })} title={t(key("history.undoShortcut"))} aria-keyshortcuts="Control+Z Meta+Z"><UndoIcon /><span className="de-btn-text">{t(key("history.undo"))}</span></button>
+            <button type="button" className="de-btn de-btn--icon" disabled={!canRedo(state)} onClick={() => dispatch({ type: "redo" })} title={t(key("history.redoShortcut"))} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><RedoIcon /><span className="de-btn-text">{t(key("history.redo"))}</span></button>
           </div>
+          {/* The goal of the screen, always one tap away: it opens the publishing tool (and hides while that tool is open, so there is one «Publicar»). */}
+          {tools && versionsGateway && tool !== "publish" ? (
+            <button type="button" className="de-btn de-btn--primary de-publish-cta" data-testid="open-publish" onClick={() => setTool("publish")}><CheckIcon />{t(key("tools.publish"))}</button>
+          ) : null}
         </div>
       </header>
       {stopped ? (
@@ -568,49 +607,59 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
           <div className="de-notice-actions"><button type="button" className="de-btn" onClick={() => dispatch({ type: "dismissRefusal" })}>{t(key("refusal.dismiss"))}</button></div>
         </div>
       ) : null}
-      <div className="de-body">
-        <nav className="de-side" aria-label={t(key("outline.title"))}>
-          <div className="de-sticky">{narrow ? (
-            <details className="de-pages-fold">
-              <summary><LayersIcon />{t(key("outline.summary"), { count: document.pages.length })}</summary>
-              {pages}
-            </details>
-          ) : <><h2><LayersIcon />{t(key("outline.title"))}</h2>{pages}</>}</div>
-        </nav>
+      <div className="de-body" data-mode={state.mode}>
+        {advanced ? (
+          <nav className="de-side" aria-label={t(key("outline.title"))}>
+            <div className="de-sticky">{narrow ? (
+              <details className="de-pages-fold">
+                <summary><LayersIcon />{t(key("outline.summary"), { count: document.pages.length })}</summary>
+                {pages}
+              </details>
+            ) : <><h2><LayersIcon />{t(key("outline.title"))}</h2>{pages}</>}</div>
+          </nav>
+        ) : null}
         <main className="de-stage" aria-label={t(key("stage.label"))}>
-          <div className="de-stage-head">
-            <Segmented label={t(key("canvas.label"))} value={state.canvas} onChange={setCanvas} options={[
-              { value: "mobile", text: t(key("canvas.mobile")), icon: <PhoneIcon /> }, { value: "desktop", text: t(key("canvas.desktop")), icon: <DesktopIcon /> }
-            ]} />
-            <p className="de-caption">{t(key(`stage.caption.${state.canvas}`))}</p>
-          </div>
+          {dock ? null : (
+            <div className="de-stage-head">
+              {canvasSwitch}
+              {advanced ? <p className="de-caption">{t(key(`stage.caption.${state.canvas}`))}</p> : null}
+            </div>
+          )}
           {split && narrow ? (
             <Segmented label={t(key("view.label"))} value={view} onChange={setView} options={[{ value: "edit", text: t(key("view.edit")) }, { value: "preview", text: t(key("view.preview")) }]} />
           ) : null}
           <div className="de-split" data-split={split} data-narrow={narrow} data-canvas={state.canvas}>
             {preview !== undefined && !advanced ? null : (
-              <div className="de-split-edit" hidden={hideEdit}>
+              // In the Basic level without a live view the sketch scrolls inside the stage: a tab stop lets the keyboard scroll it.
+              <div className="de-split-edit" hidden={hideEdit} tabIndex={tools ? 0 : undefined}>
                 {advanced ? <CanvasEditor /> : <Wireframe document={document} canvas={state.canvas} scheme={scheme} t={t} />}
               </div>
             )}
             {preview ? (
-              <section className="de-split-view" hidden={hideView} aria-label={t(key("view.previewTitle"))} data-testid="live-preview">
-                <p className="de-hint">{t(key("view.previewHint"))}</p>
-                {preview({ document, canvas: state.canvas, scheme })}
+              <section className="de-split-view" hidden={hideView} aria-label={t(key("view.previewTitle"))} aria-describedby={tools ? "de-preview-hint" : undefined} data-testid="live-preview">
+                <p className="de-hint" id="de-preview-hint">{t(key("view.previewHint"))}</p>
+                <div className="de-view-box" ref={viewBox}>
+                  {preview({ document, canvas: state.canvas, scheme, ...(tools && viewHeight !== null && viewHeight > 0 ? { height: viewHeight } : {}) })}
+                </div>
               </section>
             ) : null}
           </div>
         </main>
-        <aside className="de-panel" aria-label={t(key("basic.title"))}>
-          <div className="de-sticky">
-          <BasicPanel {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} />
-          <p className="de-hint">{t(key("basic.hint"))}</p>
-          <ContrastPanel server={serverWarnings} fresh={status.kind === "saved"} />
-          {versionsGateway ? <PublishPanel versions={versionsApi} timeZone={timeZone} locale={locale} /> : null}
-          {state.mode === "advanced" ? <><ElementInspector /><ComponentPalette />{media ? <ImagePanel media={media} /> : null}<CustomCodePanel {...(media ? { media } : {})} /></> : null}
-          {children}
-          </div>
-        </aside>
+        {tools ? (
+          <ToolPanel active={tool} onActive={setTool} dock={narrow} contrast={contrast} publish={publishPanel} extra={children} {...(dock ? { levels: modeSwitch } : {})}
+            {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} {...(eventTags ? { eventTags } : {})} {...(identity ? { identity } : {})} />
+        ) : (
+          <aside className="de-panel" aria-label={t(key("basic.title"))}>
+            <div className="de-sticky">
+            <BasicPanel {...(templates ? { templates } : {})} {...(drawings ? { drawings } : {})} {...(media ? { media } : {})} {...(eventTags ? { eventTags } : {})} {...(identity ? { identity } : {})} />
+            <p className="de-hint">{t(key("basic.hint"))}</p>
+            {contrast}
+            {versionsGateway ? <PublishPanel versions={versionsApi} timeZone={timeZone} locale={locale} /> : null}
+            <ElementInspector /><ComponentPalette />{media ? <ImagePanel media={media} /> : null}<CustomCodePanel {...(media ? { media } : {})} />
+            {children}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
     </EditorProvider>

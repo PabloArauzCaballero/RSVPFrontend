@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorShell } from "../ui/editor-shell.js";
 import { fixture } from "./fixture.js";
+import { openTool } from "./tools.js";
 
 const t = createTranslator("es-BO");
 afterEach(cleanup);
@@ -38,6 +39,7 @@ describe("la invitación real en el lienzo (V2)", () => {
 
   it("recibe el borrador EN MEMORIA: cambia el color y la vista lo ve sin esperar a guardar", () => {
     const restore = open();
+    openTool("Colores");
     const accent = within(screen.getByRole("group", { name: "Modo claro" })).getByLabelText("Acento");
     fireEvent.change(accent, { target: { value: "#123456" } });
     expect(screen.getByTestId("real-invitation").dataset["accent"]).toBe("#123456");
@@ -77,7 +79,10 @@ describe("la invitación real en el lienzo (V2)", () => {
 
   it("en el teléfono ofrece «Editar / Ver»: uno a la vez, sin perder la selección ni el lienzo", () => {
     const restore = open({ narrow: true });
+    // On a phone the level switch heads the «Estilo» tool; in Advanced it is back in the bar.
+    openTool("Estilo");
     fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
+    expect(within(screen.getByRole("banner")).getByRole("radio", { name: "Básico" })).toBeTruthy();
     const edit = screen.getByRole("radio", { name: "Editar" });
     const see = screen.getByRole("radio", { name: "Ver" });
     expect(edit.getAttribute("aria-checked")).toBe("true");
