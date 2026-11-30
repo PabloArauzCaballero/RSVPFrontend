@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export default function PreviewPage() {
   return (
     <>
-      <span hidden data-quiet-chrome="" />
+      {/* Framed inside the app's editors: only the invitation, never the site's own header and footer around it (L4). */}
+      <span hidden data-quiet-chrome="" data-bare-chrome="" />
       <PreviewReceiver origins={previewParentOrigins()} />
     </>
   );
