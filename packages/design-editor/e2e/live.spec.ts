@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toAdvanced } from "./tools.js";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/lienzo-invitacion-real");
 mkdirSync(EVIDENCE, { recursive: true });
@@ -19,13 +20,21 @@ for (const width of [360, 768, 1280]) {
       if (width <= 960) await expect(live).toBeVisible();
       await expect(inside.getByText("Ana y Luis").first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId("design-frame")).toHaveCount(0);
-      // No box overlaps another: the stage and the panel sit one after the other on a phone.
+      // No box overlaps another: the stage and the tools sit one after the other on a phone, side by side when wide.
       const stage = await page.locator(".de-stage").boundingBox();
-      const panel = await page.locator(".de-panel").boundingBox();
-      if (width <= 960 && stage && panel) expect(panel.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+      const panel = await page.locator(".de-toolpanel").boundingBox();
+      expect(stage && panel).toBeTruthy();
+      if (stage && panel) {
+        if (width <= 960) expect(panel.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+        else expect(panel.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
+      }
+      // M4: with a tool open, the whole invitation stays inside the screen (it never scrolls away while a control changes it).
+      if (width <= 960) await page.getByRole("tab", { name: "Colores" }).click();
+      const view = await live.boundingBox();
+      expect(view && view.y >= 0 && view.y + view.height <= 900 + 1 && view.height >= 120).toBe(true);
       await page.screenshot({ path: join(EVIDENCE, `basico-${width}-${scheme}.png`), fullPage: true });
       // Advanced: canvas + live view beside it (wide) or behind «Editar / Ver» (phone).
-      await page.getByRole("radio", { name: "Avanzado" }).click();
+      await toAdvanced(page);
       if (width <= 960) {
         await expect(page.getByRole("radio", { name: "Editar" })).toBeVisible();
         await expect(page.getByTestId("live-preview")).toBeHidden();

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toAdvanced } from "./tools.js";
 import AxeBuilder from "@axe-core/playwright";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/plantillas-f5");
@@ -10,7 +11,7 @@ mkdirSync(EVIDENCE, { recursive: true });
 test("free canvas: add, drag, resize, rotate; the gifts block can be moved but never hidden, rotated or removed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/");
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   const region = page.getByRole("region", { name: "Regalos", exact: true }).first();
   await region.getByRole("button", { name: "Pasar este lienzo a libre" }).click();
   await page.getByRole("region", { name: "Agregar" }).getByLabel("En la página").selectOption({ label: "Regalos" });
@@ -71,19 +72,19 @@ test("free canvas: add, drag, resize, rotate; the gifts block can be moved but n
 test("desktop canvas is created from mobile; 360 px dark has no horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   await page.getByRole("radio", { name: "Escritorio" }).click();
   await page.getByRole("region", { name: "Regalos", exact: true }).first().getByRole("button", { name: "Crear el lienzo de escritorio a partir del móvil" }).click();
   await page.screenshot({ path: join(EVIDENCE, "c-lienzo-escritorio-1280.png"), fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?theme=dark");
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: join(EVIDENCE, "c-lienzo-oscuro-360.png"), fullPage: true });
 });
 
 const free = async (page: Page): Promise<Locator> => {
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   const region = page.getByRole("region", { name: "Regalos", exact: true }).first();
   await region.getByRole("button", { name: "Pasar este lienzo a libre" }).click();
   await page.getByRole("region", { name: "Agregar" }).getByLabel("En la página").selectOption({ label: "Regalos" });

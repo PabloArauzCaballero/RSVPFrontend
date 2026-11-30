@@ -7,6 +7,7 @@ import { documentOf, editorReducer, initialEditorState } from "../model/state.js
 import { EditorShell } from "../ui/editor-shell.js";
 import type { DrawingSource, MediaSource, TemplateSource } from "../ui/basic-panel.js";
 import { GOLDENS } from "./fixture.js";
+import { openTool } from "./tools.js";
 import { fixture } from "./fixture.js";
 
 const t = createTranslator("es-BO");
@@ -93,12 +94,15 @@ describe("Basic level operations", () => {
 describe("Basic panel", () => {
   it("changes a colour of the dark palette, a font from the catalogue, the spacing and the padding", () => {
     open();
+    openTool("Colores");
     const dark = within(screen.getByRole("group", { name: "Modo oscuro" }));
     fireEvent.change(dark.getByLabelText("Fondo"), { target: { value: "#101820" } });
     expect((dark.getByLabelText("Fondo") as HTMLInputElement).value).toBe("#101820");
+    openTool("Letras");
     fireEvent.change(screen.getByLabelText("Títulos"), { target: { value: "fraunces" } });
     expect((screen.getByLabelText("Títulos") as HTMLSelectElement).value).toBe("fraunces");
     expect([...(screen.getByLabelText("Texto", { selector: "select", exact: true }) as HTMLSelectElement).options].some((option) => option.text === "Poppins")).toBe(false);
+    openTool("Estilo");
     fireEvent.click(screen.getByRole("radio", { name: "Amplio" }));
     expect(screen.getByRole("radio", { name: "Amplio" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Mediano" }));
@@ -111,6 +115,7 @@ describe("Basic panel", () => {
     const base = fixture();
     const doc = { ...base, blocks: base.blocks.map((block) => (block.type === "giftsCta" ? { ...block, config: { ...block.config, style: "outline" } } : block)) };
     open(doc);
+    openTool("Colores");
     const light = within(screen.getByRole("group", { name: "Modo claro" }));
     const accent = light.getByLabelText("Acento") as HTMLInputElement;
     const before = accent.value;
@@ -122,6 +127,7 @@ describe("Basic panel", () => {
 
   it("the gifts section is always visible and locked; the others switch off and on and reorder", () => {
     open();
+    openTool("Secciones");
     const gifts = screen.getByRole("checkbox", { name: /Regalos/ }) as HTMLInputElement;
     expect(gifts.checked).toBe(true);
     expect(gifts.disabled).toBe(true);
@@ -149,11 +155,14 @@ describe("Basic panel", () => {
   it("offers templates only when given a source, applies the picked one as a single undo step, and refuses empty texts", async () => {
     const list = vi.fn(async () => [{ id: "t-min", name: "Minimalista", document: fixture("minimalista") }]);
     open(fixture(), { list });
-    const select = await screen.findByLabelText("Cambiar de plantilla");
-    fireEvent.change(select, { target: { value: "t-min" } });
+    expect(await screen.findByLabelText("Cambiar de plantilla")).toBeTruthy();
+    // A card per template, drawn with the host's own look: one tap applies it and the card says it is in use.
+    fireEvent.click(screen.getByRole("button", { name: "Usar la plantilla Minimalista" }));
     await waitFor(() => expect((screen.getByRole("button", { name: "Deshacer" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("button", { name: "Minimalista, la plantilla en uso" }).getAttribute("aria-current")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
     expect((screen.getByRole("button", { name: "Deshacer" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Usar la plantilla Minimalista" })).toBeTruthy();
   });
 
   it("without a template source there is no template picker", () => {
@@ -248,6 +257,7 @@ describe("Cover drawing and photo", () => {
     const list = vi.fn(async () => [{ id: "m-1", name: "Foto 1" }]);
     const media: MediaSource = { list, renderUploader: ({ onUploaded }) => { finished = onUploaded; return <button type="button">Elegir archivo</button>; } };
     open(fixture(), undefined, { media });
+    openTool("Fotos");
     expect(await screen.findByRole("button", { name: "Elegir archivo" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Subir una foto" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: /url|enlace|dirección/i })).toBeNull();
@@ -263,6 +273,7 @@ describe("Cover drawing and photo", () => {
   it("keeps the uploader when the host has no photos yet, so the first photo can be uploaded from an empty list", async () => {
     const media: MediaSource = { list: async () => [], renderUploader: () => <button type="button">Elegir archivo</button> };
     open(fixture(), undefined, { media });
+    openTool("Fotos");
     expect(await screen.findByText("Todavía no tienes fotos subidas.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Elegir archivo" })).toBeTruthy();
   });
@@ -275,6 +286,7 @@ describe("Cover drawing and photo", () => {
     expect(setCoverPhoto(null)(fixture())).toEqual(fixture());
     const media: MediaSource = { list: async () => [{ id: "m-1", name: "Foto 1" }] };
     open(fixture(), undefined, { media });
+    openTool("Fotos");
     const select = (await screen.findByLabelText("Foto de portada")) as HTMLSelectElement;
     expect((screen.getByRole("button", { name: "Quitar la foto de portada" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(select, { target: { value: "m-1" } });
@@ -306,6 +318,7 @@ describe("Basic panel states (loading, error, retry)", () => {
 describe("Choice radiogroup keyboard", () => {
   it("has one tab stop and the arrows move and select, wrapping, with Home and End", () => {
     open();
+    openTool("Estilo");
     const group = screen.getByRole("radiogroup", { name: "Aire entre secciones" });
     const radios = within(group).getAllByRole("radio");
     expect(radios.map((radio) => radio.tabIndex)).toEqual([-1, 0, -1]);
@@ -325,6 +338,7 @@ describe("Choice radiogroup keyboard", () => {
 
   it("with nothing selected the first option is the tab stop", () => {
     open();
+    openTool("Estilo");
     const group = screen.getByRole("radiogroup", { name: "Relleno de los elementos" });
     expect(within(group).getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([0, -1, -1, -1]);
   });
@@ -345,6 +359,7 @@ describe("Re-enabling a section respects what the host hid by hand", () => {
     const base = fixture();
     const doc = { ...base, pages: base.pages.map((page) => (page.section === "faq" ? { ...page, canvases: { mobile: { ...page.canvases.mobile, elements: [...page.canvases.mobile.elements, { ...page.canvases.mobile.elements[0], id: "el-extra", visible: false }] as never } } } : page)) };
     open(doc);
+    openTool("Secciones");
     const faq = screen.getByRole("checkbox", { name: /Preguntas frecuentes/ }) as HTMLInputElement;
     fireEvent.click(faq);
     expect(faq.checked).toBe(false);
@@ -365,6 +380,7 @@ describe("Canvas wireframe paints the chosen palette", () => {
     expect(frame.style.getPropertyValue("--wf-on").toLowerCase()).toBe(palette.onAccent.toLowerCase());
     expect(frame.style.getPropertyValue("--wf-heading")).toMatch(/serif|sans/);
     expect(frame.querySelector('[data-required="true"]')?.getAttribute("data-style")).toBe("solid");
+    openTool("Colores");
     fireEvent.change(within(screen.getByRole("group", { name: scheme === "dark" ? "Modo oscuro" : "Modo claro" })).getByLabelText("Fondo"), { target: { value: "#102030" } });
     expect(frame.style.getPropertyValue("--wf-canvas").toLowerCase()).toBe("#102030");
   });

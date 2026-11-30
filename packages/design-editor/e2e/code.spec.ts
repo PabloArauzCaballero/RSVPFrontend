@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toAdvanced } from "./tools.js";
 
 const EVIDENCE = join(dirname(fileURLToPath(import.meta.url)), "../../../docs/progress/evidence/plantillas-f5");
 mkdirSync(EVIDENCE, { recursive: true });
@@ -9,7 +10,7 @@ mkdirSync(EVIDENCE, { recursive: true });
 test("Advanced code panel: hostile HTML and CSS are listed and never reach the draft", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   await page.getByLabel("HTML").fill('<p onclick="alert(1)">Hola</p><script>alert(1)</script><a href="javascript:alert(1)">x</a><iframe src="https://evil.example"></iframe>');
   await page.getByLabel("CSS").fill("p { color: red; position: fixed; background: url(https://evil.example/t.gif) } body { display: none } @import url(https://evil.example/x.css);");
   const status = page.locator('.de-code [role="status"]');
@@ -27,7 +28,7 @@ test("Advanced code panel: hostile HTML and CSS are listed and never reach the d
 test("360 px and dark: no horizontal scroll with the code panel open", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?theme=dark");
-  await page.getByRole("radio", { name: "Avanzado" }).click();
+  await toAdvanced(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: join(EVIDENCE, "d-codigo-propio-oscuro-360.png"), fullPage: true });
 });

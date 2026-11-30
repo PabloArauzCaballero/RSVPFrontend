@@ -32,6 +32,32 @@ export const setPaletteColour = (scheme: Scheme, role: design.PaletteRole, hex: 
   return { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, [scheme]: { ...doc.tokens.palettes[scheme], [role]: value } } } };
 };
 
+/**
+ * A colour as the Basic level offers it. The accent is also the fill of the buttons (gifts, RSVP) WHEN the fill follows it, the way a
+ * template derives it (`convertV1ToV2`: light fill = accent; dark fill = the accent before `darkAccent` lightened it); a fill the host
+ * set on its own is kept. The ink on the fill is chosen again only when the fill changed or the ink stopped reading on it (4.5:1): an
+ * ink the host chose (a contrast suggestion, say) survives edits of the other colours. Without this the «Acento» changed links but
+ * left every button in the old colour.
+ */
+export const setBasicColour = (scheme: Scheme, role: "accent" | "canvas" | "text" | "surface" | "muted", hex: string): DocumentOp => (doc) => {
+  if (!HEX.test(hex)) return doc;
+  const value = design.normalise(hex);
+  const current = doc.tokens.palettes[scheme];
+  const fillFollows = current.accentFill === current.accent || design.darkAccent(current.accentFill) === current.accent;
+  const accentFill = role === "accent" && fillFollows ? value : current.accentFill;
+  const next = { ...current, [role]: value, accentFill };
+  const inkReads = design.contrastRatio(current.onAccent, accentFill) >= design.TEXT_CONTRAST;
+  const palette = { ...next, onAccent: accentFill === current.accentFill && inkReads ? current.onAccent : design.inkOnAccent(next.surface, next.canvas, next.text, accentFill) };
+  if ((Object.keys(palette) as design.PaletteRole[]).every((name) => palette[name] === current[name])) return doc;
+  return { ...doc, tokens: { ...doc.tokens, palettes: { ...doc.tokens.palettes, [scheme]: palette } } };
+};
+
+/** A whole suggested palette (light and dark) in one step. */
+export const applyPalettes = (palettes: Doc["tokens"]["palettes"]): DocumentOp => (doc) => {
+  const same = (["light", "dark"] as const).every((scheme) => (Object.keys(palettes[scheme]) as design.PaletteRole[]).every((role) => doc.tokens.palettes[scheme][role] === palettes[scheme][role]));
+  return same ? doc : { ...doc, tokens: { ...doc.tokens, palettes: { light: { ...palettes.light }, dark: { ...palettes.dark } } } };
+};
+
 /** The curated catalogue only (P11). Weights are the ones the family offers, nearest to the ones already in use. */
 export const setFontFamily = (role: "heading" | "body" | "monogram", familyId: string): DocumentOp => (doc) => {
   const family = design.familyById(familyId);

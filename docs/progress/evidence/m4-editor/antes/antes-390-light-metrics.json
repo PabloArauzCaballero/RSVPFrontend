@@ -1,0 +1,41 @@
+{
+  "loadMs": 8918,
+  "metrics": {
+    "bar": {
+      "x": 0,
+      "y": 116,
+      "w": 390,
+      "h": 119
+    },
+    "side": {
+      "x": 0,
+      "y": 235,
+      "w": 390,
+      "h": 53
+    },
+    "stage": {
+      "x": 0,
+      "y": 288,
+      "w": 390,
+      "h": 795
+    },
+    "live": {
+      "x": 16,
+      "y": 362,
+      "w": 358,
+      "h": 689
+    },
+    "panel": {
+      "x": 0,
+      "y": 1083,
+      "w": 390,
+      "h": 4638
+    },
+    "scrollH": 5665,
+    "small": 9
+  },
+  "colourY": 395.09375,
+  "liveVisibleWhileEditing": false,
+  "status": "Borrador guardado.",
+  "errors": []
+}

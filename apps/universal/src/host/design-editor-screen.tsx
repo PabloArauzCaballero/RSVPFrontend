@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { EditorShell, type EditableDesign } from "@rsvp/design-editor/ui";
+import { EditorShell, type EditableDesign, type InvitationIdentity } from "@rsvp/design-editor/ui";
+import { formatDate, readContent } from "@rsvp/celebration-theme/model";
 import { designApi, templateApi, useCelebration, useEventTypes, useCelebrationDesign, useCreateDesign, type DesignRecord } from "@rsvp/query-hooks";
 import { spacing } from "@rsvp/design-tokens";
 import { loginHref } from "../auth/routes";
@@ -16,6 +17,7 @@ import { isEmbedded, postToApp } from "../platform/embedded-session";
 import { designMediaSource } from "./design-media";
 import { convertCompatibleTemplates } from "./compatible-design-templates";
 import { DesignLivePreview } from "./design-live-preview";
+import { previewView } from "./preview-model";
 
 const toEditable = (record: DesignRecord): EditableDesign => ({ id: record.id, name: record.name, draftVersion: record.draftVersion, publishedVersion: record.publishedVersion, document: record.document, ...(record.warnings ? { warnings: record.warnings } : {}) });
 
@@ -54,6 +56,15 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
     };
   }, [client]);
   const media = useMemo(() => designMediaSource(client, celebrationId ?? ""), [client, celebrationId]);
+  // The template thumbnails show the host's own names and date (in the celebration's zone), never a sample couple. Memoised: a new
+  // object on every render would redraw every thumbnail.
+  const identity = useMemo((): InvitationIdentity | undefined => {
+    if (!celebration.data) return undefined;
+    const type = eventTypes.data?.items.find((item) => item.code === celebration.data.eventTypeCode);
+    const content = readContent(previewView(celebration.data, type, locale));
+    const when = content.eventDate ? formatDate(content.eventDate, celebration.data.timeZone, locale) : content.venueName;
+    return { title: content.title, ...(when ? { subtitle: when } : {}) };
+  }, [celebration.data, eventTypes.data, locale]);
   const tags = eventTypes.data?.items.find((type) => type.code === celebration.data?.eventTypeCode)?.compatibleTemplateTags ?? [];
   const tagKey = tags.join(",");
   const templates = useMemo(() => ({
@@ -103,19 +114,14 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   }
   const record = found.data;
   const eventType = eventTypes.data?.items.find((type) => type.code === celebration.data.eventTypeCode);
-  const livePreview = (input: { readonly document: DesignRecord["document"]; readonly canvas: "mobile" | "desktop" }): ReactNode => <DesignLivePreview celebration={celebration.data} eventType={eventType} document={input.document} canvas={input.canvas} />;
+  const livePreview = (input: { readonly document: DesignRecord["document"]; readonly canvas: "mobile" | "desktop"; readonly height?: number }): ReactNode => <DesignLivePreview celebration={celebration.data} eventType={eventType} document={input.document} canvas={input.canvas} {...(input.height === undefined ? {} : { height: input.height })} />;
   // Keyed by the design alone: a refetch of the record (another tab saved) must not remount the editor and drop the open history.
   // The web app's page does not scroll (the body is fixed to the viewport): the editor scrolls inside its own ScrollView, or its
   // panel, below the stage on a phone, could not be reached.
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll" accessibilityLabel={t("designEditor.title")} tabIndex={0}>
-      {/* Inside the app's web view the app has its own «Volver»: no second one here. */}
-      {isEmbedded() ? null : (
-        <View style={{ paddingHorizontal: spacing[4], paddingVertical: spacing[2], alignItems: "flex-start" }}>
-          <ActionButton variant="secondary" icon="back" label={t("designEditor.back")} testID="design-back" onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} />
-        </View>
-      )}
-      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(eventTypes.data ? { preview: livePreview } : {})} />
+      {/* «Volver» lives in the editor's own bar so the editor can take the whole screen. Inside the app's web view the app has its own «Volver»: no second one here. */}
+      <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.data.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(isEmbedded() ? {} : { onBack: () => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)), backLabel: t("designEditor.back") })} {...(eventTypes.data ? { preview: livePreview } : {})} eventTags={tags} {...(identity ? { identity } : {})} />
     </ScrollView>
   );
 }

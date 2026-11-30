@@ -1,9 +1,10 @@
 import { design } from "@rsvp/celebration-theme";
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COVER_VARIANTS, coverVariantOf, coverVeilOf, PAGE_ANIMATIONS, pageAnimationOf, setCoverVariant, setCoverVeil, setPageAnimation, setVideoPoster, videoPosterOf, type AnimationName, type CoverVariant } from "../model/fidelity.js";
 import { giftsBlock, giftsPlacement } from "../model/guards.js";
-import { applyPaddingPreset, applySpacingPreset, applyTemplateDocument, coverDrawingOf, coverPhotoOf, editableTexts, hiddenElements, PADDING_PRESETS, setBlockText, setCoverDrawing, setCoverPhoto, setFontFamily, setPaletteColour, setSectionOrder, setSectionVisible, sharedPadding, SPACING_PRESETS, spacingPresetOf, switchableSections, textLimit, type PaddingPreset, type SpacingPreset, type TextField } from "../model/ops.js";
+import { applyPaddingPreset, applySpacingPreset, applyTemplateDocument, coverDrawingOf, coverPhotoOf, editableTexts, hiddenElements, PADDING_PRESETS, setBlockText, setCoverDrawing, setCoverPhoto, setBasicColour, setFontFamily, setSectionOrder, setSectionVisible, sharedPadding, SPACING_PRESETS, spacingPresetOf, switchableSections, textLimit, type PaddingPreset, type SpacingPreset, type TextField } from "../model/ops.js";
 import { useEditor } from "./editor-context.js";
+import { FontPairs, PaletteCards, TemplateCards, type InvitationIdentity } from "./looks.js";
 
 const key = (name: string): string => `designEditor.basic.${name}`;
 
@@ -130,6 +131,9 @@ function LookSection({ media, mediaLoad, retryMedia }: { readonly media: MediaSo
           </select>
         </label>
       ) : null}
+      {/* One entrance per page: ten selects in a row buried the rest, so they fold under one line that says how many are on. */}
+      <details className="de-fold" data-testid="animations-fold">
+        <summary>{t(key("look.animationsSummary"), { count: document.pages.filter((page) => pageAnimationOf(page) !== null).length })}</summary>
       {document.pages.map((page) => (
         <label key={page.id} className="de-field">
           <span>{t(key("look.animation"), { page: pageName(page) })}</span>
@@ -140,6 +144,7 @@ function LookSection({ media, mediaLoad, retryMedia }: { readonly media: MediaSo
         </label>
       ))}
       <p id={hintId} className="de-hint">{t(key("look.animationHint"))}</p>
+      </details>
       {veil !== null ? (
         <>
           <label className="de-field de-field--check">
@@ -174,8 +179,22 @@ function VideoPoster({ blockId, media, mediaLoad, retryMedia }: { readonly block
   );
 }
 
-/** The Basic level: pick a template, texts, photos, drawings, colours, fonts from the catalogue, spacing and padding presets, sections on and off (gifts always on). */
-export function BasicPanel({ templates, drawings, media }: { readonly templates?: TemplateSource; readonly drawings?: DrawingSource; readonly media?: MediaSource }) {
+export interface BasicSources {
+  readonly templates?: TemplateSource; readonly drawings?: DrawingSource; readonly media?: MediaSource;
+  /** Tags of the celebration's event type (`compatibleTemplateTags`): which palettes are suggested. */
+  readonly eventTags?: readonly string[];
+  /** The host's own title and date, drawn on the template thumbnails. */
+  readonly identity?: InvitationIdentity;
+}
+
+/** The Basic level's groups, each one a self-contained block. The stacked panel (Advanced level) and the tool panel (Basic level) lay out the same blocks. */
+export type BasicSectionId = "template" | "texts" | "photos" | "look" | "drawings" | "colours" | "fonts" | "spacing" | "sections" | "giftsNote";
+
+/**
+ * The blocks of the Basic level: pick a template, texts, photos, drawings, colours, fonts from the catalogue, spacing and padding
+ * presets, sections on and off (gifts always on). The lists (templates, photos, drawings) load once here, whatever block is on screen.
+ */
+export function useBasicSections({ templates, drawings, media, eventTags, identity }: BasicSources): Readonly<Record<BasicSectionId, ReactNode>> {
   const { document, dispatch, t, now } = useEditor();
   const [templateLoad, retryTemplates] = useList(templates);
   const [drawingLoad, retryDrawings] = useList(drawings);
@@ -208,35 +227,29 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
   };
   const choose = <T extends { readonly id: string }>(items: readonly T[], id: string, apply: (picked: T) => void): void => { const picked = items.find((item) => item.id === id); if (picked) apply(picked); };
 
-  return (
-    <div className="de-basic">
-      {templates ? (
-        <section aria-label={t(key("template.title"))}>
-          <h2>{t(key("template.title"))}</h2>
-          <ListStatus load={templateLoad} retry={retryTemplates} loading={t(key("template.loading"))} failed={t(key("template.failed"))} retryLabel={t(key("retry"))} />
-          {templateLoad.state === "ready" && templateLoad.items.length > 0 ? (
-            <>
-              <label className="de-field">
-                <span>{t(key("template.label"))}</span>
-                <select defaultValue="" onChange={(event) => { choose(templateLoad.items, event.target.value, (picked) => dispatch({ type: "edit", op: applyTemplateDocument(picked.document), at: now() })); event.target.value = ""; }}>
-                  <option value="" disabled>{t(key("template.placeholder"))}</option>
-                  {templateLoad.items.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
-                </select>
-              </label>
-              <p className="de-hint">{t(key("template.hint"))}</p>
-            </>
-          ) : null}
-          {templateLoad.state === "ready" && templateLoad.items.length === 0 ? <p className="de-hint">{t(key("template.none"))}</p> : null}
-        </section>
-      ) : null}
-
+  return {
+    template: templates ? (
+  <section aria-label={t(key("template.title"))}>
+    <h2>{t(key("template.title"))}</h2>
+    <ListStatus load={templateLoad} retry={retryTemplates} loading={t(key("template.loading"))} failed={t(key("template.failed"))} retryLabel={t(key("retry"))} />
+    {templateLoad.state === "ready" && templateLoad.items.length > 0 ? (
+      <>
+        <TemplateCards items={templateLoad.items} identity={identity} onPick={(id) => choose(templateLoad.items, id, (picked) => dispatch({ type: "edit", op: applyTemplateDocument(picked.document), at: now() }))} />
+        <p className="de-hint">{t(key("template.hint"))}</p>
+      </>
+    ) : null}
+    {templateLoad.state === "ready" && templateLoad.items.length === 0 ? <p className="de-hint">{t(key("template.none"))}</p> : null}
+  </section>
+) : null,
+    texts: (
       <section aria-label={t(key("texts.title"))}>
         <h2>{t(key("texts.title"))}</h2>
         {texts.map((entry) => <TextRow key={`${entry.blockId}-${entry.field}`} entry={entry} />)}
         {texts.length === 0 ? <p className="de-hint">{t(key("texts.none"))}</p> : null}
         <p className="de-hint">{t(key("texts.celebrationData"))}</p>
       </section>
-
+    ),
+    photos: (
       <section aria-label={t(key("photos.title"))}>
         <h2>{t(key("photos.title"))}</h2>
         {media ? (
@@ -267,9 +280,9 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
         ) : <p className="de-hint" data-testid="photos-unavailable">{t(key("photos.unavailable"))}</p>}
         <p className="de-hint">{t(key("photos.gallery"))}</p>
       </section>
-
-      <LookSection media={media} mediaLoad={mediaLoad} retryMedia={retryMedia} />
-
+    ),
+    look: <LookSection media={media} mediaLoad={mediaLoad} retryMedia={retryMedia} />,
+    drawings: (
       <section aria-label={t(key("drawings.title"))}>
         <h2>{t(key("drawings.title"))}</h2>
         {drawings ? (
@@ -288,24 +301,30 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
           </>
         ) : <p className="de-hint" data-testid="drawings-unavailable">{t(key("drawings.unavailable"))}</p>}
       </section>
-
+    ),
+    colours: (
       <section aria-label={t(key("title"))}>
         <h2>{t(key("title"))}</h2>
+        <PaletteCards tags={eventTags} />
+        <h3>{t("designEditor.looks.ownColours")}</h3>
         {(["light", "dark"] as const).map((scheme) => (
           <fieldset key={scheme} className="de-fieldset">
             <legend>{t(key(scheme === "light" ? "schemeLight" : "schemeDark"))}</legend>
             {COLOUR_ROLES.map((role) => (
               <label key={role} className="de-field de-field--inline">
                 <span>{t(key(`role.${role}`))}</span>
-                <input type="color" value={document.tokens.palettes[scheme][role].toLowerCase()} onChange={(event) => dispatch({ type: "edit", op: setPaletteColour(scheme, role, event.target.value), key: `palette:${scheme}:${role}`, at: now() })} />
+                <input type="color" value={document.tokens.palettes[scheme][role].toLowerCase()} onChange={(event) => dispatch({ type: "edit", op: setBasicColour(scheme, role, event.target.value), key: `palette:${scheme}:${role}`, at: now() })} />
               </label>
             ))}
           </fieldset>
         ))}
       </section>
-
+    ),
+    fonts: (
       <section aria-label={t(key("fonts.title"))}>
         <h2>{t(key("fonts.title"))}</h2>
+        <FontPairs />
+        <h3>{t("designEditor.looks.ownFonts")}</h3>
         {(["heading", "body"] as const).map((role) => (
           <label key={role} className="de-field">
             <span>{t(key(role === "heading" ? "fonts.heading" : "fonts.body"))}</span>
@@ -315,7 +334,8 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
           </label>
         ))}
       </section>
-
+    ),
+    spacing: (
       <section aria-label={t(key("spacing.title"))}>
         <h2>{t(key("spacing.title"))}</h2>
         <Choice<SpacingPreset> label={t(key("spacing.section"))} value={spacingPresetOf(document)} onChange={(preset) => dispatch({ type: "edit", op: applySpacingPreset(preset), at: now() })}
@@ -323,7 +343,8 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
         <Choice<PaddingPreset> label={t(key("padding.title"))} value={sharedPadding(document)} onChange={(preset) => dispatch({ type: "edit", op: applyPaddingPreset(preset), at: now() })}
           options={(Object.keys(PADDING_PRESETS) as PaddingPreset[]).map((name) => ({ value: name, text: t(key(`padding.${name}`)) }))} />
       </section>
-
+    ),
+    sections: (
       <section aria-label={t(key("sections.title"))}>
         <h2>{t(key("sections.title"))}</h2>
         <ul className="de-sections">
@@ -337,7 +358,7 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
                   <input type="checkbox" checked={locked || on} disabled={locked} onChange={(event) => toggle(section, event.target.checked, on)} />
                   <span>{t(`celebration.sections.${section}`)}</span>
                 </label>
-                {locked ? <small className="de-hint">{t(key("sections.locked"))}</small> : null}
+                {locked ? <small className="de-hint">{t(key("sections.locked"))}</small> : !on ? <small className="de-hint">{t("designEditor.outline.hidden")}</small> : null}
                 <span className="de-move">
                   <button type="button" className="de-btn" aria-label={t(key("sections.up"), { section: t(`celebration.sections.${section}`) })} disabled={index === 0} onClick={() => move(section, -1)}>↑</button>
                   <button type="button" className="de-btn" aria-label={t(key("sections.down"), { section: t(`celebration.sections.${section}`) })} disabled={index === sections.length - 1} onClick={() => move(section, 1)}>↓</button>
@@ -347,8 +368,16 @@ export function BasicPanel({ templates, drawings, media }: { readonly templates?
           })}
         </ul>
       </section>
+    ),
+    giftsNote: gifts ? <p className="de-hint">{t(key("giftsNote"))}</p> : null
+  };
+}
 
-      {gifts ? <p className="de-hint">{t(key("giftsNote"))}</p> : null}
-    </div>
-  );
+/** Order of the blocks when they are stacked in one column. */
+export const BASIC_ORDER: readonly BasicSectionId[] = ["template", "texts", "photos", "look", "drawings", "colours", "fonts", "spacing", "sections", "giftsNote"];
+
+/** The Basic level stacked in one column (the side panel of the Advanced level). */
+export function BasicPanel(sources: BasicSources) {
+  const sections = useBasicSections(sources);
+  return <div className="de-basic">{BASIC_ORDER.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}</div>;
 }

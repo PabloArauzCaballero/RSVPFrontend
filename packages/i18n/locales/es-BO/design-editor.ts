@@ -12,13 +12,24 @@ export const designEditorEsBO = {
   mode: { label: "Nivel del editor", basic: "Básico", advanced: "Avanzado" },
   canvas: { label: "Lienzo", mobile: "Móvil", desktop: "Escritorio" },
   view: { label: "Qué ver", edit: "Editar", preview: "Ver", previewTitle: "Así se ve tu invitación", previewHint: "Es la invitación real, con los datos de tu celebración y los cambios que aún no guardas." },
-  history: { undo: "Deshacer", redo: "Rehacer" },
+  history: { undo: "Deshacer", redo: "Rehacer", undoShortcut: "Deshacer (Ctrl o ⌘ + Z)", redoShortcut: "Rehacer (Ctrl o ⌘ + Mayús + Z)" },
+  looks: {
+    sampleTitle: "Tu invitación", inUse: "En uso", templateUse: "Usar la plantilla {{name}}", templateInUse: "{{name}}, la plantilla en uso",
+    palettes: "Paletas para tu evento", palettesHint: "Cada paleta trae su versión clara y oscura, con buen contraste. Puedes deshacerla.",
+    paletteUse: "Usar la paleta {{name}}", paletteInUse: "{{name}}, la paleta en uso", paletteApplied: "Paleta {{name}} aplicada.",
+    palette: { "marfil-oro": "Marfil y oro", salvia: "Salvia", "rosa-empolvado": "Rosa empolvado", "noche-azul": "Azul noche", lila: "Lila", fucsia: "Fucsia", champan: "Champán", turquesa: "Turquesa", confeti: "Confeti", menta: "Menta", cielo: "Cielo", uva: "Uva", celeste: "Celeste", "rosa-palido": "Rosa pálido", "salvia-suave": "Salvia suave", arena: "Arena", oro: "Oro", plata: "Plata", vino: "Vino", esmeralda: "Esmeralda", grafito: "Grafito", marino: "Marino", petroleo: "Petróleo", terracota: "Terracota" },
+    ownColours: "Tus colores", ownFonts: "Elige cada letra",
+    fontPairs: "Combinaciones de letras", pairUse: "Usar la combinación {{name}}", pairInUse: "{{name}}, la combinación en uso", pairApplied: "Combinación {{name}} aplicada.",
+    pair: { classic: "Clásica", romantic: "Romántica", editorial: "Editorial", modern: "Moderna", festive: "Festiva", sober: "Sobria" }
+  },
+  tools: { label: "Herramientas de diseño", template: "Plantilla", colours: "Colores", fonts: "Letras", photos: "Fotos", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", fold: "Ver invitación", levelsHint: "El nivel Avanzado te deja mover cada elemento en el lienzo.", noTemplates: "No hay otras plantillas para elegir aquí." },
   save: {
     saved: "Borrador guardado.",
     dirty: "Cambios sin guardar…",
     saving: "Guardando el borrador…",
     retrying: "No pudimos guardar. Reintentamos en {{seconds}} s; tus cambios siguen aquí.",
-    stopped: "El guardado se detuvo."
+    stopped: "El guardado se detuvo.",
+    retryNow: "Reintentar ahora"
   },
   outline: {
     title: "Páginas",
@@ -69,6 +80,7 @@ export const designEditorEsBO = {
       variants: { classic: "Clásica", minimal: "Minimalista", editorial: "Editorial", festive: "Festiva", corporate: "Corporativa", arch: "Arco con marco doble", hanging: "Colgante de cordel", deco: "Art déco con puertas", poster: "Póster a sangre" },
       animation: "Animación de {{page}}",
       animations: { none: "Ninguna", aparecer: "Aparecer", "revelar-telon": "Revelar como telón", "abrir-puertas": "Abrir puertas" },
+      animationsSummary_one: "Animaciones de entrada ({{count}} activa)", animationsSummary_other: "Animaciones de entrada ({{count}} activas)",
       animationHint: "Se juega una vez y se omite si la persona pidió menos movimiento. La duración la fija el diseño.",
       veil: "Velo de la foto",
       veilGraded: "Degradado: fuerte solo detrás del texto",

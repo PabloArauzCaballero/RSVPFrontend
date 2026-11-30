@@ -233,3 +233,130 @@ a.de-btn { text-decoration: none; box-sizing: border-box; }
 .de-photo-name { font-size: 12px; overflow-wrap: anywhere; }
 .de-insert-image { margin: 0 0 12px; }
 .de-insert-image summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* ── Nivel Básico: la invitación y las herramientas comparten una sola pantalla (M4). ──
+   Ancho: invitación al centro y panel de herramientas a la derecha. Teléfono: invitación arriba, barra de herramientas abajo y,
+   al abrir una, una hoja sobre la barra; la invitación nunca se desplaza fuera de la vista mientras un control la cambia. */
+.de-shell[data-fit="true"] { height: var(--de-fit); min-height: 0; overflow: hidden; }
+.de-shell[data-layout="side"] .de-body, .de-shell[data-layout="dock"] .de-body { flex: 1 1 auto; min-height: 0; }
+.de-shell[data-layout="side"] .de-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 400px); }
+.de-shell[data-layout="dock"] .de-body { display: flex; flex-direction: column; }
+.de-shell[data-layout="side"] .de-stage, .de-shell[data-layout="dock"] .de-stage { min-height: 0; padding: 12px 20px; gap: 8px; overflow: hidden; }
+.de-shell[data-layout="dock"] .de-stage { flex: 1 1 auto; padding: 8px 12px; }
+.de-shell[data-layout="side"] .de-split, .de-shell[data-layout="dock"] .de-split { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.de-shell[data-layout="side"] .de-split-view, .de-shell[data-layout="dock"] .de-split-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.de-view-box { min-width: 0; }
+.de-shell[data-layout="side"] .de-view-box, .de-shell[data-layout="dock"] .de-view-box { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+/* La explicación de la vista sigue para el lector de pantalla (aria-describedby); en pantalla, el espacio es para la invitación. */
+.de-shell[data-layout="side"] .de-split-view > .de-hint, .de-shell[data-layout="dock"] .de-split-view > .de-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+/* Sin vista en vivo, el boceto del lienzo se desplaza dentro del escenario. */
+.de-shell[data-layout="side"] .de-split-edit, .de-shell[data-layout="dock"] .de-split-edit { overflow: auto; min-height: 0; }
+
+.de-toolpanel { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--de-surface); }
+.de-shell[data-layout="side"] .de-toolpanel { border-left: 1px solid var(--de-border); }
+.de-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--de-border); }
+.de-tab { min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--de-border); border-radius: 999px; background: var(--de-surface); color: var(--de-text); font: 500 14px/1.2 Geist, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.de-tab:hover { border-color: var(--de-field); }
+.de-tab[aria-selected="true"] { background: var(--de-primary); color: var(--de-on-primary); border-color: var(--de-primary); }
+.de-sheet { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.de-sheet[hidden] { display: none; }
+.de-tabpanel { padding: 16px 20px 24px; }
+.de-tabpanel[hidden] { display: none; }
+.de-tabpanel:focus-visible { outline-offset: -2px; }
+.de-tabpanel > section:first-child, .de-tabpanel > .de-contrast:first-child { margin-top: 0; }
+.de-tabpanel .de-contrast, .de-tabpanel .de-publish { margin-top: 20px; }
+.de-tabpanel .de-publish:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+
+/* Teléfono: la barra de herramientas abajo (se desplaza de lado) y la hoja encima, a lo sumo ~45 % de la pantalla. */
+.de-shell[data-layout="dock"] .de-toolpanel { flex: 0 0 auto; flex-direction: column-reverse; border-top: 1px solid var(--de-border); }
+.de-shell[data-layout="dock"] .de-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 12px; border-bottom: 0; border-top: 1px solid var(--de-border); scroll-padding: 12px; }
+.de-shell[data-layout="dock"] .de-tabs::-webkit-scrollbar { display: none; }
+.de-shell[data-layout="dock"] .de-tab { flex: 0 0 auto; }
+.de-shell[data-layout="dock"] .de-sheet { flex: 0 1 auto; max-height: calc(var(--de-fit, 100vh) * 0.45); }
+.de-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 20px; background: var(--de-surface); border-bottom: 1px solid var(--de-border); }
+.de-sheet-title { margin: 0; font: 500 16px/1.3 Newsreader, Georgia, serif; }
+.de-shell[data-layout="dock"] .de-tabpanel { padding: 12px 20px 20px; }
+.de-shell[data-layout="dock"] .de-tabpanel > section > h2:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* La barra del nivel Básico: volver, nombre, guardado y deshacer en una línea; los niveles en la segunda en el teléfono. */
+.de-back { flex: none; }
+.de-shell[data-layout="side"] .de-bar, .de-shell[data-layout="dock"] .de-bar { padding: 8px 16px; gap: 4px 12px; }
+.de-shell[data-layout="dock"] .de-title { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .de-tab { transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+.de-group[data-compact="true"] button { padding: 0 12px; }
+.de-group[data-compact="true"] .de-btn-text, .de-shell[data-layout="dock"] .de-history .de-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.de-shell[data-layout="dock"] .de-history .de-btn { padding: 0; }
+.de-shell[data-layout="dock"] .de-sheet { max-height: calc(var(--de-fit, 100vh) * 0.4); }
+
+/* Plantillas, paletas y letras como tarjetas (M4): se elige mirando, no leyendo nombres. */
+.de-basic h3 { font: 500 14px/1.3 Geist, system-ui, sans-serif; margin: 16px 0 8px; color: var(--de-text); }
+.de-suggest { margin-bottom: 8px; }
+.de-cards { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.de-card { width: 100%; display: grid; gap: 8px; padding: 6px; border: 1px solid var(--de-border); border-radius: 10px; background: var(--de-surface); color: var(--de-text); font: inherit; text-align: start; cursor: pointer; }
+.de-card:hover { border-color: var(--de-field); }
+.de-card[aria-current="true"] { border: 2px solid var(--de-primary); padding: 5px; }
+.de-card-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font-size: 14px; font-weight: 500; padding: 0 2px 2px; min-height: 22px; }
+.de-card-tag { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--de-ok); }
+.de-mini { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 3 / 4; padding: 12px 8px; border-radius: 6px; background: var(--mi-canvas); border: 1px solid var(--mi-line); overflow: hidden; text-align: center; }
+.de-mini-rule { width: 28px; height: 2px; background: var(--mi-accent); }
+.de-mini-title { font: 500 17px/1.15 var(--mi-heading); color: var(--mi-text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.de-mini-sub { font: 400 10px/1.3 var(--mi-body); color: var(--mi-muted); }
+.de-mini-button { width: 60%; height: 12px; border-radius: 3px; background: var(--mi-fill); margin-top: 4px; }
+.de-palettes, .de-pairs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.de-pcard, .de-pair { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--de-border); border-radius: 8px; background: var(--de-surface); color: var(--de-text); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.de-pcard:hover, .de-pair:hover { border-color: var(--de-field); }
+.de-pcard[aria-current="true"], .de-pair[aria-current="true"] { border: 2px solid var(--de-primary); padding: 5px 9px; }
+.de-pcard > svg, .de-pair > svg { margin-left: auto; flex: none; color: var(--de-ok); }
+.de-palette-swatches { display: inline-flex; flex: none; }
+.de-palette-swatches span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--de-field); margin-left: -5px; }
+.de-palette-swatches span:first-child { margin-left: 0; }
+.de-palette-name { min-width: 0; }
+.de-pair-sample { flex: none; width: 36px; font-size: 24px; line-height: 1; text-align: center; }
+.de-pair-text { display: grid; min-width: 0; }
+.de-pair-text small { color: var(--de-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-pair-name { font-weight: 500; }
+/* Teléfono: las tarjetas en una fila que se desliza, para que la hoja no crezca. */
+.de-shell[data-layout="dock"] .de-cards { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 112px; overflow-x: auto; padding-bottom: 4px; }
+/* Teléfono: la barra en una rejilla. Volver | nombre y guardado | deshacer/rehacer; debajo, lienzo y «Publicar». */
+.de-shell[data-layout="dock"] .de-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "back title history" "back status history" "canvas canvas publish"; align-items: center; gap: 0 10px; }
+.de-shell[data-layout="dock"] .de-tools { display: contents; }
+.de-shell[data-layout="dock"] .de-back { grid-area: back; }
+.de-shell[data-layout="dock"] .de-title { grid-area: title; align-self: end; }
+.de-shell[data-layout="dock"] .de-status { grid-area: status; align-self: start; min-height: 0; font-size: 13px; gap: 4px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.de-shell[data-layout="dock"] .de-status > span { overflow: hidden; text-overflow: ellipsis; }
+.de-shell[data-layout="dock"] .de-status svg { width: 14px; height: 14px; flex: none; }
+.de-shell[data-layout="dock"] .de-history { grid-area: history; margin: 0; gap: 6px; }
+.de-shell[data-layout="dock"] .de-group[data-bar="canvas"] { grid-area: canvas; margin-top: 8px; justify-self: start; }
+
+/* Pasada 3: guardado visible, publicar a un toque y la hoja que entra sin saltos. */
+.de-status { padding: 0 12px; border-radius: 999px; }
+.de-shell:not([data-layout="dock"]) .de-status { min-height: 36px; align-self: center; background: var(--de-surface-muted); }
+.de-shell:not([data-layout="dock"]) .de-status[data-kind="conflict"], .de-shell:not([data-layout="dock"]) .de-status[data-kind="rejected"] { background: var(--de-danger-bg); }
+.de-shell[data-layout="dock"] .de-status { padding: 0; }
+.de-publish-cta { order: 4; }
+.de-shell[data-layout="side"] .de-publish-cta { margin-left: 4px; }
+.de-shell[data-layout="dock"] .de-publish-cta { grid-area: publish; margin-top: 8px; padding: 0 12px; }
+.de-levels { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--de-border); }
+.de-levels .de-group { display: inline-flex; }
+.de-fold { margin: 0 0 12px; border: 1px solid var(--de-border); border-radius: 8px; padding: 0 12px; }
+.de-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.de-fold[open] { padding-bottom: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .de-sheet:not([hidden]) { animation: de-sheet-in 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes de-sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+/* Lo oculto a la vista (títulos para el lector, la región viva) se posiciona dentro de su caja: no estira el desplazamiento de la app. */
+.de-shell[data-fit="true"], .de-sheet, .de-tabpanel { position: relative; }
+/* Teléfono: un guardado con problemas se lee entero y en su color, no como «Borrador guardado». */
+.de-shell[data-layout="dock"] .de-status[data-kind="retrying"] { color: var(--de-warn); font-weight: 500; }
+.de-shell[data-layout="dock"] .de-status[data-kind="conflict"], .de-shell[data-layout="dock"] .de-status[data-kind="rejected"] { color: var(--de-danger); font-weight: 600; }
+.de-save-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 6px 16px; background: var(--de-warn-bg); color: var(--de-warn); border-bottom: 1px solid var(--de-warn); font-size: 14px; }
+.de-save-strip > svg { flex: none; }
+.de-save-strip > span { flex: 1 1 180px; min-width: 0; }
+.de-save-strip .de-btn { color: var(--de-text); background: var(--de-surface); }
+/* La tira de herramientas del teléfono dice que sigue: se desvanece en el borde donde hay más. */
+.de-shell[data-layout="dock"] .de-tabs[data-more-end="true"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.de-shell[data-layout="dock"] .de-tabs[data-more-start="true"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.de-shell[data-layout="dock"] .de-tabs[data-more-start="true"][data-more-end="true"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
