@@ -56,12 +56,16 @@ describe("M7 · the language screen translates the texts of the design", () => {
     } } }));
   });
 
-  it("refuses to save a button label longer than the design allows and says by how much", async () => {
+  it("refuses to save a label or a heading longer than its block type allows and says by how much", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => record, "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByText("Textos del diseño");
     type("Botón 1", "x".repeat(61));
     expect(screen.getByText("Quita 1 carácter: el máximo es 60.")).toBeTruthy();
+    // The heading's own limit (200 in the design contract), not the 5000 the service accepts for any block.
+    type("Botón 1", "See the schedule");
+    type("Título 1", "x".repeat(202));
+    expect(screen.getByText("Quita 2 caracteres: el máximo es 200.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("save-translation"));
     expect(patchBody(calls)).toBeUndefined();
   });

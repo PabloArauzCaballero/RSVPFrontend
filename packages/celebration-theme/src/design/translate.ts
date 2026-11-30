@@ -14,11 +14,15 @@ export const BLOCK_TRANSLATIONS_KEY = "blocks";
 export type BlockTextKey = "text" | "label";
 export interface BlockTranslation { readonly text?: string; readonly label?: string }
 export type BlockTranslations = Readonly<Record<string, BlockTranslation>>;
-/** The limits the Celebration service enforces (the design's own longest text and label). */
+/** The largest text and label of any block: what the Celebration service enforces, since it does not know the block's type (1.13.1). */
 export const BLOCK_TEXT_LIMITS: Readonly<Record<BlockTextKey, number>> = { text: 5000, label: 60 };
 
-/** Which text of a block can be translated: the one the renderer draws from its config. */
-const TRANSLATABLE: Readonly<Record<string, BlockTextKey>> = { heading: "text", text: "text", quote: "text", button: "label", rsvpCta: "label", giftsCta: "label" };
+/** Which text of a block can be translated (the one the renderer draws from its config) and its limit in the Template/Media
+ *  contract for that type: a translation never holds more than the original could. */
+const TRANSLATABLE: Readonly<Record<string, { readonly key: BlockTextKey; readonly max: number }>> = {
+  heading: { key: "text", max: 200 }, text: { key: "text", max: 5000 }, quote: { key: "text", max: 1000 },
+  button: { key: "label", max: 60 }, rsvpCta: { key: "label", max: 40 }, giftsCta: { key: "label", max: 40 }
+};
 
 type Unknown = Readonly<Record<string, unknown>>;
 const isRecord = (value: unknown): value is Unknown => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -50,6 +54,8 @@ export interface TranslatableBlock {
   readonly key: BlockTextKey;
   /** The design's text, in the default language. */
   readonly original: string;
+  /** The longest translation the block takes: its type's limit in the design contract. */
+  readonly max: number;
 }
 
 const placed = (canvas: DesignCanvas | undefined): string[] =>
@@ -70,8 +76,8 @@ export function translatableBlocks(document: Pick<DesignDocumentV2, "pages" | "b
     .filter((id) => !(isReplyPage(page) && ACTION_BUTTONS.has(byId.get(id)?.type ?? "")))))];
   return order.flatMap((id): TranslatableBlock[] => {
     const block = byId.get(id);
-    const key = block ? TRANSLATABLE[block.type] : undefined;
-    const original = block && key ? filled(block.config[key]) : undefined;
-    return block && key && original ? [{ id, type: block.type, key, original }] : [];
+    const rule = block && Object.hasOwn(TRANSLATABLE, block.type) ? TRANSLATABLE[block.type] : undefined;
+    const original = block && rule ? filled(block.config[rule.key]) : undefined;
+    return block && rule && original ? [{ id, type: block.type, key: rule.key, original, max: rule.max }] : [];
   });
 }

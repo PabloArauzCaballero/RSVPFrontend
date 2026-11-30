@@ -69,6 +69,8 @@ describe("M7 · the design's texts in the guest's language", () => {
 describe("M7 · what the translation editor lists", () => {
   it("lists the placed blocks with text in reading order, with the key that holds their text", () => {
     const list = translatableBlocks(designWithTexts());
+    // Each with its type's limit in the design contract (heading 200, text 5000, quote 1000, button 60, rsvpCta 40).
+    expect(list.map((item) => item.max)).toEqual([200, 5000, 1000, 60, 40]);
     expect(list.map((item) => [item.id, item.key, item.original])).toEqual([
       ["b-title", "text", "Nuestra historia"], ["b-par", "text", "Un día de sol en Sorata"], ["b-quote", "text", "El amor todo lo puede"],
       ["b-btn", "label", "Ver el programa"], ["b-reply", "label", "Confirma tu asistencia"]

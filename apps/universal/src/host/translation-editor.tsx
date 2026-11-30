@@ -60,7 +60,7 @@ function clean(overrides: Overrides): Overrides {
 }
 
 /** How many characters past its limit a design text is, or null. */
-const blockOverLimit = (value: string, item: TranslatableBlock): number | null => overLimit(value, designModel.BLOCK_TEXT_LIMITS[item.key]);
+const blockOverLimit = (value: string, item: TranslatableBlock): number | null => overLimit(value, item.max);
 
 function Translations({ celebration, refetch, saved, onSaved }: { readonly celebration: Celebration; readonly refetch: () => void; readonly saved: boolean; readonly onSaved: (saved: boolean) => void }): ReactNode {
   const t = useT();
@@ -178,7 +178,7 @@ function DesignTexts({ blocks, loading, failed, onRetry, value, onChange }: {
         counts.set(item.type, n);
         const current = value(item);
         const over = blockOverLimit(current, item);
-        const max = designModel.BLOCK_TEXT_LIMITS[item.key];
+        const max = item.max;
         return (
           <Field key={item.id} testID={`translation-block-${item.id}`} label={t(`host.translations.design.blocks.${item.type}`, { n })} value={current} onChange={(text) => onChange(item, text)}
             multiline={item.key === "text" && item.type !== "heading"} help={t("host.translations.original", { text: item.original })}

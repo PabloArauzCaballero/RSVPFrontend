@@ -99,3 +99,12 @@ Capturas en `capturas/`: página pública 360 claro (en-US y es-BO), 768 claro e
 
 Revertir el commit. Las traducciones `blocks` ya guardadas quedan en el backend y la página vuelve a mostrar el texto del
 diseño; el editor viejo, al guardar un idioma, conserva la clave `blocks` que no conoce (copia el objeto entero).
+
+## Revisión de #207, punto 2 (2026-11-30): límite por tipo de bloque
+
+El backend acepta 5000/60, que son el máximo de **cualquier** bloque, porque no conoce el tipo (Celebration 1.13.1 lo dice así).
+El editor aplica ahora el límite del tipo según el contrato de Template/Media: título 200, texto 5000, cita 1000, botón 60, y
+botón de confirmar o de regalos 40 (`TranslatableBlock.max`). Pruebas: `translate.test.tsx` comprueba los límites de cada tipo, y
+`design-translations.test.tsx` comprueba que un título de 202 caracteres muestra «Quita 2 caracteres: el máximo es 200.» y no se
+guarda. `celebration-theme`: 27 archivos y 3870 pruebas en verde; typecheck de `celebration-theme` y `universal` en 0; eslint de
+los archivos tocados en 0.
