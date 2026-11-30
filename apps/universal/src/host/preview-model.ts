@@ -2,7 +2,7 @@ import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import type { Celebration, TranslatedEventType } from "@rsvp/query-hooks";
 
 /** What the preview needs of a celebration: a saved one, or the draft being typed in the guided sign-up. */
-export type PreviewSource = Pick<Celebration, "id" | "slug" | "eventTypeCode" | "defaultLocale" | "supportedLocales" | "timeZone" | "currency" | "templateId" | "content" | "translations" | "publishedAt" | "version"> & {
+export type PreviewSource = Pick<Celebration, "id" | "slug" | "eventTypeCode" | "defaultLocale" | "supportedLocales" | "timeZone" | "currency" | "templateId" | "content" | "translations" | "publishedAt" | "version" | "eventTiming"> & {
   readonly localTimes?: Celebration["localTimes"];
   readonly settings?: Pick<Celebration["settings"], "rsvpDeadline">;
 };
@@ -25,6 +25,7 @@ export function previewView(celebration: PreviewSource, eventType: TranslatedEve
     templateId: celebration.templateId,
     content: { ...celebration.content, ...(celebration.translations[pageLocale] ?? {}) },
     localTimes: celebration.localTimes ?? {},
+    ...(celebration.eventTiming ? { eventTiming: celebration.eventTiming } : {}),
     rsvpDeadline: celebration.settings?.rsvpDeadline ?? null,
     publishedAt: celebration.publishedAt,
     version: celebration.version

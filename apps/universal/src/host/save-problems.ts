@@ -13,7 +13,7 @@ export interface SaveProblem {
   /** The part of the editor the refusal belongs to, when it can be told. */
   readonly section: EditorSection | "languages" | null;
   /** The one field that carries the message, when there is one. */
-  readonly field: "slug" | null;
+  readonly field: "slug" | "eventEndsAt" | null;
   /** True when the code is not one this table knows: only the part could be told, so the message stays the generic one. */
   readonly generic?: true;
 }
@@ -38,13 +38,14 @@ const BY_CODE: Readonly<Record<string, SaveProblem>> = {
   INVALID_LOCALES: { key: save("INVALID_LOCALES"), section: "languages", field: null },
   UNSUPPORTED_LOCALE: { key: save("INVALID_LOCALES"), section: "languages", field: null },
   INVALID_TRANSLATION: { key: save("INVALID_TRANSLATION"), section: "languages", field: null },
+  INVALID_EVENT_END: { key: save("INVALID_EVENT_END"), section: "general", field: "eventEndsAt" },
   INVALID_TIME_ZONE: { key: save("INVALID_TIME_ZONE"), section: null, field: null },
   UNSUPPORTED_CURRENCY: { key: save("UNSUPPORTED_CURRENCY"), section: null, field: null },
   PRECONDITION_REQUIRED: { key: save("PRECONDITION_REQUIRED"), section: null, field: null }
 };
 
 const SECTION_OF_FIELD: Readonly<Record<string, EditorSection | "languages">> = {
-  slug: "general", title: "general", subtitle: "general", eventDate: "general", venueName: "general",
+  slug: "general", title: "general", subtitle: "general", eventDate: "general", eventEndsAt: "general", venueName: "general",
   hosts: "anfitriones", venues: "lugares", locations: "lugares", story: "historia", schedule: "itinerario",
   dressCode: "secciones", faq: "secciones", recommendations: "secciones",
   translations: "languages", supportedLocales: "languages", defaultLocale: "languages"

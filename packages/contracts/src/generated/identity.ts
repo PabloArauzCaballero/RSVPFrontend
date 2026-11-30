@@ -67,6 +67,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in account's trusted devices, most recently used first. Never exposes tokens. */
+        get: operations["listTrustedDevices"];
+        put?: never;
+        post?: never;
+        /** @description Revokes every trusted device of the signed-in account: each one asks for the code at its next sign-in. Also happens on password change, password reset and POST /auth/logout-all. */
+        delete: operations["revokeAllTrustedDevices"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Revokes one of the signed-in account's own devices. A device that is not theirs, does not exist or was revoked already answers the same 404. */
+        delete: operations["revokeTrustedDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email-verification": {
         parameters: {
             query?: never;
@@ -78,6 +113,40 @@ export interface paths {
         put?: never;
         /** @description Sends a new verification link to the signed-in account. No-op (still 202) when the e-mail is already verified or a link was sent less than 60 seconds ago. */
         post: operations["resendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email-verification/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends a 6-digit code (10 minutes; a newer one replaces it) to the signed-in account's own e-mail. Always 202: also when the e-mail is already verified or a send limit applies (60 s gap, 5 per hour, 10 per day). The services that publish an invitation or send it to guests answer 403 EMAIL_VERIFICATION_REQUIRED until the e-mail is verified (when REQUIRE_VERIFIED_EMAIL_FOR_PUBLISH is on there). */
+        post: operations["requestEmailVerificationCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email-verification/code/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Marks the signed-in account's e-mail verified when the code is right and returns a NEW access token whose `email_verified` claim is true (replace the one in hand). Every failure (wrong, expired, exhausted after 5 attempts, never asked) is the same 422 on `code`. An already verified account answers 200 too. The same cumulative cap applies (more than 15 wrong codes in 24 hours block verification for 1 hour; the right code then answers the same 422). */
+        post: operations["verifyEmailVerificationCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -111,6 +180,40 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/device-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public. Sends the sign-in code again to the account's e-mail. Always 202 (an unreadable JSON body is the only 422): a malformed address, wrong credentials, a suspended account, an address without account, a send limit (60 s gap, 5 per hour, 10 per day) and a real send are indistinguishable. The password is checked with the same lockout as POST /auth/login (a blocked e-mail answers 429 for every address). 404 while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is off. Kong limits it per IP. */
+        post: operations["resendLoginDeviceCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/device-code/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Public. Credentials plus the e-mailed code sign in from a new device. A correct code is consumed; with `rememberDevice` the device becomes trusted and receives a token (cookie for the web, `Session.deviceToken` for native clients). Wrong credentials answer 401 like POST /auth/login; every code failure (wrong, expired, exhausted after 5 attempts, replaced by a newer one, never asked) is the same 422 on `code`. 404 while the second factor is off. Accounts listed in IDENTITY_LOGIN_CODE_EXEMPT_EMAILS (never an ADMIN) sign in without a code. Cumulative cap: more than 15 wrong codes in 24 hours for the same address, across every code issued in that time (a new code does not reset the count), blocks verification for 1 hour; during the block even the right code answers the same 422, and the security trail records `login.device-code.locked` once. Accounts listed in IDENTITY_LOGIN_CODE_EXEMPT_EMAILS skip the code only if they are not ADMIN and belong to no organization; each use is recorded (`login.code-exempt`). */
+        post: operations["verifyLoginDeviceCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -631,8 +734,40 @@ export interface components {
         CreateOrganizationRequest: {
             name: string;
         };
+        DeviceCodeResendRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        DeviceCodeVerifyRequest: {
+            /** @description The 6-digit code from the e-mail. */
+            code: string;
+            /** @description Optional label shown in the device list (e.g. the phone model). */
+            deviceName?: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            /**
+             * @description True registers this device as trusted: later sign-ins skip the code until it expires (60 days of inactivity) or the password changes.
+             * @default false
+             */
+            rememberDevice: boolean;
+        };
+        EmailCodeVerifyRequest: {
+            code: string;
+        };
         EmailVerificationConfirmRequest: {
             token: string;
+        };
+        EmailVerified: {
+            /** @description A new RS256 access token whose `email_verified` claim is true. The one the client held keeps saying false until it expires (15 minutes), so the client must replace it. */
+            accessToken: string;
+            /** @constant */
+            emailVerified: true;
+            /** @constant */
+            expiresIn: 900;
+            /** @constant */
+            tokenType: "Bearer";
         };
         InvitationAnswer: {
             /** @description The token of the e-mail link. Required while the account's e-mail is not verified; ignored otherwise. */
@@ -670,6 +805,8 @@ export interface components {
             }[];
         };
         LoginRequest: {
+            /** @description Native clients: the trusted-device token received from a previous sign-in (`Session.deviceToken`). Web clients send nothing: the `rsvp_device` httpOnly cookie travels instead (with `X-Session-Transport: cookie`). Ignored while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is off. */
+            deviceToken?: string;
             /** Format: email */
             email: string;
             password: string;
@@ -782,12 +919,18 @@ export interface components {
             token: string;
         };
         Problem: {
+            /** @description Stable machine-readable discriminator, present only on problems that clients branch on. `DEVICE_VERIFICATION_REQUIRED` (403 from POST /auth/login, 2.4.0): the credentials are right but this device is new and a 6-digit code was e-mailed. */
+            code?: string;
+            /** @description With `DEVICE_VERIFICATION_REQUIRED`: seconds the e-mailed code stays valid (600). */
+            codeExpiresIn?: number;
             /** Format: uuid */
             correlationId?: string;
             errors?: {
                 field: string;
                 message: string;
             }[];
+            /** @description With `DEVICE_VERIFICATION_REQUIRED`: seconds before the code may be requested again (60). */
+            resendAfter?: number;
             status: number;
             title: string;
             type: string;
@@ -824,6 +967,8 @@ export interface components {
              * @default BO
              */
             country: string;
+            /** @description Optional label of the trusted device in the device list. */
+            deviceName?: string;
             /** Format: email */
             email: string;
             /** @description Optional (since 2.1.0). Trimmed; 1 to 80 characters, no control characters. Personal data (encrypted at rest). */
@@ -846,6 +991,11 @@ export interface components {
             phone?: string;
             /** @description Optional (since 2.3.0), required once the operator turns on IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF. The `proof` of POST /auth/registration/email-code/verify for this same e-mail: the account is then created with its e-mail verified and no verification link. Single use; spent in the same transaction as the account. */
             registrationProof?: string;
+            /**
+             * @description With `registrationProof` and while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is on (2.4.0): trust the device that signed up, so the person is not asked for a sign-in code at the next sign-in from it. The token comes back as `deviceToken` (native, inherited from Session) or the `rsvp_device` cookie (web). Ignored without a proof: an unproven e-mail earns no trust.
+             * @default false
+             */
+            rememberDevice: boolean;
             /**
              * @description ADMIN is never self-service.
              * @default HOST
@@ -899,12 +1049,30 @@ export interface components {
         Session: {
             /** @description RS256 JWT. Claims: iss, sub, roles[] (platform roles), organizationIds[], memberships[] ({organizationId, role}), iat, exp, jti. */
             accessToken: string;
+            /** @description Native clients: opaque trusted-device token, ROTATED at every sign-in that presents one (store the new one, the old one stops working). Present only when the second factor is on and the device was trusted or `rememberDevice` was true. Omitted when `X-Session-Transport: cookie` (it is in the `rsvp_device` cookie). The device is trusted for 60 days of inactivity and at most 180 days from creation, whatever the renewals. Presenting a token that was already rotated away revokes the device (suspected copy): the next sign-in asks for the code. */
+            deviceToken?: string;
             /** @constant */
             expiresIn: 900;
             /** @description Opaque, single use, 30 days. Omitted when `X-Session-Transport: cookie` (it is in the httpOnly cookie). */
             refreshToken?: string;
             /** @constant */
             tokenType: "Bearer";
+        };
+        TrustedDevice: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @description True for the device whose token the request carried (the `rsvp_device` cookie, or the `X-Device-Token` header of native clients). */
+            current: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            label?: string | null;
+            /** Format: date-time */
+            lastUsedAt: string;
+        };
+        TrustedDeviceList: {
+            items: components["schemas"]["TrustedDevice"][];
         };
         /** @description Partial update (since 2.1.0): only the keys sent change. null clears givenName, familyName, phone or city; country, locale, timeZone and marketingOptIn cannot be null. Any other key (email, roles, termsVersion...) answers 422 naming it. */
         UpdateProfileRequest: {
@@ -1003,6 +1171,8 @@ export interface components {
     parameters: {
         /** @description Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise. */
         AcceptLanguage: string;
+        /** @description Native clients: the trusted-device token, so the list can mark the current device. Web clients send the `rsvp_device` cookie. */
+        DeviceToken: string;
         /** @description `cookie` (web): the refresh token travels only in the `rsvp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/identity/auth, 30 days) and is omitted from bodies. Absent (mobile): the refresh token is in the body. The custom header forces a CORS preflight, which with SameSite=Strict is the CSRF defence. */
         SessionTransport: "cookie";
     };
@@ -1112,6 +1282,74 @@ export interface operations {
             422: components["responses"]["Validation"];
         };
     };
+    listTrustedDevices: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Native clients: the trusted-device token, so the list can mark the current device. Web clients send the `rsvp_device` cookie. */
+                "X-Device-Token"?: components["parameters"]["DeviceToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedDeviceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    revokeAllTrustedDevices: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `cookie` (web): the refresh token travels only in the `rsvp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/identity/auth, 30 days) and is omitted from bodies. Absent (mobile): the refresh token is in the body. The custom header forces a CORS preflight, which with SameSite=Strict is the CSRF defence. */
+                "X-Session-Transport"?: components["parameters"]["SessionTransport"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    revokeTrustedDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     resendEmailVerification: {
         parameters: {
             query?: never;
@@ -1132,6 +1370,98 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    requestEmailVerificationCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address). */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send. */
+            503: {
+                headers: {
+                    /** @description Seconds before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verifyEmailVerificationCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Verified. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailVerified"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Validation"];
+            /** @description Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address). */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send. */
+            503: {
+                headers: {
+                    /** @description Seconds before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     confirmEmailVerification: {
@@ -1161,6 +1491,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
                 /** @description `cookie` (web): the refresh token travels only in the `rsvp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/identity/auth, 30 days) and is omitted from bodies. Absent (mobile): the refresh token is in the body. The custom header forces a CORS preflight, which with SameSite=Strict is the CSRF defence. */
                 "X-Session-Transport"?: components["parameters"]["SessionTransport"];
             };
@@ -1176,7 +1508,118 @@ export interface operations {
             /** @description Session */
             200: {
                 headers: {
-                    /** @description `rsvp_refresh` cookie when `X-Session-Transport: cookie` is sent; cleared (Max-Age=0) on logout. */
+                    /** @description `rsvp_refresh` cookie when `X-Session-Transport: cookie` is sent; cleared (Max-Age=0) on logout. With the second factor on, `rsvp_device` (httpOnly, Secure, SameSite=Strict, Path=/identity/auth, 60 days) is set or rotated when the device is trusted. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Two problems share this status. `account-suspended`: the credentials are right but the account is suspended. `device-verification-required` (2.4.0, only while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is on): the credentials are right, this device is not trusted, and a 6-digit code was e-mailed to the account (10 minutes). The body carries `code: DEVICE_VERIFICATION_REQUIRED`, `codeExpiresIn` and `resendAfter`; the client asks for the code and calls POST /auth/login/device-code/verify. It appears only after the password matched, so it cannot be used to find accounts. Clients that do not know the code see an ordinary 403. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            /** @description Too many failed sign-ins for this e-mail (problem type too-many-attempts), the same for existing and unknown accounts. Also Kong's per-IP limit. */
+            429: {
+                headers: {
+                    /** @description Seconds until the e-mail may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send. */
+            503: {
+                headers: {
+                    /** @description Seconds before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resendLoginDeviceCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCodeResendRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            /** @description Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address). */
+            429: {
+                headers: {
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send. */
+            503: {
+                headers: {
+                    /** @description Seconds before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verifyLoginDeviceCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `cookie` (web): the refresh token travels only in the `rsvp_refresh` cookie (HttpOnly, Secure, SameSite=Strict, Path=/identity/auth, 30 days) and is omitted from bodies. Absent (mobile): the refresh token is in the body. The custom header forces a CORS preflight, which with SameSite=Strict is the CSRF defence. */
+                "X-Session-Transport"?: components["parameters"]["SessionTransport"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCodeVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Session. With `X-Session-Transport: cookie` the refresh token and, when a device was trusted, `rsvp_device` arrive as httpOnly cookies; native clients get `refreshToken` and `deviceToken` in the body. */
+            200: {
+                headers: {
+                    /** @description `rsvp_refresh` and, when a device was trusted or rotated, `rsvp_device` (httpOnly, Secure, SameSite=Strict, Path=/identity/auth, 60 days). */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -1194,11 +1637,23 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            404: components["responses"]["NotFound"];
             422: components["responses"]["Validation"];
-            /** @description Too many failed sign-ins for this e-mail (problem type too-many-attempts), the same for existing and unknown accounts. Also Kong's per-IP limit. */
+            /** @description Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address). */
             429: {
                 headers: {
-                    /** @description Seconds until the e-mail may try again. */
+                    /** @description Seconds until the client may try again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send. */
+            503: {
+                headers: {
+                    /** @description Seconds before retrying. */
                     "Retry-After"?: number;
                     [name: string]: unknown;
                 };

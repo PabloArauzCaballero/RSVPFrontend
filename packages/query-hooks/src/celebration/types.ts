@@ -3,6 +3,7 @@
  * (contracts-openapi/specs/celebration.openapi.json) and Template/Media API
  * (template-media.openapi.json) return them.
  */
+import type { CelebrationComponents } from "@rsvp/contracts";
 
 export type ApprovalMode = "AUTO_ACCEPT" | "RESTRICTED";
 export type CelebrationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -50,6 +51,7 @@ export interface Celebration {
   readonly updatedAt: string;
   readonly access?: AccessLevel;
   readonly localTimes?: Readonly<Record<string, LocalDateTime>>;
+  readonly eventTiming?: CelebrationComponents["schemas"]["EventTiming"];
 }
 
 /** POST /celebrations/{id}/duplicate: only what a reuse changes. The rest (content, venues, programme, template) is copied by the server; guests and reservations are not. */

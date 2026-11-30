@@ -2,36 +2,36 @@
   "$comment": "Backend commit whose OpenAPI specs are vendored in specs/. It must be the backend deployed with this frontend. Change it only with: yarn workspace @rsvp/contracts generate --ref <sha|branch|tag> (see README.md).",
   "repository": "PabloArauzCaballero/RSVPBackend",
   "path": "packages/contracts-openapi/specs",
-  "ref": "ccb5f74b570267731ba01359627e425269f4ce71",
-  "refName": "ccb5f74b570267731ba01359627e425269f4ce71",
+  "ref": "c97c738bb4cd46faa90b10610441aa90ba365f90",
+  "refName": "c97c738bb4cd46faa90b10610441aa90ba365f90",
   "specs": {
     "celebration": {
-      "version": "1.10.0",
-      "sha256": "0897130d97d1316cfa8d1a62130ff1075a52d6afcc520bbea33d6fcc94250619"
+      "version": "1.12.0",
+      "sha256": "559172c0cf67bf8eaa4815481b455321f1b382d44751c990ce95aa02331e6905"
     },
     "gateway": {
       "version": "1.0.0",
       "sha256": "1307c08dc3ff407e77cb4a56b7f60a699ea42fcd898232825f213a40205486a5"
     },
     "gift-list": {
-      "version": "1.21.0",
-      "sha256": "cdcea42e9c508ca71459746185378cd0734a9e7766269bb9e16a0dffef2d2dd0"
+      "version": "1.22.1",
+      "sha256": "893474c8804e4668963ab1fc5bdb084b6d98ea82df2f15b3517c84bd5fe7a5b9"
     },
     "guest-rsvp": {
-      "version": "1.13.0",
-      "sha256": "532ec48dcd10e0c589c5daa1f2319330d9eef7e918406f35474942fe232ea004"
+      "version": "1.15.1",
+      "sha256": "e749caa37963585e72660d10cf5de91fc6eed752b5f29dd336e67335bcb125f7"
     },
     "identity": {
-      "version": "2.3.1",
-      "sha256": "83e9f6b6907513864ed644dc70cd5ea6873b0c8d6fa4b32e6f74ce5247293f2a"
+      "version": "2.4.1",
+      "sha256": "a6448676a7e794bba8b53b4f32120288106a4debbd4a2277b809e50117fb284a"
     },
     "notification": {
-      "version": "1.5.0",
-      "sha256": "670dd80c6c1e7fd0492ee69122e6ed7868da17328e7857fe5931428405670a39"
+      "version": "1.6.0",
+      "sha256": "3fe4eaf219509eaf21b9713dc72ded9f03b8dc74c9fab0c6e4d50219a3069856"
     },
     "provider-catalog": {
-      "version": "3.15.0",
-      "sha256": "7d4f70f92a640675626b10c4f2e39ffd2389cc343d2654d12731193bccfa3ff4"
+      "version": "3.15.1",
+      "sha256": "3d356aabe2a29902934c3e66c5628e10054dbfb51cad8666c1b65997e93cb9e6"
     },
     "template-media": {
       "version": "1.11.0",

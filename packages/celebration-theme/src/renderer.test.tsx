@@ -131,9 +131,10 @@ describe("CelebrationRenderer", () => {
     expect(html).toContain('aria-current="page"');
   });
 
-  it("countdown says today on the day, and days before", () => {
+  it("countdown says today before the time on the same day and finished at the cut", () => {
     expect(renderWith(TEMPLATES[0])).toContain("celebration.hero.countdown {&quot;count&quot;:64}");
-    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-20T00:00:00.000Z") })).toContain("celebration.hero.today");
+    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-19T22:00:00.000Z") })).toContain("celebration.hero.today");
+    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-19T23:00:00.000Z") })).toContain("celebration.hero.finished");
   });
 });
 

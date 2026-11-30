@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.tsx",
     "./model": "./src/model.ts",
+    "./event-clock": "./src/event-clock.ts",
     "./styles.css": "./styles.css",
     "./art": "./src/art/index.tsx",
     "./art.css": "./src/art/art.css",

@@ -1,7 +1,8 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { artPalette, artVariables } from "../art/palette.js";
 import { drawingById, InvitationArt, ornamentSetById, OrnamentCorner, OrnamentFrame, OrnamentSeparator } from "../art/index.js";
-import { daysUntil, giftsPath, hasSectionContent, isMusicHidden, isPhotoImage, partnerHref, readContent, SECTION_PATHS, sectionTitleKey, shownVenues, venueLines, type CelebrationContent, type GalleryImage, type PublicCelebrationView } from "../content.js";
+import { giftsPath, hasSectionContent, isMusicHidden, isPhotoImage, partnerHref, readContent, SECTION_PATHS, sectionTitleKey, shownVenues, venueLines, type CelebrationContent, type GalleryImage, type PublicCelebrationView } from "../content.js";
+import { Countdown } from "../countdown.js";
 import { Dock } from "../dock.js";
 import { Flourish } from "../flourish.js";
 import { formatDate } from "../format.js";
@@ -54,7 +55,6 @@ interface Context {
   readonly cover?: GalleryImage;
   readonly t: Translate;
   readonly giftsHref: string;
-  readonly now: Date;
 }
 
 const ROLE_VAR: Readonly<Record<PaletteRole, string>> = {
@@ -153,7 +153,6 @@ function CoverBlock({ block, context, centred }: { readonly block: DesignBlock; 
   const image = cover && (cover.variants.medium || cover.variants.full || cover.variants.webp || cover.variants.svg) ? asMedia(cover) : null;
   // A title made of the hosts' names ("Ana y Luis") already says who: repeating them underneath is noise.
   const hostsInTitle = content.hosts.length > 0 && content.hosts.every((host) => content.title.includes(host.name));
-  const days = daysUntil(content.eventDate, context.now);
   return (
     <div className="cdesign-cover" data-variant={str(config(block)["variant"])} data-has-image={image ? "true" : "false"} data-align={centred ? "center" : undefined}>
       {image ? <MediaImage media={image} alt="" priority sizes={COVER_SIZES} className="cdesign-cover-photo" /> : null}
@@ -162,7 +161,7 @@ function CoverBlock({ block, context, centred }: { readonly block: DesignBlock; 
         {content.hosts.length && !hostsInTitle ? <p className="celebration-hosts">{content.hosts.map((host) => host.name).join(" & ")}</p> : null}
         {content.eventDate ? <p className="celebration-date"><time dateTime={content.eventDate}>{formatDate(content.eventDate, view.timeZone, view.locale)}</time></p> : null}
         {content.venueName ? <p className="celebration-venue">{content.venueName}</p> : null}
-        {days !== null && str(config(block)["countdown"]) !== "off" ? <p className="celebration-countdown">{t(days ? "celebration.hero.countdown" : "celebration.hero.today", { count: days })}</p> : null}
+        {str(config(block)["countdown"]) !== "off" ? <Countdown view={view} t={t} now={context.props.now} /> : null}
       </div>
     </div>
   );
@@ -207,10 +206,7 @@ function BlockBody({ block, element, context }: { readonly block: DesignBlock; r
       const text = str(settings["initials"]) ?? initialsOf(content.hosts.map((host) => host.name));
       return text ? <p className="cdesign-monogram" aria-hidden="true">{text}</p> : null;
     }
-    case "countdown": {
-      const days = daysUntil(content.eventDate, context.now);
-      return days === null ? null : <p className="celebration-countdown">{t(days ? "celebration.hero.countdown" : "celebration.hero.today", { count: days })}</p>;
-    }
+    case "countdown": return <Countdown view={view} t={t} now={props.now} />;
     case "heading": {
       const level = Math.min(3, Math.max(2, Number(settings["level"]) || 2));
       const Tag = `h${level}` as "h2" | "h3";
@@ -475,7 +471,7 @@ export function DesignRenderer(props: DesignRendererProps): ReactNode {
   const merged = !props.only && placed.some((page) => isActionsBlock(page));
   const giftsPage = placed.find((page) => page.kind === "section" && page.section === "gifts");
   const giftsApart = merged && giftsPage !== undefined && hasOwnContent(giftsPage, design);
-  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), now: props.now ?? new Date(), merged, giftsApart };
+  const context: Context = { props, design, theme, view, content, gallery, media, veil, ...(cover ? { cover } : {}), t, giftsHref: giftsPath(view.slug), merged, giftsApart };
   const pages = props.only ? placed.filter((page) => page.kind === "section" && page.section === props.only) : placed.filter((page) => !(merged && page === giftsPage && !giftsApart));
   return (
     <article className="celebration celebration-design" data-design="2" data-layout={theme.layout} data-color-scheme={scheme ?? "light"} data-scheme-source={scheme ? "prop" : "system"}

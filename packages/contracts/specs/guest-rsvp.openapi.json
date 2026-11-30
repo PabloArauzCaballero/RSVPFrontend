@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Guest and RSVP API",
-    "version": "1.13.0",
-    "description": "Additive lanes 17/18/19: guest management, opaque credentials and token-authenticated RSVP. Public APIs use Authorization Bearer, never a token in the URL. Lane 20 adds companion counts, scoped host decisions and public registration with safe approval defaults. Lane 21 adds host-only event-driven read models with freshness metadata and tenant-scoped replay operations documented in the service runbook. 1.9.0: optional email plus E.164 phone (at least one contact), explicit consent origin, respondedAt, group listing and reassignment, authoritative open companion-request total, paginated catering report, canonical invitation URL on token issue (see docs/ACCESS_TOKENS.md). Compatibility: Guest.email and GuestListItem.email may now be null (clients must tolerate null); every previously valid request remains valid. 1.10.0: POST /rsvp/resolve (credential -> celebrationId and slug, for legacy /rsvp/{token} links) and GET /rsvp/celebrations/{id}/public-settings (whether public registration of unregistered guests is enabled). Both public, additive, no-store. 1.12.0 (A12, additive; after 1.11.0 of PR #27): internal service-only GET /internal/v1/celebrations/{celebrationId}/guests/{guestId}/notification-profile, so Notification can reach a guest it does not know yet (for instance one who registered on their own). Requires a bearer JWT with role SERVICE (Identity client_credentials); not exposed as a public route. 1.12.1 (correction, no runtime change): GET/PATCH /rsvp/{token}, POST /rsvp/resolve and GET /rsvp/celebrations/{celebrationId}/public-settings declare the gateway root server, like the other /rsvp/* operations: the gateway serves them at /rsvp (public, rate-limited), never under /guests (JWT). GET/PATCH /rsvp/{token} are marked deprecated: the service never implemented them (404) and the guest credential travels only in the Authorization header (docs/ACCESS_TOKENS.md). 1.13.0 (F7: A11, A13): POST .../access-token answers 409 ACCESS_LINK_ACTIVE (with expiresAt) when the guest has a working link and the body does not say rotate: true, so no client replaces a link silently; the default lifetime follows the event (a week after it, at least 7 days, at most 365 days, 30 days without event date) and ttlSeconds accepts up to 31536000; GET .../access-token tells whether a working link exists and until when, without revealing it. Guest and GuestListItem carry contactsHidden: true (email and phone null) for READ collaborators and for a platform ADMIN that does not send X-Access-Reason (10-200 characters, recorded)."
+    "version": "1.15.1",
+    "description": "Additive lanes 17/18/19: guest management, opaque credentials and token-authenticated RSVP. Public APIs use Authorization Bearer, never a token in the URL. Lane 20 adds companion counts, scoped host decisions and public registration with safe approval defaults. Lane 21 adds host-only event-driven read models with freshness metadata and tenant-scoped replay operations documented in the service runbook. 1.9.0: optional email plus E.164 phone (at least one contact), explicit consent origin, respondedAt, group listing and reassignment, authoritative open companion-request total, paginated catering report, canonical invitation URL on token issue (see docs/ACCESS_TOKENS.md). Compatibility: Guest.email and GuestListItem.email may now be null (clients must tolerate null); every previously valid request remains valid. 1.10.0: POST /rsvp/resolve (credential -> celebrationId and slug, for legacy /rsvp/{token} links) and GET /rsvp/celebrations/{id}/public-settings (whether public registration of unregistered guests is enabled). Both public, additive, no-store. 1.12.0 (A12, additive; after 1.11.0 of PR #27): internal service-only GET /internal/v1/celebrations/{celebrationId}/guests/{guestId}/notification-profile, so Notification can reach a guest it does not know yet (for instance one who registered on their own). Requires a bearer JWT with role SERVICE (Identity client_credentials); not exposed as a public route. 1.12.1 (correction, no runtime change): GET/PATCH /rsvp/{token}, POST /rsvp/resolve and GET /rsvp/celebrations/{celebrationId}/public-settings declare the gateway root server, like the other /rsvp/* operations: the gateway serves them at /rsvp (public, rate-limited), never under /guests (JWT). GET/PATCH /rsvp/{token} are marked deprecated: the service never implemented them (404) and the guest credential travels only in the Authorization header (docs/ACCESS_TOKENS.md). 1.13.0 (F7: A11, A13): POST .../access-token answers 409 ACCESS_LINK_ACTIVE (with expiresAt) when the guest has a working link and the body does not say rotate: true, so no client replaces a link silently; the default lifetime follows the event (a week after it, at least 7 days, at most 365 days, 30 days without event date) and ttlSeconds accepts up to 31536000; GET .../access-token tells whether a working link exists and until when, without revealing it. Guest and GuestListItem carry contactsHidden: true (email and phone null) for READ collaborators and for a platform ADMIN that does not send X-Access-Reason (10-200 characters, recorded). 1.14.0 (additive, host event table): GET /celebrations/summary?celebrationIds=a,b,c returns the guest counts of up to 50 celebrations in one call (see GuestCount for what «confirmed» means). 1.14.1 (declared responses of GET /celebrations/summary aligned with Gift List: 401, 404, 422, 503; a token Celebration refuses is 401). 1.15.0 (additive, stacked on 1.14.1): the internal GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} requires its own scope guest:invitation-email:resolve (role SERVICE, audience guest-rsvp-service) because it hands out an address and a personal link; guest:notification-profile:read is still accepted while Identity rolls out the new grant (Identity 2.4.1). Invitation e-mail limits: besides 3 sends per guest there are 6 attempts in total per guest (failed ones included, GUEST_INVITATION_EMAIL_MAX_ATTEMPTS), the hour between two attempts also holds after a FAILED one, and a failure that already reached the provider (for instance a temporary bounce) counts as a send for the per-guest cap and the daily and celebration totals. 1.15.1 (correction, no runtime change for existing clients): the e-mail address is NOT unique per celebration (no 409 GUEST_EMAIL_DUPLICATE, no CSV row error for a repeated address): couples and families keep sharing one address, as before 1.15.0. Invitations by e-mail (decisions 14 and 15 of 2026-11-29): invitations by e-mail. POST /celebrations/{celebrationId}/invitations/email/preview (previewInvitationEmail) says who would receive the e-mail and why the others would not, with masked addresses and the remaining limits, and writes nothing. POST .../send (sendInvitationEmail) queues one e-mail per eligible guest and answers 202 {batchId, queued}; it is idempotent by `idempotencyKey` (same key and audience: the same batch; another audience: 409) and answers 403 EMAIL_VERIFICATION_REQUIRED when the access token does not carry email_verified=true (the host must verify the address first), 409 CELEBRATION_NOT_PUBLISHED, 404 when a guestId is not a live guest of the celebration and 429 INVITATION_LIMIT_REACHED when the limits leave nothing to send. GET .../status (getInvitationEmailStatus) lists, for every guest, NONE or the last status (QUEUED, SENT, DELIVERED, BOUNCED, FAILED, UNSUBSCRIBED), the last send and the number of sends. The three are MANAGE only. Limits (environment, safe defaults): 1000 sends per celebration, 500 per rolling 24 hours, 3 per guest and 1 hour between two sends to the same guest. The e-mail address stays optional per guest and is now validated (RFC 5322 shape, 254/64 characters, IDN to punycode, no whitespace) and may be shared: two guests of a celebration (a couple, a family) can carry the same address, as before this change; each has their own personal link and a bounce or unsubscribe of the address stops both. The personal link in the e-mail is a separate credential of the guest (it does not replace the link the host copies and it is never returned by this API). GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} is service-to-service (role SERVICE, scope guest:notification-profile:read, audience guest-rsvp-service): Notification asks, when it delivers, for the recipient and the link of one QUEUED send; once the send leaves QUEUED it answers 410."
   },
   "servers": [
     {
@@ -97,21 +97,6 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "413": {
-            "$ref": "#/components/responses/TooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedType"
-          },
-          "422": {
-            "$ref": "#/components/responses/Validation"
-          },
-          "500": {
-            "$ref": "#/components/responses/Internal"
-          },
-          "503": {
-            "$ref": "#/components/responses/Dependency"
-          },
           "409": {
             "description": "The guest already has a working link (code ACCESS_LINK_ACTIVE, expiresAt); send rotate: true to replace it",
             "content": {
@@ -134,6 +119,21 @@
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
           }
         }
       },
@@ -664,7 +664,8 @@
           "503": {
             "$ref": "#/components/responses/Dependency"
           }
-        }
+        },
+        "description": "1.14.0: email is optional but validated (422 on field email) and optional per guest; two guests of a celebration may share an address (each has their own personal link)."
       },
       "get": {
         "operationId": "listGuests",
@@ -840,12 +841,6 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "413": {
-            "$ref": "#/components/responses/TooLarge"
-          },
-          "415": {
-            "$ref": "#/components/responses/UnsupportedType"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -854,6 +849,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
           },
           "422": {
             "$ref": "#/components/responses/Validation"
@@ -2172,6 +2173,325 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          }
+        }
+      }
+    },
+    "/celebrations/summary": {
+      "get": {
+        "operationId": "getGuestCounts",
+        "summary": "Guest counts of up to 50 celebrations (host event table)",
+        "description": "For the host's table of events. One indexed query over the persisted guest summary, never one request per celebration. Authorization is Celebration's: the caller's own bearer token is forwarded to GET /celebrations/access and only the celebrations the caller MANAGES are counted. An id the caller may not manage, a read-only collaborator's, someone else's or an unknown one, is simply absent from the answer (the same empty answer for all of them, so existence never leaks). The items follow the order of celebrationIds. A managed celebration with no guest yet is all zeros with updatedAt null. Eventually consistent like GET …/guest-summary: it reads the persisted projection (healthy-operation target 5 s). A token scoped to one celebration is refused (404). Never cached.",
+        "parameters": [
+          {
+            "name": "celebrationIds",
+            "in": "query",
+            "required": true,
+            "description": "1 to 50 distinct celebration UUIDs separated by commas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts of the celebrations the caller manages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestCountsPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/email/preview": {
+      "post": {
+        "operationId": "previewInvitationEmail",
+        "summary": "Who would receive the invitation e-mail, and why the others would not",
+        "description": "MANAGE only. Writes nothing and counts nothing against the limits. Addresses are masked.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationEmailPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/email/send": {
+      "post": {
+        "operationId": "sendInvitationEmail",
+        "summary": "Queue the invitation e-mail for the audience",
+        "description": "MANAGE only, and only with a verified e-mail address (403 EMAIL_VERIFICATION_REQUIRED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationEmailSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationEmailBatch"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "CELEBRATION_NOT_PUBLISHED, or the idempotencyKey was used for another request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "429": {
+            "description": "INVITATION_LIMIT_REACHED: guests are eligible but the per-celebration or per-day limit leaves no room.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/email/status": {
+      "get": {
+        "operationId": "getInvitationEmailStatus",
+        "summary": "Invitation e-mail status of every guest",
+        "description": "MANAGE only. One entry per live guest ordered by guestId. `limit` (default 1000, max 5000) and `offset` page it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationEmailStatusItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          }
+        }
+      }
+    },
+    "/internal/v1/celebrations/{celebrationId}/invitations/email/{sendId}": {
+      "get": {
+        "operationId": "getInternalInvitationEmailDelivery",
+        "summary": "Internal service query: recipient and personal link of one queued invitation e-mail",
+        "tags": [
+          "guest-internal"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "celebrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sendId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery data (no-store)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalInvitationEmailDelivery"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "410": {
+            "description": "The send is no longer QUEUED (INVITATION_NOT_PENDING) or its credential was revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "503": {
             "$ref": "#/components/responses/Dependency"
@@ -3583,6 +3903,378 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GuestCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "celebrationId",
+          "total",
+          "confirmed",
+          "companions",
+          "confirmedPeople",
+          "declined",
+          "pending",
+          "updatedAt"
+        ],
+        "properties": {
+          "celebrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Invited guests (confirmed + declined + pending)"
+          },
+          "confirmed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Invited guests whose RSVP is CONFIRMED. Declined and pending guests are not counted."
+          },
+          "companions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Companions the host approved for the confirmed guests"
+          },
+          "confirmedPeople": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "confirmed + companions: the people who will attend. This is the «invitados confirmados» of the event table."
+          },
+          "declined": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the projection last changed this row; null when the celebration has no guest yet"
+          }
+        }
+      },
+      "GuestCountsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/GuestCount"
+            }
+          }
+        }
+      },
+      "InvitationAudience": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "PENDING",
+          "SELECTED"
+        ],
+        "description": "ALL: every guest with an address. PENDING: those who have not confirmed or declined. SELECTED: the guestIds listed (1 to 500, one by one)."
+      },
+      "InvitationEmailRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audience"
+        ],
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/InvitationAudience"
+          },
+          "guestIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required with SELECTED, not allowed otherwise. An id that is not a live guest of this celebration answers 404 for the whole request."
+          }
+        }
+      },
+      "InvitationEmailSendRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audience",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/InvitationAudience"
+          },
+          "guestIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[!-~]+$",
+            "description": "Chosen by the client for this click. The same key with the same audience returns the first answer without sending again."
+          }
+        }
+      },
+      "InvitationEmailPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "eligible",
+          "skipped",
+          "recipients",
+          "limits"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Guests in the audience."
+          },
+          "eligible": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Guests that would receive the e-mail now."
+          },
+          "skipped": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "noEmail",
+              "unsubscribed",
+              "bounced",
+              "limitReached",
+              "alreadySentRecently"
+            ],
+            "properties": {
+              "noEmail": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsubscribed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bounced": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limitReached": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Per-guest cap, or cut by the per-celebration or per-day total."
+              },
+              "alreadySentRecently": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Written to within the resend cooldown."
+              }
+            }
+          },
+          "recipients": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "guestId",
+                "displayName",
+                "emailMasked"
+              ],
+              "properties": {
+                "guestId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "emailMasked": {
+                  "type": "string",
+                  "description": "For example a•••@g•••.com: enough to recognise it, never the address."
+                }
+              }
+            }
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "perCelebrationRemaining",
+              "perDayRemaining",
+              "resendCooldownSeconds"
+            ],
+            "properties": {
+              "perCelebrationRemaining": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "perDayRemaining": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "resendCooldownSeconds": {
+                "type": "integer",
+                "minimum": 60
+              }
+            }
+          }
+        }
+      },
+      "InvitationEmailBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batchId",
+          "queued"
+        ],
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queued": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "E-mails queued. 0 when nobody was eligible (nothing was limited)."
+          }
+        }
+      },
+      "InvitationEmailStatusItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guestId",
+          "status",
+          "lastSentAt",
+          "sendCount"
+        ],
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "QUEUED",
+              "SENT",
+              "DELIVERED",
+              "BOUNCED",
+              "FAILED",
+              "UNSUBSCRIBED"
+            ]
+          },
+          "lastSentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "sendCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sends that were not a failure."
+          }
+        }
+      },
+      "InternalInvitationEmailDelivery": {
+        "type": "object",
+        "required": [
+          "celebrationId",
+          "guestId",
+          "sendId",
+          "sequence",
+          "idempotencyKey",
+          "email",
+          "displayName",
+          "locale",
+          "slug",
+          "personalUrl",
+          "expiresAt",
+          "celebration"
+        ],
+        "properties": {
+          "celebrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sendId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "personalUrl": {
+            "type": "string",
+            "description": "The guest's personal link on the public web origin. It carries a credential: never log it."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "celebration": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "timeZone": {
+                "type": "string"
+              },
+              "defaultLocale": {
+                "type": "string"
+              }
+            }
           }
         }
       }

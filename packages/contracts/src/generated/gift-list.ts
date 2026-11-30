@@ -621,6 +621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gift counts of up to 50 celebrations (host event table)
+         * @description For the host's table of events. One indexed query, never one request per celebration. Authorization is Celebration's: the caller's own bearer token is forwarded to GET /celebrations/access and only the celebrations the caller MANAGES are counted. An id the caller may not manage (someone else's, a read-only collaborator's, unknown) is absent from the answer, with the same empty result for all of them, so existence never leaks. Items follow the order of celebrationIds; a managed celebration without a gift list, or with an empty one, is zeros. itemCount is the gifts a guest sees in the list (every status except PROPOSED, REJECTED, UNAVAILABLE and REMOVED, so reserved gifts count, the same visibility as the public summary); reservedCount is those with a reservation pending review or committed (item status PENDING_REVIEW or COMMITTED). A guest link credential, or a token Celebration refuses (401 or 403 from GET /celebrations/access), is refused with 401 (never an empty 200) and a token scoped to one celebration is 404. Never cached.
+         */
+        get: operations["getGiftCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guest/celebrations/{celebrationId}/items/{giftItemId}/reservation-requests": {
         parameters: {
             query?: never;
@@ -1184,6 +1204,17 @@ export interface components {
                 /** @description Plain text, trim/NFC normalized, Unicode code-point limit; markup/angle brackets and unsafe controls rejected. No HTML rendering. */
                 title: string;
             };
+        };
+        GiftCount: {
+            /** Format: uuid */
+            celebrationId: string;
+            /** @description Gifts a guest sees in the list. This is the «regalos» of the event table. */
+            itemCount: number;
+            /** @description Of those, gifts with a reservation pending review or committed */
+            reservedCount: number;
+        };
+        GiftCountsPage: {
+            items: components["schemas"]["GiftCount"][];
         };
         GiftExternalRequestResult: {
             publication: components["schemas"]["CreatedExternalGiftPublication"];
@@ -7084,6 +7115,36 @@ export interface operations {
                     "application/problem+json": components["schemas"]["DevCompatProblem"];
                 };
             };
+            503: components["responses"]["DevCompatDependencyUnavailable"];
+        };
+    };
+    getGiftCounts: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 distinct celebration UUIDs separated by commas */
+                celebrationIds: string;
+            };
+            header?: {
+                /** @description Echoed in the response header and in problem.correlationId; generated when absent. */
+                "X-Correlation-Id"?: components["parameters"]["DevCompatCorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts of the celebrations the caller manages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCountsPage"];
+                };
+            };
+            401: components["responses"]["DevCompatUnauthorized"];
+            404: components["responses"]["DevCompatNotFound"];
+            422: components["responses"]["DevCompatValidation"];
             503: components["responses"]["DevCompatDependencyUnavailable"];
         };
     };

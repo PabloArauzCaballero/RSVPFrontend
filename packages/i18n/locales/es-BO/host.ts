@@ -36,6 +36,7 @@ export const hostEsBO = {
       HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
       INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
       INVALID_TRANSLATION: "Las traducciones no pueden llevar fechas ni horas.",
+      INVALID_EVENT_END: "Revisa la fecha y la hora de fin. El fin debe ser igual o posterior al inicio.",
       INVALID_TIME_ZONE: "La zona horaria no es válida.",
       UNSUPPORTED_CURRENCY: "Esa moneda no está disponible.",
       PRECONDITION_REQUIRED: "No pudimos confirmar la versión de tu invitación. Recarga la página e inténtalo otra vez."
@@ -63,7 +64,7 @@ export const hostEsBO = {
   nav: { label: "Secciones del panel" },
   dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes" },
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", label: "Pestañas de la sección" },
-  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada" },
+  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada", FINISHED: "Finalizada" },
     createAnother: "Crear otra celebración", tableLabel: "Tus celebraciones", unknownType: "Otro",
     columns: { name: "Nombre", type: "Tipo de evento", date: "Fecha", status: "Estado", confirmed: "Confirmados", gifts: "Regalos", actions: "Acciones" },
     noData: "Sin dato", moreOptions: "Más opciones",
@@ -237,7 +238,7 @@ export const hostEsBO = {
     save: "Guardar cambios", dirty: "Tienes cambios sin guardar.", viewPreview: "Ver cómo queda", previewTitle: "Así la ven tus invitados", closePreview: "Cerrar vista previa", previewDraftNote: "Incluye lo que escribiste, aunque aún no lo hayas guardado.",
     sections: { general: "Lo básico", hosts: "Quiénes", venues: "Dónde", story: "Sobre el evento", schedule: "Programa", sections: "Más detalles" },
     about: { general: "Lo primero que ven tus invitados.", anfitriones: "Los nombres que aparecen en la invitación.", extras: "Agrega {{list}}.", itinerario: "Qué pasa y a qué hora." },
-    general: { slug: "Enlace de tu invitación", slugLocked: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.", title: "Nombre de la celebración", subtitle: "Frase de bienvenida", eventDate: "Fecha", eventTime: "Hora", endDate: "Último día", multiDay: "Dura más de un día", venueName: "Ubicación", extraField: "Dato adicional: {{field}}" },
+    general: { slug: "Enlace de tu invitación", slugLocked: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.", title: "Nombre de la celebración", subtitle: "Frase de bienvenida", eventDate: "Fecha", eventTime: "Hora", endDate: "Último día", endTime: "Hora de fin", endTimeHelp: "Si dejas la hora vacía, se usa 23:59.", multiDay: "Dura más de un día", venueName: "Ubicación", extraField: "Dato adicional: {{field}}" },
     hosts: { help: "Los roles salen del tipo de evento: {{eventType}}." },
     venues: { name: "Nombre del lugar", address: "Dirección", kind: "Tipo", kinds: { ceremony: "Ceremonia", reception: "Recepción", other: "Otro" }, add: "Agregar lugar", item: "Lugar {{n}}" },
     schedule: {

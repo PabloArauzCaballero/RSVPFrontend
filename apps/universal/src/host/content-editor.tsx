@@ -6,7 +6,7 @@ import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEv
 import { joinList, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
-import { asRecord, asRecords, asText, contentPatch, draftLocations, endsAtValue, eventEndDay, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
+import { asRecord, asRecords, asText, contentPatch, draftLocations, eventEndClock, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
 import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { EDITOR_SECTIONS, editorPath, editorSectionLabel, withCelebration, type EditorSection } from "./routes";
@@ -100,6 +100,7 @@ const SUBHEADING_SIZE = 16;
 const PREVIEW_DIALOG_WIDTH = 640;
 const FIELD_BASIS = 160;
 const TIME_BASIS = 150;
+const DEFAULT_END_TIME = "23:59";
 
 /** A part of the invitation: its name, one line about it and its fields, laid on the page rather than in a card of its own. */
 function Part({ name, about, children }: { readonly name: string; readonly about: string; readonly children: ReactNode }): ReactNode {
@@ -130,6 +131,9 @@ function DraftPreview({ celebration, eventType, content, slug, onClose }: { read
   const locale = useLocale();
   const media = useMediaAssets(client, celebration.id);
   const theme = usePreviewTheme(celebration, eventType);
+  const { eventTiming, ...saved } = celebration;
+  const datesChanged = content["eventDate"] !== saved.content["eventDate"] || content["eventEndsAt"] !== saved.content["eventEndsAt"];
+  const view = previewView({ ...saved, slug, content, ...(eventTiming && !datesChanged ? { eventTiming } : {}) }, eventType, locale);
   const images = (media.data?.items ?? []).filter((asset) => asset.status === "PROCESSED").map((asset) => ({ id: asset.id, width: asset.width, height: asset.height, isCover: asset.isCover, ...(asset.purpose ? { purpose: asset.purpose } : {}), variants: asset.variants }));
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
@@ -141,7 +145,7 @@ function DraftPreview({ celebration, eventType, content, slug, onClose }: { read
           </View>
           <Text style={styles.muted}>{t("host.editor.previewDraftNote")}</Text>
           <ScrollView>
-            <PreviewStage theme={theme} view={previewView({ ...celebration, slug, content }, eventType, locale)} gallery={images} label={t("host.preview.frame")} />
+            <PreviewStage theme={theme} view={view} gallery={images} label={t("host.preview.frame")} />
           </ScrollView>
         </View>
       </View>
@@ -161,9 +165,11 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const [draft, setDraft] = useState<Draft>(() => ({ ...celebration.content }));
   const [eventDate, setEventDate] = useState(() => wallClockAt(celebration, "eventDate"));
   const [schedule, setSchedule] = useState<ScheduleDraft[]>(() => scheduleDraft(celebration));
-  const savedEnd = eventEndDay(celebration);
-  const [endDay, setEndDay] = useState(savedEnd);
-  const [endOpen, setEndOpen] = useState(Boolean(savedEnd));
+  const savedEnd = eventEndClock(celebration);
+  const savedEndTime = savedEnd.time || DEFAULT_END_TIME;
+  const [endDay, setEndDay] = useState(savedEnd.date);
+  const [endTime, setEndTime] = useState(savedEndTime);
+  const [endOpen, setEndOpen] = useState(Boolean(savedEnd.date));
   const [showScheduleValidation, setShowScheduleValidation] = useState(false);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [slug, setSlug] = useState(celebration.slug);
@@ -188,7 +194,10 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const datePassed = (): boolean => instant !== null && instant !== storedInstant && instant <= Date.now();
   const pastDate = datePassed();
   const endBeforeStart = Boolean(endDay) && isCalendarDate(eventDate.date.trim()) && endDay < eventDate.date.trim();
-  const endError = endBeforeStart ? t("host.editor.schedule.endBeforeStart") : undefined;
+  const endDateError = endBeforeStart ? t("host.editor.schedule.endBeforeStart") : endDay && !isCalendarDate(endDay.trim()) ? t("host.onboarding.dateInvalid") : undefined;
+  const endsOnAnotherDay = endDay.trim() > eventDate.date.trim();
+  const effectiveEndTime = endTime.trim() || DEFAULT_END_TIME;
+  const endClock = endsOnAnotherDay ? toWallClock({ date: endDay, time: effectiveEndTime }) : null;
   // The day of an activity is asked only when the event lasts more than a day (or an old activity already sits on another day).
   const multiDay = endDay > eventDate.date.trim() || schedule.some((item) => item.date !== "" && item.date !== eventDate.date.trim());
   const serverDateError = eventDateErrorKey(mutation.error);
@@ -196,9 +205,12 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   const dateMatchesSubmission = submittedDate === undefined ? unchangedDate : date.ok && submittedDate === date.value;
   const currentDateError = dateMatchesSubmission ? serverDateError : null;
   const dateErrorKey = currentDateError ?? (pastDate ? "host.onboarding.dateRejected" : null);
-  const formKey = JSON.stringify([draft, eventDate, schedule, slug]);
+  const formKey = JSON.stringify([draft, eventDate, endDay, endTime, schedule, slug]);
   const refusal = saveProblem(mutation.error);
   const refusalApplies = refusal !== null && submitted === formKey;
+  const inlineEndError = refusalApplies && refusal.field === "eventEndsAt";
+  const invalidEndTime = endClock?.ok === false ? t("host.errors.save.INVALID_EVENT_END") : undefined;
+  const endTimeError = inlineEndError ? t(refusal.key) : invalidEndTime;
   const refusedSection = refusalApplies && refusal.section !== null && refusal.section !== "languages" ? refusal.section : null;
   const tooLongSections = overLimitSections(draft, schedule, extraFields(eventType));
   const states = sectionStates({ draft, eventDate, schedule, eventType, invalidEventDate: !date.ok || Boolean(dateErrorKey), review: [...tooLongSections, ...(refusedSection ? [refusedSection] : [])] });
@@ -228,16 +240,20 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     if (contentOverLimit(draft, schedule, extraFields(eventType)) > 0) return { ok: false, message: t("host.limits.fieldsTooLongIn", { sections: tooLongSections.map((part) => partName(part)).join(", ") }) };
     if (!date.ok) return { ok: false, message: t(isCalendarDate(eventDate.date.trim()) ? "host.onboarding.timeInvalid" : "host.onboarding.dateInvalid") };
     if (hasPassed) return { ok: false, message: t("host.onboarding.dateRejected") };
-    if (endDay && !isCalendarDate(endDay.trim())) return { ok: false, message: t("host.onboarding.dateInvalid") };
-    if (endBeforeStart) return { ok: false, message: t("host.editor.schedule.endBeforeStart") };
-    const endsAt = endsAtValue(eventDate.date.trim(), endDay.trim());
+    if (endDateError) return { ok: false, message: endDateError };
+    if (invalidEndTime) return { ok: false, message: invalidEndTime };
+    const endsAt = endClock?.ok ? endClock.value : null;
     // Moving the event day moves the activities that follow it, so the programme is checked again then too.
     const unchangedSchedule = unchangedDate && JSON.stringify(scheduleDraft(celebration)) === JSON.stringify(schedule);
     const items = unchangedSchedule ? null : scheduleContent(schedule, celebration, Date.now(), { start: eventDate.date.trim(), ...(endsAt ? { end: endDay.trim() } : {}) });
     if (items && !items.ok) return { ok: false, scheduleId: items.id, message: t(SCHEDULE_ERROR[items.reason]) };
     const compacted = Object.fromEntries(Object.entries(REQUIRED_ROW_FIELD).filter(([key]) => Array.isArray(draft[key])).map(([key, required]) => [key, compact(rows(draft[key], ROW_KEYS[key] ?? []), required)]));
     const next: Draft = { ...prunedLocations({ ...draft, ...compacted }), ...(unchangedDate ? {} : { eventDate: date.value }), ...(items ? { schedule: items.value } : {}) };
-    if (endDay !== savedEnd || !unchangedDate) { if (endsAt) next["eventEndsAt"] = endsAt; else delete next["eventEndsAt"]; }
+    const endChanged = endDay !== savedEnd.date || (endsOnAnotherDay && effectiveEndTime !== savedEndTime) || (!unchangedDate && !endsOnAnotherDay);
+    if (endChanged) {
+      if (endsAt) next["eventEndsAt"] = endsAt;
+      else delete next["eventEndsAt"];
+    }
     return { ok: true, patch: contentPatch(celebration.content, next), slugChanged: slugEditable && slug !== celebration.slug, content: next };
   };
   /**
@@ -299,9 +315,17 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
           <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={eventDate.time} onChange={(value) => setDatePart("time", value)} testID="field-event-time" {...(lacking.includes("eventDate") && !eventDate.time.trim() ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
         <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
-        {endOpen ? (
-          <DateInput label={t("host.editor.general.endDate")} value={endDay} onChange={(value) => setEndDay(value)} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={eventDate.date || today} testID="field-event-end-date"
-            {...(endError ? { error: endError } : {})} />
+        {endOpen || inlineEndError ? (
+          <View style={[styles.row, { alignItems: "flex-start" }]}>
+            <View style={{ flexGrow: 1, flexBasis: FIELD_BASIS }}>
+              <DateInput label={t("host.editor.general.endDate")} value={endDay} onChange={setEndDay} calendar={{ locale, timeZone: celebration.timeZone }} minimumDate={eventDate.date || today} testID="field-event-end-date"
+                {...(endDateError ? { error: endDateError } : {})} />
+            </View>
+            <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}>
+              <TimeInput label={t("host.editor.general.endTime")} value={endTime} onChange={setEndTime} help={t("host.editor.general.endTimeHelp")} testID="field-event-end-time"
+                {...(endTimeError ? { error: endTimeError } : {})} />
+            </View>
+          </View>
         ) : (
           <Pressable role="button" onPress={() => setEndOpen(true)} testID="event-multi-day" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
             <Text style={[styles.muted, { textDecorationLine: "underline" }]}>{t("host.editor.general.multiDay")}</Text>
@@ -384,8 +408,8 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   };
 
   useSaveHeader({ dirty, saved, busy: mutation.isPending,
-    invalid: (shown === "general" && (invalid === dateFieldError || invalid === endError) ? null : invalid) ?? (shown !== "itinerario" ? scheduleIssue?.message ?? null : null),
-    error: refusal !== null && !refusalApplies ? null : serverScheduleError || (serverDateError && (shown === "general" || !currentDateError)) ? null : mutation.error,
+    invalid: (shown === "general" && (invalid === dateFieldError || invalid === endDateError || invalid === endTimeError) ? null : invalid) ?? (shown !== "itinerario" ? scheduleIssue?.message ?? null : null),
+    error: refusal !== null && (!refusalApplies || (inlineEndError && shown === "general")) ? null : serverScheduleError || (serverDateError && (shown === "general" || !currentDateError)) ? null : mutation.error,
     onReload: loaded.refetch, onSave: save, saveTestID: "save-content",
     menu: <OverflowMenu items={[{ key: "preview", label: t("host.editor.viewPreview"), onPress: () => setPreviewing(true), testID: "view-preview" }]} /> });
   /** The part's fields, with what the server refused about it above them when the refusal has no single field of its own. */

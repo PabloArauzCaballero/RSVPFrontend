@@ -39,6 +39,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
       INVALID_LOCALES: "Check the languages: we could not save them.",
       INVALID_TRANSLATION: "Translations cannot include dates or times.",
+      INVALID_EVENT_END: "Check the end date and time. The end must be at or after the start.",
       INVALID_TIME_ZONE: "That time zone is not valid.",
       UNSUPPORTED_CURRENCY: "That currency is not available.",
       PRECONDITION_REQUIRED: "We could not confirm your invitation's version. Reload the page and try again."
@@ -66,7 +67,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   nav: { label: "Dashboard sections" },
   dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", label: "Section tabs" },
-  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" },
+  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived", FINISHED: "Finished" },
     createAnother: "Create another celebration", tableLabel: "Your celebrations", unknownType: "Other",
     columns: { name: "Name", type: "Event type", date: "Date", status: "Status", confirmed: "Confirmed", gifts: "Gifts", actions: "Actions" },
     noData: "No data", moreOptions: "More options",
@@ -240,7 +241,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     save: "Save changes", dirty: "You have unsaved changes.", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "About the event", schedule: "Schedule", sections: "More details" },
     about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", extras: "Add {{list}}.", itinerario: "What happens, and when." },
-    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", endDate: "Last day", multiDay: "Lasts more than one day", venueName: "Location", extraField: "Extra detail: {{field}}" },
+    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", endDate: "Last day", endTime: "End time", endTimeHelp: "If left blank, the end time is 11:59 p.m.", multiDay: "Lasts more than one day", venueName: "Location", extraField: "Extra detail: {{field}}" },
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     schedule: {

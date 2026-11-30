@@ -7,9 +7,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * My celebrations (active by default)
+         * @description Celebrations the actor may see, newest first. Archived ones are excluded unless archived=true, which lists only the archived ones (most recently archived first). Each item carries content (title, eventDate), status, version and access, enough for the host's event table; guest and gift counts come from Guest/RSVP and Gift List.
+         */
         get: operations["listCelebrations"];
         put?: never;
-        /** @description The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. When an activity in content.schedule specifies startsAt, it must start strictly after the current server time. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
+        /** @description The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. Optional content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset. It must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. When an activity in content.schedule specifies startsAt, it must start strictly after the current server time. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
         post: operations["createCelebration"];
         delete?: never;
         options?: never;
@@ -30,7 +34,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. When content.schedule is sent, new or changed activity starts must be strictly after the current server time. An activity can retain its saved start even after it has passed, including when other fields change or the activity moves in the list. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
+        /** @description When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. A new or changed content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset, and must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. Null clears the end. When content.schedule is sent, new or changed activity starts must be strictly after the current server time. An activity can retain its saved start even after it has passed, including when other fields change or the activity moves in the list. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
         patch: operations["editCelebration"];
         trace?: never;
     };
@@ -43,6 +47,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Archive a celebration (reversible, idempotent)
+         * @description DRAFT or PUBLISHED → ARCHIVED. Nothing is deleted: the celebration stays readable by its managers, keeps its slug and can be restored with POST …/unarchive. archivedFromStatus remembers the state to restore. A published page stops being public (404 on /celebrations/public/{slug}, out of the sitemap, public-page state OFFLINE) because the projection drops it on the archived event. Idempotent: archiving an ARCHIVED celebration answers 200 with it unchanged, whatever If-Match says, and records nothing. An archived celebration is read-only (409 CELEBRATION_ARCHIVED on edits).
+         */
         post: operations["archiveCelebration"];
         delete?: never;
         options?: never;
@@ -93,6 +101,26 @@ export interface paths {
         get: operations["getDesignReference"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a celebration as a new draft
+         * @description Creates a new DRAFT owned by the caller from a celebration the caller manages (404 for a stranger, 403 for a read-only caller). Copied: content (title and eventDate replaced), venues and locations, the programme with every instant moved by whole days so each activity keeps its hour and its distance in days from the event (days and hours are the celebration's, across daylight-saving changes), translations (without the old translated title), event type, locales, time zone, currency and the template when it is still published and compatible. Not copied: guests, RSVPs, gift items and reservations, slug (a new one is generated from the title plus a random suffix), publication, collaborators, settings (every switch RESTRICTED, no RSVP deadline) and the design customized in Template/Media. The copy keeps the organization only when the caller belongs to it. eventDate is a wall clock YYYY-MM-DDTHH:mm in the celebration time zone or an instant with offset and must be in the future; an activity that the move would put in the past is refused with 422 SCHEDULE_START_NOT_IN_FUTURE and nothing is written. An archived source is 409 CELEBRATION_ARCHIVED (restore it first). With an Idempotency-Key (1 to 200 printable ASCII characters, per caller) a repeat answers 200 with the first copy instead of making another, and concurrent repeats make exactly one; the same key for another source is 422 IDEMPOTENCY_KEY_REUSED. No If-Match: it creates. Replays: a repeat with the same Idempotency-Key and the same source answers 200 with the FIRST copy exactly as it is, whatever title or eventDate the repeat carries (the body of a replay is ignored, it is never applied or compared); keys are remembered for 30 days and then forgotten. Not copied either: content.hostContact when the caller is not the owner of the source (its consent to publish is the owner's), and any content key ending in At outside the programme (instants of the old event, such as a reminder date); the programme's own instants do move with the event.
+         */
+        post: operations["duplicateCelebration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -236,6 +264,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived celebration (idempotent)
+         * @description ARCHIVED → the state it was archived from (archivedFromStatus): DRAFT or PUBLISHED. A restored publication is announced with the same celebration.celebration.published.v1 event a publish uses and the public page comes back at the same slug; a restored draft with celebration.celebration.unpublished.v1 (reason UNARCHIVED). The audit log records UNARCHIVED. Idempotent: a celebration that is not archived answers 200 unchanged, whatever If-Match says. Celebrations archived before 1.11.0 come back as they were archived (from the audit log) or as DRAFT when that is unknown.
+         */
+        post: operations["unarchiveCelebration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/unpublish": {
         parameters: {
             query?: never;
@@ -246,6 +294,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["unpublishCelebration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller may do with up to 50 celebrations, in one call
+         * @description For each id the caller may see (any status, archived included) returns the access level and the status. Ids the caller may not see, or that do not exist, are absent, exactly as a single read answers 404, so the answer never reveals that someone else's celebration exists. Order follows ids. Guest/RSVP and Gift List forward the host's own bearer token here to authorize their batch summaries.
+         */
+        get: operations["getCelebrationAccess"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -633,6 +701,16 @@ export interface components {
              * @enum {string}
              */
             access?: "READ" | "MANAGE";
+            /**
+             * Format: date-time
+             * @description Since 1.11.0. When it was archived; null unless status is ARCHIVED.
+             */
+            archivedAt?: string | null;
+            /**
+             * @description Since 1.11.0. The state unarchive restores; null unless status is ARCHIVED.
+             * @enum {string|null}
+             */
+            archivedFromStatus?: "DRAFT" | "PUBLISHED" | null;
             collaborators?: components["schemas"]["Collaborator"][];
             /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). */
             content: {
@@ -642,6 +720,8 @@ export interface components {
             createdAt?: string;
             currency: string;
             defaultLocale: string;
+            /** @description Returned by the list and detail reads. */
+            eventTiming?: components["schemas"]["EventTiming"];
             eventTypeCode: string;
             /** Format: uuid */
             id: string;
@@ -671,6 +751,14 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             version: number;
+        };
+        CelebrationAccess: {
+            /** @enum {string} */
+            access: "READ" | "MANAGE";
+            /** Format: uuid */
+            celebrationId: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
         };
         CelebrationSettings: {
             /** Format: date-time */
@@ -727,6 +815,12 @@ export interface components {
             /** @description Latest published version of that design */
             version: number;
         };
+        DuplicateCelebration: {
+            /** @description Wall clock YYYY-MM-DDTHH:mm in the celebration time zone, or an instant with offset; must be in the future */
+            eventDate: string;
+            /** @description Name of the new celebration; trimmed, 1 to 200 characters after trimming (422 INVALID_TITLE otherwise) */
+            title: string;
+        };
         EditCelebration: {
             /** @description Merged by key; null removes a key Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0). */
             content?: {
@@ -749,6 +843,23 @@ export interface components {
             id: string;
             /** @enum {string} */
             kind: "SECTION" | "BLOCK" | "IMAGE";
+        };
+        EventTiming: {
+            /**
+             * Format: date-time
+             * @description Cutoff as an ISO 8601 UTC instant. Defaults to startsAt without a valid explicit end. Null when unscheduled.
+             */
+            endsAt: string | null;
+            /**
+             * @description Computed at response time. UPCOMING before the start, IN_PROGRESS from the start until the cutoff, FINISHED at or after the cutoff. Clients can use the UTC instants to update cached views.
+             * @enum {string}
+             */
+            phase: "UNSCHEDULED" | "UPCOMING" | "IN_PROGRESS" | "FINISHED";
+            /**
+             * Format: date-time
+             * @description Start as an ISO 8601 UTC instant, or null when unscheduled.
+             */
+            startsAt: string | null;
         };
         EventTypeDefinition: components["schemas"]["EventTypeDefinitionInput"] & {
             code: string;
@@ -848,6 +959,7 @@ export interface components {
             };
             currency?: string;
             enabledSections?: string[];
+            eventTiming?: components["schemas"]["EventTiming"];
             eventType?: {
                 code?: string;
                 hostRoles?: {
@@ -1044,6 +1156,8 @@ export interface operations {
     listCelebrations: {
         parameters: {
             query?: {
+                /** @description false (default): active celebrations. true: only archived ones. Any other value is 400. */
+                archived?: "true" | "false";
                 limit?: components["parameters"]["Limit"];
                 offset?: components["parameters"]["Offset"];
             };
@@ -1062,6 +1176,15 @@ export interface operations {
                     "application/json": {
                         items?: components["schemas"]["Celebration"][];
                     };
+                };
+            };
+            /** @description archived is not true or false */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Missing or invalid RS256 bearer token */
@@ -1305,7 +1428,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Version being edited, e.g. "3". Missing → 428; stale → 409 VERSION_CONFLICT. */
+                /** @description Version being edited, e.g. "3". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged). */
                 "If-Match": string;
             };
             path: {
@@ -1315,7 +1438,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ARCHIVED (terminal) */
+            /** @description ARCHIVED, with archivedAt and archivedFromStatus (also when it already was) */
             200: {
                 headers: {
                     /** @description Aggregate version, to send back in If-Match */
@@ -1362,7 +1485,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Version conflict, invalid transition, slug taken or immutable */
+            /** @description Stale If-Match on a real change (VERSION_CONFLICT) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1662,6 +1785,112 @@ export interface operations {
             };
             /** @description The celebration is not yours, it has no published design yet, or its published design was unpublished and the invitation uses the base template (never 403) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    duplicateCelebration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Makes the request safe to retry. Scoped to the caller. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateCelebration"];
+            };
+        };
+        responses: {
+            /** @description Replay of an Idempotency-Key: the copy the first request made */
+            200: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description The new DRAFT (version 1) */
+            201: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description Body shape invalid (missing field, unknown field such as slug, wrong type) or Idempotency-Key malformed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Visible but read-only for this actor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Source is ARCHIVED (CELEBRATION_ARCHIVED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Body is not application/json */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description INVALID_TITLE (empty after trimming, or over 200 characters), INVALID_LOCAL_DATE_TIME / INVALID_INSTANT (not a date), EVENT_DATE_NOT_IN_FUTURE, SCHEDULE_START_NOT_IN_FUTURE, EVENT_TYPE_RETIRED, IDEMPOTENCY_KEY_REUSED */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2297,6 +2526,96 @@ export interface operations {
             };
         };
     };
+    unarchiveCelebration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version being edited, e.g. "3". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged). */
+                "If-Match": string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back to its previous state, archivedAt and archivedFromStatus null (also when it was not archived) */
+            200: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Visible but read-only for this actor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale If-Match on a real change (VERSION_CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Domain rule violated */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     unpublishCelebration: {
         parameters: {
             query?: never;
@@ -2384,6 +2703,49 @@ export interface operations {
             };
             /** @description If-Match required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCelebrationAccess: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 distinct UUIDs separated by commas */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible celebrations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CelebrationAccess"][];
+                    };
+                };
+            };
+            /** @description ids missing, empty, not UUIDs, repeated or more than 50 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
