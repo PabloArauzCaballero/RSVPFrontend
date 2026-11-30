@@ -5,7 +5,9 @@ import { applyFontPair, applyPalettes, FONT_PAIRS, matchingPalette, setBasicColo
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Input, NavIcon, useColors } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
-import { ChoiceGroup, useStyles } from "../ui";
+import type { MediaSource } from "@rsvp/design-editor/ui";
+import { ActionButton, ChoiceGroup, useStyles } from "../ui";
+import { CoverPhoto } from "./cover-photo";
 import type { DesignSession } from "./use-design-session";
 import { useCatalogueFont } from "./catalogue-fonts";
 import { chosenStyle, SheetGroup, smallText, TOUCH } from "./parts";
@@ -28,9 +30,11 @@ function ColourRow({ session, scheme, role }: { readonly session: DesignSession;
   const palette = useColors();
   const value = session.document.tokens.palettes[scheme][role];
   const [draft, setDraft] = useState(value);
+  // The error waits until the host leaves the field: a code being typed is not wrong yet.
+  const [left, setLeft] = useState(false);
   useEffect(() => { setDraft(value); }, [value]);
   const name = t(`designEditor.basic.role.${role}`);
-  const invalid = !HEX.test(draft);
+  const invalid = left && !HEX.test(draft);
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing[3] }}>
       <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: TOUCH, height: TOUCH, marginTop: 22, borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: HEX.test(draft) ? draft : value }} />
@@ -40,21 +44,24 @@ function ColourRow({ session, scheme, role }: { readonly session: DesignSession;
           onChangeText={(text: string) => {
             const next = text.startsWith("#") ? text : `#${text}`;
             setDraft(next);
+            setLeft(false);
             if (HEX.test(next)) session.edit(setBasicColour(scheme, role, next), `palette:${scheme}:${role}`);
           }}
-          onBlur={() => { if (!HEX.test(draft)) setDraft(value); }} />
+          onBlur={() => setLeft(true)} />
       </View>
     </View>
   );
 }
 
 /** «Estilo»: palettes made for the event, the host's own colours, font pairs and each font, every sample in its real letters. */
-export function StyleTool({ session, tags }: { readonly session: DesignSession; readonly tags: readonly string[] }): ReactNode {
+export function StyleTool({ session, tags, media }: { readonly session: DesignSession; readonly tags: readonly string[]; readonly media: MediaSource }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
   const [scheme, setScheme] = useState<design.ColourScheme>("light");
   const [role, setRole] = useState<"heading" | "body">("heading");
+  // Each family is a download: the whole list (up to 37) only comes when the host asks for it.
+  const [allFonts, setAllFonts] = useState(false);
   const options = suggestedPalettes(tags);
   const current = matchingPalette(session.document, options);
   const { heading, body } = session.document.tokens.typography;
@@ -62,6 +69,7 @@ export function StyleTool({ session, tags }: { readonly session: DesignSession; 
   const families = design.FONT_FAMILIES.filter((family) => (role === "heading" ? HEADING_CATEGORIES.includes(family.category) : family.category !== "script"));
   return (
     <View style={{ gap: spacing[6] }}>
+      <CoverPhoto session={session} media={media} />
       <SheetGroup title={t("designEditor.looks.palettes")} hint={t("designEditor.looks.palettesHint")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
           {options.map((option) => {
@@ -112,20 +120,26 @@ export function StyleTool({ session, tags }: { readonly session: DesignSession; 
       </SheetGroup>
 
       <SheetGroup title={t("designEditor.looks.ownFonts")}>
-        <ChoiceGroup label={t("designEditor.native.style.fontsTitle")} value={role} onChange={setRole} fill choices={[{ value: "heading", label: t("designEditor.native.style.heading") }, { value: "body", label: t("designEditor.native.style.body") }]} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-          {families.map((family) => {
-            const chosen = session.document.tokens.typography[role].family === family.id;
-            return (
-              <Pressable key={family.id} accessibilityRole="button" accessibilityState={{ selected: chosen }} aria-selected={chosen} testID={`font-${role}-${family.id}`}
-                accessibilityLabel={t("designEditor.native.style.fontUse", { name: family.family, role: roleName })}
-                onPress={() => session.edit(setFontFamily(role, family.id))}
-                style={[{ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[3], borderRadius: radius.control, maxWidth: "100%" }, chosenStyle(chosen, palette)]}>
-                <FontName familyId={family.id}>{family.family}</FontName>
-              </Pressable>
-            );
-          })}
-        </View>
+        {allFonts ? (
+          <>
+            <ChoiceGroup label={t("designEditor.native.style.fontsTitle")} value={role} onChange={setRole} fill choices={[{ value: "heading", label: t("designEditor.native.style.heading") }, { value: "body", label: t("designEditor.native.style.body") }]} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
+              {families.map((family) => {
+                const chosen = session.document.tokens.typography[role].family === family.id;
+                return (
+                  <Pressable key={family.id} accessibilityRole="button" accessibilityState={{ selected: chosen }} aria-selected={chosen} testID={`font-${role}-${family.id}`}
+                    accessibilityLabel={t("designEditor.native.style.fontUse", { name: family.family, role: roleName })}
+                    onPress={() => session.edit(setFontFamily(role, family.id))}
+                    style={[{ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[3], borderRadius: radius.control, maxWidth: "100%" }, chosenStyle(chosen, palette)]}>
+                    <FontName familyId={family.id}>{family.family}</FontName>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : (
+          <ActionButton variant="secondary" icon="text" label={t("designEditor.native.style.allFonts")} onPress={() => setAllFonts(true)} testID="fonts-all" />
+        )}
         <Text style={[styles.muted, smallText]}>{t("designEditor.basic.hint")}</Text>
       </SheetGroup>
     </View>

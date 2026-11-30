@@ -17,7 +17,7 @@ const ERROR_BAR_CLEARANCE = spacing[16];
  * hands the look, the content and the photos to the site's preview page, so the preview and the published page cannot differ.
  * Loading shows a skeleton; no connection (or the site down) shows what happened and a retry, never a blank frame.
  */
-export function InvitationPreview({ theme, view, gallery = [], title, testID }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string }): ReactNode {
+export function InvitationPreview({ theme, view, gallery = [], title, testID, decorative = false }: { readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string; /** A small picture to choose by (a template card): when the site cannot be reached it is a plain ground in the look's colour, with no message and no button nobody can tap. */ readonly decorative?: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -31,6 +31,7 @@ export function InvitationPreview({ theme, view, gallery = [], title, testID }: 
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => { setPhase("loading"); setAttempt((value) => value + 1); }, []);
   const failed = phase === "offline" || phase === "unavailable" || phase === "notFound";
+  if (failed && decorative) return <View style={{ flex: 1, backgroundColor: theme.palette.canvas }} testID="preview-placeholder" />;
   if (failed) {
     return (
       <View role="alert" style={{ flex: 1, alignItems: "center", justifyContent: "flex-start", gap: spacing[3], padding: spacing[4], paddingTop: spacing[12], paddingBottom: ERROR_BAR_CLEARANCE, backgroundColor: palette.canvas }} testID="preview-error">

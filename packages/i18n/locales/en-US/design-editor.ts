@@ -12,16 +12,17 @@ export const designEditorEnUS: DeepStrings<typeof designEditorEsBO> = {
   forbidden: "You can see this design, but only hosts or the planner can change it.",
   notFound: "This celebration doesn't have a design to edit yet.",
   native: {
-    back: "Back", backLabel: "Back to Templates", title: "Your invitation", loading: "Opening the editor…", retry: "Retry",
+    back: "Back", title: "Your invitation", retry: "Retry",
     leaveTitle: "You have unsaved changes", leaveBody: "If you leave now, they will be lost. Leave anyway?", leave: "Leave", stay: "Keep editing",
-    preview: "Preview of your invitation",
+    sheet: { grow: "Expand the sheet", shrink: "Shrink the sheet" },
+    photos: { use: "Use {{name}} as the cover photo", inUse: "{{name}}, the cover photo" },
+    web: { title: "More options on the web", body: "Drawings, cover variant, animations, spacing and the Advanced level are still only in the web editor.", action: "Open the editor on the web", hint: "Opens in the browser; sign in with the same account." },
     status: { saved: "Saved", dirty: "Not saved", saving: "Saving…", retrying: "Retrying…", stopped: "Not saved" },
     tools: { label: "Tools", templates: "Templates", texts: "Texts", sections: "Sections", style: "Style", publish: "Publish", close: "Close {{tool}}" },
     templates: { hint: "Tap one to try it with your details. You can undo it." },
-    sections: { hint: "Turn on, turn off and reorder the parts of your invitation.", visible: "Shown", hidden: "Hidden", giftsLocked: "The gifts button is always on your invitation: you can move it, but not remove it.", switchLabel: "Show {{section}}", moved: "{{section}} is now in place {{position}} of {{total}}." },
-    style: { colours: "Your colors", scheme: "Theme", hexLabel: "{{role}}, color code", hexInvalid: "Type a color like #A1B2C3.", fontsTitle: "Fonts", heading: "Headings", body: "Body text", fontUse: "Use {{name}} for {{role}}", sample: "Aa" },
-    publish: { body: "Your guests see the last version you publish. Meanwhile, every change is saved on its own as a draft.", blockedHint: "Saving needs to be fixed first." },
-    stoppedTitle: "We could not save your latest changes"
+    sections: { hint: "Turn on, turn off and reorder the parts of your invitation.", visible: "Shown", hidden: "Hidden", giftsLocked: "The gifts button is always on your invitation: you can move it, but not remove it.", moved: "{{section}} is now in place {{position}} of {{total}}." },
+    style: { colours: "Your colors", scheme: "Theme", hexLabel: "{{role}}, color code", hexInvalid: "Type a color like #A1B2C3.", fontsTitle: "Fonts", heading: "Headings", body: "Body text", fontUse: "Use {{name}} for {{role}}", sample: "Aa", allFonts: "See all fonts" },
+    publish: { body: "Your guests see the last version you publish. Meanwhile, every change is saved on its own as a draft.", blockedHint: "Saving needs to be fixed first." }
   },
   mode: { label: "Editor level", basic: "Basic", advanced: "Advanced" },
   canvas: { label: "Canvas", mobile: "Mobile", desktop: "Desktop" },

@@ -75,7 +75,9 @@ export function DesignEditorData({ celebrationId, children, frame = (content) =>
     const when = content.eventDate ? formatDate(content.eventDate, celebration.data.timeZone, locale) : content.venueName;
     return { title: content.title, ...(when ? { subtitle: when } : {}) };
   }, [celebration.data, eventType, locale]);
-  const tags = useMemo(() => eventType?.compatibleTemplateTags ?? [], [eventType]);
+  // Keyed by the tags as text: a refetch of the event types returns new objects with the same tags, and must not reload the templates.
+  const tagKey = (eventType?.compatibleTemplateTags ?? []).join(",");
+  const tags = useMemo(() => (tagKey === "" ? [] : tagKey.split(",")), [tagKey]);
   const templates = useMemo<TemplateSource>(() => ({
     list: async () => {
       if (tags.length === 0) return [];

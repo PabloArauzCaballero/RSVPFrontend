@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
+import { Alert, PanResponder, Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import type { SaveStatus } from "@rsvp/design-editor/core";
-import { radius, spacing } from "@rsvp/design-tokens";
+import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { NavIcon, useColors } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
 import { ActionButton, useStyles } from "../ui";
@@ -23,7 +23,9 @@ const TOOL_ICON: Readonly<Record<NativeTool, string>> = { templates: "catalog", 
 /** The bottom bar of iOS (49 pt) with room for an icon and a one-line label. */
 const TAB_BAR_HEIGHT = 56;
 /** While the keyboard is up the sheet takes three quarters of what is left, so the field and its note fit above the keys. */
-const SHEET_SHARE = { resting: 1, typing: 3 } as const;
+const SHEET_SHARE = { resting: 1, typing: 3, expanded: 6 } as const;
+/** How far (pt) the handle must travel to count as a drag and not a slip of the finger. */
+const DRAG_THRESHOLD = 30;
 
 const UNSAVED: ReadonlySet<SaveStatus["kind"]> = new Set(["dirty", "saving", "retrying", "conflict", "rejected"]);
 
@@ -99,7 +101,20 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
   // The session belongs to the design it opened: a refetch of the record (the screen was refocused) must not restart it.
   const [source] = useState(() => toEditable(sources.record));
   const session = useDesignSession({ source, gateway: sources.gateway, versions: sources.versions, onReload: sources.reload, ...(debounceMs === undefined ? {} : { debounceMs }) });
-  const [tool, setTool] = useState<NativeTool | null>(null);
+  const [tool, setToolState] = useState<NativeTool | null>(null);
+  // The sheet rests at half height; its handle (tap or drag) raises it to almost the whole screen for long tools on small phones.
+  const [expanded, setExpanded] = useState(false);
+  const setTool = useCallback((next: NativeTool | null): void => { setToolState(next); if (next === null) setExpanded(false); }, []);
+  const dragState = useRef({ expanded, setTool, setExpanded });
+  dragState.current = { expanded, setTool, setExpanded };
+  const drag = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 6,
+    onPanResponderRelease: (_event, gesture) => {
+      const state = dragState.current;
+      if (gesture.dy < -DRAG_THRESHOLD) state.setExpanded(true);
+      else if (gesture.dy > DRAG_THRESHOLD) { if (state.expanded) state.setExpanded(false); else state.setTool(null); }
+    }
+  }), []);
   const [previewHeight, setPreviewHeight] = useState(0);
   const scroll = useRef<ScrollView>(null);
 
@@ -137,9 +152,12 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
         <DesignLivePreview celebration={sources.celebration} eventType={sources.eventType} document={session.document} canvas="mobile" {...(previewHeight > spacing[2] ? { height: previewHeight - spacing[2] } : {})} />
       </View>
       {tool ? (
-        <View style={{ flex: typing ? SHEET_SHARE.typing : SHEET_SHARE.resting, marginTop: spacing[2], backgroundColor: palette.surface, borderTopLeftRadius: radius.lg + 4, borderTopRightRadius: radius.lg + 4, borderWidth: 1, borderBottomWidth: 0, borderColor: palette.border, overflow: "hidden" }}
-          role="region" aria-label={name(tool)} testID={`sheet-${tool}`}>
-          <View aria-hidden style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: spacing[2], backgroundColor: palette.fieldBorder }} />
+        <View style={{ flex: expanded ? SHEET_SHARE.expanded : typing ? SHEET_SHARE.typing : SHEET_SHARE.resting, marginTop: spacing[2], backgroundColor: palette.surface, borderTopLeftRadius: radius.lg + 4, borderTopRightRadius: radius.lg + 4, borderWidth: 1, borderBottomWidth: 0, borderColor: palette.border, overflow: "hidden" }}
+          role="tabpanel" aria-label={name(tool)} testID={`sheet-${tool}`}>
+          <Pressable {...drag.panHandlers} accessibilityRole="button" accessibilityLabel={expanded ? t("designEditor.native.sheet.shrink") : t("designEditor.native.sheet.grow")} accessibilityState={{ expanded }} aria-expanded={expanded}
+            onPress={() => setExpanded((value) => !value)} testID="sheet-handle" style={{ height: 20, alignItems: "center", justifyContent: "center" }} hitSlop={{ top: 12, bottom: 12, left: 60, right: 60 }}>
+            <View aria-hidden style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: palette.fieldBorder }} />
+          </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing[4], paddingRight: spacing[1] }}>
             <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1 }]}>{name(tool)}</Text>
             <IconButton icon="close" label={t("designEditor.native.tools.close", { tool: name(tool) })} onPress={() => setTool(null)} testID="sheet-close" />
@@ -149,8 +167,8 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
             {tool === "templates" ? <TemplatesTool session={session} sources={sources} /> : null}
             {tool === "texts" ? <TextsTool session={session} /> : null}
             {tool === "sections" ? <SectionsTool session={session} /> : null}
-            {tool === "style" ? <StyleTool session={session} tags={sources.tags} /> : null}
-            {tool === "publish" ? <PublishTool session={session} /> : null}
+            {tool === "style" ? <StyleTool session={session} tags={sources.tags} media={sources.media} /> : null}
+            {tool === "publish" ? <PublishTool session={session} sources={sources} /> : null}
           </ScrollView>
         </View>
       ) : null}
@@ -164,7 +182,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
                 onPress={() => setTool(active ? null : id)}
                 style={({ pressed }) => ({ flex: 1, minHeight: TAB_BAR_HEIGHT, alignItems: "center", justifyContent: "center", gap: 2, opacity: pressed ? 0.6 : 1 })}>
                 <NavIcon name={TOOL_ICON[id]} size={24} color={active ? palette.primary : palette.textMuted} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 11, lineHeight: 13, fontWeight: active ? "600" : "500", color: active ? palette.primary : palette.textMuted }}>{name(id)}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, fontWeight: active ? "600" : "500", color: active ? palette.primary : palette.textMuted }}>{name(id)}</Text>
               </Pressable>
             );
           })}

@@ -1,26 +1,11 @@
 import { useEffect, useState } from "react";
 import * as Font from "expo-font";
-import { catalogueFamilyName, catalogueStylesheetUrl, fontFileFromCss } from "./catalogue-fonts-model";
+import { catalogueFamilyName, createCatalogueLoader } from "./catalogue-fonts-model";
 
-/** One load per family for the life of the app, shared by every sample that shows it. */
-const loads = new Map<string, Promise<boolean>>();
-
-function load(familyId: string): Promise<boolean> {
-  const known = loads.get(familyId);
-  if (known) return known;
-  const started = (async () => {
-    const sheet = catalogueStylesheetUrl(familyId);
-    if (!sheet) return false;
-    const response = await fetch(sheet);
-    if (!response.ok) return false;
-    const file = fontFileFromCss(await response.text());
-    if (!file) return false;
-    await Font.loadAsync({ [catalogueFamilyName(familyId)]: { uri: file } });
-    return true;
-  })().catch(() => false);
-  loads.set(familyId, started);
-  return started;
-}
+const load = createCatalogueLoader({
+  fetchText: async (url) => { const response = await fetch(url); return response.ok ? response.text() : null; },
+  register: (family, file) => Font.loadAsync({ [family]: { uri: file } })
+});
 
 /**
  * iOS and Android: the family a sample is drawn with, once its file is on the device. Until then (or if it never loads: no

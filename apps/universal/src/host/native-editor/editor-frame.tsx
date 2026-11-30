@@ -37,7 +37,7 @@ export function EditorHeader({ onBack, status, statusTone = "muted", right }: { 
   const palette = useColors();
   return (
     <View style={{ height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[1], borderBottomWidth: 1, borderBottomColor: palette.border, backgroundColor: palette.canvas }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.native.backLabel")} onPress={onBack} testID="editor-back" hitSlop={4}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.native.back")} onPress={onBack} testID="editor-back" hitSlop={4}
         style={({ pressed }) => ({ minHeight: TOUCH, minWidth: TOUCH, flexDirection: "row", alignItems: "center", paddingRight: spacing[2], opacity: pressed ? 0.6 : 1 })}>
         <NavIcon name="chevronBack" size={26} color={palette.primary} />
         <Text style={[styles.body, { color: palette.primary }]}>{t("designEditor.native.back")}</Text>

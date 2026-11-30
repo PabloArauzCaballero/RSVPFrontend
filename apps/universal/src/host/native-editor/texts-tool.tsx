@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
+import { GIFTS_CTA_KEYS } from "@rsvp/celebration-theme/model";
 import { editableTexts, setBlockText, textLimit, type TextField } from "@rsvp/design-editor/core";
 import { spacing } from "@rsvp/design-tokens";
 import { Input } from "@rsvp/ui";
@@ -23,9 +24,11 @@ function TextRow({ entry, session }: { readonly entry: TextField; readonly sessi
   const label = t(`designEditor.basic.texts.${entry.type}.${entry.field}`);
   const note = problem === "empty" ? "" : problem === "restored" ? t("designEditor.basic.texts.restored") : draft.length >= limit ? t("designEditor.basic.texts.atLimit", { max: limit }) : entry.optional ? t("designEditor.basic.texts.automatic") : "";
   const long = entry.type === "text" && entry.field === "text";
+  /** What the invitation says when the box is empty (the automatic text), shown in the box so the host knows it. */
+  const automatic = entry.type === "giftsCta" ? t(GIFTS_CTA_KEYS.OPEN) : entry.type === "rsvpCta" ? t("celebration.rsvp.cta") : undefined;
   return (
     <View style={{ gap: spacing[1] }}>
-      <Input label={label} value={draft} maxLength={limit} multiline={long || entry.type === "quote"} testID={`text-${entry.blockId}-${entry.field}`}
+      <Input label={label} value={draft} maxLength={limit} multiline={long || entry.type === "quote"} {...(entry.optional && automatic ? { placeholder: automatic } : {})} testID={`text-${entry.blockId}-${entry.field}`}
         error={problem === "empty" ? t("designEditor.basic.texts.empty") : undefined}
         style={long ? { minHeight: 112, paddingVertical: spacing[3], textAlignVertical: "top" } : undefined}
         onChangeText={(value: string) => {

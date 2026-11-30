@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { design } from "@rsvp/celebration-theme/model";
-import { canRedo, canUndo, createAutosaver, documentOf, editorReducer, initialEditorState, publishDraft, type Autosaver, type DocumentOp, type DraftGateway, type EditorState, type PublishOutcome, type SaveStatus, type VersionsGateway } from "@rsvp/design-editor/core";
+import { canRedo, canUndo, createAutosaver, documentOf, editorReducer, initialEditorState, publishDraft, restoreDraft, type Autosaver, type RestoreDraftResult, type DocumentOp, type DraftGateway, type EditorState, type PublishOutcome, type SaveStatus, type VersionsGateway } from "@rsvp/design-editor/core";
 import type { EditableDesign } from "@rsvp/design-editor/ui";
 
 type Doc = design.DesignDocumentV2;
@@ -20,6 +20,12 @@ export interface DesignSession {
   readonly publish: (label: string) => Promise<PublishOutcome>;
   /** Sends again the document a 4xx refused (after the session was renewed, for one). */
   readonly retry: () => void;
+  readonly restoring: number | null;
+  /**
+   * Copies a published version into the draft as ONE undoable step. `warned`: the host already knew the latest edits were not
+   * saved; without it a failed save stops the restore (`unsaved`) so the question is asked again with the warning.
+   */
+  readonly restore: (version: number, warned: boolean) => Promise<RestoreDraftResult>;
   /** After a conflict: replaces the document with the server's draft and saves from its version. */
   readonly loadNewer: () => Promise<boolean>;
   /** Saves what is pending now (before leaving). */
@@ -35,6 +41,7 @@ export function useDesignSession({ source, gateway, versions, onReload, now = Da
   const [state, dispatch] = useReducer(editorReducer, source.document, initialEditorState);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [publishing, setPublishing] = useState(false);
+  const [restoring, setRestoring] = useState<number | null>(null);
   const saver = useRef<Autosaver | null>(null);
   const document = documentOf(state);
   const documentRef = useRef(document);
@@ -69,6 +76,16 @@ export function useDesignSession({ source, gateway, versions, onReload, now = Da
       return outcome;
     } finally { setPublishing(false); }
   }, [versions, source.id]);
+  const restore = useCallback(async (version: number, warned: boolean): Promise<RestoreDraftResult> => {
+    const gate = saver.current;
+    if (!gate) return { kind: "refused", refusal: { kind: "failed" } };
+    setRestoring(version);
+    try {
+      const outcome = await restoreDraft({ saver: gate, gateway: versions, designId: source.id, version, warned });
+      if (outcome.kind === "restored") dispatch({ type: "replace", document: outcome.document, at: now() });
+      return outcome;
+    } finally { setRestoring(null); }
+  }, [versions, source.id, now]);
   const loadNewer = useCallback(async (): Promise<boolean> => {
     try {
       const next = await onReload();
@@ -81,7 +98,7 @@ export function useDesignSession({ source, gateway, versions, onReload, now = Da
   }, [onReload]);
 
   return {
-    document, state, status, canUndo: canUndo(state), canRedo: canRedo(state), edit, publishing, publish, loadNewer,
+    document, state, status, canUndo: canUndo(state), canRedo: canRedo(state), edit, publishing, publish, restoring, restore, loadNewer,
     undo: useCallback(() => dispatch({ type: "undo" }), []),
     redo: useCallback(() => dispatch({ type: "redo" }), []),
     dismissRefusal: useCallback(() => dispatch({ type: "dismissRefusal" }), []),

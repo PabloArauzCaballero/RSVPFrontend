@@ -31,8 +31,18 @@ async function open(page: Page, width: number, height: number, scheme: "light" |
   });
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-  await page.goto(`/editor-nativo?c=${MOCK_CELEBRATION_ID}`, { waitUntil: "networkidle" });
+  // Not «networkidle»: the development server keeps a reload socket open.
+  await page.goto(`/editor-nativo?c=${MOCK_CELEBRATION_ID}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("tool-templates")).toBeVisible({ timeout: 60_000 });
+  await previewLoaded(page);
+}
+
+/** The invitation itself is on screen (the site's page answered), not the grey skeleton that stands in while it loads. */
+async function previewLoaded(page: Page): Promise<void> {
+  const area = page.getByTestId("editor-preview");
+  await expect(area.getByTestId("preview-frame-mobile")).toBeVisible({ timeout: 60_000 });
+  await expect(area.getByTestId("preview-loading")).toHaveCount(0, { timeout: 60_000 });
+  await expect(area.getByTestId("preview-error")).toHaveCount(0);
 }
 
 /** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
@@ -41,12 +51,16 @@ async function nothingCut(page: Page, width: number): Promise<void> {
     const root = document.querySelector("[data-testid='design-editor-native']");
     if (!root) return ["no editor"];
     const out: string[] = [];
-    for (const node of root.querySelectorAll<HTMLElement>("button, [role='tab'], [role='switch'], input, textarea, [role='heading'], [data-testid]")) {
+    for (const node of root.querySelectorAll<HTMLElement>("button, [role='tab'], [role='switch'], input, textarea, [role='heading'], [data-testid], [data-testid^='template-card-'] [dir='auto']")) {
       const box = node.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
-      // Cards of a horizontal list scroll inside it on purpose; the list itself must fit.
-      if (node.closest("[data-testid^='template-card-']") && node.closest("[data-testid^='template-card-']") !== node) continue;
-      if (node.matches("[data-testid^='template-card-']")) continue;
+      // Cards of a horizontal list scroll inside it on purpose: a card past the edge is fine, but its name must fit the card.
+      const card = node.closest<HTMLElement>("[data-testid^='template-card-']");
+      if (card) {
+        const own = card.getBoundingClientRect();
+        if (node !== card && (box.right > own.right + 0.5 || box.left < own.left - 0.5)) out.push(`inside ${card.getAttribute("data-testid")}: ${node.getAttribute("data-testid") ?? node.tagName}`);
+        continue;
+      }
       if (box.right > limit + 0.5 || box.left < -0.5) out.push(`${node.getAttribute("data-testid") ?? node.getAttribute("aria-label") ?? node.tagName} ${Math.round(box.left)}-${Math.round(box.right)}`);
     }
     return out;
@@ -66,7 +80,6 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     test(`editor nativo ${width}x${height} ${scheme}: una barra, cinco herramientas de 44 pt, hoja de media altura y nada cortado`, async ({ page }) => {
       const tag = `${width}x${height}-${scheme}`;
       await open(page, width, height, scheme);
-      await page.waitForTimeout(1500);
       await shot(page, `${tag}-01-editor`);
       await expect(page.getByTestId("editor-back")).toHaveCount(1);
       const tabs = page.getByRole("tab");
@@ -84,8 +97,10 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
         expect(sheet.height).toBeLessThanOrEqual(height * 0.55);
         expect(area.y + area.height).toBeLessThanOrEqual(sheet.y + 1);
         expect(area.height).toBeGreaterThan(height * 0.2);
-        await page.waitForTimeout(tool === "templates" ? 2500 : 400);
+        await previewLoaded(page);
         if (tool === "templates") {
+          // Each card's own frame has loaded the template (no skeleton left inside the sheet).
+          await expect(page.getByTestId(`sheet-${tool}`).getByTestId("preview-loading")).toHaveCount(0, { timeout: 60_000 });
           // The first card, picture and name, is whole inside the sheet without scrolling it, even on an iPhone SE.
           const card = (await page.locator("[data-testid^='template-card-']").first().boundingBox())!;
           expect(card.y + card.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
@@ -93,6 +108,15 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
         await nothingCut(page, width);
         await shot(page, `${tag}-0${index + 2}-${tool}`);
       }
+
+      // The handle raises a long tool to almost the whole screen; the invitation keeps a strip in view.
+      await page.getByTestId("tool-style").click();
+      await page.getByTestId("sheet-handle").click();
+      const tall = (await page.getByTestId("sheet-style").boundingBox())!;
+      expect(tall.height).toBeGreaterThan(height * 0.6);
+      expect((await page.getByTestId("editor-preview").boundingBox())!.height).toBeGreaterThan(40);
+      await shot(page, `${tag}-08-hoja-grande`);
+      await page.getByTestId("sheet-handle").click();
 
       // Sections: the arrows move a section and save on their own; the status says so.
       await page.getByTestId("tool-sections").click();

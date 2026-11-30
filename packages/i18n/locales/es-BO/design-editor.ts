@@ -9,16 +9,17 @@ export const designEditorEsBO = {
   forbidden: "Puedes ver este diseño, pero solo los anfitriones o el planner pueden cambiarlo.",
   notFound: "Esta celebración todavía no tiene un diseño que editar.",
   native: {
-    back: "Atrás", backLabel: "Volver a Plantillas", title: "Tu invitación", loading: "Abriendo el editor…", retry: "Reintentar",
+    back: "Atrás", title: "Tu invitación", retry: "Reintentar",
     leaveTitle: "Hay cambios sin guardar", leaveBody: "Si sales ahora, se pierden. ¿Salir igual?", leave: "Salir", stay: "Seguir editando",
-    preview: "Vista previa de tu invitación",
+    sheet: { grow: "Agrandar la hoja", shrink: "Achicar la hoja" },
+    photos: { use: "Usar {{name}} como foto de portada", inUse: "{{name}}, la foto de portada" },
+    web: { title: "Más opciones en la web", body: "Dibujos, variante de portada, animaciones, espaciado y el nivel Avanzado todavía están solo en el editor web.", action: "Abrir el editor en la web", hint: "Se abre en el navegador; entra con tu misma cuenta." },
     status: { saved: "Guardado", dirty: "Sin guardar", saving: "Guardando…", retrying: "Reintentando…", stopped: "No se guardó" },
     tools: { label: "Herramientas", templates: "Plantillas", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", close: "Cerrar {{tool}}" },
     templates: { hint: "Toca una para probarla con tus datos. Puedes deshacerlo." },
-    sections: { hint: "Enciende, apaga y ordena las partes de tu invitación.", visible: "Se ve", hidden: "Oculta", giftsLocked: "El botón de regalos siempre está en tu invitación: puedes moverlo, pero no quitarlo.", switchLabel: "Mostrar {{section}}", moved: "{{section}} quedó en el lugar {{position}} de {{total}}." },
-    style: { colours: "Tus colores", scheme: "Tema", hexLabel: "{{role}}, código del color", hexInvalid: "Escribe un color como #A1B2C3.", fontsTitle: "Letras", heading: "Títulos", body: "Texto", fontUse: "Usar {{name}} para {{role}}", sample: "Aa" },
-    publish: { body: "Tus invitados ven la última versión que publiques. Mientras tanto, cada cambio se guarda solo como borrador.", blockedHint: "Primero hay que resolver el guardado." },
-    stoppedTitle: "No pudimos guardar tus últimos cambios"
+    sections: { hint: "Enciende, apaga y ordena las partes de tu invitación.", visible: "Se ve", hidden: "Oculta", giftsLocked: "El botón de regalos siempre está en tu invitación: puedes moverlo, pero no quitarlo.", moved: "{{section}} quedó en el lugar {{position}} de {{total}}." },
+    style: { colours: "Tus colores", scheme: "Tema", hexLabel: "{{role}}, código del color", hexInvalid: "Escribe un color como #A1B2C3.", fontsTitle: "Letras", heading: "Títulos", body: "Texto", fontUse: "Usar {{name}} para {{role}}", sample: "Aa", allFonts: "Ver todas las letras" },
+    publish: { body: "Tus invitados ven la última versión que publiques. Mientras tanto, cada cambio se guarda solo como borrador.", blockedHint: "Primero hay que resolver el guardado." }
   },
   mode: { label: "Nivel del editor", basic: "Básico", advanced: "Avanzado" },
   canvas: { label: "Lienzo", mobile: "Móvil", desktop: "Escritorio" },

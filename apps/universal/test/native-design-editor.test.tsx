@@ -1,7 +1,10 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 import { design } from "@rsvp/celebration-theme";
+import { moveSection, setCoverPhoto } from "@rsvp/design-editor/core";
+import { themeFromTemplate, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
+import { PreviewFrame } from "../src/host/preview-stage";
 import { DesignEditorScreen as NativeEditor } from "../src/host/design-editor-screen.native";
 import { DesignEditorScreen as WebEditor } from "../src/host/design-editor-screen";
 import { catalogueStylesheetUrl, fontFileFromCss } from "../src/host/native-editor/catalogue-fonts-model";
@@ -20,6 +23,20 @@ const document = design.convertV1ToV2(
 );
 const record = { id: "d-1", kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño de la invitación", draftVersion: 4, publishedVersion: 1, hasUnpublishedChanges: true, document, createdAt: "2026-11-24T00:00:00Z", updatedAt: "2026-11-24T00:00:00Z" };
 type Doc = typeof document;
+
+/**
+ * A v2 design as the server keeps them, richer than a converted template: the host's own HTML and CSS, a monogram, an element of
+ * the story hidden by hand and a block of a type this app does not know yet. The editor must carry all of it untouched.
+ */
+const storyPage = document.pages.find((page) => page.section === "story") as design.DesignPage;
+const STORY_ELEMENT = storyPage.canvases.mobile.elements[0]?.id ?? "";
+const rich: Doc = {
+  ...document,
+  custom: { ...document.custom, html: "<p class=\"mio\">Hola</p>", css: ".mio { color: #123456; }" },
+  tokens: { ...document.tokens, typography: { ...document.tokens.typography, monogram: { family: "great-vibes", weights: [400] } } },
+  blocks: [...document.blocks, { id: "future-1", type: "futureThing", config: { anything: true } } as unknown as Doc["blocks"][number]],
+  pages: document.pages.map((page) => (page !== storyPage ? page : { ...page, canvases: { ...page.canvases, mobile: { ...page.canvases.mobile, elements: [...page.canvases.mobile.elements, { ...(page.canvases.mobile.elements[0] as design.DesignElement), id: "el-story-hidden", block: "future-1", y: 40, visible: false }] } } }))
+};
 
 function handlers(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
@@ -48,7 +65,9 @@ describe("L4 · editor nativo en el teléfono", () => {
   it("una sola barra con atrás estándar, la invitación real arriba y cinco herramientas abajo, sin el editor web dentro", async () => {
     await openNative();
     const header = screen.getByTestId("editor-back");
-    expect(header.getAttribute("aria-label")).toBe("Volver a Plantillas");
+    // The accessible name is the visible word (WCAG 2.5.3: «Toca Atrás» works with Voice Control) and never names a destination it cannot know.
+    expect(header.getAttribute("aria-label")).toBe("Atrás");
+    expect(header.textContent).toContain("Atrás");
     expect(header.querySelector("[data-nav-icon]")?.getAttribute("data-nav-icon")).toBe("chevronBack");
     expect(screen.getAllByTestId("editor-back")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "Tu invitación" })).toBeTruthy();
@@ -64,7 +83,7 @@ describe("L4 · editor nativo en el teléfono", () => {
   it("cada herramienta se abre en una hoja con su nombre, se cierra con la X o tocando la misma pestaña", async () => {
     await openNative();
     tool("sections");
-    expect(screen.getByRole("region", { name: "Secciones" })).toBeTruthy();
+    expect(screen.getByRole("tabpanel", { name: "Secciones" })).toBeTruthy();
     expect(screen.getByTestId("tool-sections").getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Cerrar Secciones" }));
     expect(screen.queryByTestId("sheet-sections")).toBeNull();
@@ -128,11 +147,17 @@ describe("L4 · editor nativo en el teléfono", () => {
     tool("style");
     fireEvent.click(screen.getByRole("button", { name: "Usar la paleta Salvia" }));
     expect(screen.getByRole("button", { name: "Salvia, la paleta en uso" })).toBeTruthy();
+    // Every family is a download: the full list only comes on request.
+    expect(screen.queryByTestId("font-heading-great-vibes")).toBeNull();
+    fireEvent.click(screen.getByTestId("fonts-all"));
     const sample = screen.getByTestId("font-heading-great-vibes");
     expect(within(sample).getByText("Great Vibes").style.fontFamily).toContain("Great Vibes");
     fireEvent.click(sample);
     const accent = screen.getByTestId("colour-light-accent");
     fireEvent.change(accent, { target: { value: "#12345" } });
+    // A code being typed is not wrong yet: the error waits until the host leaves the field.
+    expect(screen.queryByText("Escribe un color como #A1B2C3.")).toBeNull();
+    fireEvent.blur(accent);
     expect(screen.getByText("Escribe un color como #A1B2C3.")).toBeTruthy();
     fireEvent.change(accent, { target: { value: "#123456" } });
     await waitFor(() => {
@@ -203,6 +228,107 @@ describe("L4 · editor nativo en el teléfono", () => {
     expect(screen.queryByTestId("editor-refusal")).toBeNull();
   });
 
+  it("Secciones: al volver a encender una sección, lo que se había ocultado a mano dentro sigue oculto (m2)", async () => {
+    const { calls } = await openNative({ "GET /media/celebrations/c-1/design": () => ({ ...record, document: rich }) });
+    tool("sections");
+    fireEvent.click(screen.getByRole("switch", { name: "Nuestra historia" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Nuestra historia" }));
+    await waitFor(() => expect(saved(calls).length).toBeGreaterThan(0));
+    await settle();
+    const story = saved(calls).at(-1)?.pages.find((page) => page.section === "story")?.canvases.mobile.elements ?? [];
+    expect(story.map((element) => [element.id, element.visible])).toEqual([[STORY_ELEMENT, true], ["el-story-hidden", false]]);
+  });
+
+  it("un diseño v2 guardado con código propio, monograma, un elemento oculto y un bloque desconocido abre sin guardar y se guarda idéntico salvo el cambio", async () => {
+    const { calls } = await openNative({ "GET /media/celebrations/c-1/design": () => ({ ...record, document: rich }) });
+    for (const id of ["templates", "texts", "sections", "style", "publish"]) tool(id);
+    await settle(120);
+    expect(saved(calls)).toHaveLength(0);
+    tool("sections");
+    fireEvent.click(screen.getByRole("button", { name: "Bajar Nuestra historia" }));
+    await waitFor(() => expect(saved(calls)).toHaveLength(1));
+    expect(JSON.stringify(saved(calls)[0])).toBe(JSON.stringify(moveSection("story", 1)(rich)));
+  });
+
+  it("Estilo: la foto de portada se elige mirándola y se quita, con la misma operación que la web", async () => {
+    const asset = (id: string, name: string) => ({ id, celebrationId: "c-1", filename: name, status: "PROCESSED", purpose: "background", hidden: false, isCover: false, width: 800, height: 600, variants: { thumb: `https://cdn.test/${id}-thumb.jpg`, small: `https://cdn.test/${id}.jpg` }, createdAt: "2026-11-30T00:00:00Z" });
+    const { calls } = await openNative({ "GET /media/celebrations/c-1/assets": () => ({ items: [asset("m-1", "playa.jpg"), asset("m-2", "jardin.jpg")] }) });
+    tool("style");
+    const photo = await screen.findByRole("button", { name: "Usar jardin.jpg como foto de portada" });
+    // The card is the picture (its thumbnail), not the file name: the name is only its accessible label.
+    expect(within(photo).queryByText("jardin.jpg")).toBeNull();
+    fireEvent.click(photo);
+    expect(screen.getByRole("button", { name: "jardin.jpg, la foto de portada" })).toBeTruthy();
+    await waitFor(() => expect(saved(calls).at(-1)?.pages[0]?.background).toEqual(setCoverPhoto("m-2")(document).pages[0]?.background));
+    fireEvent.click(screen.getByTestId("cover-photo-remove"));
+    await waitFor(() => expect(saved(calls).at(-1)?.pages[0]?.background).toBeUndefined());
+  });
+
+  it("Publicar: el historial en la zona de la celebración y restaurar con confirmación, sin publicar", async () => {
+    const alert = vi.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const restored = moveSection("story", 1)(document);
+    const { calls } = await openNative({
+      "GET /media/designs/d-1/versions": () => ({ items: [{ version: 1, label: "Inicial", createdBy: "u-host", createdAt: "2026-11-20T15:30:00Z" }] }),
+      "POST /media/designs/d-1/versions/1/restore": () => ({ ...record, draftVersion: 5, document: restored })
+    });
+    tool("publish");
+    expect(await screen.findByText("Versión 1 · Inicial")).toBeTruthy();
+    expect(screen.getByText(/11:30/)).toBeTruthy(); // 15:30 UTC is 11:30 in La Paz, whatever the phone's zone
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar versión 1" }));
+    expect(calls.filter((call) => call.path.endsWith("/restore"))).toHaveLength(0); // it asks first
+    const [title, , buttons] = alert.mock.calls[0] ?? [];
+    expect(title).toBe("Restaurar versión 1");
+    act(() => { buttons?.find((button) => button.text === "Sí, restaurar la versión 1")?.onPress?.(); });
+    expect(await screen.findByText(/Versión 1 copiada al borrador/)).toBeTruthy();
+    expect(calls.find((call) => call.path.endsWith("/restore"))?.headers.get("if-match")).toBe('"4"');
+    expect(calls.filter((call) => call.path.endsWith("/publish"))).toHaveLength(0);
+    // One undoable step: «Deshacer» brings the previous draft back.
+    expect(screen.getByTestId("editor-undo").getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("Publicar: lleva al editor web, en el navegador, para lo que el teléfono todavía no tiene", async () => {
+    vi.stubEnv("EXPO_PUBLIC_APP_URL", "https://app.example.test/");
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
+    await openNative();
+    tool("publish");
+    fireEvent.click(await screen.findByRole("link", { name: "Abrir el editor en la web" }));
+    expect(open).toHaveBeenCalledWith("https://app.example.test/diseno?c=c-1");
+    vi.unstubAllEnvs();
+  });
+
+  it("Plantillas: sin conexión, la miniatura es un fondo del color de la plantilla, sin mensajes ni botones muertos", () => {
+    const theme = themeFromTemplate(null, ["story"]);
+    const view = { celebrationId: "c-1", slug: "ana", locale: "es-BO", availableLocales: ["es-BO"], eventType: { code: "WEDDING", name: "Boda", hostRoles: [] }, enabledSections: ["story"], timeZone: "America/La_Paz", currency: "BOB", templateId: null, content: { title: "Ana y Luis" }, localTimes: {}, rsvpDeadline: null, publishedAt: null, version: 1 } as unknown as PublicCelebrationView;
+    const { client } = fakeClient({});
+    renderApp(<PreviewFrame device="mobile" theme={theme} view={view} label="Miniatura" decorative />, client);
+    act(() => { webViews.byId.get("preview-frame-mobile")?.onError?.(); });
+    expect(screen.getByTestId("preview-placeholder")).toBeTruthy();
+    expect(screen.queryByTestId("preview-retry")).toBeNull();
+    expect(screen.queryByText(/No pudimos/)).toBeNull();
+    cleanup();
+    // The big preview keeps saying what happened and offering a retry.
+    renderApp(<PreviewFrame device="mobile" theme={theme} view={view} label="Vista previa" />, client);
+    act(() => { webViews.byId.get("preview-frame-mobile")?.onError?.(); });
+    expect(screen.getByTestId("preview-retry")).toBeTruthy();
+  });
+
+  it("el tirador agranda la hoja a casi toda la pantalla y la vuelve a achicar", async () => {
+    await openNative();
+    tool("style");
+    const handle = screen.getByRole("button", { name: "Agrandar la hoja" });
+    expect(handle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(handle);
+    expect(screen.getByRole("button", { name: "Achicar la hoja" }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Achicar la hoja" }));
+    expect(screen.getByRole("button", { name: "Agrandar la hoja" })).toBeTruthy();
+  });
+
+  it("Textos: un botón con texto automático lo muestra dentro del campo vacío", async () => {
+    await openNative();
+    tool("texts");
+    expect(screen.getByLabelText("Texto del botón de regalos").getAttribute("placeholder")).toBe("Ver regalos");
+  });
+
   it("en inglés todo el editor habla inglés", async () => {
     const api = fakeClient(handlers());
     renderApp(<NativeEditor celebrationId="c-1" onNavigate={vi.fn()} />, api.client, undefined, "en-US");
@@ -210,6 +336,18 @@ describe("L4 · editor nativo en el teléfono", () => {
     expect(within(screen.getByRole("tablist")).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Templates", "Texts", "Sections", "Style", "Publish"]);
     expect(screen.getByTestId("editor-back").textContent).toContain("Back");
     expect(screen.getByTestId("save-status").textContent).toBe("Saved");
+  });
+});
+
+describe("L4 · sin celebración elegida", () => {
+  it("la web y el teléfono lo dicen sin pedir nada al servidor", async () => {
+    for (const Screen of [WebEditor, NativeEditor]) {
+      const api = fakeClient(handlers());
+      renderApp(<Screen onNavigate={vi.fn()} />, api.client);
+      expect(await screen.findByText("Elige una celebración para diseñar su invitación.")).toBeTruthy();
+      expect(api.calls).toHaveLength(0);
+      cleanup();
+    }
   });
 });
 

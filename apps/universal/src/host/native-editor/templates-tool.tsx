@@ -10,7 +10,7 @@ import { useStyles } from "../ui";
 import { DesignLivePreview } from "../design-live-preview";
 import type { DesignEditorSources } from "../design-editor-data";
 import type { DesignSession } from "./use-design-session";
-import { chosenStyle, SheetGroup, SheetStatus, useSourceList } from "./parts";
+import { chosenStyle, SheetGroup, SheetStatus, smallText, useSourceList } from "./parts";
 
 /** The thumbnail follows the screen: on an iPhone SE the whole card (picture and name) fits the half-height sheet without scrolling. */
 const THUMB_SHARE = 0.21;
@@ -30,7 +30,7 @@ export const thumbSize = (windowHeight: number): { readonly width: number; reado
 function TemplateThumb({ celebration, eventType, template, size }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly template: TemplateChoice; readonly size: { readonly width: number; readonly height: number } }): ReactNode {
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size.width, height: size.height, overflow: "hidden", borderRadius: radius.md }}>
-      <DesignLivePreview celebration={celebration} eventType={eventType} document={template.document} canvas="mobile" height={size.height} />
+      <DesignLivePreview celebration={celebration} eventType={eventType} document={template.document} canvas="mobile" height={size.height} decorative />
     </View>
   );
 }
@@ -53,7 +53,8 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
         showsHorizontalScrollIndicator={false}
         // Each thumbnail is a page of the site: only the cards near the screen keep one.
         initialNumToRender={3}
-        windowSize={3}
+        windowSize={2}
+        maxToRenderPerBatch={2}
         removeClippedSubviews
         contentContainerStyle={{ gap: spacing[3], paddingVertical: spacing[1] }}
         accessibilityLabel={t("designEditor.basic.template.label")}
@@ -65,9 +66,9 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
               onPress={() => session.edit(applyTemplateDocument(item.document))} testID={`template-card-${item.id}`}
               style={({ pressed }) => [{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
               <TemplateThumb celebration={sources.celebration} eventType={sources.eventType} template={item} size={size} />
-              <View style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: spacing[1], paddingHorizontal: spacing[1] }}>
-                <Text numberOfLines={2} style={[styles.label, { flex: 1 }]}>{item.name}</Text>
-                {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden><NavIcon name="check" size={16} color={palette.text} /></View> : null}
+              <View style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: spacing[1] }}>
+                <Text numberOfLines={2} style={styles.label}>{item.name}</Text>
+                {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><NavIcon name="check" size={14} color={palette.text} /><Text style={[styles.muted, smallText]}>{t("designEditor.looks.inUse")}</Text></View> : null}
               </View>
             </Pressable>
           );
