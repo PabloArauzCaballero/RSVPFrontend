@@ -1,23 +1,24 @@
 # Mejora móvil: estado de los carriles
 
-Última revisión: 2026-11-30 11:50 UTC (orquestadora, ejecución programada).
+Última revisión: 2026-11-30 14:45 UTC (orquestadora, ejecución programada).
 Rama base: `chore/deploy-contabo-coolify`.
 
 | Carril | PR | Estado | Último commit | Bloqueantes abiertos | % estimado | Qué falta |
 |---|---|---|---|---|---|---|
-| M1 rendimiento | #261 (borrador) | En curso. CI: `deploy-config` y `lighthouse` en verde; `affected` todavía corriendo | `7c2b278` · 11:38 · jsdom con el AbortController del runtime | Ninguno. El revisor todavía no lo reseñó | 65 % | Esperar `affected` en verde y la reseña. Falta el recorrido en entorno real que pide `rsvp-pr-gate` (iOS/Android, backend TEST) |
-| M2 diseño | #259 (borrador) | En curso. Ya respondió a la reseña con un commit nuevo (ronda 2) | `8073ea2` · 11:46 · re-render solo al cruzar 600 px, tarjetas de regalos al ancho de la lista y pruebas | Reseña 11:39 sin bloqueantes de código: 3 importantes (impacto de `ui.tsx` en otros carriles, ancho a 1280, pruebas que faltan). La ronda 2 parece cubrirlos; falta que el revisor lo confirme | 60 % | Avisar a M1, M3 y M4 del cambio de `styles.card`; corregir los menores (fila «recién llegada», comentario de `celebrations.tsx`, «Enviar» en cada fila); evidencia en entorno real y nuevas líneas base de `test:visual` |
-| M3 perfil y configuración | #260 (borrador) | En curso. Sin respuesta a la reseña de las 11:39 | `59aab8c` · 11:13 · «Más» pasa a ser Perfil | Reseña sin bloqueantes de código: 3 importantes (botón «Volver al perfil» grande, Contraseña repetida, bandeja de avisos escondida en Preferencias) | 55 % | Atender los 3 importantes y los menores; citar `Corrige: B6` (o parcial) en el cuerpo; recorrido real contra TEST, sobre todo «Eliminar cuenta» (irreversible) |
-| M4 editor de plantillas | Sin PR | Sin empezar: la rama `feat/m4-editor-plantillas` no existe en el remoto | — | — | 0 % | Crear la rama desde `chore/deploy-contabo-coolify`, capturar el editor actual como punto de partida y abrir el PR en borrador con la propuesta |
+| M1 rendimiento | #261 | **Fusionado** por el dueño a las 14:27 | `7c2b278` · 11:38 · jsdom con el AbortController del runtime | Ninguno. La reseña de las 14:36 llegó después de fusionar y deja 4 importantes sin atender | 85 % | PR de seguimiento: plazo vencido mostrado como error genérico (`ui.tsx:205`, `failure.ts:24`, `errors.ts:21`); `busy` en «Reintentar» (`gate.tsx:108`); 32 s de esqueleto siguen siendo mucho; pantallas ocultas pierden datos a los 5 min (`query-hooks`) |
+| M2 diseño | #259 | **Fusionado** por el dueño a las 14:42 | `8073ea2` · 11:46 · ronda 2 | Ninguno. La reseña de las 14:36 confirma 4 de 7 hallazgos; queda 1 importante | 85 % | PR de seguimiento: Invitados a 390 tiene ~590 px de controles antes del primer invitado; dos menores (prueba de ancho, propuesta del hallazgo 6) |
+| M3 perfil y configuración | #260 | **Fusionado** por el dueño a las 14:35 | `280ac0d` · 11:50 · respuesta a la revisión | Ninguno. Reseña de las 14:36: queda 1 importante y 3 menores | 90 % | PR de seguimiento: «volver» va en la ranura `menu` de `Screen` y no en la cabecera (`account-screens.tsx:42`); prueba que lo afirme; literales `44`/`15`/`720` en vez de tokens |
+| M4 editor de plantillas | #262 (borrador) | En curso, pero **parado**: 2 h 40 min sin commits y 10 commits detrás de la base | `62a7eb7` · 12:05 · publicar a un toque, guardado visible (pasada 3) | 3 reseñas de las 14:36 sin respuesta (ninguna bloqueante de código): 4 importantes | 50 % | Traer la base; colores personalizados que se pisan (`setBasicColour`); foco perdido al abrir «Publicar»; error de guardado ilegible a 390; herramientas fuera de pantalla a 390; imágenes rotas en el PR. Se le dejó el siguiente paso en el PR |
+| M5 bienvenida y transición | Sin PR | **Sin empezar**: debía arrancar a las 13:00 y la rama `feat/m5-bienvenida` no existe en el remoto | — | — | 0 % | Crear la rama desde `chore/deploy-contabo-coolify` (que ya trae M2 y M3), abrir el PR en borrador con la propuesta del onboarding paginado y la transición de inicio |
 
 ## Archivos tocados por más de un carril
 
-No hay ningún archivo en común entre #259, #261 y #260 (comparación de las listas de archivos de cada PR). Hay dos riesgos de propiedad que no se ven como conflicto de archivos:
-
-- **`apps/universal/src/host/content-editor.tsx`** lo toca M2 (#259). Las pantallas del editor son de **M4**. M4 todavía no empezó, así que M2 puede seguir, pero cuando M4 abra su rama tiene que partir de este cambio o coordinarlo con M2.
-- **`apps/universal/src/host/ui.tsx`** (M2) cambia el relleno de `styles.card` en todas las pantallas, también las de cuenta de M3 y el editor de M4. Las capturas de M3 cambiarán cuando entre M2.
+- #262 (M4) no comparte archivos con #259, #260 ni #261.
+- **`apps/universal/src/host/content-editor.tsx`** lo cambió M2 (ya fusionado). Su dueño es **M4**, que tiene que traer la base y revisarlo.
+- **Barra inferior (`shell.tsx`)**: dueño **M3**. Ni M4 (si oculta la barra al editar) ni M5 deben editarla sin coordinar.
+- **Onboarding**: M2 ya está fusionado. M5 debe partir de la base actual y es dueño de la bienvenida y de la transición de inicio; no debe rehacer pantallas del anfitrión de M2.
 
 ## Notas
 
-- La barra inferior es de M3. M2 dejó para M3 la tira de pestañas de sección que corta etiquetas a 390 px (`shell.tsx`).
-- Ningún carril tiene todavía el recorrido en entorno real (iOS/Android y backend TEST): ningún PR puede pasar a «listo».
+- Los tres carriles fusionados tienen hallazgos importantes posteriores a la fusión. Conviene un PR de seguimiento por carril, citando la reseña.
+- Ningún PR mostró todavía el recorrido en entorno real (iOS/Android y backend TEST) que pide `rsvp-pr-gate`.
