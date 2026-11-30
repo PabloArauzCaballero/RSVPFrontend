@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, Text, View } from "react-native";
+import { AccessibilityInfo, AppState, findNodeHandle, Platform, ScrollView, Text, View } from "react-native";
 import { useArchivedCelebrations, useCelebrationGiftCounts, useCelebrationGuestCounts, useDuplicateCelebration, useEventTypes, useMyCelebrations, useSetArchived, type Celebration } from "@rsvp/query-hooks";
 import { useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { formatDate } from "@rsvp/celebration-theme/model";
+import { eventInstantsOf, eventPhaseAt, formatDate } from "@rsvp/celebration-theme/model";
+import { useEventClock } from "@rsvp/celebration-theme/event-clock";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { canUseHostWorkspace } from "./gate";
 import { asText, isCalendarDate } from "./content-draft";
@@ -86,6 +87,13 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   const archivedView = view === "archived";
   // The server may or may not leave archived ones out of the plain list: this view never shows them.
   const celebrations = useMemo(() => (query.data?.items ?? []).filter((celebration) => (archivedView ? celebration.status === "ARCHIVED" : celebration.status !== "ARCHIVED")), [query.data, archivedView]);
+  const dated = useMemo(() => celebrations.map((celebration) => ({ celebration, instants: eventInstantsOf(celebration) })), [celebrations]);
+  const [now, refreshClock] = useEventClock(dated.map(({ celebration, instants }) => celebration.status === "PUBLISHED" ? instants.endsAt : null));
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") refreshClock(); });
+    return () => subscription.remove();
+  }, [refreshClock]);
   const ids = celebrations.map((celebration) => celebration.id);
   const guestCounts = useCelebrationGuestCounts(client, ids);
   const giftCounts = useCelebrationGiftCounts(client, ids);
@@ -95,14 +103,15 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   // The previous totals stay on screen while new ones load; an id they do not know yet is unknown, not zero.
   const countOf = (map: ReadonlyMap<string, number> | null, placeholder: boolean, id: string): number | null => (map === null ? null : (map.get(id) ?? (placeholder ? null : 0)));
   const typeNames = useMemo(() => new Map((types.data?.items ?? []).map((type) => [type.code, type.name] as const)), [types.data]);
-  const rows: readonly EventRow[] = celebrations.map((celebration) => {
-    const eventDate = asText(celebration.content["eventDate"]);
+  const rows: readonly EventRow[] = dated.map(({ celebration, instants }) => {
+    const eventDate = instants.startsAt === null ? null : new Date(instants.startsAt);
     return {
       celebration,
+      displayStatus: celebration.status === "PUBLISHED" && eventPhaseAt(instants, now) === "FINISHED" ? "FINISHED" : celebration.status,
       title: asTitle(celebration, t("host.picker.untitled")),
       typeName: typeNames.get(celebration.eventTypeCode) ?? celebration.eventTypeCode ?? t("host.picker.unknownType"),
-      dateText: eventDate ? formatDate(eventDate, celebration.timeZone, locale) : t("host.picker.noDate"),
-      dateShort: eventDate ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: celebration.timeZone }).format(new Date(eventDate)) : t("host.picker.noDate"),
+      dateText: eventDate ? formatDate(eventDate.toISOString(), celebration.timeZone, locale) : t("host.picker.noDate"),
+      dateShort: eventDate ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: celebration.timeZone }).format(eventDate) : t("host.picker.noDate"),
       confirmed: countOf(confirmedById, guestCounts.isPlaceholderData, celebration.id),
       gifts: countOf(giftsById, giftCounts.isPlaceholderData, celebration.id)
     };

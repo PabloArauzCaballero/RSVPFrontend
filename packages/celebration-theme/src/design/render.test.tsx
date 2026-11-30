@@ -21,6 +21,24 @@ const html = (name: (typeof NAMES)[number], extra: Partial<Parameters<typeof Cel
   renderToStaticMarkup(<CelebrationRenderer theme={themeFromTemplate(designTemplate(name), WEDDING_VIEW.enabledSections)} view={WEDDING_VIEW} gallery={GALLERY} t={t} now={NOW} basePath="/c/ana-y-luis" {...extra} />);
 
 describe("the three prototyped templates as design documents v2", () => {
+  it("shows the current phase in covers and countdown blocks, respecting the cover switch", () => {
+    const theme = themeFromTemplate(designTemplate("marfil"), WEDDING_VIEW.enabledSections);
+    const design = theme.design;
+    if (!design) throw new Error("Expected a v2 theme");
+    const view = { ...WEDDING_VIEW, eventTiming: {
+      startsAt: "2026-12-19T23:00:00Z", endsAt: "2026-12-21T21:40:00Z", phase: "UPCOMING" as const
+    } };
+    const firstDay = new Date("2026-12-20T15:00:00Z");
+    const finish = new Date("2026-12-21T21:40:00Z");
+    const blocks = design.blocks.map((block) => block.type === "cover" ? { ...block, config: { ...block.config, countdown: "off" } } : block);
+    const hidden = parse(html("marfil", { theme: { ...theme, design: { ...design, blocks } }, view, now: finish }));
+    expect(hidden.querySelector(".cdesign-cover .celebration-countdown")).toBeNull();
+    expect(parse(html("marfil", { view, now: firstDay })).querySelector(".cdesign-cover .celebration-countdown")?.textContent).toBe("celebration.hero.inProgress");
+    const standalone = { ...design, blocks: blocks.map((block) => block.type === "cover" ? { ...block, type: "countdown" } : block) };
+    const rendered = parse(html("marfil", { theme: { ...theme, design: standalone }, view, now: finish }));
+    expect(rendered.querySelector(".celebration-countdown")?.textContent).toBe("celebration.hero.finished");
+  });
+
   it.each(NAMES)("%s: the renderer can read it and its theme keeps what the v1 consumers read", (name) => {
     const template = designTemplate(name);
     const design = readDesign(template.theme);

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Notification API",
-    "version": "1.5.0",
-    "description": "Lane 23: authorized celebration recipients, own preferences and notification status. Legacy devices belong to lane 24; root preferences deprecated pending frontend adoption. Lane 24 registers scoped installations and exposes per-device push ticket/receipt status. Provider acceptance is not proof of physical reception. 1.3.0: guests may be reachable by phone only (E.164 from Guest becomes SMS and WHATSAPP contacts) and a host can synchronize every guest of a celebration with one bulk call, which also releases events held in WAITING_CONTEXT. 1.4.0: Notification.readAt and POST .../notifications/{notificationId}/read (host and guest, idempotent, own notifications only); per-recipient quiet hours (quietHours, source RECIPIENT or DEFAULT) and per-event-type preferences (eventTypes keyed by template, only the types of the caller's audience) on GET/PATCH preferences. 1.5.0: a host with MANAGE access becomes a HOST recipient automatically on first GET/PATCH preferences or GET notifications (in-app INBOX channel, inherits the celebration locale, no contact data) and receives hostRsvpConfirmed, hostRsvpDeclined and hostRsvpChanged notices besides companionRequested; Notification.channel gains INBOX (never sent to a provider, no outbox event). Compatibility: Preferences and Notification only gain fields; PATCH {channels} keeps working; clients must tolerate new properties and enum values."
+    "version": "1.6.0",
+    "description": "Lane 23: authorized celebration recipients, own preferences and notification status. Legacy devices belong to lane 24; root preferences deprecated pending frontend adoption. Lane 24 registers scoped installations and exposes per-device push ticket/receipt status. Provider acceptance is not proof of physical reception. 1.3.0: guests may be reachable by phone only (E.164 from Guest becomes SMS and WHATSAPP contacts) and a host can synchronize every guest of a celebration with one bulk call, which also releases events held in WAITING_CONTEXT. 1.4.0: Notification.readAt and POST .../notifications/{notificationId}/read (host and guest, idempotent, own notifications only); per-recipient quiet hours (quietHours, source RECIPIENT or DEFAULT) and per-event-type preferences (eventTypes keyed by template, only the types of the caller's audience) on GET/PATCH preferences. 1.5.0: a host with MANAGE access becomes a HOST recipient automatically on first GET/PATCH preferences or GET notifications (in-app INBOX channel, inherits the celebration locale, no contact data) and receives hostRsvpConfirmed, hostRsvpDeclined and hostRsvpChanged notices besides companionRequested; Notification.channel gains INBOX (never sent to a provider, no outbox event). Compatibility: Preferences and Notification only gain fields; PATCH {channels} keeps working; clients must tolerate new properties and enum values. 1.6.0 (additive, decision 14 of 2026-11-29; provisional version pending VERSIONES.md): the invitation e-mail. POST /webhooks/resend receives Resend's delivery notices (email.sent, delivered, bounced, complained, failed). It is public by design and authenticated by the Svix signature (svix-id, svix-timestamp, svix-signature, five-minute tolerance, secret RESEND_WEBHOOK_SECRET); a bad or stale signature answers 401, no configured secret 503, and a notice for an e-mail this service did not send is acknowledged with 200 and ignored. GET /email/unsubscribe?t=<signed token> shows a confirmation page and changes nothing (mail scanners open links); POST /email/unsubscribe?t=<signed token> (RFC 8058 one-click, `List-Unsubscribe=One-Click`, or the page's own form) adds the address, by keyed hash only, to the suppression list that is consulted before every send. Both are public, never indexed, no-store. The token names the send, never the address; it is valid for one year. Through the gateway they are /notifications/webhooks/resend and /notifications/email/unsubscribe."
   },
   "servers": [
     {
@@ -2878,6 +2878,290 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/resend": {
+      "post": {
+        "operationId": "receiveResendWebhook",
+        "summary": "Resend delivery notices for the invitation e-mails",
+        "security": [],
+        "parameters": [
+          {
+            "name": "svix-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "svix-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{9,12}$"
+            }
+          },
+          {
+            "name": "svix-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "One or more `v1,<base64 HMAC-SHA256>` separated by spaces."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "data"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "examples": [
+                      "email.delivered"
+                    ]
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "email_id": {
+                        "type": "string"
+                      },
+                      "bounce": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acknowledged (also for notices this service ignores)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/email/unsubscribe": {
+      "get": {
+        "operationId": "showInvitationEmailUnsubscribe",
+        "summary": "Ask for confirmation before unsubscribing (changes nothing)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "t",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024,
+              "description": "Signed token of the unsubscribe link; it names the send, never the address."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Small self-contained HTML page (es or en by Accept-Language).",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Small self-contained HTML page (es or en by Accept-Language).",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "unsubscribeInvitationEmail",
+        "summary": "Stop invitation e-mails to the address (RFC 8058 one-click or the page's form)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "t",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024,
+              "description": "Signed token of the unsubscribe link; it names the send, never the address."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "List-Unsubscribe": {
+                    "type": "string",
+                    "enum": [
+                      "One-Click"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Small self-contained HTML page (es or en by Accept-Language).",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Small self-contained HTML page (es or en by Accept-Language).",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

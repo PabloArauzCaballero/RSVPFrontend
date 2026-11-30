@@ -801,7 +801,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public profile (public once VERIFIED; owner/admin also see the draft) */
+        /**
+         * Public profile (public once VERIFIED; owner/admin also see the draft)
+         * @description 3.15.1 (behavior, no schema change): the logo and the gallery images the team has not approved yet are left out of the PUBLIC profile (logo null, gallery without them; the text stays public). The owner and administrators read every picture. A picture is approved when an administrator approves the MICROSITE item of the moderation queue (it approves the pictures the profile shows then) or when an administrator saves the profile. The directory card (ProviderCard.logoUrl) follows the same rule.
+         */
         get: operations["getMicrosite"];
         /** Replace the profile: description, gallery (media references), hours, social networks, address (owner/admin) */
         put: operations["updateMicrosite"];

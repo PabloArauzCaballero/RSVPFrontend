@@ -1,7 +1,7 @@
 /** Public celebration site (F08, F10) and theme engine (F09). */
 export const celebrationEsBO = {
   sections: { story: "Nuestra historia", schedule: "Itinerario", venues: "Lugares", gallery: "Galería", dressCode: "Código de vestimenta", faq: "Preguntas frecuentes", recommendations: "Recomendaciones", gifts: "Regalos", rsvp: "Confirma tu asistencia" },
-  hero: { countdown_one: "Falta {{count}} día", countdown_other: "Faltan {{count}} días", today: "Es hoy" },
+  hero: { countdown_one: "Falta {{count}} día", countdown_other: "Faltan {{count}} días", today: "Es hoy", inProgress: "En curso", finished: "Finalizado" },
   dock: { label: "Acciones de la invitación" },
   actions: { title: "Confirma y elige tu regalo", label: "Confirmar asistencia y regalos" },
   nav: { label: "Secciones de la celebración", home: "Inicio", providers: "Proveedores para mi evento" },

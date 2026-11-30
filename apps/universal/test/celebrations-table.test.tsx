@@ -78,6 +78,25 @@ describe("E1 · tabla de eventos", () => {
     for (const action of ["Abrir Ana y Luis", "Personalizar Ana y Luis", "Duplicar Ana y Luis", "Archivar Ana y Luis"]) expect(card.getByLabelText(action)).toBeTruthy();
   });
 
+  it("shows Published until the backend end and Finished afterwards in the table and cards", async () => {
+    const startsAt = "2026-11-19T16:00:00Z";
+    const endsAt = "2026-11-21T21:40:00Z";
+    const published = { ...SECOND, eventTiming: { startsAt, endsAt, phase: "UPCOMING" } };
+    const { client } = gateway({}, [CELEBRATION, published]);
+    renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
+    expect(within(await screen.findByTestId("celebration-c-2")).getByText("Publicada")).toBeTruthy();
+    vi.setSystemTime(new Date(endsAt));
+    fireEvent(window, new Event("pageshow"));
+    expect(within(screen.getByTestId("celebration-c-2")).getByText("Finalizada")).toBeTruthy();
+    expect(screen.getByLabelText("Archivar XV de Sofía")).toBeTruthy();
+    setWidth(360);
+    expect(within(screen.getByTestId("events-cards")).getByText("Finalizada")).toBeTruthy();
+    expect(screen.getByText("Borrador")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("view-archived"));
+    expect(await screen.findByText("Archivada")).toBeTruthy();
+    expect(screen.queryByText("Finalizada")).toBeNull();
+  });
+
   it("«Crear otra celebración» está arriba con 0, 1 o varias, y lleva al asistente", async () => {
     for (const [items, label] of [[[], "Crear celebración"], [[CELEBRATION], "Crear otra celebración"], [[CELEBRATION, SECOND], "Crear otra celebración"]] as const) {
       const { client } = gateway({}, items);

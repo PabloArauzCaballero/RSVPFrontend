@@ -1,4 +1,4 @@
-import { LOCATIONS_KEY, MAIN_LOCATION, legacyLink, readLocations, withLocation, type CelebrationLocation } from "@rsvp/celebration-theme/model";
+import { LOCATIONS_KEY, MAIN_LOCATION, eventInstant, eventWallClock, legacyLink, readLocations, withLocation, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import type { Celebration } from "@rsvp/query-hooks";
 import { eventDateInstant } from "./event-date";
 
@@ -79,9 +79,11 @@ export function eventEndDay(celebration: Pick<Celebration, "localTimes">): strin
   return celebration.localTimes?.["eventEndsAt"]?.date ?? "";
 }
 
-/** The end of a multi-day event is stored as its last day at 23:59 (`eventEndsAt`, read in the celebration zone). Same day or empty: one-day event. */
-export function endsAtValue(startDay: string, endDay: string): string | null {
-  return endDay && endDay > startDay ? `${endDay}T23:59` : null;
+export function eventEndClock(celebration: Pick<Celebration, "content" | "localTimes" | "timeZone">): WallClock {
+  const local = wallClockAt(celebration, "eventEndsAt");
+  if (local.date) return local;
+  const instant = eventInstant(celebration.content["eventEndsAt"], celebration.timeZone);
+  return instant === null ? EMPTY : eventWallClock(celebration.timeZone, instant);
 }
 
 /**

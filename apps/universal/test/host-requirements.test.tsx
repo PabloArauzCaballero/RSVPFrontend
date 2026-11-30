@@ -110,8 +110,31 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     fireEvent.click(await screen.findByTestId("event-multi-day"));
     fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
     fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    pickTime("Hora de fin", "");
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T23:59" } }));
+  });
+
+  it("shows a previously saved end in the event zone and keeps the typed end after INVALID_EVENT_END", async () => {
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, eventEndsAt: "2026-12-21T21:40:21.500Z" } };
+    const { client, calls } = fakeClient({
+      ...baseHandlers(stored),
+      "PATCH /celebrations/c-1": () => new HttpFailure(422, {
+        code: "INVALID_EVENT_END", field: "content.eventEndsAt", title: "The event end is invalid"
+      })
+    });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    const end = await screen.findByTestId("field-event-end-time");
+    expect(end.getAttribute("aria-label")).toContain("5:40");
+    pickTime("Hora de fin", "18:25");
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect(await screen.findByText("Revisa la fecha y la hora de fin. El fin debe ser igual o posterior al inicio.")).toBeTruthy();
+    expect(end.getAttribute("aria-invalid")).toBe("true");
+    expect(end.getAttribute("aria-label")).toContain("6:25");
+    expect(screen.queryByText("The event end is invalid")).toBeNull();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T18:25" } });
+    pickTime("Hora de fin", "18:30");
+    expect(end.getAttribute("aria-invalid")).toBeNull();
   });
 
   it("C10 schedule: the last day cannot be before the first and the error sits by its field", async () => {

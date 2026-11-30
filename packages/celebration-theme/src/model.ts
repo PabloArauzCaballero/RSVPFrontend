@@ -10,6 +10,7 @@ export * from "./content.js";
 export * from "./location.js";
 export * from "./map/picker-bridge.js";
 export * from "./format.js";
+export * from "./event-timing.js";
 export * from "./preview-protocol.js";
 export * from "./media/embed.js";
 export * from "./media/variants.js";

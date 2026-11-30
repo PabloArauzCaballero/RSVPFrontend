@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { daysUntil, giftsPath, hasSectionContent, isPhotoImage, readContent, sectionTitleKey, type GalleryImage, type GiftsStatus, type PublicCelebrationView } from "./content.js";
+import { giftsPath, hasSectionContent, isPhotoImage, readContent, sectionTitleKey, type GalleryImage, type GiftsStatus, type PublicCelebrationView } from "./content.js";
+import { Countdown } from "./countdown.js";
 import { drawingById, InvitationArt, ornamentSetById, OrnamentSeparator } from "./art/index.js";
 import { formatDate } from "./format.js";
 import { SECTION_ART } from "./hero-art.js";
@@ -45,8 +46,6 @@ function Hero({ props, cover }: { readonly props: CelebrationRendererProps; read
   const { view, t, theme } = props;
   const content = readContent(view);
   const layout = layoutOf(theme);
-  const days = daysUntil(content.eventDate, props.now ?? new Date());
-  const countdownKey = days ? "celebration.hero.countdown" : "celebration.hero.today";
   // A vector drawing has no raster variants: the worker may make one the automatic cover.
   const image = cover?.variants.full ?? cover?.variants.svg ?? null;
   const heroDrawing = theme.heroArt ? drawingById(theme.heroArt) : undefined;
@@ -63,7 +62,7 @@ function Hero({ props, cover }: { readonly props: CelebrationRendererProps; read
         {ornamentSet ? <OrnamentSeparator set={ornamentSet} className="celebration-ornament" /> : layout.divider === "ornament" ? <Flourish /> : <span className="celebration-rule" aria-hidden="true" />}
         {content.eventDate ? <p className="celebration-date"><time dateTime={content.eventDate}>{formatDate(content.eventDate, view.timeZone, view.locale)}</time></p> : null}
         {content.venueName ? <p className="celebration-venue">{content.venueName}</p> : null}
-        {days !== null ? <p className="celebration-countdown">{t(countdownKey, { count: days })}</p> : null}
+        <Countdown view={view} t={t} now={props.now} />
       </div>
     </header>
   );

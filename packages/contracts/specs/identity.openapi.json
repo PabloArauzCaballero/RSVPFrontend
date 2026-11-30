@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Identity API",
-    "version": "2.3.1",
-    "description": "2.3.1 (documentation only, provisional pending VERSIONES.md): both registration e-mail endpoints declare the 429 with Retry-After that Kong answers over its per-IP limit; no behavior or schema change. 2.3.0 (additive, provisional pending VERSIONES.md; MV-D2/MV-D3 BE-S1 to BE-S4): the e-mail is proved BEFORE the account exists. POST /auth/registration/email-code (requestRegistrationEmailCode) always answers 202 with an empty body for a well-formed address, whether or not it has an account, and also when a limit stops the send: an address without an account gets an e-mail with a 6-digit code (10 minutes, 5 attempts, a new request replaces the code), an address with an account gets an e-mail that says so and links to sign in; the response never says which. At least 60 s between sends and at most 5 per hour and 10 per day per address (silent: the same 202). POST /auth/registration/email-code/verify (verifyRegistrationEmailCode) answers 200 with a single-use `proof` (30 minutes, bound to that address) for the right code and one identical 422 on `code` for every other case (wrong, expired, exhausted, never requested, address with an account). POST /auth/register accepts the optional `registrationProof`: with it the account is created with its e-mail verified (`emailVerified` true, `email_verified` claim true, no verification link) and the proof is spent in the same transaction; an invalid, used, expired or foreign proof answers 422 on `registrationProof` and creates nothing. Without it the legacy behavior stays (verification link, and 409 for an existing address, which still reveals accounts to clients released before the proof) until the operator sets IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF=true, after which a sign-up without the proof answers 422 on `registrationProof` for every address, existing or not. If the address gained an account between the steps the proof holder gets 409 and keeps the proof (they own the mailbox, so it is not an oracle). The two new endpoints are public by design (no account yet), strict in Kong (10/min and 100/h per IP, answered 429 with Retry-After). Notification delivers the e-mails from the events identity.registration.email-code-requested.v1 and identity.registration.account-exists-notified.v1 (AsyncAPI 1.31.0). 2.2.0 (additive, A1): POST /auth/login answers 429 (problem type too-many-attempts, Retry-After in seconds) after repeated failed sign-ins for the same e-mail: by default 5 failures block it for 30 s and each further failure doubles the block up to 15 min (IDENTITY_LOGIN_LOCKOUT_*). Failures are counted per normalized e-mail whether or not an account exists and a blocked e-mail is refused before the password is checked, so the 429 reveals neither the account nor the password. A successful sign-in or a password reset ends the block. Kong's per-IP limit, which also answers 429, stays in front. 2.1.0 (additive, perfil en el registro; supersedes PR #26): POST /auth/register accepts the optional profile givenName, familyName, phone (E.164; separators are removed), country (ISO 3166-1 alpha-2, default BO), city, locale (es-BO|en-US, default from Accept-Language), timeZone (IANA, default America/La_Paz) and marketingOptIn (default false); an invalid value answers 422 naming the field and nothing is created. The 201 adds `profile`. A body with only email and password keeps working and gets the default profile. GET /users/me (getOwnProfile) returns the signed-in account with its profile, termsVersion/termsAcceptedAt (B6) and marketingOptInAt; PATCH /users/me (updateOwnProfile) is a partial update (keys omitted are kept, null clears givenName, familyName, phone or city; email, roles, termsVersion and unknown keys are a 422). Both act only on the token subject. Names and phone are encrypted at rest and deleted with the account (DELETE /users/me); identity.* events do not carry the profile (AsyncAPI unchanged). 2.0.0 (BREAKING, IDENTIDAD-SEG-003): joining an organization takes the invitee's consent. POST /organizations/{id}/members (addOrganizationMember) is retired: it revealed which e-mails have an account (422 vs 201 with the userId) and created the membership without the person's consent. Instead the owner or an ADMIN invites an e-mail with POST /organizations/{id}/invitations, which answers 202 with the same body whether or not the address has an account; Identity e-mails a 7-day single-use link (identity.organization.invitation-requested.v1, IDENTITY_PUBLIC_APP_URL + /invitaciones?invitacion={id}&token=...). Only the invitee creates the membership, with POST /invitations/{id}/accept, or refuses it with POST /invitations/{id}/decline; GET /invitations lists the open invitations of the signed-in account (only when its e-mail is verified; otherwise the link token is the proof). The owner lists open invitations (GET /organizations/{id}/invitations) and revokes them (DELETE /organizations/{id}/invitations/{invitationId}). Every step is audited. Consumers of addOrganizationMember (the frontend organizations screen) must switch to invitations. 1.7.0 (additive, A24; PR #42): GET /admin/users also accepts email (exact, case-insensitive match, to link the owner of a partner) and ids (comma-separated user ids, at most 100, to show the owners of a page of partners). Only one of query, email or ids per call (422 otherwise). Still ADMIN only (MANAGE_PLATFORM) and audited as users.list with the kind of filter, never its value. 1.6.0 (additive, B6/A22): POST /auth/register accepts an optional termsVersion (the version of the terms and privacy policy the person accepted; stored with the server time). DELETE /users/me (the account owner, confirming with the password) and DELETE /users/{id} (ADMIN) delete the account for real: roles, tokens, memberships and the organizations it owns go with it, every session ends and identity.user.deleted.v1 (AsyncAPI 1.13.0) tells the other services to purge their copies. The last ADMIN cannot be deleted. 1.5.0 (additive, A21): POST /auth/password (signed-in change; ends other sessions, returns a new one), POST /auth/logout-all, PUT/DELETE /users/{id}/suspension (ADMIN; a suspended account gets 403 account-suspended on sign-in and 401 on refresh), DELETE /users/{id}/roles/{role} (ADMIN; never the last role or the last ADMIN; ends the account's sessions) and DELETE /organizations/{id}/members/{userId} (owner or ADMIN removes, a member leaves). User and AdminUser carry status ACTIVE|SUSPENDED. 1.4.0 (additive, B10): POST /oauth/token (OAuth 2.0 client_credentials, RFC 6749 §4.4) for internal services. Each client holds (audience, scope) pairs; notification-service may obtain provider:notification-profile:read (aud provider-catalog-service) and guest:notification-profile:read (aud guest-rsvp-service), one audience per token. Clients and the audience/scopes each may obtain are declared in Identity; secrets are configured as SHA-256 in IDENTITY_SERVICE_CLIENTS. The token carries roles [SERVICE], aud, scope and client_id and lives 5 minutes; it is never issued to a person. 1.3.0 (additive, B4): real password recovery and e-mail verification. POST /auth/password-recovery now stores a single-use token (30 minutes, hash only) and asks Notification to send the link (event identity.user.password-reset-requested.v1); POST /auth/password-reset consumes it, sets the new password and ends every session; sign-up sends a 24-hour verification link (identity.user.email-verification-requested.v1), confirmed with POST /auth/email-verification/confirm and re-sent with POST /auth/email-verification. Registration and the access token expose whether the e-mail is verified (`emailVerified`, claim `email_verified`). 1.2.0 (additive, B9): the access token carries `memberships` [{organizationId, role}], the role of the subject IN each organization. `roles` now lists only the platform roles of the account (membership roles are no longer merged into it); `organizationIds` stays, derived from `memberships`, for visibility only. Consumers decide organization-scoped authority from `memberships` and must treat a token without it (minted by Identity < 1.2.0) as granting no organization management. 1.1.0 (additive, ADMIN only): GET /admin/users?query=&page=&size=, GET /admin/organizations and GET /admin/summary (served by Kong at /identity/admin/*). Reads of the user list and role grants are audited (actor, action, time; never the search text). Account status is always ACTIVE: suspension of accounts does not exist yet."
+    "version": "2.4.1",
+    "description": "2.4.1 (additive grant, no schema change; decisions 14 and 15): notification-service may also obtain guest:invitation-email:resolve (aud guest-rsvp-service), the scope of the endpoint that hands out a guest address and personal link for the invitation e-mail; guest:notification-profile:read still works. 2.4.0 (additive; doble factor por correo, decisiones 13 y 15 del 2026-11-29): (1) POST /auth/login accepts the optional `deviceToken` (native) or the `rsvp_device` cookie (web). With IDENTITY_LOGIN_REQUIRES_DEVICE_CODE=true (default false: the sign-in is exactly the previous one) right credentials from a device that is not trusted answer 403 `device-verification-required` with `code: DEVICE_VERIFICATION_REQUIRED` and e-mail a 6-digit code (10 minutes, 5 attempts, resend 60 s, 5/hour and 10/day, a new code replaces the old one) after which POST /auth/login/device-code/verify (resendLoginDeviceCode and verifyLoginDeviceCode) signs in and, with `rememberDevice`, trusts the device. The trusted-device token rotates at every sign-in, expires after 60 days of inactivity (never beyond 180 days from creation; presenting a token already rotated away revokes the device), is listed and revoked with GET/DELETE /auth/devices and DELETE /auth/devices/{deviceId}, and dies on password change, reset and logout-all. Redis outages answer a uniform 503 on these routes. Clients that do not know the new 403 code see an ordinary 403 while the flag is on. IDENTITY_LOGIN_CODE_EXEMPT_EMAILS lists test accounts that skip the code (never an ADMIN). (2) POST /auth/email-verification/code and POST /auth/email-verification/code/verify prove the account's e-mail with a 6-digit code and return a new access token with `email_verified` true. Notification delivers the codes from identity.login.device-code-requested.v1 and identity.email-verification.code-requested.v1 (AsyncAPI 1.32.0). 2.3.1 (documentation only, provisional pending VERSIONES.md): both registration e-mail endpoints declare the 429 with Retry-After that Kong answers over its per-IP limit; no behavior or schema change. 2.3.0 (additive, provisional pending VERSIONES.md; MV-D2/MV-D3 BE-S1 to BE-S4): the e-mail is proved BEFORE the account exists. POST /auth/registration/email-code (requestRegistrationEmailCode) always answers 202 with an empty body for a well-formed address, whether or not it has an account, and also when a limit stops the send: an address without an account gets an e-mail with a 6-digit code (10 minutes, 5 attempts, a new request replaces the code), an address with an account gets an e-mail that says so and links to sign in; the response never says which. At least 60 s between sends and at most 5 per hour and 10 per day per address (silent: the same 202). POST /auth/registration/email-code/verify (verifyRegistrationEmailCode) answers 200 with a single-use `proof` (30 minutes, bound to that address) for the right code and one identical 422 on `code` for every other case (wrong, expired, exhausted, never requested, address with an account). POST /auth/register accepts the optional `registrationProof`: with it the account is created with its e-mail verified (`emailVerified` true, `email_verified` claim true, no verification link) and the proof is spent in the same transaction; an invalid, used, expired or foreign proof answers 422 on `registrationProof` and creates nothing. Without it the legacy behavior stays (verification link, and 409 for an existing address, which still reveals accounts to clients released before the proof) until the operator sets IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF=true, after which a sign-up without the proof answers 422 on `registrationProof` for every address, existing or not. If the address gained an account between the steps the proof holder gets 409 and keeps the proof (they own the mailbox, so it is not an oracle). The two new endpoints are public by design (no account yet), strict in Kong (10/min and 100/h per IP, answered 429 with Retry-After). Notification delivers the e-mails from the events identity.registration.email-code-requested.v1 and identity.registration.account-exists-notified.v1 (AsyncAPI 1.31.0). 2.2.0 (additive, A1): POST /auth/login answers 429 (problem type too-many-attempts, Retry-After in seconds) after repeated failed sign-ins for the same e-mail: by default 5 failures block it for 30 s and each further failure doubles the block up to 15 min (IDENTITY_LOGIN_LOCKOUT_*). Failures are counted per normalized e-mail whether or not an account exists and a blocked e-mail is refused before the password is checked, so the 429 reveals neither the account nor the password. A successful sign-in or a password reset ends the block. Kong's per-IP limit, which also answers 429, stays in front. 2.1.0 (additive, perfil en el registro; supersedes PR #26): POST /auth/register accepts the optional profile givenName, familyName, phone (E.164; separators are removed), country (ISO 3166-1 alpha-2, default BO), city, locale (es-BO|en-US, default from Accept-Language), timeZone (IANA, default America/La_Paz) and marketingOptIn (default false); an invalid value answers 422 naming the field and nothing is created. The 201 adds `profile`. A body with only email and password keeps working and gets the default profile. GET /users/me (getOwnProfile) returns the signed-in account with its profile, termsVersion/termsAcceptedAt (B6) and marketingOptInAt; PATCH /users/me (updateOwnProfile) is a partial update (keys omitted are kept, null clears givenName, familyName, phone or city; email, roles, termsVersion and unknown keys are a 422). Both act only on the token subject. Names and phone are encrypted at rest and deleted with the account (DELETE /users/me); identity.* events do not carry the profile (AsyncAPI unchanged). 2.0.0 (BREAKING, IDENTIDAD-SEG-003): joining an organization takes the invitee's consent. POST /organizations/{id}/members (addOrganizationMember) is retired: it revealed which e-mails have an account (422 vs 201 with the userId) and created the membership without the person's consent. Instead the owner or an ADMIN invites an e-mail with POST /organizations/{id}/invitations, which answers 202 with the same body whether or not the address has an account; Identity e-mails a 7-day single-use link (identity.organization.invitation-requested.v1, IDENTITY_PUBLIC_APP_URL + /invitaciones?invitacion={id}&token=...). Only the invitee creates the membership, with POST /invitations/{id}/accept, or refuses it with POST /invitations/{id}/decline; GET /invitations lists the open invitations of the signed-in account (only when its e-mail is verified; otherwise the link token is the proof). The owner lists open invitations (GET /organizations/{id}/invitations) and revokes them (DELETE /organizations/{id}/invitations/{invitationId}). Every step is audited. Consumers of addOrganizationMember (the frontend organizations screen) must switch to invitations. 1.7.0 (additive, A24; PR #42): GET /admin/users also accepts email (exact, case-insensitive match, to link the owner of a partner) and ids (comma-separated user ids, at most 100, to show the owners of a page of partners). Only one of query, email or ids per call (422 otherwise). Still ADMIN only (MANAGE_PLATFORM) and audited as users.list with the kind of filter, never its value. 1.6.0 (additive, B6/A22): POST /auth/register accepts an optional termsVersion (the version of the terms and privacy policy the person accepted; stored with the server time). DELETE /users/me (the account owner, confirming with the password) and DELETE /users/{id} (ADMIN) delete the account for real: roles, tokens, memberships and the organizations it owns go with it, every session ends and identity.user.deleted.v1 (AsyncAPI 1.13.0) tells the other services to purge their copies. The last ADMIN cannot be deleted. 1.5.0 (additive, A21): POST /auth/password (signed-in change; ends other sessions, returns a new one), POST /auth/logout-all, PUT/DELETE /users/{id}/suspension (ADMIN; a suspended account gets 403 account-suspended on sign-in and 401 on refresh), DELETE /users/{id}/roles/{role} (ADMIN; never the last role or the last ADMIN; ends the account's sessions) and DELETE /organizations/{id}/members/{userId} (owner or ADMIN removes, a member leaves). User and AdminUser carry status ACTIVE|SUSPENDED. 1.4.0 (additive, B10): POST /oauth/token (OAuth 2.0 client_credentials, RFC 6749 \u00a74.4) for internal services. Each client holds (audience, scope) pairs; notification-service may obtain provider:notification-profile:read (aud provider-catalog-service) and guest:notification-profile:read (aud guest-rsvp-service), one audience per token. Clients and the audience/scopes each may obtain are declared in Identity; secrets are configured as SHA-256 in IDENTITY_SERVICE_CLIENTS. The token carries roles [SERVICE], aud, scope and client_id and lives 5 minutes; it is never issued to a person. 1.3.0 (additive, B4): real password recovery and e-mail verification. POST /auth/password-recovery now stores a single-use token (30 minutes, hash only) and asks Notification to send the link (event identity.user.password-reset-requested.v1); POST /auth/password-reset consumes it, sets the new password and ends every session; sign-up sends a 24-hour verification link (identity.user.email-verification-requested.v1), confirmed with POST /auth/email-verification/confirm and re-sent with POST /auth/email-verification. Registration and the access token expose whether the e-mail is verified (`emailVerified`, claim `email_verified`). 1.2.0 (additive, B9): the access token carries `memberships` [{organizationId, role}], the role of the subject IN each organization. `roles` now lists only the platform roles of the account (membership roles are no longer merged into it); `organizationIds` stays, derived from `memberships`, for visibility only. Consumers decide organization-scoped authority from `memberships` and must treat a token without it (minted by Identity < 1.2.0) as granting no organization management. 1.1.0 (additive, ADMIN only): GET /admin/users?query=&page=&size=, GET /admin/organizations and GET /admin/summary (served by Kong at /identity/admin/*). Reads of the user list and role grants are audited (actor, action, time; never the search text). Account status is always ACTIVE: suspension of accounts does not exist yet."
   },
   "servers": [
     {
@@ -24,7 +24,7 @@
     "/auth/register": {
       "post": {
         "operationId": "registerUser",
-      "description": "With `registrationProof` (2.3.0) the account is born verified and the proof is spent with it. Without it: legacy behavior (verification link; 409 for an existing address) until IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF=true, then 422 on `registrationProof` for every address. 422 also for an invalid, used, expired or foreign proof, creating nothing; 409 when the address gained an account after the proof was issued (the proof stays valid).",
+        "description": "With `registrationProof` (2.3.0) the account is born verified and the proof is spent with it. Without it: legacy behavior (verification link; 409 for an existing address) until IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF=true, then 422 on `registrationProof` for every address. 422 also for an invalid, used, expired or foreign proof, creating nothing; 409 when the address gained an account after the proof was issued (the proof stays valid).",
         "responses": {
           "201": {
             "description": "Registered and signed in",
@@ -86,7 +86,7 @@
             },
             "headers": {
               "Set-Cookie": {
-                "description": "`rsvp_refresh` cookie when `X-Session-Transport: cookie` is sent; cleared (Max-Age=0) on logout.",
+                "description": "`rsvp_refresh` cookie when `X-Session-Transport: cookie` is sent; cleared (Max-Age=0) on logout. With the second factor on, `rsvp_device` (httpOnly, Secure, SameSite=Strict, Path=/identity/auth, 60 days) is set or rotated when the device is trusted.",
                 "schema": {
                   "type": "string"
                 }
@@ -100,7 +100,7 @@
             "$ref": "#/components/responses/Validation"
           },
           "403": {
-            "description": "The credentials are right but the account is suspended (problem type account-suspended).",
+            "description": "Two problems share this status. `account-suspended`: the credentials are right but the account is suspended. `device-verification-required` (2.4.0, only while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is on): the credentials are right, this device is not trusted, and a 6-digit code was e-mailed to the account (10 minutes). The body carries `code: DEVICE_VERIFICATION_REQUIRED`, `codeExpiresIn` and `resendAfter`; the client asks for the code and calls POST /auth/login/device-code/verify. It appears only after the password matched, so it cannot be used to find accounts. Clients that do not know the code see an ordinary 403.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -114,6 +114,25 @@
             "headers": {
               "Retry-After": {
                 "description": "Seconds until the e-mail may try again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying.",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -142,6 +161,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/SessionTransport"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
           }
         ]
       }
@@ -1664,6 +1686,399 @@
           }
         }
       }
+    },
+    "/auth/login/device-code": {
+      "post": {
+        "operationId": "resendLoginDeviceCode",
+        "description": "Public. Sends the sign-in code again to the account's e-mail. Always 202 (an unreadable JSON body is the only 422): a malformed address, wrong credentials, a suspended account, an address without account, a send limit (60 s gap, 5 per hour, 10 per day) and a real send are indistinguishable. The password is checked with the same lockout as POST /auth/login (a blocked e-mail answers 429 for every address). 404 while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is off. Kong limits it per IP.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCodeResendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "429": {
+            "description": "Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address).",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may try again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/device-code/verify": {
+      "post": {
+        "operationId": "verifyLoginDeviceCode",
+        "description": "Public. Credentials plus the e-mailed code sign in from a new device. A correct code is consumed; with `rememberDevice` the device becomes trusted and receives a token (cookie for the web, `Session.deviceToken` for native clients). Wrong credentials answer 401 like POST /auth/login; every code failure (wrong, expired, exhausted after 5 attempts, replaced by a newer one, never asked) is the same 422 on `code`. 404 while the second factor is off. Accounts listed in IDENTITY_LOGIN_CODE_EXEMPT_EMAILS (never an ADMIN) sign in without a code. Cumulative cap: more than 15 wrong codes in 24 hours for the same address, across every code issued in that time (a new code does not reset the count), blocks verification for 1 hour; during the block even the right code answers the same 422, and the security trail records `login.device-code.locked` once. Accounts listed in IDENTITY_LOGIN_CODE_EXEMPT_EMAILS skip the code only if they are not ADMIN and belong to no organization; each use is recorded (`login.code-exempt`).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionTransport"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCodeVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session. With `X-Session-Transport: cookie` the refresh token and, when a device was trusted, `rsvp_device` arrive as httpOnly cookies; native clients get `refreshToken` and `deviceToken` in the body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "`rsvp_refresh` and, when a device was trusted or rotated, `rsvp_device` (httpOnly, Secure, SameSite=Strict, Path=/identity/auth, 60 days).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The credentials are right but the account is suspended (problem type account-suspended).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "429": {
+            "description": "Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address).",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may try again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email-verification/code": {
+      "post": {
+        "operationId": "requestEmailVerificationCode",
+        "description": "Sends a 6-digit code (10 minutes; a newer one replaces it) to the signed-in account's own e-mail. Always 202: also when the e-mail is already verified or a send limit applies (60 s gap, 5 per hour, 10 per day). The services that publish an invitation or send it to guests answer 403 EMAIL_VERIFICATION_REQUIRED until the e-mail is verified (when REQUIRE_VERIFIED_EMAIL_FOR_PUBLISH is on there).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "description": "Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address).",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may try again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email-verification/code/verify": {
+      "post": {
+        "operationId": "verifyEmailVerificationCode",
+        "description": "Marks the signed-in account's e-mail verified when the code is right and returns a NEW access token whose `email_verified` claim is true (replace the one in hand). Every failure (wrong, expired, exhausted after 5 attempts, never asked) is the same 422 on `code`. An already verified account answers 200 too. The same cumulative cap applies (more than 15 wrong codes in 24 hours block verification for 1 hour; the right code then answers the same 422).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailCodeVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerified"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "429": {
+            "description": "Kong's per-IP limit of the credential endpoints, or the per-account lockout of POST /auth/login (the same for every address).",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the client may try again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis (send limits, sessions) is unreachable: a uniform problem `dependency-unavailable` for everybody, with `Retry-After`. Never a success and never a partial send.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/devices": {
+      "get": {
+        "operationId": "listTrustedDevices",
+        "description": "The signed-in account's trusted devices, most recently used first. Never exposes tokens.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeviceToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustedDeviceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeAllTrustedDevices",
+        "description": "Revokes every trusted device of the signed-in account: each one asks for the code at its next sign-in. Also happens on password change, password reset and POST /auth/logout-all.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionTransport"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/auth/devices/{deviceId}": {
+      "delete": {
+        "operationId": "revokeTrustedDevice",
+        "description": "Revokes one of the signed-in account's own devices. A device that is not theirs, does not exist or was revoked already answers the same 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1706,6 +2121,20 @@
                 }
               }
             }
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable discriminator, present only on problems that clients branch on. `DEVICE_VERIFICATION_REQUIRED` (403 from POST /auth/login, 2.4.0): the credentials are right but this device is new and a 6-digit code was e-mailed."
+          },
+          "codeExpiresIn": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "With `DEVICE_VERIFICATION_REQUIRED`: seconds the e-mailed code stays valid (600)."
+          },
+          "resendAfter": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "With `DEVICE_VERIFICATION_REQUIRED`: seconds before the code may be requested again (60)."
           }
         }
       },
@@ -1752,6 +2181,12 @@
           "password": {
             "type": "string",
             "maxLength": 128
+          },
+          "deviceToken": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 256,
+            "description": "Native clients: the trusted-device token received from a previous sign-in (`Session.deviceToken`). Web clients send nothing: the `rsvp_device` httpOnly cookie travels instead (with `X-Session-Transport: cookie`). Ignored while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is off."
           }
         }
       },
@@ -1895,6 +2330,16 @@
             "minLength": 43,
             "maxLength": 128,
             "description": "Optional (since 2.3.0), required once the operator turns on IDENTITY_REGISTER_REQUIRES_EMAIL_PROOF. The `proof` of POST /auth/registration/email-code/verify for this same e-mail: the account is then created with its e-mail verified and no verification link. Single use; spent in the same transaction as the account."
+          },
+          "rememberDevice": {
+            "type": "boolean",
+            "default": false,
+            "description": "With `registrationProof` and while IDENTITY_LOGIN_REQUIRES_DEVICE_CODE is on (2.4.0): trust the device that signed up, so the person is not asked for a sign-in code at the next sign-in from it. The token comes back as `deviceToken` (native, inherited from Session) or the `rsvp_device` cookie (web). Ignored without a proof: an unproven e-mail earns no trust."
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Optional label of the trusted device in the device list."
           }
         }
       },
@@ -1933,6 +2378,10 @@
           "expiresIn": {
             "type": "integer",
             "const": 900
+          },
+          "deviceToken": {
+            "type": "string",
+            "description": "Native clients: opaque trusted-device token, ROTATED at every sign-in that presents one (store the new one, the old one stops working). Present only when the second factor is on and the device was trusted or `rememberDevice` was true. Omitted when `X-Session-Transport: cookie` (it is in the `rsvp_device` cookie). The device is trusted for 60 days of inactivity and at most 180 days from creation, whatever the renewals. Presenting a token that was already rotated away revokes the device (suspected copy): the next sign-in asks for the code."
           }
         }
       },
@@ -2909,6 +3358,151 @@
             "description": "Last profile change (the creation time if it never changed)."
           }
         }
+      },
+      "DeviceCodeResendRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "DeviceCodeVerifyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "description": "The 6-digit code from the e-mail."
+          },
+          "rememberDevice": {
+            "type": "boolean",
+            "default": false,
+            "description": "True registers this device as trusted: later sign-ins skip the code until it expires (60 days of inactivity) or the password changes."
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Optional label shown in the device list (e.g. the phone model)."
+          }
+        }
+      },
+      "EmailCodeVerifyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      },
+      "EmailVerified": {
+        "type": "object",
+        "required": [
+          "emailVerified",
+          "accessToken",
+          "tokenType",
+          "expiresIn"
+        ],
+        "properties": {
+          "emailVerified": {
+            "const": true
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "A new RS256 access token whose `email_verified` claim is true. The one the client held keeps saying false until it expires (15 minutes), so the client must replace it."
+          },
+          "tokenType": {
+            "const": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "const": 900
+          }
+        }
+      },
+      "TrustedDevice": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt",
+          "lastUsedAt",
+          "expiresAt",
+          "current"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the device whose token the request carried (the `rsvp_device` cookie, or the `X-Device-Token` header of native clients)."
+          }
+        }
+      },
+      "TrustedDeviceList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrustedDevice"
+            }
+          }
+        }
       }
     },
     "responses": {
@@ -2995,6 +3589,16 @@
         "description": "Language of the account e-mail: en-US when it starts with `en`, es-BO otherwise.",
         "schema": {
           "type": "string"
+        }
+      },
+      "DeviceToken": {
+        "name": "X-Device-Token",
+        "in": "header",
+        "required": false,
+        "description": "Native clients: the trusted-device token, so the list can mark the current device. Web clients send the `rsvp_device` cookie.",
+        "schema": {
+          "type": "string",
+          "maxLength": 256
         }
       }
     }

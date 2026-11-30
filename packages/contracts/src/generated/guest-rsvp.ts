@@ -159,6 +159,7 @@ export interface paths {
         };
         get: operations["listGuests"];
         put?: never;
+        /** @description 1.14.0: email is optional but validated (422 on field email) and optional per guest; two guests of a celebration may share an address (each has their own personal link). */
         post: operations["registerGuest"];
         delete?: never;
         options?: never;
@@ -247,6 +248,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/invitations/email/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who would receive the invitation e-mail, and why the others would not
+         * @description MANAGE only. Writes nothing and counts nothing against the limits. Addresses are masked.
+         */
+        post: operations["previewInvitationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/email/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue the invitation e-mail for the audience
+         * @description MANAGE only, and only with a verified e-mail address (403 EMAIL_VERIFICATION_REQUIRED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.
+         */
+        post: operations["sendInvitationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invitation e-mail status of every guest
+         * @description MANAGE only. One entry per live guest ordered by guestId. `limit` (default 1000, max 5000) and `offset` page it.
+         */
+        get: operations["getInvitationEmailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/retention-settings": {
         parameters: {
             query?: never;
@@ -278,6 +339,26 @@ export interface paths {
         };
         /** @description Owner/co-host only. Paginated RSVP details for the host summary; dietary notes and messages are never returned to read-only actors. */
         get: operations["listHostRsvps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guest counts of up to 50 celebrations (host event table)
+         * @description For the host's table of events. One indexed query over the persisted guest summary, never one request per celebration. Authorization is Celebration's: the caller's own bearer token is forwarded to GET /celebrations/access and only the celebrations the caller MANAGES are counted. An id the caller may not manage, a read-only collaborator's, someone else's or an unknown one, is simply absent from the answer (the same empty answer for all of them, so existence never leaks). The items follow the order of celebrationIds. A managed celebration with no guest yet is all zeros with updatedAt null. Eventually consistent like GET …/guest-summary: it reads the persisted projection (healthy-operation target 5 s). A token scoped to one celebration is refused (404). Never cached.
+         */
+        get: operations["getGuestCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -329,6 +410,23 @@ export interface paths {
         };
         /** Internal service query: contact and celebration context of one guest for Notification */
         get: operations["getInternalGuestNotificationProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/celebrations/{celebrationId}/invitations/email/{sendId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Internal service query: recipient and personal link of one queued invitation e-mail */
+        get: operations["getInternalInvitationEmailDelivery"];
         put?: never;
         post?: never;
         delete?: never;
@@ -606,6 +704,28 @@ export interface components {
             /** @description Explicit recipient locale; null uses current celebration defaultLocale. */
             preferredLocale?: string | null;
         };
+        GuestCount: {
+            /** Format: uuid */
+            celebrationId: string;
+            /** @description Companions the host approved for the confirmed guests */
+            companions: number;
+            /** @description Invited guests whose RSVP is CONFIRMED. Declined and pending guests are not counted. */
+            confirmed: number;
+            /** @description confirmed + companions: the people who will attend. This is the «invitados confirmados» of the event table. */
+            confirmedPeople: number;
+            declined: number;
+            pending: number;
+            /** @description Invited guests (confirmed + declined + pending) */
+            total: number;
+            /**
+             * Format: date-time
+             * @description When the projection last changed this row; null when the celebration has no guest yet
+             */
+            updatedAt: string | null;
+        };
+        GuestCountsPage: {
+            items: components["schemas"]["GuestCount"][];
+        };
         GuestDefaults: {
             defaultAllowedCompanions: components["schemas"]["Companions"];
             defaultLocale: string;
@@ -726,6 +846,87 @@ export interface components {
             guestId: string;
             phone: string | null;
             preferredLocale: string | null;
+        };
+        InternalInvitationEmailDelivery: {
+            celebration: {
+                defaultLocale?: string;
+                timeZone?: string;
+            } | null;
+            /** Format: uuid */
+            celebrationId: string;
+            displayName: string;
+            email: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            guestId: string;
+            idempotencyKey: string;
+            locale: string;
+            /** @description The guest's personal link on the public web origin. It carries a credential: never log it. */
+            personalUrl: string;
+            /** Format: uuid */
+            sendId: string;
+            sequence: number;
+            slug: string;
+        };
+        /**
+         * @description ALL: every guest with an address. PENDING: those who have not confirmed or declined. SELECTED: the guestIds listed (1 to 500, one by one).
+         * @enum {string}
+         */
+        InvitationAudience: "ALL" | "PENDING" | "SELECTED";
+        InvitationEmailBatch: {
+            /** Format: uuid */
+            batchId: string;
+            /** @description E-mails queued. 0 when nobody was eligible (nothing was limited). */
+            queued: number;
+        };
+        InvitationEmailPreview: {
+            /** @description Guests that would receive the e-mail now. */
+            eligible: number;
+            limits: {
+                perCelebrationRemaining: number;
+                perDayRemaining: number;
+                resendCooldownSeconds: number;
+            };
+            recipients: {
+                displayName: string;
+                /** @description For example a•••@g•••.com: enough to recognise it, never the address. */
+                emailMasked: string;
+                /** Format: uuid */
+                guestId: string;
+            }[];
+            skipped: {
+                /** @description Written to within the resend cooldown. */
+                alreadySentRecently: number;
+                bounced: number;
+                /** @description Per-guest cap, or cut by the per-celebration or per-day total. */
+                limitReached: number;
+                noEmail: number;
+                unsubscribed: number;
+            };
+            /** @description Guests in the audience. */
+            total: number;
+        };
+        InvitationEmailRequest: {
+            audience: components["schemas"]["InvitationAudience"];
+            /** @description Required with SELECTED, not allowed otherwise. An id that is not a live guest of this celebration answers 404 for the whole request. */
+            guestIds?: string[];
+        };
+        InvitationEmailSendRequest: {
+            audience: components["schemas"]["InvitationAudience"];
+            guestIds?: string[];
+            /** @description Chosen by the client for this click. The same key with the same audience returns the first answer without sending again. */
+            idempotencyKey: string;
+        };
+        InvitationEmailStatusItem: {
+            /** Format: uuid */
+            guestId: string;
+            /** Format: date-time */
+            lastSentAt: string | null;
+            /** @description Sends that were not a failure. */
+            sendCount: number;
+            /** @enum {string} */
+            status: "NONE" | "QUEUED" | "SENT" | "DELIVERED" | "BOUNCED" | "FAILED" | "UNSUBSCRIBED";
         };
         /** @description The URL carries the secret in the path of a front-end route only; it must not be logged, indexed or sent to analytics. */
         IssuedGuestToken: {
@@ -1610,6 +1811,143 @@ export interface operations {
             503: components["responses"]["Dependency"];
         };
     };
+    previewInvitationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    sendInvitationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationEmailSendRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailBatch"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description CELEBRATION_NOT_PUBLISHED, or the idempotencyKey was used for another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            /** @description INVITATION_LIMIT_REACHED: guests are eligible but the per-celebration or per-day limit leaves no room. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    getInvitationEmailStatus: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statuses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailStatusItem"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
     getGuestRetention: {
         parameters: {
             query?: never;
@@ -1700,6 +2038,33 @@ export interface operations {
             503: components["responses"]["Dependency"];
         };
     };
+    getGuestCounts: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 distinct celebration UUIDs separated by commas */
+                celebrationIds: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts of the celebrations the caller manages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestCountsPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            503: components["responses"]["Dependency"];
+        };
+    };
     getInternalGuestNotificationProfile: {
         parameters: {
             query?: never;
@@ -1724,6 +2089,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    getInternalInvitationEmailDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: string;
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delivery data (no-store) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalInvitationEmailDelivery"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The send is no longer QUEUED (INVITATION_NOT_PENDING) or its credential was revoked. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             503: components["responses"]["Dependency"];
         };
     };

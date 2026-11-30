@@ -25,6 +25,7 @@ export interface RowOperation { readonly kind: "duplicate" | "archive" | "unarch
 
 export interface EventRow {
   readonly celebration: Celebration;
+  readonly displayStatus: Celebration["status"] | "FINISHED";
   readonly title: string;
   readonly typeName: string;
   /** Full date for a card. */
@@ -43,7 +44,11 @@ export interface EventsTableProps {
   readonly onAction: (kind: RowActionKind, row: EventRow) => void;
 }
 
-const statusTone = (status: Celebration["status"]): "yes" | "maybe" | "wait" => (status === "PUBLISHED" ? "yes" : status === "DRAFT" ? "maybe" : "wait");
+function StatusChip({ status }: { readonly status: EventRow["displayStatus"] }): ReactNode {
+  const t = useT();
+  const tone = status === "PUBLISHED" ? "yes" : status === "DRAFT" ? "maybe" : "wait";
+  return <Chip tone={tone}>{t(`host.picker.status.${status}`)}</Chip>;
+}
 
 const ICON: Readonly<Record<RowActionKind, string>> = { open: "arrow", customize: "brush", duplicate: "copy", archive: "archive", unarchive: "refresh" };
 
@@ -139,7 +144,7 @@ function Table({ rows, archivedView, operations, onAction, layout }: EventsTable
               <View role="rowheader" style={cell(columns[0])}><Text style={styles.itemTitle}>{row.title}</Text></View>
               <View role="cell" style={cell(columns[1])}><Text style={styles.body}>{row.typeName}</Text></View>
               <View role="cell" style={cell(columns[2])}><Text style={styles.body}>{row.dateShort}</Text></View>
-              <View role="cell" style={cell(columns[3])}><View style={{ alignSelf: "flex-start" }}><Chip tone={statusTone(row.celebration.status)}>{t(`host.picker.status.${row.celebration.status}`)}</Chip></View></View>
+              <View role="cell" style={cell(columns[3])}><View style={{ alignSelf: "flex-start" }}><StatusChip status={row.displayStatus} /></View></View>
               <View role="cell" style={cell(columns[4])}><Count value={row.confirmed} /></View>
               <View role="cell" style={cell(columns[5])}><Count value={row.gifts} /></View>
               <View role="cell" style={{ width: actionsWidth, paddingHorizontal: spacing[1] }}>
@@ -169,7 +174,7 @@ function Cards({ rows, archivedView, operations, onAction }: EventsTableProps): 
                 <Text accessibilityRole="header" aria-level={3} style={styles.itemTitle}>{row.title}</Text>
                 <Text style={styles.muted}>{row.typeName}</Text>
               </View>
-              <Chip tone={statusTone(row.celebration.status)}>{t(`host.picker.status.${row.celebration.status}`)}</Chip>
+              <StatusChip status={row.displayStatus} />
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing[5], rowGap: spacing[2] }}>
               <Pair label={t("host.picker.columns.date")}><Text style={styles.body}>{row.dateText}</Text></Pair>

@@ -1,4 +1,5 @@
 import { joinList } from "@rsvp/i18n/format";
+import type { EventTiming } from "./event-timing.js";
 import { directionsHref, formatPoint, readLocations, resolveLocation, type CelebrationLocation, type MapPoint } from "./location.js";
 import type { LocalDateTime, SectionId } from "./types.js";
 
@@ -35,6 +36,7 @@ export interface PublicCelebrationView {
   readonly templateId: string | null;
   readonly content: Readonly<Record<string, unknown>>;
   readonly localTimes: Readonly<Record<string, LocalDateTime>>;
+  readonly eventTiming?: EventTiming;
   readonly rsvpDeadline: string | null;
   readonly publishedAt: string | null;
   /** D-1 (celebration 1.4.0): true only when the host allowed search engines; absent or false means `noindex`. */

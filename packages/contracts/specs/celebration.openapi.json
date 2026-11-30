@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Celebration API",
-    "version": "1.10.0",
-    "description": "Celebration Site Service (lanes 10-15). Behind Kong at /celebrations. Errors are RFC 9457 problems. 1.1.0: optional public host contact in content.hostContact ({email?, phone? E.164, consentPublic: true}); refused without consent (422 HOST_CONTACT_CONSENT_REQUIRED) or channel (INVALID_HOST_CONTACT), null removes it, never translatable. It is public once published (GET /public/{slug}) so guests past the RSVP deadline know whom to write to. 1.2.0 (additive): GET /celebrations/admin/summary, ADMIN only, celebrations per status for the platform dashboard. 1.3.0 (additive, A18): GET /celebrations/{celebrationId}/public-page tells whether the public page agrees with the publication decision (LIVE, PUBLISHING, UNPUBLISHING, OFFLINE); clients show the celebration as published only when LIVE. 1.4.0 (additive, M10 / D-1): Celebration.searchIndexing (default false), changed with PATCH /celebrations/{celebrationId} {searchIndexing}; PublicCelebration.indexable; GET /celebrations/public lists only indexable celebrations. Clients send noindex unless indexable is true. 1.5.0 (additive, F1 de plantillas, Q5): GET /celebrations/{celebrationId}/design-reference returns the reference of the published version of the celebration's invitation design (DesignReference). The design itself lives in Template/Media; this service only stores the reference it learns from template.design.published.v1, and never goes back to an older version. 1.6.0 (additive, F7 / PL-F7): content reports and moderation. POST /celebrations/public/{slug}/reports (anonymous; closed list of reasons ReportReason, optional plain-text comment up to 1000 characters, optional element {kind,id}; 404 when the page is not live; 422 for a reason outside the list; 429 with Retry-After: 5 per IP and hour, and 200 per celebration and day). ADMIN queue: GET /celebrations/admin/reports, GET /celebrations/admin/reports/{reportId}, POST /celebrations/admin/reports/{reportId}/resolution (DISMISS, HIDE_ELEMENT, HIDE_PAGE), GET /celebrations/admin/appeals and POST /celebrations/admin/takedowns/{takedownId}/appeal-decision (ACCEPT restores, REJECT keeps it hidden). Host: GET /celebrations/{celebrationId}/moderation and POST /celebrations/{celebrationId}/takedowns/{takedownId}/appeal (one appeal per decision, the second is 409 APPEAL_ALREADY_USED). A hidden page answers 404 on GET /public/{slug} and leaves GET /public; a hidden element is removed from PublicCelebration.content and enabledSections and listed in PublicCelebration.hiddenElements. Events: celebration.moderation.content-hidden.v1 and celebration.moderation.appeal-decided.v1 (AsyncAPI 1.24.0). Review round 1 of 1.6.0 (still additive): a BLOCK or IMAGE element is addressed by the `id` or `key` of an item of a content list or by a content path `path:<a.b.0>` (path:title, path:venueName, path:venues.0, path:faq.2); a SECTION by its code. Reporting or hiding an element the published page does not have is 422 ELEMENT_NOT_FOUND. Report comments are stored literally and are plain text, never HTML: clients must escape them (422 INVALID_TEXT_CHARACTER for control or direction characters). GET /celebrations/{celebrationId}/public-page adds state HIDDEN and `moderation` (reason, guidance) while moderation hides the page. The ADMIN queues answer 400 for a limit outside 1-100 or a negative offset. IPv6 clients are limited per /64 and each celebration accepts at most 200 reports per day from anyone (429). Review round 2 (still 1.6.0, owner decisions of 2026-11-24): limits are 5 reports per IP per hour and 200 per celebration per day (they replace the round 1 limits of 3 per client and celebration, 20 per IP and 50 per celebration per hour). POST /celebrations/admin/takedowns/{takedownId}/restoration lifts a hiding directly, with or without an appeal (audited CONTENT_RESTORED, event celebration.moderation.content-restored.v1); one appeal per decision is unchanged (the second is 409 APPEAL_ALREADY_USED, also after a rejection). Deciding an appeal twice at once gives 200 and 409 NO_PENDING_APPEAL. A list item is hidden by its id/key or by `hash:<sha256>` of its value, never by position (see ElementRef). The moderation audit of a deleted celebration is kept for one year without actor, reason or details, and then purged (no contract change). 1.7.0 (documentation only, no behaviour change of this contract; after F7's 1.6.0): `GET /celebrations/{celebrationId}/design-reference` is 404 also when the published design was withdrawn (template.design.unpublished.v1, AsyncAPI 1.30.0): the invitation then uses the base template. Another design replaces the stored one only when its publication instant is later; versions order publications of the same design. 1.8.0 (additive, F7 / PL-142-R4, decision of Pablo of 2026-11-26): the own music (MP3) of the invitation is reported and hidden on its own through the reserved SECTION `music` (see ElementRef); the page and its photos stay visible. 1.9.0 (additive, MAP-04 mapas OpenStreetMap; numbered after 1.7.0/1.8.0 of the open plantillas PRs): optional content.locations, a top-level content key (so clients that do not know it keep it when they save other sections) mapping `main` (the venueName place) or the `key` of an entry of content.venues to a point {lat -90..90, lng -180..180, address? up to 200, reference? up to 200, forName? up to 120, source pin|search|device|legacy-link, osm? {type node|way|relation, id}}. At most 21 points, lowercase keys [a-z0-9_-] up to 40, unknown fields and links are refused (422 INVALID_LOCATIONS); `null` removes it; it is never translatable (422 INVALID_TRANSLATION). The public view serves only well-formed points, and moderation that hides venueName, venueMapUrl, a venue (by key, path:venues.N or hash) or the venues section also drops its point. 1.10.0: a new or rescheduled activity with content.schedule[].startsAt must start strictly after the current server time, read in the celebration time zone when the client sends a wall clock. Existing activity starts may be kept. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request."
+    "version": "1.12.0",
+    "description": "Celebration Site Service (lanes 10-15). Behind Kong at /celebrations. Errors are RFC 9457 problems. 1.1.0: optional public host contact in content.hostContact ({email?, phone? E.164, consentPublic: true}); refused without consent (422 HOST_CONTACT_CONSENT_REQUIRED) or channel (INVALID_HOST_CONTACT), null removes it, never translatable. It is public once published (GET /public/{slug}) so guests past the RSVP deadline know whom to write to. 1.2.0 (additive): GET /celebrations/admin/summary, ADMIN only, celebrations per status for the platform dashboard. 1.3.0 (additive, A18): GET /celebrations/{celebrationId}/public-page tells whether the public page agrees with the publication decision (LIVE, PUBLISHING, UNPUBLISHING, OFFLINE); clients show the celebration as published only when LIVE. 1.4.0 (additive, M10 / D-1): Celebration.searchIndexing (default false), changed with PATCH /celebrations/{celebrationId} {searchIndexing}; PublicCelebration.indexable; GET /celebrations/public lists only indexable celebrations. Clients send noindex unless indexable is true. 1.5.0 (additive, F1 de plantillas, Q5): GET /celebrations/{celebrationId}/design-reference returns the reference of the published version of the celebration's invitation design (DesignReference). The design itself lives in Template/Media; this service only stores the reference it learns from template.design.published.v1, and never goes back to an older version. 1.6.0 (additive, F7 / PL-F7): content reports and moderation. POST /celebrations/public/{slug}/reports (anonymous; closed list of reasons ReportReason, optional plain-text comment up to 1000 characters, optional element {kind,id}; 404 when the page is not live; 422 for a reason outside the list; 429 with Retry-After: 5 per IP and hour, and 200 per celebration and day). ADMIN queue: GET /celebrations/admin/reports, GET /celebrations/admin/reports/{reportId}, POST /celebrations/admin/reports/{reportId}/resolution (DISMISS, HIDE_ELEMENT, HIDE_PAGE), GET /celebrations/admin/appeals and POST /celebrations/admin/takedowns/{takedownId}/appeal-decision (ACCEPT restores, REJECT keeps it hidden). Host: GET /celebrations/{celebrationId}/moderation and POST /celebrations/{celebrationId}/takedowns/{takedownId}/appeal (one appeal per decision, the second is 409 APPEAL_ALREADY_USED). A hidden page answers 404 on GET /public/{slug} and leaves GET /public; a hidden element is removed from PublicCelebration.content and enabledSections and listed in PublicCelebration.hiddenElements. Events: celebration.moderation.content-hidden.v1 and celebration.moderation.appeal-decided.v1 (AsyncAPI 1.24.0). Review round 1 of 1.6.0 (still additive): a BLOCK or IMAGE element is addressed by the `id` or `key` of an item of a content list or by a content path `path:<a.b.0>` (path:title, path:venueName, path:venues.0, path:faq.2); a SECTION by its code. Reporting or hiding an element the published page does not have is 422 ELEMENT_NOT_FOUND. Report comments are stored literally and are plain text, never HTML: clients must escape them (422 INVALID_TEXT_CHARACTER for control or direction characters). GET /celebrations/{celebrationId}/public-page adds state HIDDEN and `moderation` (reason, guidance) while moderation hides the page. The ADMIN queues answer 400 for a limit outside 1-100 or a negative offset. IPv6 clients are limited per /64 and each celebration accepts at most 200 reports per day from anyone (429). Review round 2 (still 1.6.0, owner decisions of 2026-11-24): limits are 5 reports per IP per hour and 200 per celebration per day (they replace the round 1 limits of 3 per client and celebration, 20 per IP and 50 per celebration per hour). POST /celebrations/admin/takedowns/{takedownId}/restoration lifts a hiding directly, with or without an appeal (audited CONTENT_RESTORED, event celebration.moderation.content-restored.v1); one appeal per decision is unchanged (the second is 409 APPEAL_ALREADY_USED, also after a rejection). Deciding an appeal twice at once gives 200 and 409 NO_PENDING_APPEAL. A list item is hidden by its id/key or by `hash:<sha256>` of its value, never by position (see ElementRef). The moderation audit of a deleted celebration is kept for one year without actor, reason or details, and then purged (no contract change). 1.7.0 (documentation only, no behaviour change of this contract; after F7's 1.6.0): `GET /celebrations/{celebrationId}/design-reference` is 404 also when the published design was withdrawn (template.design.unpublished.v1, AsyncAPI 1.30.0): the invitation then uses the base template. Another design replaces the stored one only when its publication instant is later; versions order publications of the same design. 1.8.0 (additive, F7 / PL-142-R4, decision of Pablo of 2026-11-26): the own music (MP3) of the invitation is reported and hidden on its own through the reserved SECTION `music` (see ElementRef); the page and its photos stay visible. 1.9.0 (additive, MAP-04 mapas OpenStreetMap; numbered after 1.7.0/1.8.0 of the open plantillas PRs): optional content.locations, a top-level content key (so clients that do not know it keep it when they save other sections) mapping `main` (the venueName place) or the `key` of an entry of content.venues to a point {lat -90..90, lng -180..180, address? up to 200, reference? up to 200, forName? up to 120, source pin|search|device|legacy-link, osm? {type node|way|relation, id}}. At most 21 points, lowercase keys [a-z0-9_-] up to 40, unknown fields and links are refused (422 INVALID_LOCATIONS); `null` removes it; it is never translatable (422 INVALID_TRANSLATION). The public view serves only well-formed points, and moderation that hides venueName, venueMapUrl, a venue (by key, path:venues.N or hash) or the venues section also drops its point. 1.10.0: a new or rescheduled activity with content.schedule[].startsAt must start strictly after the current server time, read in the celebration time zone when the client sends a wall clock. Existing activity starts may be kept. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. 1.11.0 (additive, host event table; decisión 12): (1) POST /celebrations/{celebrationId}/archive stops being terminal and becomes idempotent: a DRAFT or PUBLISHED celebration is archived reversibly (nothing is deleted), archiving an ARCHIVED one answers 200 with it unchanged whatever If-Match says; a published page goes offline exactly as with unpublish (the public projection drops it) and its slug stays reserved. (2) New POST /celebrations/{celebrationId}/unarchive restores the state it was archived from (DRAFT or PUBLISHED; a restored publication reaches the public page again at the same address) and is idempotent too. (3) The Celebration object gains archivedAt and archivedFromStatus (both set while status is ARCHIVED, both null otherwise). (4) GET /celebrations excludes archived celebrations by default and takes archived=true to list only them. (5) New POST /celebrations/{celebrationId}/duplicate (body {title, eventDate}, optional Idempotency-Key) creates a DRAFT copy: content, venues, programme (each activity keeps its hour and its distance in days from the event), translations (without the old translated title) and template are copied; guests, RSVPs, gift reservations, slug, publication, collaborators and settings are not. (6) New GET /celebrations/access?ids=… tells, for up to 50 ids, what the caller may do with each (Guest/RSVP and Gift List use it to authorize their batch summaries with one call). 1.11.1 (documentation of 1.11.0, no wire change): a replay of POST …/duplicate with the same Idempotency-Key returns the first copy and ignores the new body; keys are remembered for 30 days; a copy made by someone other than the source's owner does not carry content.hostContact (the consent was the owner's); instants of the old event outside the programme (keys ending in At) are not copied."
   },
   "servers": [
     {
@@ -428,7 +428,7 @@
     "/celebrations": {
       "post": {
         "operationId": "createCelebration",
-        "description": "The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. When an activity in content.schedule specifies startsAt, it must start strictly after the current server time. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request.",
+        "description": "The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. Optional content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset. It must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. When an activity in content.schedule specifies startsAt, it must start strictly after the current server time. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request.",
         "requestBody": {
           "required": true,
           "content": {
@@ -543,6 +543,20 @@
           },
           {
             "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "description": "false (default): active celebrations. true: only archived ones. Any other value is 400.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false"
+            }
           }
         ],
         "responses": {
@@ -573,8 +587,20 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "archived is not true or false",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        }
+        },
+        "summary": "My celebrations (active by default)",
+        "description": "Celebrations the actor may see, newest first. Archived ones are excluded unless archived=true, which lists only the archived ones (most recently archived first). Each item carries content (title, eventDate), status, version and access, enough for the host's event table; guest and gift counts come from Guest/RSVP and Gift List."
       }
     },
     "/celebrations/{celebrationId}": {
@@ -628,7 +654,7 @@
       },
       "patch": {
         "operationId": "editCelebration",
-        "description": "When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. When content.schedule is sent, new or changed activity starts must be strictly after the current server time. An activity can retain its saved start even after it has passed, including when other fields change or the activity moves in the list. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request.",
+        "description": "When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. A new or changed content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset, and must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. Null clears the end. When content.schedule is sent, new or changed activity starts must be strictly after the current server time. An activity can retain its saved start even after it has passed, including when other fields change or the activity moves in the list. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request.",
         "parameters": [
           {
             "$ref": "#/components/parameters/CelebrationId"
@@ -1781,7 +1807,7 @@
             "name": "If-Match",
             "in": "header",
             "required": true,
-            "description": "Version being edited, e.g. \"3\". Missing → 428; stale → 409 VERSION_CONFLICT.",
+            "description": "Version being edited, e.g. \"3\". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged).",
             "schema": {
               "type": "string"
             }
@@ -1789,7 +1815,7 @@
         ],
         "responses": {
           "200": {
-            "description": "ARCHIVED (terminal)",
+            "description": "ARCHIVED, with archivedAt and archivedFromStatus (also when it already was)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1847,7 +1873,7 @@
             }
           },
           "409": {
-            "description": "Version conflict, invalid transition, slug taken or immutable",
+            "description": "Stale If-Match on a real change (VERSION_CONFLICT)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1876,7 +1902,9 @@
               }
             }
           }
-        }
+        },
+        "summary": "Archive a celebration (reversible, idempotent)",
+        "description": "DRAFT or PUBLISHED → ARCHIVED. Nothing is deleted: the celebration stays readable by its managers, keeps its slug and can be restored with POST …/unarchive. archivedFromStatus remembers the state to restore. A published page stops being public (404 on /celebrations/public/{slug}, out of the sitemap, public-page state OFFLINE) because the projection drops it on the archived event. Idempotent: archiving an ARCHIVED celebration answers 200 with it unchanged, whatever If-Match says, and records nothing. An archived celebration is read-only (409 CELEBRATION_ARCHIVED on edits)."
       }
     },
     "/celebrations/{celebrationId}/audit": {
@@ -2766,6 +2794,327 @@
           }
         }
       }
+    },
+    "/celebrations/{celebrationId}/unarchive": {
+      "post": {
+        "operationId": "unarchiveCelebration",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Version being edited, e.g. \"3\". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Back to its previous state, archivedAt and archivedFromStatus null (also when it was not archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Celebration"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Aggregate version, to send back in If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body shape invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid RS256 bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Visible but read-only for this actor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not yours (cross-tenant access is always 404, never 403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale If-Match on a real change (VERSION_CONFLICT)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Domain rule violated",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore an archived celebration (idempotent)",
+        "description": "ARCHIVED → the state it was archived from (archivedFromStatus): DRAFT or PUBLISHED. A restored publication is announced with the same celebration.celebration.published.v1 event a publish uses and the public page comes back at the same slug; a restored draft with celebration.celebration.unpublished.v1 (reason UNARCHIVED). The audit log records UNARCHIVED. Idempotent: a celebration that is not archived answers 200 unchanged, whatever If-Match says. Celebrations archived before 1.11.0 come back as they were archived (from the audit log) or as DRAFT when that is unknown."
+      }
+    },
+    "/celebrations/{celebrationId}/duplicate": {
+      "post": {
+        "operationId": "duplicateCelebration",
+        "summary": "Duplicate a celebration as a new draft",
+        "description": "Creates a new DRAFT owned by the caller from a celebration the caller manages (404 for a stranger, 403 for a read-only caller). Copied: content (title and eventDate replaced), venues and locations, the programme with every instant moved by whole days so each activity keeps its hour and its distance in days from the event (days and hours are the celebration's, across daylight-saving changes), translations (without the old translated title), event type, locales, time zone, currency and the template when it is still published and compatible. Not copied: guests, RSVPs, gift items and reservations, slug (a new one is generated from the title plus a random suffix), publication, collaborators, settings (every switch RESTRICTED, no RSVP deadline) and the design customized in Template/Media. The copy keeps the organization only when the caller belongs to it. eventDate is a wall clock YYYY-MM-DDTHH:mm in the celebration time zone or an instant with offset and must be in the future; an activity that the move would put in the past is refused with 422 SCHEDULE_START_NOT_IN_FUTURE and nothing is written. An archived source is 409 CELEBRATION_ARCHIVED (restore it first). With an Idempotency-Key (1 to 200 printable ASCII characters, per caller) a repeat answers 200 with the first copy instead of making another, and concurrent repeats make exactly one; the same key for another source is 422 IDEMPOTENCY_KEY_REUSED. No If-Match: it creates. Replays: a repeat with the same Idempotency-Key and the same source answers 200 with the FIRST copy exactly as it is, whatever title or eventDate the repeat carries (the body of a replay is ignored, it is never applied or compared); keys are remembered for 30 days and then forgotten. Not copied either: content.hostContact when the caller is not the owner of the source (its consent to publish is the owner's), and any content key ending in At outside the programme (instants of the old event, such as a reminder date); the programme's own instants do move with the event.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Makes the request safe to retry. Scoped to the caller.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[\\x21-\\x7e]{1,200}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateCelebration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new DRAFT (version 1)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Celebration"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Aggregate version, to send back in If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Replay of an Idempotency-Key: the copy the first request made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Celebration"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Aggregate version, to send back in If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body shape invalid (missing field, unknown field such as slug, wrong type) or Idempotency-Key malformed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid RS256 bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Visible but read-only for this actor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not yours (cross-tenant access is always 404, never 403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source is ARCHIVED (CELEBRATION_ARCHIVED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not application/json",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TITLE (empty after trimming, or over 200 characters), INVALID_LOCAL_DATE_TIME / INVALID_INSTANT (not a date), EVENT_DATE_NOT_IN_FUTURE, SCHEDULE_START_NOT_IN_FUTURE, EVENT_TYPE_RETIRED, IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/celebrations/access": {
+      "get": {
+        "operationId": "getCelebrationAccess",
+        "summary": "What the caller may do with up to 50 celebrations, in one call",
+        "description": "For each id the caller may see (any status, archived included) returns the access level and the status. Ids the caller may not see, or that do not exist, are absent, exactly as a single read answers 404, so the answer never reveals that someone else's celebration exists. Order follows ids. Guest/RSVP and Gift List forward the host's own bearer token here to authorize their batch summaries.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "1 to 50 distinct UUIDs separated by commas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible celebrations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "$ref": "#/components/schemas/CelebrationAccess"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ids missing, empty, not UUIDs, repeated or more than 50",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid RS256 bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3151,6 +3500,30 @@
               "$ref": "#/components/schemas/LocalDateTime"
             },
             "description": "Every instant in content, as the wall clock of the celebration"
+          },
+          "eventTiming": {
+            "$ref": "#/components/schemas/EventTiming",
+            "description": "Returned by the list and detail reads."
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Since 1.11.0. When it was archived; null unless status is ARCHIVED."
+          },
+          "archivedFromStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              null
+            ],
+            "description": "Since 1.11.0. The state unarchive restores; null unless status is ARCHIVED."
           }
         }
       },
@@ -3600,6 +3973,43 @@
           }
         }
       },
+      "EventTiming": {
+        "type": "object",
+        "readOnly": true,
+        "required": [
+          "startsAt",
+          "endsAt",
+          "phase"
+        ],
+        "properties": {
+          "startsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start as an ISO 8601 UTC instant, or null when unscheduled."
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Cutoff as an ISO 8601 UTC instant. Defaults to startsAt without a valid explicit end. Null when unscheduled."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "UNSCHEDULED",
+              "UPCOMING",
+              "IN_PROGRESS",
+              "FINISHED"
+            ],
+            "description": "Computed at response time. UPCOMING before the start, IN_PROGRESS from the start until the cutoff, FINISHED at or after the cutoff. Clients can use the UTC instants to update cached views."
+          }
+        }
+      },
       "PublicCelebration": {
         "type": "object",
         "properties": {
@@ -3672,6 +4082,9 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/LocalDateTime"
             }
+          },
+          "eventTiming": {
+            "$ref": "#/components/schemas/EventTiming"
           },
           "rsvpDeadline": {
             "type": [
@@ -4383,6 +4796,56 @@
             ],
             "maxLength": 500,
             "description": "Shown to the host in the notice; stays in the audit."
+          }
+        }
+      },
+      "DuplicateCelebration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "eventDate"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "Name of the new celebration; trimmed, 1 to 200 characters after trimming (422 INVALID_TITLE otherwise)"
+          },
+          "eventDate": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Wall clock YYYY-MM-DDTHH:mm in the celebration time zone, or an instant with offset; must be in the future"
+          }
+        }
+      },
+      "CelebrationAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "celebrationId",
+          "access",
+          "status"
+        ],
+        "properties": {
+          "celebrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "READ",
+              "MANAGE"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
           }
         }
       }
