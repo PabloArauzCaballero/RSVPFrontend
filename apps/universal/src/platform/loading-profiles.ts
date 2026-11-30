@@ -39,7 +39,12 @@ export const HOST_LOADING = {
   giftInbox: { kind: "list", title: "gifts.host.title", intro: "gifts.host.inbox.intro" },
   organizations: { kind: "list", title: "org.title" },
   invitations: { kind: "list", title: "org.inbox.title", current: "organizations" },
-  guestSettings: { kind: "form", title: "guests.settings.title", intro: "guests.settings.intro", current: "guests" }
+  guestSettings: { kind: "form", title: "guests.settings.title", intro: "guests.settings.intro", current: "guests" },
+  profile: { kind: "list", title: "host.profile.title", intro: "host.profile.intro" },
+  profileDetails: { kind: "form", title: "host.profile.details.title", intro: "host.profile.details.intro", current: "profile" },
+  profilePassword: { kind: "form", title: "host.profile.password.title", intro: "host.profile.password.intro", current: "profile" },
+  profileDevices: { kind: "list", title: "host.profile.devices.title", intro: "host.profile.devices.intro", current: "profile" },
+  profileDelete: { kind: "form", title: "host.profile.deleteAccount.title", intro: "host.profile.deleteAccount.intro", current: "profile" }
 } as const satisfies Record<HostRoute, Profile>;
 
 const ADMIN_LOADING = {

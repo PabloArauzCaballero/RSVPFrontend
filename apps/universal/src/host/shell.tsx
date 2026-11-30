@@ -11,7 +11,8 @@ import { requestTabFocus, useScreenArrival, useScreenFocused } from "../platform
 /**
  * Frame of every signed-in screen (host, admin, provider), laid out like a printed invitation: warm paper canvas, ink,
  * hairlines. Wide screens: a light sidebar with the logo, the destinations and sign-out. Narrow screens: a light top bar
- * on the canvas and a bottom bar with the main destinations plus "More" (the rest and sign-out). Only one chrome is mounted at a
+ * on the canvas and a bottom bar with the main destinations plus "More" (the rest and sign-out), or, when the area has an account
+ * destination (the host's Profile), the main destinations plus Profile, which holds the rest, the theme and sign-out. Only one chrome is mounted at a
  * time, around a content slot that stays put when the width changes.
  *
  * Navigation has two levels (docs/design/upgrade-brief.md §2): few destinations in the sidebar / bottom bar, and
@@ -34,10 +35,27 @@ const ring = (color: string): object => Platform.select({ web: { outlineColor: c
 /** A screen inside a destination. `key` is the route key a screen passes as `current`. */
 export interface NavTab { readonly key: string; readonly label: string; readonly href: string }
 /** A destination of the menu. `tabs` are its screens (already translated); a destination with fewer than two shows no tab bar. */
-export interface NavItem { readonly key: string; readonly label: string; readonly href: string; readonly tabs?: readonly NavTab[] }
+export interface NavItem {
+  readonly key: string; readonly label: string; readonly href: string; readonly tabs?: readonly NavTab[];
+  /** The account destination (Profile): the last slot of the phone's bottom bar, in place of "More". It owns sign-out and the theme. */
+  readonly account?: boolean;
+  /** On a phone this destination is reached from the account screen, not from the bottom bar (the account tab lights for it). */
+  readonly viaAccount?: boolean;
+}
 
 /** A destination is current when `current` is its own key or the key of one of its tabs. */
 export const isCurrentDestination = (item: NavItem, current: string | undefined): boolean => current !== undefined && (item.key === current || Boolean(item.tabs?.some((tab) => tab.key === current)));
+
+/**
+ * With an account destination the bar is the destinations that are neither `account` nor `viaAccount`, then the account one:
+ * no "More" sheet. The account tab is current for its own screens and for every `viaAccount` destination.
+ */
+export function accountBar(nav: readonly NavItem[], current: string | undefined): { readonly tabs: readonly NavItem[]; readonly account: NavItem; readonly accountActive: boolean } | null {
+  const account = nav.find((item) => item.account);
+  if (!account) return null;
+  const accountActive = nav.some((item) => (item.account || item.viaAccount) && isCurrentDestination(item, current));
+  return { tabs: nav.filter((item) => !item.account && !item.viaAccount).slice(0, BAR_SLOTS - 1), account, accountActive };
+}
 
 /** Bottom bar: every destination plus "More" when they fit in five slots; otherwise four and the rest behind "More". */
 export function barSplit(count: number, signedIn: boolean): number {
@@ -215,7 +233,7 @@ function Sidebar({ nav, current, onNavigate }: { readonly nav: readonly NavItem[
           );
         })}
       </ScrollView>
-      <View style={{ marginTop: spacing[2] }}><ThemeSwitch /></View>
+      {nav.some((item) => item.account) ? null : <View style={{ marginTop: spacing[2] }}><ThemeSwitch /></View>}
       {auth.state.status === "authenticated" ? (
         <Pressable role="button" accessibilityLabel={t("common.signOut")} onPress={() => confirmSignOut()} style={[s.signOut, ringColor]}>
           <NavIcon name="logout" size={20} color={palette.textMuted} />
@@ -248,6 +266,26 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
   const rest = nav.slice(split);
   const hiddenActive = rest.some((item) => isCurrentDestination(item, current));
   const go = (href: string): void => { setOpen(false); onNavigate?.(href); };
+  const withAccount = accountBar(nav, current);
+  if (withAccount) {
+    const { account, accountActive } = withAccount;
+    return (
+      <View role="navigation" aria-label={t("host.nav.label")} style={s.tabBar}>
+        {[...withAccount.tabs, account].map((item) => {
+          const active = item === account ? accountActive : isCurrentDestination(item, current);
+          return (
+            <PressFeedback key={item.key} accessibilityRole="link" aria-current={active ? "page" : undefined} onPress={() => go(item.href)} style={[s.tab, tabRing]} testID={item === account ? "tab-account" : undefined}>
+              <View style={s.tabInner}>
+                <View style={[s.tabDot, active && s.tabDotActive]} />
+                <NavIcon name={item.key} size={22} color={active ? palette.text : palette.textMuted} />
+                <Text numberOfLines={1} style={[s.tabText, active && s.tabTextActive]}>{item.label}</Text>
+              </View>
+            </PressFeedback>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <>
       {nav.length ? (

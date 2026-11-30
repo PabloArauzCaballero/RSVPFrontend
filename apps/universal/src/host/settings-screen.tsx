@@ -12,7 +12,6 @@ import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
 import { spacing } from "@rsvp/design-tokens";
 import { MoreOptions } from "./more-options";
 import { ActionButton, ChoiceGroup, DateInput, FilterSelect, Notice, Section, TimeInput, ToggleChip, useStyles } from "./ui";
-import { ThemeChoice } from "./theme-choice";
 
 /** C17 · Languages, time zone, currency and RSVP deadline, with a preview of the effect (REQ-F13-01/06). */
 
@@ -117,7 +116,6 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}
       </Section>
       <CelebrationErrorNotice error={edit.error ?? settings.error} onReload={refetch} />
-      <Section title={t("theme.title")}><ThemeChoice /></Section>
       <MoreOptions label={t("host.settings.more")} testID="more-settings" open={moreOpen} onOpenChange={onMoreOpen}>
         <Section title={t("host.settings.format")}>
           <Text style={styles.muted}>{t("host.settings.formatHelp")}</Text>

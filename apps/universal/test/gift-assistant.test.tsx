@@ -1013,7 +1013,7 @@ describe("QA · turning the tablet keeps the selection of every step", () => {
   it("step 1: an idea ticked at <= 900 px is still ticked, and «Elegir productos» still enabled, at >= 1023 px (and back)", async () => {
     setWidth(900);
     await open();
-    const phoneLayout = (): boolean => screen.queryByRole("button", { name: "Más" }) !== null;
+    const phoneLayout = (): boolean => screen.queryByTestId("tab-account") !== null;
     expect(phoneLayout()).toBe(true);
     expect(screen.getByTestId("wizard-next").getAttribute("aria-disabled")).toBe("true");
     click("idea-CAKE");

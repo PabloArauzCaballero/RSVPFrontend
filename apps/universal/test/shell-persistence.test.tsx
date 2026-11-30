@@ -34,8 +34,8 @@ function setWidth(width: number): void {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
   act(() => { window.dispatchEvent(new Event("resize")); });
 }
-/** The bottom bar's "More" only exists in the phone layout: tells which of the two is really on screen. */
-const isPhoneLayout = (): boolean => screen.queryByRole("button", { name: t("common.more") }) !== null;
+/** The bottom bar's Profile tab (M3: it replaced "More" for the host) only exists in the phone layout: tells which of the two is really on screen. */
+const isPhoneLayout = (): boolean => screen.queryByTestId("tab-account") !== null;
 
 describe("persistent frame", () => {
   afterEach(() => setWidth(1024));
@@ -383,10 +383,14 @@ describe("what the frame redraws", () => {
     expect(store.publishes).toBe(3);
   });
 
-  it.each([{ current: "alerts", expected: "true" }, { current: "summary", expected: null }])("the phone's More button says it holds the current screen ($current)", ({ current, expected }) => {
+  it.each([{ current: "notifications", expected: "page" }, { current: "settings", expected: "page" }, { current: "profile", expected: "page" }, { current: "summary", expected: null }])("the phone's Profile tab says it holds the current screen ($current)", ({ current, expected }) => {
     setWidth(390);
     renderApp(<Screen title="x" nav={nav} current={current}>x</Screen>, fakeClient({}).client);
-    expect(screen.getByRole("button", { name: t("common.more") }).getAttribute("aria-current")).toBe(expected);
+    expect(screen.getByTestId("tab-account").getAttribute("aria-current")).toBe(expected);
+    expect(screen.getByTestId("tab-account").textContent).toBe(t("host.dest.profile"));
+    // Only one tab of the bar is current at a time, and there is no "More" sheet any more.
+    expect(screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: t("common.more") })).toBeNull();
     setWidth(1024);
   });
 });
