@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { formatMinor, type AppLocale } from "@rsvp/i18n";
+import { formatMinor, type GuestLocale } from "@rsvp/i18n";
 import {
   celebrationCityHint, isMarketplaceThumb, PROVIDER_CITIES, usePublicCelebration, useMarketplaceCategories, useMarketplaceSearch,
   type MarketplaceCard, type MarketplaceCategory
@@ -11,7 +11,8 @@ import { ActionDock, CheckMark, DatePicker, EmptyState, FilterSelect, StickyActi
 import { ActionButton, Field } from "../host/ui";
 import { TextLink, useImpressions, useSearchStyles } from "../directory/directory-screens";
 import { LanguageSwitch } from "../auth/auth-ui";
-import { useApiClient, useLocale, useT } from "../platform/providers";
+import { useApiClient, useT } from "../platform/providers";
+import { useGuestLocale } from "./guest-language";
 import { guestMarketplaceEnabled } from "../platform/guest-marketplace-flag";
 import { MARKETPLACE_THUMB_ART, MARKETPLACE_TILE_SIZE } from "./marketplace-art";
 import { rememberMarketplaceOrigin } from "./marketplace-origin";
@@ -142,7 +143,7 @@ function Filters({ city, onCity, draft, onDraft, onApply, onClear, canClear, act
   );
 }
 
-function ProviderCard({ card, categoryName, locale, onNavigate }: { readonly card: MarketplaceCard; readonly categoryName: string; readonly locale: AppLocale; readonly onNavigate: (path: string) => void }): ReactNode {
+function ProviderCard({ card, categoryName, locale, onNavigate }: { readonly card: MarketplaceCard; readonly categoryName: string; readonly locale: GuestLocale; readonly onNavigate: (path: string) => void }): ReactNode {
   const t = useT();
   const s = useSearchStyles();
   const business = card.providerName ?? card.name;
@@ -203,7 +204,7 @@ export function MarketplaceScreen({ slug, onNavigate }: MarketplaceScreenProps):
 
 function Marketplace({ slug, onNavigate }: MarketplaceScreenProps): ReactNode {
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const s = useSearchStyles();
   const client = useApiClient();
   const view = usePublicCelebration<PublicRead>(client, slug);

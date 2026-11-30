@@ -1,6 +1,6 @@
 import type { ApiClient } from "@rsvp/api-client";
 import type {
-  AuditEntry, Celebration, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, GiftCountSummary, GuestCountSummary, EventTypeDefinition, Items, MediaAsset, MediaList, MediaQuota, PresignInput, EmbedIntent, ResolvedEmbed, PublicPageStatus, PublishCheck,
+  AuditEntry, Celebration, CelebrationAutoTranslations, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, GiftCountSummary, GuestCountSummary, EventTypeDefinition, Items, MediaAsset, MediaList, MediaQuota, PresignInput, EmbedIntent, ResolvedEmbed, PublicPageStatus, PublishCheck,
   PublicGalleryImage, SettingsPatch, Template, TemplateInput, TranslatedEventType, UploadIntent
 } from "./types.js";
 
@@ -49,6 +49,8 @@ export function celebrationApi(client: ApiClient) {
     publishCheck: (id: string) => client.request<PublishCheck>(`${BASE}/${id}/publish-check`),
     /** Never cached by the server (no-store): the publish screen polls it while the page is being built or withdrawn. */
     publicPage: (id: string, signal?: AbortSignal) => client.request<PublicPageStatus>(`${BASE}/${id}/public-page`, { signal }),
+    /** L3 (1.15.0) · what the engine translated, per language. no-store on the server; 404 when the celebration is not yours. */
+    autoTranslations: (id: string, signal?: AbortSignal) => client.request<CelebrationAutoTranslations>(`${BASE}/${id}/auto-translations`, { signal }),
     publish: (target: Versioned) => mutate(`${BASE}/${target.id}/publish`, "POST", target),
     unpublish: (target: Versioned, reason: string | null) => mutate(`${BASE}/${target.id}/unpublish`, "POST", target, { reason }),
     archive: (target: Versioned) => mutate(`${BASE}/${target.id}/archive`, "POST", target),

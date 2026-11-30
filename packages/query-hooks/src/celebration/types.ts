@@ -54,6 +54,35 @@ export interface Celebration {
   readonly eventTiming?: CelebrationComponents["schemas"]["EventTiming"];
 }
 
+/**
+ * L3 (Celebration 1.15.0, BE #207) · state of the automatic translation of one language. ORIGINAL: the language the host writes in.
+ * TRANSLATING: queued or running (untranslated texts show in the original). READY: every text has a machine or hand-written translation.
+ * UNAVAILABLE: no engine on the server or the job kept failing (texts without a hand-written translation show in the original).
+ * Hand-written until the frontend lock moves to 1.15.0 (the lock follows what is deployed); `contract-conformance.ts` lists it as an exception.
+ */
+export type TranslationStatus = "ORIGINAL" | "TRANSLATING" | "READY" | "UNAVAILABLE";
+
+/** One language other than the main one, as the engine wrote it (GET /celebrations/{id}/auto-translations). */
+export interface AutoTranslatedLocale {
+  readonly locale: string;
+  readonly status: TranslationStatus;
+  /** Top-level keys of `content` the machine translated, each with its whole translated value. */
+  readonly content: Readonly<Record<string, unknown>>;
+  /** The published design's blocks, by id: `{ text?, label? }`. */
+  readonly blocks: Readonly<Record<string, Readonly<{ text?: string; label?: string }>>>;
+  /** Keys of `translations[locale]` the host corrected by hand: they win over the machine and are never overwritten. */
+  readonly manualKeys: readonly string[];
+  readonly updatedAt: string | null;
+}
+
+export interface CelebrationAutoTranslations {
+  readonly celebrationId: string;
+  readonly defaultLocale: string;
+  /** False when the server has no translation engine: nothing is translated automatically. */
+  readonly enabled: boolean;
+  readonly locales: readonly AutoTranslatedLocale[];
+}
+
 /** POST /celebrations/{id}/duplicate: only what a reuse changes. The rest (content, venues, programme, template) is copied by the server; guests and reservations are not. */
 export interface DuplicateCelebrationInput { readonly title: string; readonly eventDate: string }
 

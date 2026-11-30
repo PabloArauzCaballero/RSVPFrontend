@@ -48,7 +48,7 @@ export const esBO = {
   },
   errorBoundary: { title: "Esta parte no se pudo mostrar", body: "Algo falló al abrir esta pantalla. Tus datos están a salvo. Prueba de nuevo o vuelve al inicio.", retry: "Reintentar", home: "Ir al inicio" },
   notFound: { title: "Esta página no existe", intro: "Puede que el enlace esté incompleto. Vuelve al inicio y seguimos desde ahí.", home: "Ir al inicio" },
-  language: { label: "Idioma", "es-BO": "Español", "en-US": "English" },
+  language: { label: "Idioma", "es-BO": "Español", "en-US": "English", "pt-BR": "Português" },
   invitation: {
     title: "Abre tu invitación", body: "Este enlace está pensado para la app de DOne. Si la tienes instalada, ábrela desde aquí; si no, puedes continuar en el navegador.", openApp: "Abrir en la app de DOne",
     pendingTitle: "Este enlace usa un formato anterior", pendingBody: "Falta el nombre de la celebración en el enlace. Pide a quien te invitó que te envíe el enlace actualizado o ábrelo desde la app de DOne, que sí puede resolverlo.", appTitle: "Abriendo tu invitación", appBody: "Este enlace es de un formato anterior y no dice a qué celebración pertenece. Pídele a quien te invitó el enlace actualizado.", invalidTitle: "Este enlace no abre", invalidBody: "Puede que le falte un pedazo o que ya haya vencido. Pídele uno nuevo a quien te invitó.", home: "Ir al inicio"

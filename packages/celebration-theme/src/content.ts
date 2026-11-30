@@ -44,6 +44,8 @@ export interface PublicCelebrationView {
   readonly version: number;
   /** F7 (Celebration 1.8.0): what moderation hid. It is already out of `content` and `enabledSections`; `{ kind: "SECTION", id: "music" }` means the own music (MP3) only. Empty almost always. */
   readonly hiddenElements?: readonly { readonly kind: "SECTION" | "BLOCK" | "IMAGE"; readonly id: string }[];
+  /** L3 (Celebration 1.15.0): state of the automatic translation of `locale`. Absent on an older server and in the app's preview. */
+  readonly translationStatus?: "ORIGINAL" | "TRANSLATING" | "READY" | "UNAVAILABLE";
 }
 
 /** Moderation hid the own music (MP3): the invitation and its photos stay, the player does not. */

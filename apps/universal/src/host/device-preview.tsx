@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Platform, Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { useCelebrationDesign, useMediaAssets, useTemplate, type Celebration, type MediaAsset, type TranslatedEventType } from "@rsvp/query-hooks";
+import { useAutoTranslations, useCelebrationDesign, useMediaAssets, useTemplate, type Celebration, type MediaAsset, type TranslatedEventType } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { publicSiteOrigin } from "../platform/site-origin";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
@@ -50,6 +50,8 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
   // The design draft is edited in its own screen (a web view on the phone): coming back here must show what was just saved, and say
   // when guests still see an older published design (the public page reads the published one, this preview the draft).
   const design = useCelebrationDesign(client, celebration.id);
+  // L3: the server's automatic translations, so a language the host never wrote by hand reads as guests will read it.
+  const auto = useAutoTranslations(client, celebration.supportedLocales.length > 1 ? celebration.id : undefined);
   const { focused } = useScreenFocused();
   const refetchDesign = design.refetch;
   useEffect(() => { if (focused) void refetchDesign(); }, [focused, refetchDesign]);
@@ -68,7 +70,7 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
       {celebration.status === "PUBLISHED" ? null : <Enter from="up"><Notice>{t("host.preview.notPublished")}</Notice></Enter>}
       {designNotice ? <Notice><Text style={styles.body}>{t(`host.preview.${designNotice}`)}</Text><ActionButton icon="arrow" variant="secondary" label={t("host.preview.publishDesign")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.design, celebration.id))} testID="preview-publish-design" /></Notice> : null}
       {celebration.supportedLocales.length > 1 ? <ChoiceGroup label={t("host.preview.language")} value={viewLocale} onChange={setViewLocale} choices={celebration.supportedLocales.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} /> : null}
-      <PreviewStage theme={theme} view={previewView(celebration, eventType, viewLocale)} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
+      <PreviewStage theme={theme} view={previewView(celebration, eventType, viewLocale, auto.data?.locales.find((entry) => entry.locale === viewLocale))} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
       <GuestProvidersEntry slug={celebration.slug} published={published} />
       {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
       <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[3], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>

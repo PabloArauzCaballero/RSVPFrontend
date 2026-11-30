@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { createTranslator, type AppLocale } from '@rsvp/i18n/server';
+import { createTranslator, type GuestLocale } from '@rsvp/i18n/server';
 import type { ApiClient } from '@rsvp/api-client';
 import { MUSIC_ELEMENT, REPORT_COMMENT_MAX, REPORT_REASONS, reportDraftProblem, reportFailure, submitPublicReport, type ReportFailure, type ReportReason } from '@rsvp/query-hooks';
 import { createGuestClient } from '../lib/guest-client';
@@ -16,7 +16,7 @@ type Target = 'page' | 'music';
  * it and focus returns to the button that opened it. Whatever the guest typed survives a failed send. The gifts and reply buttons are
  * the renderer's dock and nothing here can cover them: this is page chrome below the article.
  */
-export function ReportInvitation({ slug, locale, hasOwnMusic, client }: { readonly slug: string; readonly locale: AppLocale; readonly hasOwnMusic: boolean; readonly client?: ApiClient }) {
+export function ReportInvitation({ slug, locale, hasOwnMusic, client }: { readonly slug: string; readonly locale: GuestLocale; readonly hasOwnMusic: boolean; readonly client?: ApiClient }) {
   const t = useMemo(() => createTranslator(locale), [locale]);
   const [target, setTarget] = useState<Target | null>(null);
   return (
@@ -30,7 +30,7 @@ export function ReportInvitation({ slug, locale, hasOwnMusic, client }: { readon
 
 type Phase = 'editing' | 'sending' | 'done';
 
-function ReportDialog({ slug, locale, target, onClose, client }: { readonly slug: string; readonly locale: AppLocale; readonly target: Target | null; readonly onClose: () => void; readonly client?: ApiClient }) {
+function ReportDialog({ slug, locale, target, onClose, client }: { readonly slug: string; readonly locale: GuestLocale; readonly target: Target | null; readonly onClose: () => void; readonly client?: ApiClient }) {
   const t = useMemo(() => createTranslator(locale), [locale]);
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();

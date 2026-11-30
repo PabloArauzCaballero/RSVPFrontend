@@ -1,4 +1,4 @@
-import { formatMinor, type AppLocale, type Translate } from "@rsvp/i18n/server";
+import { formatMinor, type GuestLocale, type Translate } from "@rsvp/i18n/server";
 import { MARKETPLACE_PAGE_SIZE, marketplacePath, type MarketplaceCard, type MarketplaceCategory } from "@rsvp/query-hooks";
 import { SectionNav } from "@rsvp/celebration-theme";
 import { ImpressionTracker } from "../impression-tracker";
@@ -42,7 +42,7 @@ function Shell({ slug, title, t, lang, children }: { readonly slug: string; read
   );
 }
 
-function CategoryRail({ data, t, locale, lang }: { readonly data: Ready; readonly t: Translate; readonly locale: AppLocale; readonly lang: string }) {
+function CategoryRail({ data, t, locale, lang }: { readonly data: Ready; readonly t: Translate; readonly locale: GuestLocale; readonly lang: string }) {
   const slug = data.celebration.slug;
   const cityChosen = data.city === undefined && data.celebration.cityHint !== undefined;
   const link = (category?: string) => marketplaceHref(slug, { category, city: data.city, lang, cityChosen });
@@ -84,7 +84,7 @@ function CityForm({ data, t, lang }: { readonly data: Ready; readonly t: Transla
   );
 }
 
-function ProviderCard({ card, categoryName, t, locale, celebrationId }: { readonly card: MarketplaceCard; readonly categoryName: string; readonly t: Translate; readonly locale: AppLocale; readonly celebrationId: string }) {
+function ProviderCard({ card, categoryName, t, locale, celebrationId }: { readonly card: MarketplaceCard; readonly categoryName: string; readonly t: Translate; readonly locale: GuestLocale; readonly celebrationId: string }) {
   const business = card.providerName ?? card.name;
   const price = card.priceFrom ? formatMinor(card.priceFrom.amountMinor, card.priceFrom.currency, locale) : null;
   return (
@@ -122,7 +122,7 @@ function Pager({ data, t, lang }: { readonly data: Ready; readonly t: Translate;
 }
 
 /** The guest's tab: «Proveedores para mi evento». Server-rendered; the only script is the one that remembers, for this tab, which celebration the guest came from. */
-export function GuestMarketplace({ data, t, locale, lang }: { readonly data: Ready | Extract<MarketplaceData, { state: "unavailable" }>; readonly t: Translate; readonly locale: AppLocale; readonly lang: string }) {
+export function GuestMarketplace({ data, t, locale, lang }: { readonly data: Ready | Extract<MarketplaceData, { state: "unavailable" }>; readonly t: Translate; readonly locale: GuestLocale; readonly lang: string }) {
   const slug = data.celebration.slug;
   if (data.state === "unavailable") {
     return (

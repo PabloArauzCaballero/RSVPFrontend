@@ -36,7 +36,7 @@ const BY_CODE: Readonly<Record<string, SaveProblem>> = {
   INVALID_HOST_CONTACT: { key: save("INVALID_HOST_CONTACT"), section: null, field: null },
   HOST_CONTACT_CONSENT_REQUIRED: { key: save("HOST_CONTACT_CONSENT_REQUIRED"), section: null, field: null },
   INVALID_LOCALES: { key: save("INVALID_LOCALES"), section: "languages", field: null },
-  UNSUPPORTED_LOCALE: { key: save("INVALID_LOCALES"), section: "languages", field: null },
+  UNSUPPORTED_LOCALE: { key: save("UNSUPPORTED_LOCALE"), section: "languages", field: null },
   INVALID_TRANSLATION: { key: save("INVALID_TRANSLATION"), section: "languages", field: null },
   INVALID_BLOCK_TRANSLATION: { key: save("INVALID_BLOCK_TRANSLATION"), section: "languages", field: null },
   INVALID_EVENT_END: { key: save("INVALID_EVENT_END"), section: "general", field: "eventEndsAt" },

@@ -39,7 +39,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       HOST_CONTACT_CONSENT_REQUIRED: "To show your contact, agree to make it public.",
       INVALID_LOCALES: "Check the languages: we could not save them.",
       INVALID_TRANSLATION: "Translations cannot include dates or times.",
-      INVALID_BLOCK_TRANSLATION: "Check the design texts: one is empty or longer than allowed.",
+      UNSUPPORTED_LOCALE: "That language isn't available. You can choose Spanish, English or Portuguese.", INVALID_BLOCK_TRANSLATION: "Check the design texts: one is empty or longer than allowed.",
       INVALID_EVENT_END: "Check the end date and time. The end must be at or after the start.",
       INVALID_TIME_ZONE: "That time zone is not valid.",
       UNSUPPORTED_CURRENCY: "That currency is not available.",
@@ -288,9 +288,21 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     }
   },
   translations: {
-    title: "Languages", intro: "Write your invitation in each language. Whatever you don't translate shows in the main language.",
-    language: "Language", addLanguage: "Add language", emptyTitle: "Your invitation speaks one language", emptyBody: "Add another and write here how it reads in it.", loadFailedTitle: "We couldn't load your languages",
-    progress: "{{done}} of {{total}} texts translated", original: "Original: {{text}}",
+    title: "Languages", intro: "Choose the languages your invitation can be read in. We translate it for you.",
+    back: "Back to languages", single: "Your invitation reads in one language. Pick another and we translate it for you.",
+    choose: { title: "Your invitation's languages", body: "Your guests choose between these languages when they open it." },
+    main: { label: "Main language", help: "It's the language you write in. The others are translated from it automatically." },
+    auto: {
+      title: "Automatic translation", body: "Every time you save something in {{language}}, we translate it into the other languages within a few minutes.",
+      disabled: "Automatic translation isn't available right now. Meanwhile, your guests read in {{language}} whatever you don't correct by hand.",
+      corrected: "It has texts you corrected by hand. Those never change by themselves.",
+      status: { ORIGINAL: "Original language", TRANSLATING: "Translating…", READY: "Translated", UNAVAILABLE: "Not translated yet" }
+    },
+    correct: {
+      action: "Correct translation", accessible: "Correct translation: {{language}}", title: "Correct {{language}}",
+      intro: "Only write what you want to change. Whatever you leave empty keeps the automatic translation."
+    },
+    progress: "{{done}} of {{total}} texts corrected by hand", original: "Original: {{text}}",
     fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}",
     design: {
       title: "Design texts", intro: "The headings, texts and buttons you wrote in your invitation design.", loading: "Loading the design texts…", failed: "We couldn't load the design texts. You can still translate and save everything else.",

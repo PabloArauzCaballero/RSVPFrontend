@@ -459,6 +459,9 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .celebration-languages { display: flex; justify-content: flex-end; gap: 1rem; padding: .5rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border); font-size: .9rem; }
 .celebration-languages a { min-height: 44px; display: inline-flex; align-items: center; color: var(--text); }
 .celebration-languages a[aria-current="true"] { font-weight: 600; text-decoration-thickness: 2px; }
+.celebration-languages { flex-wrap: wrap; row-gap: 0; }
+/* L7: «Some texts are still being translated» under the switcher; quiet, never covers the invitation. */
+.celebration-languages__note { margin: 0; padding: .5rem 1.25rem; background: var(--surface-muted); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: .85rem; text-align: end; }
 
 /* ===== RSVP by personal link: a calm task surface for a phone in one hand ===== */
 .rsvp-shell, .rsvp-status { width: min(100% - 2.5rem, 38rem); margin: 0 auto; padding: clamp(2rem, 7vw, 4.5rem) 0 clamp(3rem, 8vw, 5rem); display: grid; gap: 1rem; align-content: start; position: relative; }

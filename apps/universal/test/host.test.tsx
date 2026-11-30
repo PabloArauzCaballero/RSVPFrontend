@@ -501,9 +501,10 @@ describe("C12 · gallery", () => {
 });
 
 describe("C13–C16 · translations, templates, preview, publishing", () => {
-  it("REQ-F11-03 · translations are saved per language, showing the original", async () => {
+  it("REQ-F11-03 · a hand correction is saved per language, showing the original", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
     expect(await screen.findByText("Original: Ana y Luis")).toBeTruthy();
     type("Nombre", "Ana & Luis");
     fireEvent.click(screen.getByTestId("save-translation"));

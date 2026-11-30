@@ -325,10 +325,21 @@ describe("celebration, template, media and event-type hooks", () => {
     await check((h) => hooks.useAdminTemplates(h.client), "/media/admin/templates");
     await check((h) => hooks.useMediaAssets(h.client, "c-1"), "/media/celebrations/c-1/assets");
     await check((h) => hooks.usePublicGallery(h.client, "c-1"), "/media/public/celebrations/c-1/assets", false);
-    // The invitation in the app: read without a session, in the guest's language (Accept-Language), slug encoded once.
+    // L3/L7 · the automatic translation of a celebration, with the host's session; it polls only while a language is TRANSLATING.
+    await check((h) => hooks.useAutoTranslations(h.client, "c-1"), "/celebrations/c-1/auto-translations");
+    const entry = { locale: "en-US", content: {}, blocks: {}, manualKeys: [], updatedAt: null };
+    expect(hooks.isTranslating({ celebrationId: "c-1", defaultLocale: "es-BO", enabled: true, locales: [{ ...entry, status: "TRANSLATING" }] })).toBe(true);
+    expect(hooks.isTranslating({ celebrationId: "c-1", defaultLocale: "es-BO", enabled: true, locales: [{ ...entry, status: "READY" }, { ...entry, locale: "pt-BR", status: "UNAVAILABLE" }] })).toBe(false);
+    expect(hooks.isTranslating(undefined)).toBe(false);
+    // The invitation in the app: read without a session, in the guest's language (?lang= wins on the server since 1.15.0, Accept-Language
+    // too for an older one), slug encoded once.
     const invitation = harness(() => ({ body: { slug: "ana y luis" } }));
     const seen = await runQuery(invitation, () => hooks.usePublicInvitation(invitation.client, "ana y luis", "en-US"));
-    expect(seen.path).toBe("/celebrations/public/ana%20y%20luis");
+    expect(seen.path).toBe("/celebrations/public/ana%20y%20luis?lang=en-US");
+    expect(hooks.publicInvitationPath("ana-y-luis", "pt-BR")).toBe("/celebrations/public/ana-y-luis?lang=pt-BR");
+    // A browser's whole Accept-Language list is not one language: only the header carries it.
+    expect(hooks.publicInvitationPath("ana-y-luis", "pt-BR,pt;q=0.9")).toBe("/celebrations/public/ana-y-luis");
+    expect(hooks.publicInvitationPath("ana-y-luis", "")).toBe("/celebrations/public/ana-y-luis");
     expect(seen.headers.get("authorization")).toBeNull();
     expect(seen.headers.get("accept-language")).toBe("en-US");
     const none = harness();

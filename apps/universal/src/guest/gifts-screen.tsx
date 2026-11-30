@@ -14,7 +14,8 @@ import { partnerRedirectUrl } from "../platform/partner-link";
 import { isSafeHttps } from "../platform/safe-https";
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from "./gift-card-parts";
 import { useGuestPurchasePrompt } from "./purchase-prompt";
-import { useApiClient, useLocale, useT } from "../platform/providers";
+import { useApiClient, useT } from "../platform/providers";
+import { useGuestLocale } from "./guest-language";
 
 /**
  * F21-05 · The guest's gift list inside the app (mode Persuade, the optional last step of the journey), and the mirror of the
@@ -57,7 +58,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   const styles = useStyles();
   const t = useT();
   const palette = useColors();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const client = useApiClient();
   const [credential, setCredential] = useState<string | null>(() => token || readGiftCredential(slug));
   useEffect(() => { if (token) { saveGiftCredential(slug, token); setCredential(token); } }, [slug, token]);

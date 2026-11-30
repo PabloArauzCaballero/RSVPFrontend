@@ -11,8 +11,8 @@ import { previewSeenBy } from "./preview-frame";
 
 /**
  * M7 · «no está funcionando lo de traducción»: in an invitation with a design, most text comes from the design's blocks, and the
- * language screen offered none of them. The host now translates every heading, text and button of the design next to its
- * original, and the translation travels with the others (PATCH translations[locale].blocks, contract 1.13.0).
+ * language screen offered none of them. Since L7 the server translates them (L3); «Corregir traducción» lets the host correct every
+ * heading, text and button of the design next to its original, and the correction travels with the others (PATCH translations[locale].blocks).
  */
 
 const navigate = vi.fn();
@@ -34,22 +34,25 @@ const document: design.DesignDocumentV2 = {
 const record = { id: "d-1", kind: "CELEBRATION", celebrationId: "c-1", name: "Diseño", draftVersion: 2, publishedVersion: 1, hasUnpublishedChanges: false, document, createdAt: "2026-11-24T00:00:00Z", updatedAt: "2026-11-24T00:00:00Z" };
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 const type = (label: string, value: string): void => { fireEvent.change(field(label), { target: { value } }); };
+/** L7: hand corrections are one tap away from each language, not the screen itself. */
+const correct = async (locale: string): Promise<void> => { fireEvent.click(await screen.findByTestId(`translation-correct-${locale}`)); };
 const patchBody = (calls: readonly { readonly method: string; readonly body: unknown }[]): unknown => calls.find((call) => call.method === "PATCH")?.body;
 
-describe("M7 · the language screen translates the texts of the design", () => {
+describe("M7 · «Corregir traducción» covers the texts of the design", () => {
   it("lists each heading, text and button of the design next to its original and saves them by block id with the other texts", async () => {
     const stored = { ...CELEBRATION, translations: { "en-US": { title: "Ana & Luis", blocks: { "gone-block": { text: "Kept" } } } } };
     const { client, calls } = fakeClient({ ...baseHandlers(stored), "GET /media/celebrations/c-1/design": () => record, "PATCH /celebrations/c-1": () => stored });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await correct("en-US");
     expect(await screen.findByText("Textos del diseño")).toBeTruthy();
     expect(screen.getByText("Original: Bienvenidos a nuestra boda")).toBeTruthy();
     expect(screen.getByText("Original: Un día de sol en Sorata")).toBeTruthy();
     expect(screen.getByText("Original: Ver el programa")).toBeTruthy();
-    expect(screen.getByText("1 de 5 textos traducidos")).toBeTruthy();
+    expect(screen.getByText("1 de 5 textos corregidos a mano")).toBeTruthy();
     type("Título 1", "Welcome to our wedding");
     type("Botón 1", "See the schedule");
     type("Texto 1", "   ");
-    expect(screen.getByText("3 de 5 textos traducidos")).toBeTruthy();
+    expect(screen.getByText("3 de 5 textos corregidos a mano")).toBeTruthy();
     fireEvent.click(screen.getByTestId("save-translation"));
     await waitFor(() => expect(patchBody(calls)).toEqual({ translations: { "en-US": {
       title: "Ana & Luis",
@@ -61,6 +64,7 @@ describe("M7 · the language screen translates the texts of the design", () => {
   it("refuses to save a label or a heading longer than its block type allows and says by how much", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => record, "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await correct("en-US");
     await screen.findByText("Textos del diseño");
     type("Botón 1", "x".repeat(61));
     expect(screen.getByText("Quita 1 carácter: el máximo es 60.")).toBeTruthy();
@@ -77,6 +81,7 @@ describe("M7 · the language screen translates the texts of the design", () => {
     let failing = true;
     const { client, calls } = fakeClient({ ...baseHandlers(stored), "GET /media/celebrations/c-1/design": () => (failing ? new HttpFailure(503) : record), "PATCH /celebrations/c-1": () => stored });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await correct("en-US");
     expect(await screen.findByText(/No pudimos cargar los textos del diseño/)).toBeTruthy();
     type("Nombre", "Ana & Luis");
     fireEvent.click(screen.getByTestId("save-translation"));
@@ -90,6 +95,7 @@ describe("M7 · the language screen translates the texts of the design", () => {
   it("the design texts come first, and a design with unpublished changes says guests see the translations once it is published", async () => {
     const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => ({ ...record, hasUnpublishedChanges: true }) });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await correct("en-US");
     const section = await screen.findByTestId("translation-design-texts");
     expect(section.compareDocumentPosition(field("Nombre")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/Tu diseño tiene cambios sin publicar/)).toBeTruthy();
@@ -103,6 +109,7 @@ describe("M7 · the language screen translates the texts of the design", () => {
   it("an invitation without a design shows only the content fields", async () => {
     const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404) });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await correct("en-US");
     expect(await screen.findByText("Original: Ana y Luis")).toBeTruthy();
     expect(screen.queryByText("Textos del diseño")).toBeNull();
   });

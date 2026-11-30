@@ -1,20 +1,25 @@
 import { useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { design as designModel } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
-import { supportedLocales } from "@rsvp/i18n";
-import { useCelebrationDesign, useEditCelebration, type Celebration } from "@rsvp/query-hooks";
+import { guestLocales } from "@rsvp/i18n";
+import { useAutoTranslations, useCelebrationDesign, useEditCelebration, type AutoTranslatedLocale, type Celebration, type CelebrationAutoTranslations, type TranslationStatus } from "@rsvp/query-hooks";
+import { useColors } from "@rsvp/ui";
 import { useApiClient, useT } from "../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "./gate";
 import { asRecord, asRecords, asText, scheduleDraft } from "./content-draft";
 import { useSingleFlight } from "../platform/single-flight";
-import { CelebrationErrorNotice } from "./celebration-errors";
 import { LIMITS, overLimit } from "./limits";
 import { useSaveHeader } from "./save-bar";
-import { ActionButton, ChoiceGroup, EmptyState, Field, Notice, OverflowMenu, useStyles } from "./ui";
+import { ActionButton, ChoiceGroup, Field, Notice, ToggleChip, useStyles } from "./ui";
 
-/** C13 · The same content in each language of the site (REQ-F11-03). Times are never translated.
- *  M7 · and the texts of the invitation's design (headings, texts, quotes and button labels), by block id. */
+/**
+ * L7 · «Idiomas». Owner decision (30/11): the host only CHOOSES the languages the invitation is offered in (es-BO, en-US, pt-BR) and its
+ * main language; the server translates everything else by itself (L3, Celebration 1.15.0) and this screen shows how far it got.
+ * Correcting one language by hand stays possible but secondary («Corregir traducción»): what the host writes there wins over the
+ * machine and the server never overwrites it (`manualKeys`).
+ * C13 · times are never translated. M7 · the design's headings, texts, quotes and button labels are corrected by block id.
+ */
 
 const TEXT_FIELDS = ["title", "subtitle", "story", "dressCode"] as const;
 const BLOCKS = designModel.BLOCK_TRANSLATIONS_KEY;
@@ -62,23 +67,29 @@ function clean(overrides: Overrides): Overrides {
 /** How many characters past its limit a design text is, or null. */
 const blockOverLimit = (value: string, item: TranslatableBlock): number | null => overLimit(value, item.max);
 
-function Translations({ celebration, refetch, saved, onSaved }: { readonly celebration: Celebration; readonly refetch: () => void; readonly saved: boolean; readonly onSaved: (saved: boolean) => void }): ReactNode {
+/** The machine's text for a top-level key, shown as the field's placeholder so the host corrects instead of rewriting. */
+const machineText = (auto: AutoTranslatedLocale | undefined, key: string): string => asText(auto?.content[key]);
+
+function Corrections({ celebration, locale, auto, refetch, saved, onSaved, onBack }: {
+  readonly celebration: Celebration; readonly locale: string; readonly auto: AutoTranslatedLocale | undefined; readonly refetch: () => void;
+  readonly saved: boolean; readonly onSaved: (saved: boolean) => void; readonly onBack: () => void;
+}): ReactNode {
   const t = useT();
   const styles = useStyles();
   const once = useSingleFlight();
   const client = useApiClient();
   const mutation = useEditCelebration(client, celebration.id);
-  const locales = translatableLocales(celebration);
-  const [locale, setLocale] = useState<string | null>(locales[0] ?? null);
-  const [drafts, setDrafts] = useState<Record<string, Overrides>>(() => Object.fromEntries(locales.map((code) => [code, { ...(celebration.translations[code] ?? {}) }])));
-  const missing = supportedLocales.filter((code) => !celebration.supportedLocales.includes(code));
-  const current = locale ? drafts[locale] ?? {} : {};
-  const set = (key: string, value: unknown): void => { if (locale) setDrafts((all) => ({ ...all, [locale]: { ...(all[locale] ?? {}), [key]: value } })); };
+  const [current, setCurrent] = useState<Overrides>(() => ({ ...(celebration.translations[locale] ?? {}) }));
+  const set = (key: string, value: unknown): void => { setCurrent((all) => ({ ...all, [key]: value })); };
   const faq = asRecords(celebration.content["faq"]);
+  // `faq` is one key: once the host corrects one answer, the whole list is theirs. The questions they did not touch keep what the guest
+  // already reads (the machine's translation, else the original), never an empty string.
+  const machineFaq = asRecords(auto?.content["faq"]);
+  const faqBase = (position: number, part: "question" | "answer"): string => asText(asRecords(current["faq"])[position]?.[part]) || asText(machineFaq[position]?.[part]) || asText(faq[position]?.[part]);
   const faqDraft = asRecords(current["faq"]);
   const labels = asRecord(current["scheduleLabels"]);
   // The draft of the design is what the host is working on: its blocks are the ones a translation can follow.
-  const design = useCelebrationDesign(client, locales.length ? celebration.id : undefined);
+  const design = useCelebrationDesign(client, celebration.id);
   const document = design.data?.document;
   const designBlocks = document && designModel.isDesignV2(document) ? designModel.translatableBlocks(document) : [];
   const setBlock = (item: TranslatableBlock, value: string): void => {
@@ -89,71 +100,53 @@ function Translations({ celebration, refetch, saved, onSaved }: { readonly celeb
 
   const tooLong = Object.values(current).some((value) => typeof value === "string" && overLimit(value, LIMITS.translation) !== null)
     || designBlocks.some((item) => blockOverLimit(blockValue(current, item), item) !== null);
-  const dirty = locale ? JSON.stringify(clean(current)) !== JSON.stringify(clean({ ...(celebration.translations[locale] ?? {}) })) : false;
+  const dirty = JSON.stringify(clean(current)) !== JSON.stringify(clean({ ...(celebration.translations[locale] ?? {}) }));
   const save = (): void => {
-    if (!locale || tooLong) return;
+    if (tooLong) return;
     onSaved(false);
     const cleaned = clean(current);
     once((release) => { mutation.mutateAsync({ target: celebration, patch: { translations: { [locale]: Object.keys(cleaned).length ? cleaned : null } } }).then(() => onSaved(true), () => undefined).finally(release); });
   };
-  const addLanguage = (code: string): void => mutation.mutate({ target: celebration, patch: { supportedLocales: [...celebration.supportedLocales, code] } }, { onSuccess: refetch });
-  const addLabel = (code: string): string => `${t("host.translations.addLanguage")}: ${t(`celebration.language.${code}`)}`;
-  // Nothing to translate yet: adding the first language is the screen's one action. Afterwards «Guardar» is, and extra languages go to «⋯».
-  const firstMissing = missing[0];
-  const extra = (locales.length ? missing : missing.slice(1)).map((code) => ({ key: code, label: addLabel(code), onPress: () => addLanguage(code), disabled: mutation.isPending }));
-  const menu = extra.length ? <OverflowMenu items={extra} /> : undefined;
-  useSaveHeader({
-    ...(locales.length
-      ? { dirty, saved, busy: mutation.isPending, disabled: tooLong, invalid: tooLong ? t("host.limits.fieldsTooLong") : null, error: mutation.error, onReload: refetch, onSave: save, saveTestID: "save-translation" }
-      : { dirty: false, saved: false, busy: mutation.isPending, disabled: !firstMissing, error: mutation.error, onReload: refetch, onSave: () => { if (firstMissing) addLanguage(firstMissing); }, saveTestID: "add-language", ...(firstMissing ? { label: addLabel(firstMissing) } : {}) }),
-    ...(menu ? { menu } : {})
-  });
-
-  if (!locales.length) {
-    return (
-      <View style={{ gap: spacing[4] }}>
-        <EmptyState illustration="welcomeGuest" title={t("host.translations.emptyTitle")} body={t("host.translations.emptyBody")} />
-        <CelebrationErrorNotice error={mutation.error} onReload={refetch} />
-      </View>
-    );
-  }
+  // The bar keeps to the save, its state and a server refusal: a too-long text is said next to its own field (inline error) and the save is
+  // disabled. A second red notice in the fixed bar made it ~200 px tall at 375×667 and covered the very field being typed (review of #266).
+  useSaveHeader({ dirty, saved, busy: mutation.isPending, disabled: tooLong, error: mutation.error, onReload: refetch, onSave: save, saveTestID: "save-translation" });
+  const language = t(`celebration.language.${locale}`);
   return (
-    <View style={{ gap: spacing[4] }}>
-      {locales.length > 1 ? <ChoiceGroup label={t("host.translations.language")} value={locale} onChange={setLocale} choices={locales.map((code) => ({ value: code, label: t(`celebration.language.${code}`) }))} /> : null}
-      <View style={{ gap: spacing[4], maxWidth: 720 }}>
-        <View style={{ gap: spacing[1] }}>
-          <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t(`celebration.language.${locale ?? ""}`)}</Text>
-          <Text style={styles.muted}>{t("host.translations.progress", progress)}</Text>
-        </View>
-        {/* The design's headings and buttons are the most visible texts of the invitation: they come first. */}
-        <DesignTexts blocks={designBlocks} unpublished={design.data?.hasUnpublishedChanges === true} loading={design.isPending && design.fetchStatus !== "idle"} failed={design.isError} onRetry={() => { void design.refetch(); }} value={(item) => blockValue(current, item)} onChange={setBlock} />
-        {TEXT_FIELDS.map((field) => (
-          <Field key={field} label={t(`host.translations.fields.${field}`)} value={asText(current[field])} onChange={(value) => set(field, value)} multiline={field === "story"} {...(overLimit(asText(current[field]), LIMITS.translation) !== null ? { error: t("host.limits.tooLong", { count: overLimit(asText(current[field]), LIMITS.translation) ?? 0, max: LIMITS.translation }) } : {})}
-            help={asText(celebration.content[field]) ? t("host.translations.original", { text: asText(celebration.content[field]) }) : undefined} />
-        ))}
-        {faq.map((item, index) => (
-          <View key={`faq-${index}`} style={{ gap: spacing[2] }}>
-            <Text style={styles.label}>{t("host.translations.faqItem", { n: index + 1 })}</Text>
-            {(["question", "answer"] as const).map((part) => (
-              <Field key={part} label={t(`host.editor.extra.${part}`)} value={asText(faqDraft[index]?.[part])} help={t("host.translations.original", { text: asText(item[part]) })}
-                onChange={(value) => set("faq", faq.map((_original, position) => ({ question: asText(faqDraft[position]?.["question"]), answer: asText(faqDraft[position]?.["answer"]), ...(position === index ? { [part]: value } : {}) })))} />
-            ))}
-          </View>
-        ))}
-        {scheduleDraft(celebration).map((item, index) => (
-          <Field key={item.id} label={t("host.translations.scheduleItem", { n: index + 1 })} value={asText(asRecord(labels[item.id])["title"])} help={t("host.translations.original", { text: item.title })}
-            onChange={(value) => set("scheduleLabels", { ...labels, [item.id]: { title: value } })} />
-        ))}
+    <View style={{ gap: spacing[4], maxWidth: 720 }} testID="translation-corrections">
+      <View style={{ alignSelf: "flex-start" }}><ActionButton icon="back" variant="secondary" label={t("host.translations.back")} onPress={onBack} testID="translation-back" /></View>
+      <View style={{ gap: spacing[1] }}>
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.translations.correct.title", { language })}</Text>
+        <Text style={styles.muted}>{t("host.translations.correct.intro", { language })}</Text>
+        <Text style={styles.muted}>{t("host.translations.progress", progress)}</Text>
       </View>
+      {/* The design's headings and buttons are the most visible texts of the invitation: they come first. */}
+      <DesignTexts blocks={designBlocks} unpublished={design.data?.hasUnpublishedChanges === true} loading={design.isPending && design.fetchStatus !== "idle"} failed={design.isError} onRetry={() => { void design.refetch(); }} value={(item) => blockValue(current, item)} machine={(item) => asText(auto?.blocks[item.id]?.[item.key])} onChange={setBlock} />
+      {TEXT_FIELDS.map((field) => (
+        <Field key={field} label={t(`host.translations.fields.${field}`)} value={asText(current[field])} onChange={(value) => set(field, value)} multiline={field === "story"} {...(machineText(auto, field) ? { placeholder: machineText(auto, field) } : {})} {...(overLimit(asText(current[field]), LIMITS.translation) !== null ? { error: t("host.limits.tooLong", { count: overLimit(asText(current[field]), LIMITS.translation) ?? 0, max: LIMITS.translation }) } : {})}
+          help={asText(celebration.content[field]) ? t("host.translations.original", { text: asText(celebration.content[field]) }) : undefined} />
+      ))}
+      {faq.map((item, index) => (
+        <View key={`faq-${index}`} style={{ gap: spacing[2] }}>
+          <Text style={styles.label}>{t("host.translations.faqItem", { n: index + 1 })}</Text>
+          {(["question", "answer"] as const).map((part) => (
+            <Field key={part} label={t(`host.editor.extra.${part}`)} value={asText(faqDraft[index]?.[part])} help={t("host.translations.original", { text: asText(item[part]) })} {...(asText(machineFaq[index]?.[part]) ? { placeholder: asText(machineFaq[index]?.[part]) } : {})}
+              onChange={(value) => set("faq", faq.map((_original, position) => ({ question: faqBase(position, "question"), answer: faqBase(position, "answer"), ...(position === index ? { [part]: value } : {}) })))} />
+          ))}
+        </View>
+      ))}
+      {scheduleDraft(celebration).map((item, index) => (
+        <Field key={item.id} label={t("host.translations.scheduleItem", { n: index + 1 })} value={asText(asRecord(labels[item.id])["title"])} help={t("host.translations.original", { text: item.title })}
+          onChange={(value) => set("scheduleLabels", { ...labels, [item.id]: { title: value } })} />
+      ))}
     </View>
   );
 }
 
 /** M7 · the texts of the design, in reading order, each next to its original. Nothing is shown when the invitation has no design
  *  or its design has no text of its own; a design that cannot be loaded says so and leaves the rest of the screen usable. */
-function DesignTexts({ blocks, unpublished, loading, failed, onRetry, value, onChange }: {
+function DesignTexts({ blocks, unpublished, loading, failed, onRetry, value, machine, onChange }: {
   readonly blocks: readonly TranslatableBlock[]; readonly unpublished: boolean; readonly loading: boolean; readonly failed: boolean; readonly onRetry: () => void;
-  readonly value: (item: TranslatableBlock) => string; readonly onChange: (item: TranslatableBlock, value: string) => void;
+  readonly value: (item: TranslatableBlock) => string; readonly machine: (item: TranslatableBlock) => string; readonly onChange: (item: TranslatableBlock, value: string) => void;
 }): ReactNode {
   const t = useT();
   const styles = useStyles();
@@ -182,8 +175,9 @@ function DesignTexts({ blocks, unpublished, loading, failed, onRetry, value, onC
         const current = value(item);
         const over = blockOverLimit(current, item);
         const max = item.max;
+        const suggested = machine(item);
         return (
-          <Field key={item.id} testID={`translation-block-${item.id}`} label={t(`host.translations.design.blocks.${item.type}`, { n })} value={current} onChange={(text) => onChange(item, text)}
+          <Field key={item.id} testID={`translation-block-${item.id}`} {...(suggested ? { placeholder: suggested } : {})} label={t(`host.translations.design.blocks.${item.type}`, { n })} value={current} onChange={(text) => onChange(item, text)}
             multiline={item.key === "text" && item.type !== "heading"} help={t("host.translations.original", { text: item.original })}
             {...(over !== null ? { error: t("host.limits.tooLong", { count: over, max }) } : {})} />
         );
@@ -192,13 +186,116 @@ function DesignTexts({ blocks, unpublished, loading, failed, onRetry, value, onC
   );
 }
 
+/** The state a language reads as, from the engine's answer. Null when the screen cannot tell (an older server without the route). */
+export function languageStatus(auto: CelebrationAutoTranslations | undefined, locale: string): TranslationStatus | null {
+  if (!auto) return null;
+  if (!auto.enabled) return "UNAVAILABLE";
+  // A language the engine has not picked up yet (or does not write) has no entry: say nothing rather than a spinner that never stops.
+  return auto.locales.find((entry) => entry.locale === locale)?.status ?? null;
+}
+
+/** Languages the host can offer: the three of 1.15.0, plus any older one the celebration already has (kept, never dropped silently). */
+export function offeredLanguages(celebration: Pick<Celebration, "supportedLocales">): string[] {
+  return [...guestLocales, ...celebration.supportedLocales.filter((code) => !(guestLocales as readonly string[]).includes(code))];
+}
+
+function Languages({ celebration, auto, refetch, saved, onSaved, onCorrect }: {
+  readonly celebration: Celebration; readonly auto: CelebrationAutoTranslations | undefined; readonly refetch: () => void;
+  readonly saved: boolean; readonly onSaved: (saved: boolean) => void; readonly onCorrect: (locale: string) => void;
+}): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const once = useSingleFlight();
+  const client = useApiClient();
+  const mutation = useEditCelebration(client, celebration.id);
+  const [languages, setLanguages] = useState<string[]>(() => [...celebration.supportedLocales]);
+  const [main, setMain] = useState(celebration.defaultLocale);
+  const offered = offeredLanguages(celebration);
+  const chosen = offered.filter((code) => languages.includes(code));
+  const dirty = main !== celebration.defaultLocale || [...languages].sort().join() !== [...celebration.supportedLocales].sort().join();
+  // The main language is the one the host writes in: it is always offered, so its chip cannot be switched off.
+  const toggle = (code: string): void => { if (code !== main) setLanguages((current) => (current.includes(code) ? current.filter((item) => item !== code) : [...current, code])); };
+  const save = (): void => {
+    onSaved(false);
+    once((release) => { mutation.mutateAsync({ target: celebration, patch: { supportedLocales: chosen, defaultLocale: main } }).then(() => onSaved(true), () => undefined).finally(release); });
+  };
+  useSaveHeader({ dirty, saved, busy: mutation.isPending, error: mutation.error, onReload: refetch, onSave: save, saveTestID: "save-languages" });
+  const translated = translatableLocales(celebration);
+  return (
+    <View style={{ gap: spacing[5], maxWidth: 720 }}>
+      <View style={{ gap: spacing[2] }} testID="language-choice">
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.translations.choose.title")}</Text>
+        <Text style={styles.muted}>{t("host.translations.choose.body")}</Text>
+        <View style={[styles.row, { flexWrap: "wrap", gap: spacing[2] }]}>
+          {offered.map((code) => <ToggleChip key={code} testID={`language-${code}`} label={t(`celebration.language.${code}`)} on={languages.includes(code)} disabled={code === main || mutation.isPending} onPress={() => toggle(code)} />)}
+        </View>
+      </View>
+      {chosen.length > 1 ? (
+        <View style={{ gap: spacing[2] }}>
+          <ChoiceGroup label={t("host.translations.main.label")} value={main} onChange={setMain} disabled={mutation.isPending} choices={chosen.map((code) => ({ value: code, label: t(`celebration.language.${code}`) }))} />
+          <Text style={styles.muted}>{t("host.translations.main.help")}</Text>
+        </View>
+      ) : null}
+      {translated.length ? <AutomaticStatus celebration={celebration} auto={auto} locales={translated} onCorrect={onCorrect} /> : <Notice>{t("host.translations.single")}</Notice>}
+    </View>
+  );
+}
+
+/** How far the server got with each saved language, and the discreet way to correct one by hand. */
+function AutomaticStatus({ celebration, auto, locales, onCorrect }: { readonly celebration: Celebration; readonly auto: CelebrationAutoTranslations | undefined; readonly locales: readonly string[]; readonly onCorrect: (locale: string) => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const palette = useColors();
+  const from = t(`celebration.language.${celebration.defaultLocale}`);
+  return (
+    <View style={{ gap: spacing[3] }} testID="translation-status">
+      <View style={{ gap: spacing[1] }}>
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.translations.auto.title")}</Text>
+        <Text style={styles.muted}>{t("host.translations.auto.body", { language: from })}</Text>
+      </View>
+      {auto && !auto.enabled ? <Notice>{t("host.translations.auto.disabled", { language: from })}</Notice> : null}
+      {locales.map((code) => {
+        const status = languageStatus(auto, code);
+        const language = t(`celebration.language.${code}`);
+        const corrected = (auto?.locales.find((entry) => entry.locale === code)?.manualKeys.length ?? 0) > 0;
+        return (
+          <View key={code} style={[styles.card, { gap: spacing[2] }]} testID={`translation-status-${code}`}>
+            <View style={[styles.row, { justifyContent: "space-between", flexWrap: "wrap", gap: spacing[2] }]}>
+              <Text style={[styles.body, { fontWeight: "600" }]}>{language}</Text>
+              {status ? (
+                <View accessibilityLiveRegion="polite" role="status" style={[styles.row, { gap: spacing[2] }]}>
+                  {status === "TRANSLATING" ? <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActivityIndicator size="small" color={palette.textMuted} /></View> : null}
+                  <Text style={styles.muted} testID={`translation-state-${code}`}>{t(`host.translations.auto.status.${status}`)}</Text>
+                </View>
+              ) : null}
+            </View>
+            {corrected ? <Text style={styles.muted}>{t("host.translations.auto.corrected")}</Text> : null}
+            <View style={{ alignSelf: "flex-start" }}>
+              <ActionButton variant="secondary" label={t("host.translations.correct.action")} accessibilityLabel={t("host.translations.correct.accessible", { language })} onPress={() => onCorrect(code)} testID={`translation-correct-${code}`} />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export function TranslationEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
   const t = useT();
-  // The form restarts from the stored content after each save (keyed by version), so the confirmation lives here.
+  const client = useApiClient();
+  // The forms restart from the stored content after each save (keyed by version), so the confirmation lives here.
   const [saved, setSaved] = useState(false);
+  const [correcting, setCorrecting] = useState<string | null>(null);
+  const auto = useAutoTranslations(client, celebrationId);
+  const open = (locale: string | null): void => { setSaved(false); setCorrecting(locale); };
   return (
     <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="translations" editable title={t("host.translations.title")} intro={t("host.translations.intro")}>
-      {({ celebration, refetch }) => <Translations key={celebration.version} celebration={celebration} refetch={refetch} saved={saved} onSaved={setSaved} />}
+      {({ celebration, refetch }) => {
+        const autoData = auto.data?.celebrationId === celebration.id ? auto.data : undefined;
+        return correcting && translatableLocales(celebration).includes(correcting)
+          ? <Corrections key={`${celebration.version}-${correcting}`} celebration={celebration} locale={correcting} auto={autoData?.locales.find((entry) => entry.locale === correcting)} refetch={refetch} saved={saved} onSaved={setSaved} onBack={() => open(null)} />
+          : <Languages key={celebration.version} celebration={celebration} auto={autoData} refetch={refetch} saved={saved} onSaved={setSaved} onCorrect={open} />;
+      }}
     </CelebrationScreen>
   );
 }
