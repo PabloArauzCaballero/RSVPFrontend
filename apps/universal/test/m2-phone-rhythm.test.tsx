@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { GiftsScreen } from "../src/host/gifts/gifts-screen";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
-import { TextAction } from "../src/host/guests/parts";
+import { GuestRow, TextAction } from "../src/host/guests/parts";
 import { PublishScreen } from "../src/host/publish-checklist";
 import { useCompact, useStyles } from "../src/host/ui";
 import { resetSecureStore } from "./stubs/expo-secure-store";
@@ -80,25 +80,40 @@ describe("M2 · Regalos: las cifras no parten palabras", () => {
     for (const id of ["gift-count", "gift-available", "gift-reserved"]) expect(css(id).flexBasis).toBe("0px");
   });
 
-  it("cerrar la lista va en su propia tarjeta, del mismo ancho que la lista", async () => {
-    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={vi.fn()} />, giftsClient([gift("Copas", "AVAILABLE")]));
-    await screen.findByTestId("gift-closure-card");
-    expect(css("gift-closure-card").maxWidth).not.toBe("720px");
-    expect(css("gift-closure-card").borderTopWidth).toBe("1px");
-  });
+  for (const [name, items] of [["con regalos", [gift("Copas", "AVAILABLE")]], ["sin regalos", []]] as const) {
+    it(`${name}: cerrar la lista y quién ve quién reservó van en tarjetas propias, del mismo ancho que la lista`, async () => {
+      renderApp(<GiftsScreen celebrationId="c-1" onNavigate={vi.fn()} />, giftsClient(items));
+      await screen.findByTestId("gift-closure-card");
+      for (const id of ["gift-closure-card", "gift-visibility-card"]) {
+        expect(css(id).maxWidth).not.toBe("720px");
+        expect(css(id).borderTopWidth).toBe("1px");
+      }
+    });
+  }
 });
 
-describe("M2 · Invitados: filtros que no se cortan", () => {
-  it("por debajo de 480 px los dos selectores van uno debajo del otro; en escritorio, en fila", async () => {
+describe("M2 · Invitados: filtros y filas en un teléfono", () => {
+  it("los dos selectores comparten una fila (puerta e2e/gestion-filtros-layout) y una opción larga termina en «…», sin cortarse a media letra", async () => {
     const mock = createContractMock({ now: () => new Date("2026-12-04T12:00:00Z") });
     mock.addGuest({ name: "Ana Pérez", status: "CONFIRMED" });
     const { client } = contractClient(mock);
     renderApp(<GuestListScreen celebrationId={mock.celebrationId} onNavigate={vi.fn()} />, client);
     await screen.findByLabelText("Abrir a Ana Pérez");
-    expect(css("guest-filters").flexDirection).toBe("column");
-    expect(css("guest-filters").flexBasis).toBe("100%");
-    setWidth(1280);
     expect(css("guest-filters").flexDirection).toBe("row");
+    expect(css("status-filter").textOverflow).toBe("ellipsis");
+    expect(css("status-filter").whiteSpace).toBe("nowrap");
+  });
+
+  it("con pie, la respuesta y «Enviar» comparten una línea fuera del botón de la fila; en escritorio la respuesta sigue a la derecha del nombre", () => {
+    renderApp(<GuestRow name="Ana Pérez" status="PENDING" label="Abrir a Ana Pérez" onPress={vi.fn()} footer={<TextAction label="Enviar" onPress={vi.fn()} testID="send" />} />, fakeClient({}).client);
+    const meta = screen.getByTestId("guest-row-meta");
+    expect(getComputedStyle(meta).flexDirection).toBe("row");
+    expect(meta.textContent).toContain("Sin responder");
+    expect(meta.textContent).toContain("Enviar");
+    expect(screen.getByLabelText("Abrir a Ana Pérez").textContent).not.toContain("Sin responder");
+    setWidth(1280);
+    expect(screen.getByTestId("guest-row-meta").textContent).not.toContain("Sin responder");
+    expect(screen.getByLabelText("Abrir a Ana Pérez").textContent).toContain("Sin responder");
   });
 });
 

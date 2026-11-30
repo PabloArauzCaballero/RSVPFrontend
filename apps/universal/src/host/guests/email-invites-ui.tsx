@@ -66,16 +66,15 @@ export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSe
   const actionNode = actionKey ? <RowAction wide={wide} label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /> : null;
   return (
     <View testID={`email-row-${guestId}`} style={{ gap: spacing[1], paddingBottom: spacing[2], position: "relative", zIndex: 1 }}>
-      {/* Wide: the status on the left and its action on the right of ONE line (no empty band under it). Narrow: the action is a quiet text under the status. */}
+      {/* The delivery status on the left and its action on the right of ONE line (no empty band under it). Narrow: the action is a quiet text action, still on that line (M2). */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[3], rowGap: spacing[1] }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1], flexShrink: 1, minWidth: 0 }}>
           {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
           {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
           {action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null}
         </View>
-        {wide ? actionNode : null}
+        {actionNode}
       </View>
-      {wide ? null : actionNode}
       {reason && !(action.kind === "blocked" && action.reason === "noEmail") ? <Text testID={`email-why-${guestId}`} accessibilityLiveRegion="polite" style={styles.muted}>{reason}</Text> : null}
     </View>
   );

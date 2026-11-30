@@ -57,6 +57,8 @@ export function FilterSelect<T extends string = string>({ label, options, value,
         style: {
           boxSizing: 'border-box', minHeight: TOUCH, maxWidth: '100%', padding: `0 ${spacing[8]}px 0 ${spacing[3]}px`, borderRadius: radius.button, border: `1px solid ${palette.fieldBorder}`,
           backgroundColor: palette.surface, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: 500, cursor: 'pointer', colorScheme: scheme,
+          // A long choice («Todos los grupos» in half a phone row) ends in «…» instead of being cut mid-letter by the chevron's padding.
+          textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden',
           appearance: 'none', WebkitAppearance: 'none', backgroundImage: `url("data:image/svg+xml,${chevron}")`, backgroundRepeat: 'no-repeat', backgroundPosition: `right ${spacing[3]}px center`
         }
       },
@@ -68,7 +70,7 @@ export function FilterSelect<T extends string = string>({ label, options, value,
     <View>
       <Pressable role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} testID={testID} onPress={() => setOpen(true)} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-          <Text style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{text(current)}</Text>
+          <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{text(current)}</Text>
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
         </View>
       </Pressable>

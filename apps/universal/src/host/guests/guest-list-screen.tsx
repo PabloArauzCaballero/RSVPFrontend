@@ -19,8 +19,9 @@ import { RowEmailFooter, SelectBox, SelectionBar, SendEmailSheet } from "./email
 export const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_MAX = 200;
-/** Below this width the two pickers stack (see the filters row). */
-const NARROW_FILTERS = 480;
+const MIN_TOUCH = 44;
+/** Below this width a guest row is the phone row of `GuestRow` (same as its `NARROW`). */
+const NARROW_ROW = 480;
 const FILTERS: readonly (RsvpStatus | "ALL")[] = ["ALL", "PENDING", "CONFIRMED", "DECLINED"];
 
 function useDebounced<TValue>(value: TValue, delay: number): TValue {
@@ -42,13 +43,13 @@ function useNow(active: boolean): number {
 }
 
 /** Mounted only once the list has answered, so the filter never competes with the list for the first request. */
-function GroupFilter({ celebrationId, value, onChange, narrow }: { readonly narrow: boolean; readonly celebrationId: string; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
+function GroupFilter({ celebrationId, value, onChange }: { readonly celebrationId: string; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
   const t = useT();
   const groups = useGuestGroups(useApiClient(), celebrationId);
   const items = groups.data?.items ?? [];
   if (items.length === 0 && value === "") return null;
   // Group names can be long: the picker is capped so the three controls keep one row on a wide screen.
-  return <View style={narrow ? undefined : { maxWidth: 240, flexShrink: 1, minWidth: 0 }}><FilterSelect testID="group-filter" label={t("guests.list.groupFilter")} value={value} onChange={onChange} options={[{ value: "", label: t("guests.list.allGroups") }, ...items.map((item) => ({ value: item.id, label: item.name, count: item.memberCount }))]} /></View>;
+  return <View style={{ maxWidth: 240, flexShrink: 1, minWidth: 0 }}><FilterSelect testID="group-filter" label={t("guests.list.groupFilter")} value={value} onChange={onChange} options={[{ value: "", label: t("guests.list.allGroups") }, ...items.map((item) => ({ value: item.id, label: item.name, count: item.memberCount }))]} /></View>;
 }
 
 /** The whole guest list in one line of figures (a dot repeats each word, never replaces it). Hidden until the summary has answered. */
@@ -80,7 +81,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const { scheme } = useTheme();
   const t = useT();
   const client = useApiClient();
-  const narrow = useWindowDimensions().width < NARROW_FILTERS;
+  const narrow = useWindowDimensions().width < NARROW_ROW;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<RsvpStatus | "ALL">("ALL");
   const [offset, setOffset] = useState(0);
@@ -148,10 +149,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <View style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
             <TextInput accessibilityLabel={t("guests.list.search")} placeholder={t("guests.list.search")} placeholderTextColor={palette.textMuted} value={search} onChangeText={(value) => { setSearch(value); setOffset(0); }} autoCapitalize="none" returnKeyType="search" maxLength={SEARCH_MAX} style={styles.input} testID="guest-search" />
           </View>
-          {/* A native picker is as wide as its longest option: side by side on a phone they cut «Todos los grupos», so there each filter takes the full width (M2). */}
-          <View testID="guest-filters" style={narrow ? { flexBasis: "100%", gap: spacing[3] } : { flexDirection: "row", flexShrink: 1, maxWidth: "100%", minWidth: 0, gap: spacing[3] }}>
-            <View style={narrow ? undefined : { flexShrink: 1, minWidth: 0 }}><FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} /></View>
-            {data ? <GroupFilter narrow={narrow} celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
+          {/* One row at every width (geometry gate e2e/gestion-filtros-layout): a long choice ends in «…» (FilterSelect) instead of stacking the pickers. */}
+          <View testID="guest-filters" style={{ flexDirection: "row", flexShrink: 1, maxWidth: "100%", minWidth: 0, gap: spacing[3] }}>
+            <View style={{ flexShrink: 1, minWidth: 0 }}><FilterSelect testID="status-filter" label={t("guests.list.filterLabel")} value={status} onChange={(value) => { setStatus(value as RsvpStatus | "ALL"); setOffset(0); }} options={FILTERS.map((value) => ({ value, label: value === "ALL" ? t("guests.list.all") : t(`guests.status.${value}`), ...(counts[value] !== undefined ? { count: counts[value] } : {}) }))} /></View>
+            {data ? <GroupFilter celebrationId={celebrationId} value={group} onChange={(value) => { setGroup(value); setOffset(0); }} /> : null}
           </View>
         </View>
       )}
@@ -162,17 +163,27 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           {empty ? <EmptyState illustration="guestsEmpty" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<TextAction label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} />} />
             : data.items.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
             <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden", ...depth(scheme) }}>
-              {appearing.map((guest) => (
-                <View key={`new-${guest.at}-${guest.name}`} role="listitem" testID="appearing-guest" style={{ flexDirection: "row", alignItems: "center", gap: narrow ? spacing[3] : spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: narrow ? spacing[4] : spacing[6], borderBottomWidth: 1, borderBottomColor: palette.border }}>
-                  {/* Same inset and avatar as a listed row (`GuestRow`), so nothing shifts when the real row replaces this one. */}
-                  <Avatar name={guest.name} size={narrow ? 40 : 44} />
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={styles.itemTitle} numberOfLines={2}>{guest.name}</Text>
-                    <Text style={styles.muted} numberOfLines={1}>{guest.email ?? guest.phone ?? ""}</Text>
+              {appearing.map((guest) => {
+                // Same frame as the listed row (`GuestRow`): inset, avatar and, when the e-mail column is on, the 44 px line under the name
+                // where the real row puts its answer and «Enviar». The chip sits there, so nothing moves when the real row replaces this one.
+                const inset = narrow ? spacing[4] : spacing[6];
+                const avatar = narrow ? 40 : 44;
+                const gap = narrow ? spacing[3] : spacing[4];
+                const chip = <Chip tone="wait">{t("guests.list.appearing")}</Chip>;
+                return (
+                  <View key={`new-${guest.at}-${guest.name}`} role="listitem" testID="appearing-guest" style={{ borderBottomWidth: 1, borderBottomColor: palette.border }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: off ? GUEST_ROW_HEIGHT : undefined, paddingTop: spacing[4], paddingBottom: off ? spacing[4] : spacing[1], paddingHorizontal: inset }}>
+                      <Avatar name={guest.name} size={avatar} />
+                      <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
+                        <Text style={styles.itemTitle} numberOfLines={2}>{guest.name}</Text>
+                        <Text style={styles.muted} numberOfLines={1}>{guest.email ?? guest.phone ?? ""}</Text>
+                      </View>
+                      {off ? chip : null}
+                    </View>
+                    {off ? null : <View style={{ minHeight: MIN_TOUCH, justifyContent: "center", alignItems: "flex-start", paddingLeft: inset + avatar + gap, paddingBottom: spacing[2] }}>{chip}</View>}
                   </View>
-                  <Chip tone="wait">{t("guests.list.appearing")}</Chip>
-                </View>
-              ))}
+                );
+              })}
               <Stagger>
                 {data.items.map((guest, index) => (
                   <View key={guest.guestId} role="listitem" style={index > 0 || appearing.length > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined}>
