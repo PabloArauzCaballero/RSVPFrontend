@@ -1,0 +1,97 @@
+PASS registro-organizador-390x844-light: la opción dice que es un servicio profesional del marketplace
+PASS registro-organizador-390x844-light: aviso visible al elegir «Ayudo a organizar»
+PASS registro-organizador-390x844-light: sin desborde horizontal
+NOTE registro-organizador-390x844-light: objetivos < 44 px de alto: []
+PASS axe registro-organizador-390x844-light: sin críticos/serios []
+PASS portal-organizador-390x844-light: sin desborde horizontal
+NOTE portal-organizador-390x844-light: objetivos < 44 px de alto: []
+PASS axe portal-organizador-390x844-light: sin críticos/serios []
+PASS después: un organizador (PLANNER + PROVIDER) aterriza en /portal
+PASS portal-acceso-eventos-clientes-390x844-light: sin desborde horizontal
+NOTE portal-acceso-eventos-clientes-390x844-light: objetivos < 44 px de alto: []
+PASS axe portal-acceso-eventos-clientes-390x844-light: sin críticos/serios []
+PASS portal-menu-mas-390x844-light: sin desborde horizontal
+NOTE portal-menu-mas-390x844-light: objetivos < 44 px de alto: []
+PASS axe portal-menu-mas-390x844-light: sin críticos/serios []
+PASS alta-ficha-organizador-390x844-light: sin desborde horizontal
+NOTE alta-ficha-organizador-390x844-light: objetivos < 44 px de alto: []
+PASS axe alta-ficha-organizador-390x844-light: sin críticos/serios []
+PASS eventos-de-mis-clientes-390x844-light: sin desborde horizontal
+NOTE eventos-de-mis-clientes-390x844-light: objetivos < 44 px de alto: []
+PASS axe eventos-de-mis-clientes-390x844-light: sin críticos/serios []
+PASS organizador-antiguo-oferta-390x844-light: sin desborde horizontal
+NOTE organizador-antiguo-oferta-390x844-light: objetivos < 44 px de alto: []
+PASS axe organizador-antiguo-oferta-390x844-light: sin críticos/serios []
+PASS registro-organizador-390x844-dark: la opción dice que es un servicio profesional del marketplace
+PASS registro-organizador-390x844-dark: aviso visible al elegir «Ayudo a organizar»
+PASS registro-organizador-390x844-dark: sin desborde horizontal
+NOTE registro-organizador-390x844-dark: objetivos < 44 px de alto: []
+PASS axe registro-organizador-390x844-dark: sin críticos/serios []
+PASS portal-organizador-390x844-dark: sin desborde horizontal
+NOTE portal-organizador-390x844-dark: objetivos < 44 px de alto: []
+PASS axe portal-organizador-390x844-dark: sin críticos/serios []
+PASS después: un organizador (PLANNER + PROVIDER) aterriza en /portal
+PASS portal-acceso-eventos-clientes-390x844-dark: sin desborde horizontal
+NOTE portal-acceso-eventos-clientes-390x844-dark: objetivos < 44 px de alto: []
+PASS axe portal-acceso-eventos-clientes-390x844-dark: sin críticos/serios []
+PASS portal-menu-mas-390x844-dark: sin desborde horizontal
+NOTE portal-menu-mas-390x844-dark: objetivos < 44 px de alto: []
+PASS axe portal-menu-mas-390x844-dark: sin críticos/serios []
+PASS alta-ficha-organizador-390x844-dark: sin desborde horizontal
+NOTE alta-ficha-organizador-390x844-dark: objetivos < 44 px de alto: []
+PASS axe alta-ficha-organizador-390x844-dark: sin críticos/serios []
+PASS eventos-de-mis-clientes-390x844-dark: sin desborde horizontal
+NOTE eventos-de-mis-clientes-390x844-dark: objetivos < 44 px de alto: []
+PASS axe eventos-de-mis-clientes-390x844-dark: sin críticos/serios []
+PASS organizador-antiguo-oferta-390x844-dark: sin desborde horizontal
+NOTE organizador-antiguo-oferta-390x844-dark: objetivos < 44 px de alto: []
+PASS axe organizador-antiguo-oferta-390x844-dark: sin críticos/serios []
+PASS registro-organizador-375x667-light: la opción dice que es un servicio profesional del marketplace
+PASS registro-organizador-375x667-light: aviso visible al elegir «Ayudo a organizar»
+PASS registro-organizador-375x667-light: sin desborde horizontal
+NOTE registro-organizador-375x667-light: objetivos < 44 px de alto: []
+PASS axe registro-organizador-375x667-light: sin críticos/serios []
+PASS portal-organizador-375x667-light: sin desborde horizontal
+NOTE portal-organizador-375x667-light: objetivos < 44 px de alto: []
+PASS axe portal-organizador-375x667-light: sin críticos/serios []
+PASS después: un organizador (PLANNER + PROVIDER) aterriza en /portal
+PASS portal-acceso-eventos-clientes-375x667-light: sin desborde horizontal
+NOTE portal-acceso-eventos-clientes-375x667-light: objetivos < 44 px de alto: []
+PASS axe portal-acceso-eventos-clientes-375x667-light: sin críticos/serios []
+PASS portal-menu-mas-375x667-light: sin desborde horizontal
+NOTE portal-menu-mas-375x667-light: objetivos < 44 px de alto: []
+PASS axe portal-menu-mas-375x667-light: sin críticos/serios []
+PASS alta-ficha-organizador-375x667-light: sin desborde horizontal
+NOTE alta-ficha-organizador-375x667-light: objetivos < 44 px de alto: []
+PASS axe alta-ficha-organizador-375x667-light: sin críticos/serios []
+PASS eventos-de-mis-clientes-375x667-light: sin desborde horizontal
+NOTE eventos-de-mis-clientes-375x667-light: objetivos < 44 px de alto: []
+PASS axe eventos-de-mis-clientes-375x667-light: sin críticos/serios []
+PASS organizador-antiguo-oferta-375x667-light: sin desborde horizontal
+NOTE organizador-antiguo-oferta-375x667-light: objetivos < 44 px de alto: []
+PASS axe organizador-antiguo-oferta-375x667-light: sin críticos/serios []
+PASS registro-organizador-375x667-dark: la opción dice que es un servicio profesional del marketplace
+PASS registro-organizador-375x667-dark: aviso visible al elegir «Ayudo a organizar»
+PASS registro-organizador-375x667-dark: sin desborde horizontal
+NOTE registro-organizador-375x667-dark: objetivos < 44 px de alto: []
+PASS axe registro-organizador-375x667-dark: sin críticos/serios []
+PASS portal-organizador-375x667-dark: sin desborde horizontal
+NOTE portal-organizador-375x667-dark: objetivos < 44 px de alto: []
+PASS axe portal-organizador-375x667-dark: sin críticos/serios []
+PASS después: un organizador (PLANNER + PROVIDER) aterriza en /portal
+PASS portal-acceso-eventos-clientes-375x667-dark: sin desborde horizontal
+NOTE portal-acceso-eventos-clientes-375x667-dark: objetivos < 44 px de alto: []
+PASS axe portal-acceso-eventos-clientes-375x667-dark: sin críticos/serios []
+PASS portal-menu-mas-375x667-dark: sin desborde horizontal
+NOTE portal-menu-mas-375x667-dark: objetivos < 44 px de alto: []
+PASS axe portal-menu-mas-375x667-dark: sin críticos/serios []
+PASS alta-ficha-organizador-375x667-dark: sin desborde horizontal
+NOTE alta-ficha-organizador-375x667-dark: objetivos < 44 px de alto: []
+PASS axe alta-ficha-organizador-375x667-dark: sin críticos/serios []
+PASS eventos-de-mis-clientes-375x667-dark: sin desborde horizontal
+NOTE eventos-de-mis-clientes-375x667-dark: objetivos < 44 px de alto: []
+PASS axe eventos-de-mis-clientes-375x667-dark: sin críticos/serios []
+PASS organizador-antiguo-oferta-375x667-dark: sin desborde horizontal
+NOTE organizador-antiguo-oferta-375x667-dark: objetivos < 44 px de alto: []
+PASS axe organizador-antiguo-oferta-375x667-dark: sin críticos/serios []
+PASS migración: tras el botón abre /portal/alta

@@ -24,7 +24,9 @@ import { CodeInput } from "./code-input";
  *  3. mobile and city;
  *  4. the password typed twice with the eye on both (E9), the terms with their documents linked in the sentence (B6/PF-10) and the news consent.
  * The draft lives in memory only (`registration-draft.ts`). A planner's company is created with the account, as before; a
- * provider's business is not created here: partners are registered by an ADMIN (A24, DP-2).
+ * provider's business is not created here: partners are registered by an ADMIN (A24, DP-2). P1: «Ayudo a organizar» (PLANNER) is a
+ * professional provider of «Organizadores de eventos»; Identity 2.6.0 gives it PLANNER + PROVIDER and the app then opens the sign-up
+ * of its provider profile (`firstStepFor`).
  */
 
 type SelfServiceRole = Extract<Role, "HOST" | "PLANNER" | "PROVIDER">;
@@ -40,7 +42,7 @@ const RESEND_SECONDS = 60;
 const MS = 1000;
 const STATUS_INVALID = 422;
 
-/** The self-service roles, said as what the person does, not as a system role. PLANNER stays as it was: no written recommendation removes it. */
+/** The self-service roles, said as what the person does, not as a system role. PLANNER is the event organizer (P1: also a provider). */
 const SELF_SERVICE_ROLES: readonly { readonly role: SelfServiceRole; readonly title: string; readonly hint: string }[] = [
   { role: "HOST", title: "auth.roleHost", hint: "auth.roleHostHint" },
   { role: "PROVIDER", title: "auth.roleProvider", hint: "auth.roleProviderHint" },
@@ -220,6 +222,8 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
           <ChoiceRow key={option.role} testID={`register-role-${option.role}`} title={t(option.title)} hint={t(option.hint)} selected={draft.role === option.role} disabled={busy} onSelect={() => set("role")(option.role)} />
         ))}
       </View>
+      {/* P1: «Ayudo a organizar» is a professional service that appears in the marketplace; said before the account exists, not after. */}
+      {draft.role === "PLANNER" ? <Text style={authStyles.hint} accessibilityLiveRegion="polite" testID="register-planner-notice">{t("auth.rolePlannerNotice")}</Text> : null}
       {draft.role === "PLANNER" ? <AuthField label={t("auth.organizationPlanner")} hint={t("auth.organizationPlannerHint")} autoCapitalize="words" autoComplete="organization" textContentType="organizationName" {...next} {...field("organizationName")} /> : null}
       <AuthPair>
         <AuthField label={t("auth.givenName")} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" {...next} {...field("givenName")} />

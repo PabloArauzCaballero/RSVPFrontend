@@ -95,6 +95,13 @@ export class IdentityClient {
   async verifyEmailVerificationCode(accessToken: string, code: string): Promise<void> {
     await this.api.request<void, { code: string }>("/identity/auth/email-verification/code/verify", { method: "POST", body: { code }, auth: false, headers: { authorization: `Bearer ${accessToken}` } });
   }
+  /**
+   * P1 (Identity 2.6.0): an organizer account created before 2.6.0 (PLANNER without PROVIDER) adds PROVIDER to itself, to build its
+   * provider profile. Idempotent. 403 for an account without PLANNER. The caller then renews the session so the token carries PROVIDER.
+   */
+  async enrollAsProvider(accessToken: string): Promise<void> {
+    await this.api.request<unknown>("/identity/users/me/provider-enrollment", { method: "POST", auth: false, headers: { authorization: `Bearer ${accessToken}` } });
+  }
   /** 201 returns the account (`id`, `email`, `roles`) plus a ready session. */
   async register(input: RegisterInput): Promise<Session> { return (await this.registerOnDevice(input)).session; }
   /** Same sign-up, keeping the trusted-device token Identity answers to native clients that asked to remember the device (E7). */

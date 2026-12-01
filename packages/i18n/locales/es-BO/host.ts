@@ -65,6 +65,10 @@ export const hostEsBO = {
   nav: { label: "Secciones del panel" },
   dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", label: "Pestañas de la sección" },
+  organizer: {
+    portal: { title: "Tu portal de proveedor", body: "Aquí llevas los eventos de tus clientes. Tu ficha, tus ofertas y tus cotizaciones están en tu portal.", action: "Ir a mi portal" },
+    enroll: { title: "Aparece en el marketplace como organizador", body: "Ahora quien organiza eventos también es proveedor: creas tu ficha en «Organizadores de eventos», la verificamos y recibes cotizaciones. Los eventos de tus clientes siguen aquí.", action: "Crear mi ficha de proveedor", busy: "Preparando tu ficha…", failed: "No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo." }
+  },
   picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada", FINISHED: "Finalizada" },
     createAnother: "Crear otra celebración", tableLabel: "Tus celebraciones", unknownType: "Otro",
     columns: { name: "Nombre", type: "Tipo de evento", date: "Fecha", status: "Estado", confirmed: "Confirmados", gifts: "Regalos", actions: "Acciones" },

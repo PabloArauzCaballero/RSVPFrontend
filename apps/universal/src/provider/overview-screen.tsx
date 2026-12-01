@@ -5,12 +5,14 @@ import { radius, spacing } from "@rsvp/design-tokens";
 import { AvatarMark, Chip, Enter, Stagger, fonts, useColors } from "@rsvp/ui";
 import { ApiError } from "@rsvp/api-client";
 import { MAX_PROVIDER_NAME, providerService, useMetrics, useOwnListings, useRegisterProviderAccount, useSubmitProvider, useUpdateProvider, type Provider } from "@rsvp/query-hooks";
+import { isOrganizer } from "@rsvp/auth";
 import { createApiClientForPublicRead } from "./public-client";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { ActionButton, Celebrate, CheckMark, EmptyState, Field, Illustration, Notice, PageIntro, useStyles } from "../host/ui";
 import { Button } from "@rsvp/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader, useProviderId } from "./frame";
+import { CLIENT_EVENTS_ROUTE } from "./routes";
 import { lastDays } from "./metrics-screen";
 import { useSingleMutation } from "../platform/single-flight";
 import { Moment, useFirstTime } from "./parts";
@@ -92,6 +94,7 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
   const range = lastDays(30, provider.timeZone);
   const metrics = useMetrics(client, provider.id, range.from, range.to);
   const [renaming, setRenaming] = useState(false);
+  const organizer = isOrganizer(useClaims().roles);
   const hasListing = (listings.data?.items.length ?? 0) > 0;
   const resubmittable = provider.status === "DRAFT" || provider.status === "REJECTED";
   const sent = !resubmittable;
@@ -127,6 +130,7 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
           </Stagger>
         </View>
       )}
+      {organizer ? <ClientEvents onOpen={() => router.push(CLIENT_EVENTS_ROUTE as Href)} /> : null}
       {totals && provider.status === "VERIFIED" ? (
         <FigureGroup title={t("portal.home.last30Title")} testID="home-last30">
           <Figure label={t("portal.metrics.validLeads")} value={totals.validLeads} />
@@ -136,6 +140,20 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
           <View style={{ width: "100%", alignItems: "flex-start" }}><Button variant="ghost" accessibilityLabel={t("portal.home.last30Link")} onPress={() => router.push(PORTAL_ROUTES.metrics as Href)} testID="home-last30-link" state="default">{t("portal.home.last30Link")}</Button></View>
         </FigureGroup>
       ) : null}
+    </View>
+  );
+}
+
+/** P1: an organizer runs its clients' celebrations too; the portal home says where they are, with one clear way there. */
+function ClientEvents({ onOpen }: { readonly onOpen: () => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const palette = useColors();
+  return (
+    <View testID="client-events" role="region" aria-label={t("portal.home.clientEvents.title")} style={{ gap: spacing[3], padding: spacing[5], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+      <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.home.clientEvents.title")}</Text>
+      <Text style={styles.muted}>{t("portal.home.clientEvents.body")}</Text>
+      <View style={{ alignItems: "flex-start" }}><ActionButton variant="secondary" icon="arrow" label={t("portal.home.clientEvents.action")} onPress={onOpen} testID="client-events-open" /></View>
     </View>
   );
 }
@@ -175,10 +193,14 @@ export function OverviewScreen(): ReactNode {
 /** D1 · Sign-up of the business and connecting an existing profile. The primary action («Crear mi ficha») sits in the header. */
 export function OnboardingScreen({ onDone }: { readonly onDone: () => void }): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.onboarding.title")} current="home" requireProvider={false}>{() => <OnboardingBody onDone={onDone} />}</PortalScreen>;
+  const organizer = isOrganizer(useClaims().roles);
+  return <PortalScreen title={t(organizer ? "portal.onboarding.organizerTitle" : "portal.onboarding.title")} current="home" requireProvider={false}>{() => <OnboardingBody onDone={onDone} organizer={organizer} />}</PortalScreen>;
 }
 
-function OnboardingBody({ onDone }: { readonly onDone: () => void }): ReactNode {
+/** P1: the category an organizer's business is filed under («Organizadores de eventos»). */
+export const ORGANIZER_CATEGORY = "WEDDING_PLANNER";
+
+function OnboardingBody({ onDone, organizer }: { readonly onDone: () => void; /** P1: an organizer files its business under «Organizadores de eventos». */ readonly organizer: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -195,7 +217,7 @@ function OnboardingBody({ onDone }: { readonly onDone: () => void }): ReactNode 
     if (!name.trim()) return setError(t("portal.onboarding.required"));
     if (name.trim().length > MAX_PROVIDER_NAME) return setError(t("portal.onboarding.tooLong"));
     setError(null);
-    registerOnce({ name: name.trim() }, { onSuccess: (provider) => { void remember(provider.id).then(onDone); } });
+    registerOnce({ name: name.trim(), ...(organizer ? { categoryCode: ORGANIZER_CATEGORY } : {}) }, { onSuccess: (provider) => { void remember(provider.id).then(onDone); } });
   };
   const connect = async (): Promise<void> => {
     if (!UUID.test(code.trim())) return setError(t("portal.onboarding.invalidId"));
@@ -212,9 +234,10 @@ function OnboardingBody({ onDone }: { readonly onDone: () => void }): ReactNode 
   usePortalHeader({ icon: "plus", label: register.isPending ? t("portal.onboarding.creating") : t("portal.onboarding.submit"), busy: register.isPending, disabled: register.isPending, onPress: create, testID: "provider-create" });
   return (
     <View style={{ gap: spacing[4] }}>
-      <View style={[styles.row, { gap: spacing[4], flexWrap: "nowrap" }]}><Illustration name="welcomeProvider" tone="auto" size="md" /><View style={{ flex: 1 }}><PageIntro>{t("portal.onboarding.intro")}</PageIntro></View></View>
+      <View style={[styles.row, { gap: spacing[4], flexWrap: "nowrap" }]}><Illustration name="welcomeProvider" tone="auto" size="md" /><View style={{ flex: 1 }}><PageIntro>{t(organizer ? "portal.onboarding.organizerIntro" : "portal.onboarding.intro")}</PageIntro></View></View>
       <View style={{ gap: spacing[3], maxWidth: 560 }}>
-        <Field label={t("portal.onboarding.name")} value={name} onChange={setName} help={t("portal.onboarding.nameHelp")} testID="provider-name" />
+        {organizer ? <View style={{ flexDirection: "row" }} testID="provider-category"><Chip tone="maybe">{t("portal.onboarding.organizerCategory")}</Chip></View> : null}
+        <Field label={t("portal.onboarding.name")} value={name} onChange={setName} help={t(organizer ? "portal.onboarding.organizerNameHelp" : "portal.onboarding.nameHelp")} testID="provider-name" />
         {error ? <Notice kind="error">{error}</Notice> : null}
         <ErrorNotice error={register.error} onRetry={create} />
       </View>

@@ -49,6 +49,11 @@ export interface AuthApi {
   /** A valid access token for handing the session to the app's own web view (renewed first when stale); null when signed out. Never log it. */
   freshAccessToken(): Promise<string | null>;
   retrySession(): Promise<void>;
+  /**
+   * P1: an organizer created before Identity 2.6.0 (PLANNER without PROVIDER) adds PROVIDER to its own account, then the session is
+   * renewed so its token carries the role (the portal opens at once). Rejects with the ApiError of Identity (403 without PLANNER).
+   */
+  enrollAsProvider(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -131,7 +136,11 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
         if (isExpired(session.accessToken)) { try { await manager.refresh(); } catch { return null; } }
         return manager.tokenStore.getAccessToken();
       },
-      retrySession: async () => { await manager.restore(); }
+      retrySession: async () => { await manager.restore(); },
+      enrollAsProvider: async () => {
+        await identity.enrollAsProvider(await accessToken());
+        await manager.refresh();
+      }
     };
   }, [manager, identityClient, state]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -160,7 +169,8 @@ export function StaticAuthProvider({ claims, children }: PropsWithChildren<{ rea
     resendVerification: async () => undefined,
     signOut: async () => undefined,
     freshAccessToken: async () => null,
-    retrySession: async () => undefined
+    retrySession: async () => undefined,
+    enrollAsProvider: async () => { throw new Error("Static session"); }
   }), [claims]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

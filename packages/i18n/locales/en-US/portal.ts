@@ -5,7 +5,7 @@ import type { portalEsBO } from "../es-BO/portal.js";
 export const portalEnUS: DeepStrings<typeof portalEsBO> = {
   label: "Provider portal",
   nav: { label: "Portal sections", home: "Overview", services: "Offers", products: "Products", delivery: "Delivery", microsite: "Public profile", documents: "Documents", destinations: "Contact", agenda: "Schedule", quotes: "Quotes", leads: "Requests", metrics: "Results" },
-  dest: { overview: "Overview", offers: "Offers", agenda: "Schedule", clients: "Clients", profile: "Profile" },
+  dest: { overview: "Overview", offers: "Offers", agenda: "Schedule", clients: "Clients", profile: "Profile", clientEvents: "My clients' events" },
   microsite: {
     photos: {
       title: "Photos and logo", intro: "Upload files from your device: JPG, PNG or WebP up to 5 MB (iPhone HEIC photos are not accepted: export them as JPG). They show on your page once you save the profile and the team approves it.",
@@ -30,6 +30,7 @@ export const portalEnUS: DeepStrings<typeof portalEsBO> = {
   onboarding: {
     title: "Register your business", intro: "Create your profile in a minute. Then add your first offer and send it for verification.",
     name: "Business name", nameHelp: "This is the name couples will see.", submit: "Create my profile", creating: "Creating…", required: "Enter your business name.", tooLong: "The name allows up to 120 characters.",
+    organizerTitle: "Your event planner profile", organizerIntro: "You appear in the marketplace under «Wedding & event planners» once we verify your profile. First give it a name; then you add your first offer and send it for verification.", organizerCategory: "Category: Wedding & event planners", organizerNameHelp: "This is the name people see when they look for someone to plan their event.",
     existingTitle: "Already have a profile?", existingBody: "Connect it with its provider code.", existingId: "Provider code", connect: "Connect profile", invalidId: "The code must be a valid identifier.", notFound: "We found no provider with that code.", notOwner: "That profile belongs to another account."
   },
   status: {
@@ -56,7 +57,7 @@ export const portalEnUS: DeepStrings<typeof portalEsBO> = {
       offer: { title: "You have your first offer", body: "One step left: send your profile for verification." },
       PENDING_VERIFICATION: { title: "Profile sent", body: "The team is reviewing it. You will see the result here." },
       VERIFIED: { title: "Your profile is public", body: "The offers you publish appear in the directory." }
-    }, plan: "{{plan}} plan", zone: "Time zone: {{zone}}", last30Summary: "Last 30 days: {{valid}} valid requests and {{views}} times you were seen.", last30Title: "Last 30 days", offersCount: "Offers", last30Link: "See results" },
+    }, clientEvents: { title: "My clients' events", body: "The celebrations you run for your clients: their invitation, guests and gifts.", action: "See my clients' events" }, plan: "{{plan}} plan", zone: "Time zone: {{zone}}", last30Summary: "Last 30 days: {{valid}} valid requests and {{views}} times you were seen.", last30Title: "Last 30 days", offersCount: "Offers", last30Link: "See results" },
   services: {
     photos: { show: "Service photos", hide: "Hide photos", intro: "1 to 5 photos of your service: JPG, PNG or WebP up to 5 MB (iPhone HEIC photos are not accepted: export them as JPG). The first ready one is the cover couples see in the directory.", zone: "Upload a service photo" },
     title: "Offers", intro: "Your services and products, with their price and how you deliver them. Publish the ones you want to show.", publishedNote: "Your offer is live", publishedDetail: "Couples can see it in the directory and on your page.", emptyTitle: "Your offers live here", empty: "Create the first one with its price and delivery terms. Publish it whenever you want.", add: "New offer", rowMenu: "More options for {{title}}", type: { SERVICE: "Service", PRODUCT: "Product" }, published: "Published", draft: "Draft", publish: "Publish", publishing: "Publishing…", hiddenChip: "Hidden", hidden: { CATEGORY_TYPE_MISMATCH: "Hidden: the type does not match the category. Customers do not see it and it cannot be published. Create the offer again in a category of its own type." }, needsTerms: "To publish it, first declare its delivery terms.", published_ok: "Offer published.",

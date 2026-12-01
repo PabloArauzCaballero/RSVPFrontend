@@ -197,6 +197,15 @@ describe("MV-D2 · steps 2 and 3", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Ofrezco servicios/ }));
     expect(screen.queryByLabelText("Nombre de tu empresa o equipo")).toBeNull();
   });
+  it("P1: «Ayudo a organizar» says it is a professional service that appears in the marketplace, before the account exists", async () => {
+    setup(); await verified();
+    expect(screen.getByRole("radio", { name: /Ayudo a organizar.*Servicio profesional: apareces en el marketplace como organizador de eventos/ })).toBeTruthy();
+    expect(screen.queryByTestId("register-planner-notice")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ }));
+    expect(screen.getByTestId("register-planner-notice").textContent).toBe("Tu cuenta será de proveedor en «Organizadores de eventos». Al terminar creas tu ficha; cuando la verifiquemos, apareces en el marketplace y recibes cotizaciones. Los eventos de tus clientes los llevas desde tu portal.");
+    fireEvent.click(screen.getByRole("radio", { name: /Organizo una celebración/ }));
+    expect(screen.queryByTestId("register-planner-notice")).toBeNull();
+  });
   it("step 3 asks for mobile and city; the prefix alone, a number without country code and an empty other city are refused", async () => {
     setup(); await verified(); fillAccount(); await screen.findByText("¿Cómo te contactamos?");
     expect(step()).toBe("3");
@@ -294,6 +303,18 @@ describe("MV-D2 · step 4: the password twice, the terms and the news", () => {
     await screen.findByText("¿Cómo te contactamos?"); fillContact(); await screen.findByText("Crea tu contraseña");
     typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["PLANNER"]));
+    expect(calls.find((call) => call.path === "/identity/organizations")).toMatchObject({ method: "POST", body: { name: "Eventos Illimani" } });
+  });
+  it("P1: an organizer (Identity 2.6.0 answers PLANNER + PROVIDER) still gets its company created with the new session", async () => {
+    const { manager, calls } = setup(undefined, {
+      "POST /identity/auth/register": () => account(["PLANNER", "PROVIDER"]),
+      "POST /identity/organizations": () => ({ id: "org-9", name: "Eventos Illimani", ownerUserId: "u", members: [] })
+    }); await verified();
+    fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ })); type("Nombre de tu empresa o equipo", "Eventos Illimani"); fillAccount();
+    await screen.findByText("¿Cómo te contactamos?"); fillContact(); await screen.findByText("Crea tu contraseña");
+    typePasswords(PASSWORD); acceptTerms(); press("Crear mi cuenta");
+    await waitFor(() => expect(manager.getState().session?.roles).toEqual(["PLANNER", "PROVIDER"]));
+    expect(calls.find((call) => call.path === "/identity/auth/register")?.body).toMatchObject({ role: "PLANNER" });
     expect(calls.find((call) => call.path === "/identity/organizations")).toMatchObject({ method: "POST", body: { name: "Eventos Illimani" } });
   });
   it("409 (the address gained an account between the steps) keeps everything and offers the way in; it never names an account", async () => {

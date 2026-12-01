@@ -13,6 +13,7 @@ import { ApiError } from "@rsvp/api-client";
 import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { LIMITS, overLimit } from "./limits";
 import { HOST_ROUTES, hostNav, withCelebration } from "./routes";
+import { OrganizerProviderCard } from "./organizer-provider-card";
 import { EventsSkeleton, EventsTable, type EventRow, type RowActionKind, type RowOperation } from "./celebration-table";
 import { ActionButton, ConfirmDialog, DateInput, EmptyState, errorMessage, Field, Notice, Screen, ToggleChip, useStyles } from "./ui";
 
@@ -160,6 +161,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
           <ToggleChip label={t("host.picker.view.archived")} on={archivedView} onPress={() => { setView("archived"); }} testID="view-archived" />
         </View>
       </View>
+      <OrganizerProviderCard onNavigate={onNavigate} />
       {undo ? (
         <View ref={bannerRef} tabIndex={-1} role="status" testID="undo-banner" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
           <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t(undo.kind === "archived" ? "host.picker.undo.archived" : "host.picker.undo.unarchived", { title: undo.title })}</Text>

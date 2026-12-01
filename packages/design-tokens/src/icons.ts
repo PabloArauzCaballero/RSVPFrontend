@@ -71,7 +71,7 @@ const lock: readonly NavShape[] = [{ t: 'rect', x: 5.5, y: 10.5, w: 13, h: 9.5, 
 export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   laptop, eye, eyeOff,
-  overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
+  overview: home, offers: tag, agenda: calendar, clients: people, profile: user, clientEvents: envelope,
   text, rows, undo, redo, chevronUp, chevronDown, lock,
   review: shield, catalog: grid, people, operation: sliders, more,
   plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device
