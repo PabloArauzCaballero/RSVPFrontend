@@ -19,10 +19,17 @@ describe("P10 · the preview message between the app and the site", () => {
     ["no view", { type: PREVIEW_PAYLOAD, payload: { theme: payload.theme, gallery: [] } }], ["no gallery", { type: PREVIEW_PAYLOAD, payload: { theme: payload.theme, view: VIEW } }],
     ["a view without content", { type: PREVIEW_PAYLOAD, payload: { ...payload, view: { slug: "a", locale: "es-BO" } } }]
   ])("%s is ignored", (_name, data) => expect(parsePreviewMessage(data)).toBeNull());
-  it("L4 · carries the section the host just changed, only as a plain section id", () => {
-    expect(parsePreviewPayload(JSON.parse(JSON.stringify({ ...payload, focus: "story" })))?.focus).toBe("story");
-    for (const focus of ["", "x y", "<img>", "#story", 7, "a".repeat(65)]) expect(parsePreviewPayload({ ...payload, focus })).not.toHaveProperty("focus");
+  it("L4 · carries the section the host just changed, only as a plain section id with a whole counter", () => {
+    expect(parsePreviewPayload(JSON.parse(JSON.stringify({ ...payload, focus: { section: "story", seq: 3 } })))?.focus).toEqual({ section: "story", seq: 3 });
+    for (const focus of ["story", { section: "", seq: 1 }, { section: "x y", seq: 1 }, { section: "<img>", seq: 1 }, { section: "#story", seq: 1 }, { section: "a".repeat(65), seq: 1 }, { section: "story" }, { section: "story", seq: -1 }, { section: "story", seq: 1.5 }, { section: "story", seq: "2" }, null]) {
+      expect(parsePreviewPayload({ ...payload, focus })).not.toHaveProperty("focus");
+    }
     expect(parsePreviewPayload(payload)).not.toHaveProperty("focus");
+  });
+  it("L4 · an editor may ask for the invitation alone (chrome: bare); anything else is ignored", () => {
+    expect(parsePreviewPayload({ ...payload, chrome: "bare" })?.chrome).toBe("bare");
+    expect(parsePreviewPayload({ ...payload, chrome: "none" })).not.toHaveProperty("chrome");
+    expect(parsePreviewPayload(payload)).not.toHaveProperty("chrome");
   });
   it("parsePreviewPayload reads a payload without the envelope (the native bridge)", () => {
     expect(parsePreviewPayload(JSON.parse(JSON.stringify(payload)))).not.toBeNull();

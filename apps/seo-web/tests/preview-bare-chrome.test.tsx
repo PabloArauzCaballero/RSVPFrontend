@@ -1,22 +1,35 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { PREVIEW_PAYLOAD, themeFromTemplate } from "@rsvp/celebration-theme";
+import { PreviewReceiver } from "../components/preview-receiver";
+import { VIEW } from "./celebration-fixtures";
 
-vi.mock("../components/preview-receiver", () => ({ PreviewReceiver: () => null }));
-import PreviewPage from "../app/vista-previa/page";
+const APP = "https://app.test";
+const payload = () => ({ theme: themeFromTemplate(null, VIEW.enabledSections), view: VIEW, gallery: [] });
+const parent = { postMessage: () => undefined };
+afterEach(() => { cleanup(); });
+const send = (data: unknown): void => { act(() => { window.dispatchEvent(new MessageEvent("message", { data, origin: APP, source: parent as unknown as MessageEventSource })); }); };
 
-describe("L4 · /vista-previa enmarcada en los editores de la app", () => {
-  it("marca la página para que el sitio no dibuje su cabecera ni su pie alrededor de la invitación", () => {
-    const { container } = render(<PreviewPage />);
-    expect(container.querySelector("[data-bare-chrome]")).toBeTruthy();
-    const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8");
-    expect(css).toContain("body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }");
+describe("L4 · /vista-previa sin la cabecera del sitio solo cuando la enmarca un editor", () => {
+  it("un editor (chrome: bare) marca la página para ocultar la cabecera y el pie; las otras vistas previas los conservan", () => {
+    Object.defineProperty(window, "parent", { configurable: true, value: parent });
+    render(<PreviewReceiver origins={[APP]} />);
+    send({ type: PREVIEW_PAYLOAD, payload: payload() });
+    // The admin's templates and the host's «how guests see it»: the site header stays, as the guest will see it.
+    expect(document.querySelector("[data-bare-chrome]")).toBeNull();
+    send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), chrome: "bare" } });
+    expect(document.querySelector("[data-bare-chrome]")).toBeTruthy();
   });
 
-  it("la invitación pública del invitado conserva la cabecera: solo la vista previa la quita", () => {
-    const page = readFileSync(join(__dirname, "..", "components", "public-celebration.tsx"), "utf8");
-    expect(page).not.toContain("data-bare-chrome");
+  it("la regla que oculta cabecera y pie solo se activa con esa marca", () => {
+    const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const rule = css.match(/([^{}]*\[data-bare-chrome\][^{}]*)\{([^}]*)\}/);
+    expect(rule?.[1]).toMatch(/\.site-header/);
+    expect(rule?.[1]).toMatch(/\.site-footer/);
+    expect(rule?.[2]).toMatch(/display:\s*none/);
+    expect(rule?.[1].split(",").every((selector) => selector.includes("[data-bare-chrome]"))).toBe(true);
   });
 });

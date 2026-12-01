@@ -35,16 +35,17 @@ export function PreviewReceiver({ origins }: { readonly origins: readonly string
     return () => { window.removeEventListener("message", onMessage); if (window[PREVIEW_BRIDGE]) delete window[PREVIEW_BRIDGE]; };
   }, [origins]);
 
-  // L4 · The section the host just changed comes into view, so the change is seen (at once under reduced motion). Only when the
-  // section changes: typing elsewhere afterwards sends the same focus and must not pull the page back.
-  const focus = payload?.focus;
+  // L4 · The section the host just changed comes into view each time the editor raises the counter (moving the same section twice
+  // follows it twice); typing elsewhere sends the same counter and never pulls the page. At once under reduced motion.
+  const section = payload?.focus?.section;
+  const seq = payload?.focus?.seq;
   useEffect(() => {
-    if (!focus) return;
-    const target = document.getElementById(focus);
+    if (!section) return;
+    const target = document.getElementById(section);
     if (!target || typeof target.scrollIntoView !== "function") return;
     const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
-  }, [focus]);
+  }, [section, seq]);
 
   // Inert: a preview that navigated would leave the thing the host is looking at.
   const stop = (event: MouseEvent): void => {
@@ -58,6 +59,9 @@ export function PreviewReceiver({ origins }: { readonly origins: readonly string
   const fonts = fontStylesheet(theme);
   return (
     <div onClick={stop} data-testid="preview-render">
+      {/* An editor frames this page: only the invitation, no site header or footer around it (globals.css, L4). Other previews
+          (the admin's templates, the host's «how guests see it») keep them, as the guest will see them. */}
+      {payload.chrome === "bare" ? <span hidden data-bare-chrome="" /> : null}
       {fonts ? <link rel="stylesheet" href={fonts} precedence="default" /> : null}
       <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} basePath={`/c/${view.slug}`} mapConfigUrl={`${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`} />
     </div>

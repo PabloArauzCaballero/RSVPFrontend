@@ -127,3 +127,27 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     });
   }
 }
+
+// The preview follows the section the host moves, inside the site's page (the iframe), every time, even the same section twice.
+// The contract mock's celebration has no story or programme, so this test gives it some (only through the route of this test).
+test("la vista previa va a la sección que se movió, también cuando se mueve la misma dos veces", async ({ page }) => {
+  await page.route(`**/celebrations/${MOCK_CELEBRATION_ID}`, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const celebration = await response.json() as { content: Record<string, unknown> };
+    return route.fulfill({ response, json: { ...celebration, content: { ...celebration.content, story: "Nos conocimos en La Paz.\n\nCinco años después, decimos que sí.\n\n".repeat(6), schedule: [{ id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z" }, { id: "s2", title: "Fiesta", startsAt: "2026-12-20T03:30:00.000Z" }] } } });
+  });
+  await open(page, 390, 844, "light");
+  await page.getByTestId("tool-sections").click();
+  const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+  const top = async (id: string): Promise<number> => frame.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top);
+  await expect(frame.locator("#story")).toHaveCount(1, { timeout: 30_000 });
+  const viewport = await frame.locator("body").evaluate(() => window.innerHeight);
+  for (const step of [1, 2]) {
+    await page.getByTestId("section-down-story").click();
+    // Smooth scroll: wait for it to land with the section at the top of the preview.
+    await expect.poll(() => top("story"), { timeout: 10_000 }).toBeLessThan(viewport * 0.25);
+    expect(await top("story")).toBeGreaterThan(-5);
+    await shot(page, `390x844-light-09-vista-previa-sigue-${step}`);
+  }
+});

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, PanResponder, Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import type { SaveStatus } from "@rsvp/design-editor/core";
+import type { PreviewFocus } from "@rsvp/celebration-theme/model";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { NavIcon, useColors } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
@@ -117,7 +118,9 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
   }), []);
   const [previewHeight, setPreviewHeight] = useState(0);
   /** The section the host just switched or moved: the preview scrolls to it so the change is seen. */
-  const [focus, setFocus] = useState<string | undefined>(undefined);
+  const [focus, setFocus] = useState<PreviewFocus | undefined>(undefined);
+  // Every switch or move raises the counter, so moving the same section twice follows it twice.
+  const focusOn = useCallback((section: string) => setFocus((current) => ({ section, seq: (current?.seq ?? 0) + 1 })), []);
   const scroll = useRef<ScrollView>(null);
 
   const unsaved = UNSAVED.has(session.status.kind);
@@ -158,7 +161,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
         <View style={{ flex: expanded ? SHEET_SHARE.expanded : typing ? SHEET_SHARE.typing : SHEET_SHARE.resting, marginTop: spacing[2], backgroundColor: palette.surface, borderTopLeftRadius: radius.lg + 4, borderTopRightRadius: radius.lg + 4, borderWidth: 1, borderBottomWidth: 0, borderColor: palette.border, overflow: "hidden" }}
           role="tabpanel" aria-label={name(tool)} testID={`sheet-${tool}`}>
           <Pressable {...drag.panHandlers} accessibilityRole="button" accessibilityLabel={expanded ? t("designEditor.native.sheet.shrink") : t("designEditor.native.sheet.grow")} accessibilityState={{ expanded }} aria-expanded={expanded}
-            onPress={() => setExpanded((value) => !value)} testID="sheet-handle" style={{ height: 20, alignItems: "center", justifyContent: "center" }} hitSlop={{ top: 12, bottom: 12, left: 60, right: 60 }}>
+            onPress={() => setExpanded((value) => !value)} testID="sheet-handle" style={{ height: TOUCH, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
             <View aria-hidden style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: palette.fieldBorder }} />
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing[4], paddingRight: spacing[1] }}>
@@ -169,7 +172,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
             contentContainerStyle={{ paddingHorizontal: spacing[4], paddingBottom: spacing[6], gap: spacing[4] }}>
             {tool === "templates" ? <TemplatesTool session={session} sources={sources} /> : null}
             {tool === "texts" ? <TextsTool session={session} /> : null}
-            {tool === "sections" ? <SectionsTool session={session} onFocus={setFocus} /> : null}
+            {tool === "sections" ? <SectionsTool session={session} onFocus={focusOn} /> : null}
             {tool === "style" ? <StyleTool session={session} tags={sources.tags} media={sources.media} /> : null}
             {tool === "publish" ? <PublishTool session={session} sources={sources} /> : null}
           </ScrollView>
