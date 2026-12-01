@@ -1,0 +1,180 @@
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { ApiClient } from "@rsvp/api-client";
+import { retryTransient } from "../policy.js";
+
+/**
+ * P2 · «Proveedores para tu evento»: the host's own marketplace, inside the host's app (Inicio section, full screen, provider sheet, «Pedir
+ * cotización», «Mis cotizaciones»). It reads the catalogue with `view=host` (Provider Catalog 3.16.0): the same selection and ordering as the guest
+ * marketplace, but it is not the guest tab, so the deployment's GUEST_MARKETPLACE switch does not turn it off. The reads are public and carry nothing
+ * of the host; only «Mis cotizaciones» (GET /providers/me/quotes) is signed in, and it answers the caller's own requests only.
+ *
+ * Consumer contract: provider-catalog 3.16.0 (RSVPBackend `feat/p2-proveedores-anfitrion`). Hand-written until the frontend contract lock moves to it.
+ */
+
+/** A category of the host's marketplace (GET /providers/categories?view=host): only categories with providers, in the order of the event type. */
+export interface HostProviderCategory {
+  readonly code: string;
+  readonly slug: string;
+  readonly name: string;
+  /** 1-based position for the requested event type. */
+  readonly order: number;
+  /** Providers with an eligible offer (in the city, when one was asked). */
+  readonly count: number;
+}
+
+/** One card of GET /providers?view=host&groupBy=provider: one provider, its best offer. */
+export interface HostProviderCard {
+  readonly listingId: string;
+  readonly providerId?: string;
+  readonly providerSlug: string;
+  readonly providerName?: string;
+  readonly name: string;
+  readonly category: string;
+  readonly sponsored?: boolean;
+  readonly city: string;
+  readonly department: string;
+  readonly verified: boolean;
+  readonly summary?: string;
+  readonly priceFrom?: { readonly amountMinor: number; readonly currency: string };
+  readonly imageUrl?: string;
+  readonly logoUrl?: string;
+}
+export interface HostProviderPage { readonly items: readonly HostProviderCard[]; readonly total: number; readonly page: number; readonly pageSize: number }
+
+/** One row of «Mis cotizaciones» (GET /providers/me/quotes). `status` is open: a state this app does not know yet reads as sent. */
+export interface MyQuote {
+  readonly id: string;
+  readonly providerId: string;
+  readonly providerName: string;
+  readonly providerSlug: string;
+  readonly status: string;
+  readonly listings: readonly { readonly listingId: string; readonly title: string | null }[];
+  readonly eventDate: string;
+  readonly guestCount: number;
+  readonly budget: { readonly amountMinor: number; readonly currency: string } | null;
+  readonly eventCity: string | null;
+  readonly createdAt: string;
+}
+export interface MyQuotePage { readonly items: readonly MyQuote[]; readonly nextCursor: string | null }
+
+export const HOST_PROVIDERS_PAGE_SIZE = 12;
+export const MY_QUOTES_PAGE_SIZE = 20;
+const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const CODE_OR_SLUG = /^[A-Za-z0-9]+([_-][A-Za-z0-9]+)*$/;
+
+export interface HostProviderQuery {
+  /** Category code or slug; absent = every category. */
+  readonly category?: string;
+  /** City slug; filters strictly. Absent = all of Bolivia. */
+  readonly city?: string;
+  /** The celebration's event type: orders the categories and breaks ties, never filters. */
+  readonly eventType?: string;
+  /** Price ceiling in minor units: offers whose «desde» price is at or under it. */
+  readonly maxPriceMinor?: number;
+  readonly page?: number;
+}
+
+/** GET /providers/categories?view=host. A malformed filter is dropped, never sent. */
+export function hostCategoriesPath(query: Pick<HostProviderQuery, "city" | "eventType"> & { readonly locale?: string }): string {
+  const params = new URLSearchParams({ view: "host" });
+  if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
+  if (query.city && SLUG.test(query.city)) params.set("city", query.city);
+  if (query.locale === "es-BO" || query.locale === "en-US") params.set("locale", query.locale);
+  return `/providers/categories?${params.toString()}`;
+}
+
+/** GET /providers?view=host&groupBy=provider: one card per provider. A malformed filter is dropped, never sent. */
+export function hostProvidersPath(query: HostProviderQuery): string {
+  const params = new URLSearchParams({ view: "host", groupBy: "provider" });
+  if (query.category && CODE_OR_SLUG.test(query.category)) params.set("category", query.category);
+  if (query.city && SLUG.test(query.city)) params.set("city", query.city);
+  if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
+  if (query.maxPriceMinor !== undefined && Number.isSafeInteger(query.maxPriceMinor) && query.maxPriceMinor >= 0) params.set("maxPriceMinor", String(query.maxPriceMinor));
+  params.set("page", String(Math.max(1, Math.trunc(query.page ?? 1))));
+  params.set("pageSize", String(HOST_PROVIDERS_PAGE_SIZE));
+  return `/providers?${params.toString()}`;
+}
+
+/** GET /providers/me/quotes, newest first. A cursor is opaque: it is only ever the previous page's `nextCursor`. */
+export function myQuotesPath(cursor?: string, limit = MY_QUOTES_PAGE_SIZE): string {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor && /^[A-Za-z0-9_-]{1,200}$/.test(cursor)) params.set("cursor", cursor);
+  return `/providers/me/quotes?${params.toString()}`;
+}
+
+/** The categories in the catalogue's own order (`order`, 1-based); a tie keeps the arrival order. Never reordered by name or count. */
+export function sortHostCategories<T extends Pick<HostProviderCategory, "order">>(items: readonly T[]): readonly T[] {
+  return items.map((item, index) => ({ item, index })).sort((a, b) => a.item.order - b.item.order || a.index - b.index).map((entry) => entry.item);
+}
+
+export function useHostProviderCategories(client: ApiClient, query: Pick<HostProviderQuery, "city" | "eventType"> & { readonly locale?: string }, enabled = true) {
+  const path = hostCategoriesPath(query);
+  return useQuery({
+    queryKey: ["providers", "host", "categories", path] as const,
+    queryFn: async ({ signal }) => sortHostCategories((await client.request<{ readonly items?: readonly HostProviderCategory[] }>(path, { auth: false, signal })).items ?? []),
+    placeholderData: keepPreviousData, staleTime: 60_000, retry: retryTransient, enabled
+  });
+}
+
+/** Page after page, in the catalogue's own order (featured first by its ranking). A filter change keeps the list on screen until the new one arrives. */
+export function useHostProviderSearch(client: ApiClient, query: Omit<HostProviderQuery, "page">, enabled = true) {
+  const base = hostProvidersPath(query);
+  return useInfiniteQuery({
+    queryKey: ["providers", "host", "search", base] as const,
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => client.request<HostProviderPage>(hostProvidersPath({ ...query, page: pageParam }), { auth: false, signal }),
+    getNextPageParam: (last) => (last.page * (last.pageSize || 1) < last.total && last.items.length > 0 ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData, staleTime: 60_000, retry: retryTransient, enabled
+  });
+}
+
+export const MY_QUOTES_KEY = ["providers", "me", "quotes"] as const;
+
+/** «Mis cotizaciones»: signed in; the catalogue answers the caller's own requests only. */
+export function useMyQuotes(client: ApiClient, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: MY_QUOTES_KEY,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => client.request<MyQuotePage>(myQuotesPath(pageParam), { signal }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    staleTime: 15_000, retry: retryTransient, enabled
+  });
+}
+
+const LOCAL_DAY = /^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/;
+
+/**
+ * The calendar day of the event in the celebration's own zone (never the device's): a wall-clock value («2027-03-14T19:00») is already local; an instant
+ * with an offset is read in `timeZone`. Anything else is no date, and the form asks for it.
+ */
+export function eventDayOf(value: unknown, timeZone: string): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const local = LOCAL_DAY.exec(value.trim());
+  if (local) return local[1];
+  const instant = Date.parse(value);
+  if (!Number.isFinite(instant)) return undefined;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(instant);
+    const part = (type: string): string => parts.find((entry) => entry.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  } catch { return undefined; }
+}
+
+/**
+ * How many people to quote for, from the guest list (guest-rsvp summary): everyone invited plus the companions they bring; at least 1 (the contract's
+ * minimum). No list yet gives nothing, and the host types it.
+ */
+export function approximateGuestCount(summary: { readonly total: number; readonly companions?: number } | undefined): number | undefined {
+  if (!summary) return undefined;
+  const count = Math.trunc(summary.total) + Math.max(0, Math.trunc(summary.companions ?? 0));
+  return count > 0 ? count : undefined;
+}
+
+/** What «Pedir cotización» fills in from the celebration: the day, the city (when the app knows it) and the guests. Everything stays editable. */
+export interface QuoteDefaults { readonly eventDate?: string; readonly eventCity?: string; readonly guestCount?: number }
+export function hostQuoteDefaults(input: { readonly eventDate?: unknown; readonly timeZone: string; readonly city?: string; readonly guests?: { readonly total: number; readonly companions?: number } }): QuoteDefaults {
+  const eventDate = eventDayOf(input.eventDate, input.timeZone);
+  const guestCount = approximateGuestCount(input.guests);
+  return { ...(eventDate ? { eventDate } : {}), ...(input.city && SLUG.test(input.city) ? { eventCity: input.city } : {}), ...(guestCount ? { guestCount } : {}) };
+}

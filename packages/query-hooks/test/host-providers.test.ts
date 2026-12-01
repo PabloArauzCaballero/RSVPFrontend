@@ -1,0 +1,94 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import type { ApiClient } from "@rsvp/api-client";
+import {
+  approximateGuestCount, eventDayOf, hostCategoriesPath, hostProvidersPath, hostQuoteDefaults, myQuotesPath, sortHostCategories,
+  useHostProviderCategories, useHostProviderSearch, useMyQuotes
+} from "../src/index.js";
+
+const wrapper = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return ({ children }: { readonly children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children);
+};
+
+describe("P2 · host marketplace query building (provider-catalog 3.16.0)", () => {
+  it("asks view=host, never the guest view the GUEST_MARKETPLACE switch turns off", () => {
+    expect(hostCategoriesPath({})).toBe("/providers/categories?view=host");
+    expect(hostCategoriesPath({ eventType: "WEDDING", city: "la-paz", locale: "en-US" })).toBe("/providers/categories?view=host&eventType=WEDDING&city=la-paz&locale=en-US");
+    expect(hostProvidersPath({})).toBe("/providers?view=host&groupBy=provider&page=1&pageSize=12");
+    expect(hostProvidersPath({ category: "PHOTOGRAPHY", city: "santa-cruz", eventType: "QUINCEANERA", maxPriceMinor: 150_000, page: 2 }))
+      .toBe("/providers?view=host&groupBy=provider&category=PHOTOGRAPHY&city=santa-cruz&eventType=QUINCEANERA&maxPriceMinor=150000&page=2&pageSize=12");
+    expect(`${hostCategoriesPath({})}${hostProvidersPath({})}`).not.toContain("marketplace");
+  });
+
+  it("drops a malformed filter instead of sending it", () => {
+    expect(hostCategoriesPath({ eventType: "boda", city: "../x", locale: "pt-BR" })).toBe("/providers/categories?view=host");
+    expect(hostProvidersPath({ category: "a b&x=1", city: "Santa Cruz", maxPriceMinor: -1, page: -3 })).toBe("/providers?view=host&groupBy=provider&page=1&pageSize=12");
+    expect(hostProvidersPath({ maxPriceMinor: 1.5 })).not.toContain("maxPriceMinor");
+  });
+
+  it("pages «Mis cotizaciones» with the opaque cursor only", () => {
+    expect(myQuotesPath()).toBe("/providers/me/quotes?limit=20");
+    expect(myQuotesPath("MjAyNi0xMi0wMVQx_-")).toBe("/providers/me/quotes?limit=20&cursor=MjAyNi0xMi0wMVQx_-");
+    expect(myQuotesPath("bad cursor&limit=1")).toBe("/providers/me/quotes?limit=20");
+  });
+
+  it("keeps the catalogue's order, never by name or count", () => {
+    expect(sortHostCategories([{ order: 3, code: "C" }, { order: 1, code: "A" }, { order: 1, code: "B" }]).map((c) => c.code)).toEqual(["A", "B", "C"]);
+  });
+});
+
+describe("P2 · what «Pedir cotización» fills in from the celebration", () => {
+  it("takes the event day in the celebration's zone, never the device's", () => {
+    expect(eventDayOf("2027-03-14T19:00", "America/La_Paz")).toBe("2027-03-14");
+    expect(eventDayOf("2027-03-14", "America/La_Paz")).toBe("2027-03-14");
+    // 02:00 UTC on the 15th is still the 14th in La Paz (UTC-4).
+    expect(eventDayOf("2027-03-15T02:00:00Z", "America/La_Paz")).toBe("2027-03-14");
+    expect(eventDayOf("2027-03-15T02:00:00Z", "Asia/Tokyo")).toBe("2027-03-15");
+    for (const value of ["", "mañana", 20270314, undefined, "2027-13-01"]) expect(eventDayOf(value, "America/La_Paz")).toBeUndefined();
+  });
+
+  it("counts the guests and their companions; no list means the host types it", () => {
+    expect(approximateGuestCount({ total: 120, companions: 30 })).toBe(150);
+    expect(approximateGuestCount({ total: 80 })).toBe(80);
+    expect(approximateGuestCount({ total: 0, companions: 0 })).toBeUndefined();
+    expect(approximateGuestCount(undefined)).toBeUndefined();
+  });
+
+  it("puts together date, city and guests, leaving out what it does not know", () => {
+    expect(hostQuoteDefaults({ eventDate: "2027-03-14T19:00", timeZone: "America/La_Paz", city: "cochabamba", guests: { total: 100, companions: 20 } }))
+      .toEqual({ eventDate: "2027-03-14", eventCity: "cochabamba", guestCount: 120 });
+    expect(hostQuoteDefaults({ timeZone: "America/La_Paz", city: "Not A Slug" })).toEqual({});
+  });
+});
+
+describe("P2 · hooks", () => {
+  it("categories and search are public reads (no session sent)", async () => {
+    const request = vi.fn(async (path: string, _options?: unknown) => (path.startsWith("/providers/categories")
+      ? { items: [{ code: "MUSIC", slug: "musica", name: "Música", order: 2, count: 1 }, { code: "VENUE", slug: "salones", name: "Salones", order: 1, count: 3 }] }
+      : { items: [{ listingId: "l1", providerSlug: "p", name: "X", category: "MUSIC", city: "La Paz", department: "La Paz", verified: true }], total: 13, page: 1, pageSize: 12 }));
+    const client = { request } as unknown as ApiClient;
+    const categories = renderHook(() => useHostProviderCategories(client, { city: "la-paz", eventType: "WEDDING" }), { wrapper: wrapper() });
+    await waitFor(() => expect(categories.result.current.isSuccess).toBe(true));
+    expect(categories.result.current.data?.map((c) => c.code)).toEqual(["VENUE", "MUSIC"]);
+    const search = renderHook(() => useHostProviderSearch(client, { category: "MUSIC", city: "la-paz" }), { wrapper: wrapper() });
+    await waitFor(() => expect(search.result.current.isSuccess).toBe(true));
+    expect(search.result.current.hasNextPage).toBe(true);
+    for (const call of request.mock.calls) expect(call[1]).toMatchObject({ auth: false });
+  });
+
+  it("«Mis cotizaciones» is signed in and follows nextCursor until null", async () => {
+    const request = vi.fn(async (path: string, _options?: unknown) => (path.includes("cursor=") ? { items: [{ id: "q2" }], nextCursor: null } : { items: [{ id: "q1" }], nextCursor: "abc" }));
+    const client = { request } as unknown as ApiClient;
+    const { result } = renderHook(() => useMyQuotes(client), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(request.mock.calls[0]?.[1]).not.toMatchObject({ auth: false });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await result.current.fetchNextPage();
+    await waitFor(() => expect(result.current.data?.pages.flatMap((page) => page.items.map((item) => item.id))).toEqual(["q1", "q2"]));
+    expect(result.current.hasNextPage).toBe(false);
+    expect(request.mock.calls[1]?.[0]).toBe("/providers/me/quotes?limit=20&cursor=abc");
+  });
+});

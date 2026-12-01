@@ -1,0 +1,75 @@
+# P2 · «Proveedores para tu evento» en la app del anfitrión (FE)
+
+Rama `feat/p2-proveedores-anfitrion` (base `chore/deploy-contabo-coolify` `71752868`). Contrato consumido: Provider Catalog **3.16.0** (RSVPBackend, misma rama).
+Fecha de la evidencia: 2026-12-01.
+
+## Qué cambia
+
+| Superficie | Antes | Después |
+|---|---|---|
+| Inicio del anfitrión | Sin proveedores. | Sección «Proveedores para tu evento»: fila horizontal de categorías del tipo de evento con el número de proveedores en la ciudad de la celebración. Sin proveedores en la ciudad, ofrece «Ver en todo el país». Error con «Reintentar» que no rompe Inicio. Enlaces a «Ver todos los proveedores» y «Mis cotizaciones». |
+| Vista previa | «Ver proveedores como mis invitados» abría el sitio público en el navegador. | Ya no existe ese botón. Los proveedores viven dentro de la app. |
+| Navegación | Inicio tenía una sola pantalla. | Inicio tiene tres pestañas: Resumen, Proveedores y Cotizaciones. |
+| `/evento/proveedores` (nueva) | — | Filtros de categoría, ciudad («Toda Bolivia» incluida) y precio máximo. Lista con foto, verificado, destacado y precio «desde». Estados de carga, error, vacío y vacío por ciudad con «Ver en todo el país». |
+| `/evento/proveedores/{slug}` (nueva) | — | Ficha dentro de la app: fotos, servicios con precio, cobertura, dirección y horario, y el contacto que habilitó el proveedor tras el aviso de la plataforma. Todo contacto pasa por `/r/{listingId}` con `surface=APP`. Acción principal: «Pedir cotización». |
+| `/evento/proveedores/{slug}/cotizar` (nueva) | — | Formulario con fecha, ciudad e invitados ya llenos, y nombre, correo y teléfono de la cuenta. La fecha sale en la zona de la celebración y los invitados incluyen acompañantes (guest-rsvp). `POST /providers/{id}/quotes` va con la sesión del anfitrión y `origin {APP, celebrationId, eventType}`. Muestra un error propio para `OUT_OF_COVERAGE`, la sesión vencida y los límites. Lo escrito se conserva tras cualquier error. |
+| `/evento/cotizaciones` (nueva) | — | «Mis cotizaciones»: proveedor, ofertas, día, invitados, presupuesto y ciudad. El estado se dice con palabras y uno desconocido se lee como «Enviada». Paginación por cursor, vacío con «Buscar proveedores» y error con reintento. |
+
+Decisión de diseño: la app lee el catálogo con `view=host` (BE 3.16.0) y no con `view=marketplace`. El interruptor `GUEST_MARKETPLACE` del carril P3 apaga la pestaña del invitado, no la herramienta del anfitrión.
+
+Movimiento (`rsvp-motion-design`): **no se agregó animación**. Es una superficie de tipo Operate. La fila y la galería solo se desplazan con el dedo, sin autoplay ni bucles. Las pantallas heredan la entrada del marco existente, sin cambios.
+
+Teclado en iOS: el `ScrollView` principal del marco del anfitrión (`src/host/shell.tsx`) ahora tiene `automaticallyAdjustKeyboardInsets` y `keyboardDismissMode="interactive"`. El campo enfocado sube por encima del teclado en todos los formularios del anfitrión, no solo en «Pedir cotización».
+
+i18n: `es-BO` y `en-US` (`host.providers.*`, `host.tabs.providers|providerQuotes`). **pt-BR: N/A por diseño**. La app del anfitrión solo tiene dos idiomas; `packages/i18n/test/pt-br.test.ts` exige que `resolveLocale("pt-BR")` dé `es-BO`. pt-BR existe solo para superficies de invitado. Se quitaron las claves `host.preview.guestProviders.*`.
+
+## Cómo se probó
+
+| Comando / recorrido | Resultado |
+|---|---|
+| `yarn workspace @rsvp/universal typecheck` | exit 0 |
+| `yarn eslint --max-warnings 0 <archivos tocados>` | exit 0 |
+| `apps/universal: vitest run` (suite completa) | 1694 passed, 1 skipped (previo). Las 2 pruebas de `navigation.test.tsx` que codificaban «Inicio = una pantalla» se actualizaron al nuevo contrato sin debilitar las aserciones. |
+| `apps/universal: vitest run test/host-providers.test.tsx` | 16/16. Fallan sin el cambio: las pantallas y rutas no existen. |
+| `apps/universal: vitest run test/host.test.tsx` | La prueba nueva «the preview no longer sends the host to the browser» falla en la base, donde el botón aparece con el interruptor encendido. |
+| `packages/query-hooks: vitest run` | 393/393, incluidas 9 nuevas en `test/host-providers.test.ts`. |
+| `packages/i18n: vitest run` | 63/63 |
+| gitleaks 8.18.4 `protect --staged` | no leaks found |
+| Visual gate `playwright test --project=authed --project=authed-dark -g host-resumen --update-snapshots` | Se regeneraron 5 baselines de `host-resumen` (390/768/1440 claro y 390/1440 oscuro). La diferencia revisada a ojo es solo la barra de pestañas nueva. `host-vista-previa-390` mostró una diferencia de tiempo (esqueleto o error), no de este cambio, y se restauró. |
+
+### Recorrido real (Chrome real, backend real para lo de P2)
+
+Montaje del recorrido (scripts en `docs/progress/evidence/p2-proveedores-anfitrion/`):
+
+- `stack.mjs` levanta **el servicio real provider-catalog** de la rama BE. Corre sobre PostgreSQL 16 con migraciones de producción, un rol sin superusuario y FORCE RLS, y se siembra por su propia API HTTP con 6 proveedores verificados en La Paz y Cochabamba. Usa además un gateway local que envía `/providers`, `/listings` y `/r` a ese servicio y el resto al contract mock del FE (`scripts/visual-mock.ts`). El único fixture es que la dirección del lugar de la celebración demo nombra La Paz.
+- Expo web (`expo start --web`) apunta a ese gateway con una sesión de anfitrión firmada en RS256, la misma que valida el servicio real.
+- `walk.cjs` corre en Chromium 1243 con 390×844 y 375×667, claro y oscuro, `es-BO` y `deviceScaleFactor` 2. En cada vista revisa el desborde horizontal, los controles de menos de 44×44 y axe (wcag2a/aa, 21aa, 22aa).
+
+Resultado (`checks-playwright.json`): **20/20 vistas con 0 desborde, 0 controles de menos de 44 px y 0 violaciones axe critical/serious**. **4/4 cotizaciones enviadas** al servicio real (201) y visibles después en «Mis cotizaciones» (`GET /providers/me/quotes`). La vista previa tiene **0** botones «Ver proveedores como mis invitados» aunque `EXPO_PUBLIC_GUEST_MARKETPLACE=on`.
+
+En la primera pasada axe marcó `scrollable-region-focusable` en la galería de fotos de la ficha. Se corrigió: la fila es enfocable en web y tiene nombre accesible. La segunda pasada salió limpia.
+
+Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada · mis cotizaciones · vista previa):
+
+- Después: `evidence/p2-proveedores-anfitrion/despues-390x844-light.png`, `despues-390x844-dark.png`, `despues-375x667-light.png`, `despues-375x667-dark.png`.
+- Antes (base, mismo montaje con `GUEST_MARKETPLACE=on`): `antes-390x844.png` y `antes-375x667.png` (Inicio al final y vista previa con el botón que abría el navegador, claro y oscuro).
+
+## Lo que NO se probó (Verificación pendiente del integrador)
+
+1. **iOS nativo (no WebView).** Desde la nube no hay simulador ni dispositivo. Pasos:
+   1. Despliega primero el BE de esta rama en TEST (provider-catalog 3.16.0).
+   2. `cd apps/universal && npx expo run:ios` (o build de desarrollo EAS) con `EXPO_PUBLIC_API_URL=https://api-dev.doneapp.events`.
+   3. Inicia sesión como anfitrión con una celebración que tenga el lugar marcado en el mapa en una ciudad con proveedores.
+   4. En Inicio comprueba que la fila de categorías se desplaza con el dedo y que cada tarjeta mide al menos 44 pt.
+   5. Toca una categoría: la lista abre filtrada. Abre una ficha y desliza la galería.
+   6. Toca «Pedir cotización»: la fecha, la ciudad y los invitados vienen llenos. Enfoca «Teléfono» y «Mensaje» y comprueba que **el teclado no los tapa**.
+   7. Envía y abre «Mis cotizaciones».
+   8. Repite con VoiceOver (los nombres de las tarjetas dicen categoría y cantidad) y en modo oscuro.
+   9. Repite en iPhone SE (375 pt) y en iPhone 15 (390 pt).
+2. **Contra TEST** (`https://dev.doneapp.events` con `https://api-dev.doneapp.events`). Requiere desplegar antes el BE. Mientras TEST tenga 3.15.x, `view=host` responde 422 y la sección muestra su error con «Reintentar» sin romper Inicio.
+3. **Android:** fuera del alcance pedido. No se ejecutó.
+4. **Pantallas nuevas en el visual gate**: no se agregaron baselines para `/evento/*`. La evidencia visual de esas pantallas es el recorrido real descrito arriba.
+
+## Reversión
+
+Revertir el commit del FE: vuelve el botón de la vista previa y desaparecen la sección y las rutas. El BE 3.16.0 es aditivo y puede quedarse.

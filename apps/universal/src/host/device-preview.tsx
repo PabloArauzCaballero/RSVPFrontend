@@ -7,7 +7,6 @@ import { publicSiteOrigin } from "../platform/site-origin";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { CustomizeButton, useCustomize } from "./customize";
 import { previewView } from "./preview-model";
-import { GuestProvidersEntry } from "./guest-providers-entry";
 import { PreviewStage, DEVICE_WIDTHS, type Device } from "./preview-stage";
 import { usePreviewTheme } from "./preview-theme";
 import { HOST_ROUTES, withCelebration } from "./routes";
@@ -71,7 +70,6 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
       {designNotice ? <Notice><Text style={styles.body}>{t(`host.preview.${designNotice}`)}</Text><ActionButton icon="arrow" variant="secondary" label={t("host.preview.publishDesign")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.design, celebration.id))} testID="preview-publish-design" /></Notice> : null}
       {celebration.supportedLocales.length > 1 ? <ChoiceGroup label={t("host.preview.language")} value={viewLocale} onChange={setViewLocale} choices={celebration.supportedLocales.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} /> : null}
       <PreviewStage theme={theme} view={previewView(celebration, eventType, viewLocale, auto.data?.locales.find((entry) => entry.locale === viewLocale))} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
-      <GuestProvidersEntry slug={celebration.slug} published={published} />
       {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
       <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[3], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>
     </View>

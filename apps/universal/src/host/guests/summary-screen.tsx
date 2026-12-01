@@ -9,6 +9,7 @@ import { asText } from "../content-draft";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, OverflowMenu, useCompact, useStyles } from "../ui";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
+import { HostProvidersSection } from "../providers/home-section";
 
 
 /** What the host should do next, as one value. The first rule that applies wins; the order is the order of the brief. */
@@ -218,6 +219,7 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
               <FreshnessLine freshness={data.freshness} timeZone={celebration.timeZone} onRefresh={() => { void summary.refetch(); }} />
             </View>
           </View>
+          <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
         </>
       )}
     </View>
