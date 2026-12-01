@@ -76,7 +76,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
               ]}
             >
               {/* With `sheetTitle`, the sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}
-              {sheetTitle ? <Text accessibilityRole="header" numberOfLines={1} testID={testID ? `${testID}-title` : undefined} style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '600', paddingHorizontal: spacing[1], paddingTop: spacing[1] }}>{label}</Text> : null}
+              {sheetTitle ? <Text accessibilityRole="header" aria-level={2} numberOfLines={1} testID={testID ? `${testID}-title` : undefined} style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '600', paddingHorizontal: spacing[1], paddingTop: spacing[1], flexShrink: 0 }}>{label}</Text> : null}
               <TextInput
                 ref={input}
                 autoFocus

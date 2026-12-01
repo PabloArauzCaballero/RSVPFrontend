@@ -98,6 +98,7 @@ describe("E10 · Datos personales: país y ciudad", () => {
     await screen.findByTestId("details-email");
     click("details-country");
     fireEvent.change(await screen.findByTestId("details-country-search"), { target: { value: "peru" } });
+    expect(screen.getByTestId("details-country-title").textContent).toBe(es("places.country"));
     click("details-country-option-PE");
     expect(screen.getByTestId("details-city").getAttribute("aria-label")).toBe(`${es("places.city")}: ${es("places.cityNone")}`);
     click("details-city");
