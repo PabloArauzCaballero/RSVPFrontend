@@ -64,7 +64,7 @@ async function registro(browser, size, scheme) {
   await page.screenshot({ path: `${out}/${name}.png` });
   const text = await page.locator('body').innerText();
   if (variant === 'after') {
-    check(text.includes('Servicio profesional: apareces en el marketplace como organizador de eventos'), `${name}: la opción dice que es un servicio profesional del marketplace`);
+    check(text.includes('Ofrezco organización de eventos como servicio profesional: aparezco en el marketplace'), `${name}: la opción dice que es un servicio profesional del marketplace`);
     check(text.includes('Tu cuenta será de proveedor en «Organizadores de eventos»'), `${name}: aviso visible al elegir «Ayudo a organizar»`);
   }
   await overflow(page, name); await smallTargets(page, name); await axe(page, name);

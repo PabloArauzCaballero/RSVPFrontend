@@ -12,7 +12,7 @@ llevando las celebraciones de sus clientes. Antes quedaba como un anfitrión má
 
 | Superficie | Cambio |
 |---|---|
-| Registro (4 pasos y heredado) | La opción «Ayudo a organizar» explica que es un servicio profesional del marketplace. Al elegirla aparece el aviso «Tu cuenta será de proveedor en «Organizadores de eventos»…». |
+| Registro (4 pasos y heredado) | La opción «Ayudo a organizar» dice, en primera persona como las otras dos, que es un servicio profesional del marketplace. Al elegirla aparece un aviso breve: «Tu cuenta será de proveedor en «Organizadores de eventos». Cuando verifiquemos tu ficha…». |
 | `@rsvp/auth` | Se agregan `isOrganizer(roles)` (`PLANNER` + `PROVIDER`) y `mayBecomeOrganizerProvider(roles)` (`PLANNER` sin `PROVIDER`). `homeGroupFor` lleva al organizador al portal. Para el resto de las cuentas no cambia nada. |
 | Rutas | `firstStepFor(organizador)` = `/portal/alta`. `homeFor(organizador)` = `/portal`. `destinationAfterSignIn` sigue respetando `returnTo` (por ejemplo `/celebraciones`). |
 | Alta de la ficha (`/portal/alta`) | El organizador ve «Tu ficha de organizador de eventos», la categoría y su ayuda. Manda `categoryCode: WEDDING_PLANNER` (Provider Catalog 3.16.0). |
@@ -35,9 +35,9 @@ llevando las celebraciones de sus clientes. Antes quedaba como un anfitrión má
 |---|---|
 | `corepack yarn typecheck` (turbo, 14 paquetes de universal) | PASS |
 | `eslint . --max-warnings 0` (raíz) | PASS |
-| `vitest` de `apps/universal` completo | PASS, 125 archivos, 1689 pruebas, 1 skip que ya existía |
+| `vitest` de `apps/universal` completo | PASS, 125 archivos, 1693 pruebas, 1 skip que ya existía (tras la reseña) |
 | `vitest` de `packages/auth` | PASS, 133 pruebas, 3 skip que ya existían |
-| Pruebas nuevas | `test/organizer-provider.test.tsx` (8), más casos en `auth.test.tsx`, `register-steps.test.tsx`, `navigation.test.tsx` y `packages/auth/test/guards.test.ts` |
+| Pruebas nuevas | `test/organizer-provider.test.tsx` (10, incluidos el token vencido y el 401 con reintento), más casos en `auth.test.tsx`, `register-steps.test.tsx`, `navigation.test.tsx` y `packages/auth/test/guards.test.ts` |
 | Recorrido en Chromium (Playwright) sobre `expo export` web | 69 PASS después y 20 PASS antes. Sin desborde horizontal. axe sin críticos ni serios. Sin objetivos táctiles de menos de 44 px en las pantallas medidas. Ver `evidence/p1-organizador-proveedor/despues/walk-after.log` |
 | Capturas 390x844 y 375x667, claro y oscuro | `evidence/p1-organizador-proveedor/antes/` y `despues/` |
 
@@ -57,3 +57,14 @@ la interfaz, no la integración con el servidor real. La integración del servid
 5. Simulador iOS (iPhone SE de 375 pt y iPhone 15 de 390 pt), en claro y oscuro: registro paso 2 con «Ayudo a organizar», `/portal/alta`,
    Resumen del portal con «Eventos de mis clientes» y la hoja «Más». Comprobar VoiceOver en el aviso del registro (región `polite`) y en
    los botones nuevos.
+
+## Reseña de la revisora (FE #281, 2026-12-01)
+
+- **1 (ALTA), corregido:** `enrollAsProvider` renueva un token vencido antes del POST y, si Identity responde 401, renueva y reintenta una vez. Hay dos pruebas nuevas que fallan sin el cambio: una página abierta 20 minutos y un 401 en vuelo.
+- **2 (ALTA, PF-6), pendiente:** el lock de contratos del FE se re-fija cuando se fusione BE #211. Si la conformidad de Celebration (M7) lo impide, decide el dueño.
+- **4, 5 y 6 (BAJA), corregidos:**
+  - La pista de PLANNER va en primera persona y el aviso es más corto.
+  - En en-US las comillas son “ ”.
+  - La tarjeta del organizador va primero en `/celebraciones`, visible a 375x667.
+  - `clientEvents` tiene su propio icono (maletín).
+  - El título «Mis celebraciones» de la pantalla de destino es del carril del anfitrión y no se cambió.

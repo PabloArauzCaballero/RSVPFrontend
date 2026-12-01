@@ -199,10 +199,10 @@ describe("MV-D2 · steps 2 and 3", () => {
   });
   it("P1: «Ayudo a organizar» says it is a professional service that appears in the marketplace, before the account exists", async () => {
     setup(); await verified();
-    expect(screen.getByRole("radio", { name: /Ayudo a organizar.*Servicio profesional: apareces en el marketplace como organizador de eventos/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Ayudo a organizar.*Ofrezco organización de eventos como servicio profesional: aparezco en el marketplace/ })).toBeTruthy();
     expect(screen.queryByTestId("register-planner-notice")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ }));
-    expect(screen.getByTestId("register-planner-notice").textContent).toBe("Tu cuenta será de proveedor en «Organizadores de eventos». Al terminar creas tu ficha; cuando la verifiquemos, apareces en el marketplace y recibes cotizaciones. Los eventos de tus clientes los llevas desde tu portal.");
+    expect(screen.getByTestId("register-planner-notice").textContent).toBe("Tu cuenta será de proveedor en «Organizadores de eventos». Cuando verifiquemos tu ficha, apareces en el marketplace y recibes cotizaciones.");
     fireEvent.click(screen.getByRole("radio", { name: /Organizo una celebración/ }));
     expect(screen.queryByTestId("register-planner-notice")).toBeNull();
   });

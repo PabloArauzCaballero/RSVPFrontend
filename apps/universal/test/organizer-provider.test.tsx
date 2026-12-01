@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens, type Role } from "@rsvp/auth";
@@ -14,12 +14,12 @@ import { fakeClient, HttpFailure, renderApp, type Handler } from "./support";
  * Identity 2.6.0 (PLANNER only) and the sign-up of the organizer's provider profile in «Organizadores de eventos».
  */
 const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
-const jwt = (roles: Role[]): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles, organizationIds: [], exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
-const tokens = (roles: Role[], refresh = "r".repeat(40)) => ({ accessToken: jwt(roles), refreshToken: refresh, tokenType: "Bearer", expiresIn: 900 });
+const jwt = (roles: Role[], lifetime = 900): string => `${b64({ alg: "RS256" })}.${b64({ sub: "user-1", roles, organizationIds: [], exp: Math.floor(Date.now() / 1000) + lifetime })}.sig`;
+const tokens = (roles: Role[], refresh = "r".repeat(40), lifetime = 900) => ({ accessToken: jwt(roles, lifetime), refreshToken: refresh, tokenType: "Bearer", expiresIn: 900 });
 
-function signedIn(roles: Role[], handlers: Record<string, Handler> = {}) {
+function signedIn(roles: Role[], handlers: Record<string, Handler> = {}, lifetime = 900) {
   const { client, calls } = fakeClient(handlers);
-  const manager = new SessionManager(createMemorySessionStore(sessionFromTokens(tokens(roles))), new IdentityClient(client));
+  const manager = new SessionManager(createMemorySessionStore(sessionFromTokens(tokens(roles, "r".repeat(40), lifetime))), new IdentityClient(client));
   const runtime: AppRuntime = { manager, client, identityClient: client };
   const navigate = vi.fn();
   render(<AppProviders runtime={runtime} locale="es-BO" queryClient={new QueryClient()}><OrganizerProviderCard onNavigate={navigate} /></AppProviders>);
@@ -50,6 +50,50 @@ describe("P1 · the organizer on its clients' events", () => {
     expect(enroll?.headers.get("authorization")).toMatch(/^Bearer /);
     expect(calls.findIndex((call) => call.path === "/identity/auth/refresh")).toBeGreaterThan(calls.indexOf(enroll!));
     expect(manager.getState().session?.roles).toEqual(["PLANNER", "PROVIDER"]);
+  });
+
+  it("a page left open past the token's life renews the session before asking Identity, instead of failing for ever", async () => {
+    let refreshes = 0;
+    const { calls, navigate } = signedIn(["PLANNER"], {
+      "POST /identity/auth/refresh": () => { refreshes += 1; return tokens(["PLANNER", "PROVIDER"], `${refreshes}`.repeat(40)); },
+      "POST /identity/users/me/provider-enrollment": (call) => {
+        const token = call.headers.get("authorization")?.slice("Bearer ".length) ?? "";
+        const exp = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()).exp as number;
+        return exp * 1000 > Date.now() ? { roles: ["PLANNER", "PROVIDER"] } : new HttpFailure(401, { title: "Unauthorized" });
+      }
+    });
+    await screen.findByRole("button", { name: "Crear mi ficha de proveedor" });
+    expect(calls).toHaveLength(0);
+    // The page stays open 20 minutes: the 15-minute access token it holds has expired.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 20 * 60 * 1000);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Crear mi ficha de proveedor" }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith("/portal/alta"));
+    } finally { vi.useRealTimers(); }
+    const paths = calls.map((call) => call.path);
+    expect(paths.indexOf("/identity/auth/refresh")).toBeLessThan(paths.indexOf("/identity/users/me/provider-enrollment"));
+    expect(calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(1);
+  });
+
+  it("a 401 in flight (token revoked or expired on the way) renews once and retries once; a second 401 is reported", async () => {
+    let enrollments = 0;
+    const retried = signedIn(["PLANNER"], {
+      "POST /identity/auth/refresh": () => tokens(["PLANNER", "PROVIDER"], "n".repeat(40)),
+      "POST /identity/users/me/provider-enrollment": () => { enrollments += 1; return enrollments === 1 ? new HttpFailure(401, { title: "Unauthorized" }) : { roles: ["PLANNER", "PROVIDER"] }; }
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    await waitFor(() => expect(retried.navigate).toHaveBeenCalledWith("/portal/alta"));
+    expect(enrollments).toBe(2);
+    cleanup();
+    const refused = signedIn(["PLANNER"], {
+      "POST /identity/auth/refresh": () => tokens(["PLANNER"], "m".repeat(40)),
+      "POST /identity/users/me/provider-enrollment": () => new HttpFailure(401, { title: "Unauthorized" })
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    expect(await screen.findByText("No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo.")).toBeTruthy();
+    expect(refused.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(2);
+    expect(refused.navigate).not.toHaveBeenCalled();
   });
 
   it("a failed enrollment says so, keeps the account as it was and does not leave the screen", async () => {

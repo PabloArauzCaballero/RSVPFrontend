@@ -3,7 +3,9 @@ import { IdentityClient, isExpired, type SessionManager, type AuthState, type De
 
 /** E1 step 3 as a screen sees it: the address (to keep the device token under it), the verified token, the new password and «remember». */
 export interface RecoveryResetInput { readonly email: string; readonly resetToken: string; readonly newPassword: string; readonly rememberDevice: boolean }
-import type { ApiClient } from "@rsvp/api-client";
+import { ApiError, type ApiClient } from "@rsvp/api-client";
+
+const STATUS_UNAUTHORIZED = 401;
 import { claimsOf, type SessionClaims } from "../platform/session";
 import { deviceTokens } from "../platform/device-tokens";
 import { trustedDeviceName } from "../platform/device-name";
@@ -138,7 +140,16 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
       },
       retrySession: async () => { await manager.restore(); },
       enrollAsProvider: async () => {
-        await identity.enrollAsProvider(await accessToken());
+        // The page may have been open longer than the access token lives (15 min): renew a stale token first, and once more if
+        // Identity still answers 401 (a token revoked or expired in flight). A second 401 means the session is gone.
+        const current = await accessToken();
+        if (isExpired(current)) await manager.refresh();
+        try { await identity.enrollAsProvider(await accessToken()); }
+        catch (error) {
+          if (!(error instanceof ApiError) || error.status !== STATUS_UNAUTHORIZED) throw error;
+          await manager.refresh();
+          await identity.enrollAsProvider(await accessToken());
+        }
         await manager.refresh();
       }
     };

@@ -30,7 +30,7 @@ export const portalEnUS: DeepStrings<typeof portalEsBO> = {
   onboarding: {
     title: "Register your business", intro: "Create your profile in a minute. Then add your first offer and send it for verification.",
     name: "Business name", nameHelp: "This is the name couples will see.", submit: "Create my profile", creating: "Creating…", required: "Enter your business name.", tooLong: "The name allows up to 120 characters.",
-    organizerTitle: "Your event planner profile", organizerIntro: "You appear in the marketplace under «Wedding & event planners» once we verify your profile. First give it a name; then you add your first offer and send it for verification.", organizerCategory: "Category: Wedding & event planners", organizerNameHelp: "This is the name people see when they look for someone to plan their event.",
+    organizerTitle: "Your event planner profile", organizerIntro: "You appear in the marketplace under “Wedding & event planners” once we verify your profile. First give it a name; then you add your first offer and send it for verification.", organizerCategory: "Category: Wedding & event planners", organizerNameHelp: "This is the name people see when they look for someone to plan their event.",
     existingTitle: "Already have a profile?", existingBody: "Connect it with its provider code.", existingId: "Provider code", connect: "Connect profile", invalidId: "The code must be a valid identifier.", notFound: "We found no provider with that code.", notOwner: "That profile belongs to another account."
   },
   status: {

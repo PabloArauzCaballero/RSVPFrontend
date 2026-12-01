@@ -154,6 +154,8 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   const empty = query.isSuccess && !celebrations.length;
   return (
     <Screen title={t("host.picker.title")} intro={t("host.picker.intro")} nav={hostNav(t, undefined)} current="celebrations" onNavigate={onNavigate} animate={false}>
+      {/* P1: first, so an organizer sees it without scrolling on a 375 x 667 phone. */}
+      <OrganizerProviderCard onNavigate={onNavigate} />
       <View style={{ gap: spacing[3] }}>
         {create}
         <View role="group" aria-label={t("host.picker.view.label")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
@@ -161,7 +163,6 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
           <ToggleChip label={t("host.picker.view.archived")} on={archivedView} onPress={() => { setView("archived"); }} testID="view-archived" />
         </View>
       </View>
-      <OrganizerProviderCard onNavigate={onNavigate} />
       {undo ? (
         <View ref={bannerRef} tabIndex={-1} role="status" testID="undo-banner" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
           <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t(undo.kind === "archived" ? "host.picker.undo.archived" : "host.picker.undo.unarchived", { title: undo.title })}</Text>
