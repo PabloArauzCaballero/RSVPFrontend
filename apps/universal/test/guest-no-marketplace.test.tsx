@@ -124,7 +124,6 @@ describe("arte de las categorías (se conserva para la pantalla del anfitrión, 
     }
     expect(readdirSync(resolve(__dirname, "../assets/marketplace/v1"))).toHaveLength(40);
   });
-
 });
 
 describe("ficha del proveedor: el origen guardado sigue funcionando para quien lo registre", () => {
@@ -171,14 +170,12 @@ describe("ficha del proveedor: el origen guardado sigue funcionando para quien l
     open.mockRestore();
   });
 
-  it("la cotización enviada desde la pestaña lleva origin {CELEBRATION_SITE, celebrationId, eventType}", async () => {
+  it("con un origen guardado, la pantalla de cotización abre sin enviar nada y el origen que usará el formulario es {CELEBRATION_SITE, celebrationId, eventType}", async () => {
     const { rememberMarketplaceOrigin } = await import("../src/guest/marketplace-origin");
     rememberMarketplaceOrigin({ celebrationId: CELEBRATION_ID, eventType: "WEDDING", slug: SLUG });
     const { client, calls } = providerWorld();
     renderApp(<QuoteScreen slug="dulce-sol" preselected={L3} onNavigate={vi.fn()} />, client, GUEST);
     await screen.findByTestId("quote-screen");
-    const { pickOnboardingDate } = await import("./support");
-    void pickOnboardingDate;
     // The origin is read when the form is sent; the form's own validation is covered by partner-mirror. Here: the helper the form uses.
     const { currentQuoteOrigin } = await import("../src/guest/marketplace-origin");
     expect(currentQuoteOrigin()).toEqual({ surface: "CELEBRATION_SITE", celebrationId: CELEBRATION_ID, eventType: "WEDDING" });

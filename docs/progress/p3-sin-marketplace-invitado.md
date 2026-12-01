@@ -42,7 +42,9 @@ En resumen para Coolify: **no hay que cambiar nada para desplegar P3.** El redes
 
 - Capturas antes y después a 390×844 y 375×667, en claro y oscuro: `docs/progress/ux/p3-sin-marketplace-invitado/`. Se tomaron con Chromium real contra `seo-web` (`next dev`) y la API de fixtures (`apps/seo-web/scripts/fixture-api.mjs`) más un proxy local que responde `/providers/categories` y `/providers/geo` con proveedores. **Es un fixture, no el backend real.** `invita-dev.doneapp.events` no es accesible desde este entorno (el proxy responde 403).
 - Recorrido (`*-recorrido.json`): antes, la portada tenía 1 enlace a `/c/*/proveedores` y `/proveedores` respondía 200 con el marketplace. Después hay 0 enlaces y `/proveedores` redirige a `/c/{slug}?lang=es-BO`, con 200 en la portada.
-- axe (wcag2a/aa, 21aa, 22aa) en `/c/{slug}` y `/c/{slug}/historia`, a 390 y 375, en claro y oscuro: 0 hallazgos de cualquier gravedad.
+- axe (wcag2a/aa, 21aa, 22aa) en `/c/{slug}` y `/c/{slug}/historia`, a 360, 375, 390, 768 y 1280, en claro y oscuro: 0 hallazgos de cualquier gravedad.
+- Capturas «después» también a 360×800, 768×1024 y 1280×900, en claro y oscuro (`despues-*-{360x800,768x1024,1280x900}-*.webp`, `despues-recorrido-360-768-1280.json`): 0 enlaces a `/c/*/proveedores` y el 308 llega a la invitación en todos los tamaños.
+- Limpieza pendiente de lo que se conservó sin consumidor: issue #283.
 - Pruebas nuevas que fallan sin el cambio: `apps/seo-web/tests/guest-no-marketplace.test.tsx` (7 de 9 fallaban con el código anterior; las 2 de despliegue se añadieron después), `apps/universal/test/guest-no-marketplace.test.tsx` (7 fallaban) y `packages/celebration-theme/src/section-nav.test.tsx` y `design/sobrio.test.tsx` (4 fallaban).
 - No verificado: la app nativa en iOS/Android y la exportación web de `universal`. Lo de `universal` está probado con Vitest, no con capturas.
 
