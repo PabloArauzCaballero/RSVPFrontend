@@ -1,4 +1,4 @@
-import { design } from "@rsvp/celebration-theme";
+import { design } from "@rsvp/celebration-theme/model";
 
 type Palettes = design.DesignDocumentV2["tokens"]["palettes"];
 
@@ -75,8 +75,8 @@ export function suggestedPalettes(tags: readonly string[] = []): readonly Sugges
 export const PALETTE_TAGS: readonly string[] = Object.keys(SEEDS);
 
 /** The suggestion the document already wears, if any (the card shows as chosen). */
-export function matchingPalette(document: design.DesignDocumentV2, options: readonly SuggestedPalette[]): string | null {
-  const roles = Object.keys(document.tokens.palettes.light) as design.PaletteRole[];
+export function matchingPalette(doc: design.DesignDocumentV2, options: readonly SuggestedPalette[]): string | null {
+  const roles = Object.keys(doc.tokens.palettes.light) as design.PaletteRole[];
   const same = (a: design.DesignPalette, b: design.DesignPalette): boolean => roles.every((role) => a[role] === b[role]);
-  return options.find((option) => same(option.palettes.light, document.tokens.palettes.light) && same(option.palettes.dark, document.tokens.palettes.dark))?.id ?? null;
+  return options.find((option) => same(option.palettes.light, doc.tokens.palettes.light) && same(option.palettes.dark, doc.tokens.palettes.dark))?.id ?? null;
 }

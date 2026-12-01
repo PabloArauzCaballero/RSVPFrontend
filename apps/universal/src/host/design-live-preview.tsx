@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { themeFromTemplate, type CelebrationTheme, type TemplateDocument } from "@rsvp/celebration-theme/model";
+import { themeFromTemplate, type CelebrationTheme, type PreviewFocus, type TemplateDocument } from "@rsvp/celebration-theme/model";
 import type { design } from "@rsvp/celebration-theme";
 import { useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -21,9 +21,10 @@ export function themeFromDraft(document: design.DesignDocumentV2, enabledSection
 
 /**
  * The real invitation (the public site's own renderer, through `InvitationPreview`) with the celebration's own data, drawn from the
- * draft the host is typing, saved or not. The editor hands it the document and the active canvas on every change.
+ * draft the host is typing, saved or not. The editor hands it the document and the active canvas on every change. It is always an
+ * editor's preview, so the site draws the invitation alone (`chrome: "bare"`), without its header and footer.
  */
-export function DesignLivePreview({ celebration, eventType, document, canvas, height }: { readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly document: design.DesignDocumentV2; readonly canvas: "mobile" | "desktop"; /** The free height of the editor's stage: the frame fills it exactly (no page scroll). Without it, a fixed height. */ readonly height?: number }): ReactNode {
+export function DesignLivePreview({ celebration, eventType, document, canvas, height, decorative = false, focus }: { /** The section the host just changed and the editor's counter: the preview scrolls to it. */ readonly focus?: PreviewFocus; /** A thumbnail to choose by (template cards): no failure message or retry inside it. */ readonly decorative?: boolean; readonly celebration: Celebration; readonly eventType: TranslatedEventType | undefined; readonly document: design.DesignDocumentV2; readonly canvas: "mobile" | "desktop"; /** The free height of the editor's stage: the frame fills it exactly (no page scroll). Without it, a fixed height. */ readonly height?: number }): ReactNode {
   const t = useT();
   const client = useApiClient();
   const locale = useLocale();
@@ -32,5 +33,5 @@ export function DesignLivePreview({ celebration, eventType, document, canvas, he
   const theme = useMemo(() => themeFromDraft(document, sections ?? [], celebration.templateId), [document, sections, celebration.templateId]);
   const view = useMemo(() => previewView(celebration, eventType, locale), [celebration, eventType, locale]);
   const gallery = useMemo(() => (media.data?.items ?? []).filter((asset) => asset.status === "PROCESSED").map((asset) => ({ id: asset.id, width: asset.width, height: asset.height, isCover: asset.isCover, ...(asset.purpose ? { purpose: asset.purpose } : {}), variants: asset.variants })), [media.data]);
-  return <PreviewStage theme={theme} view={view} gallery={gallery} label={t("host.preview.frame")} device={DEVICE[canvas]} switcher={false} {...(height === undefined ? { height: LIVE_HEIGHT } : { fitHeight: height })} />;
+  return <PreviewStage theme={theme} view={view} gallery={gallery} label={t("host.preview.frame")} device={DEVICE[canvas]} switcher={false} {...(height === undefined ? { height: LIVE_HEIGHT } : { fitHeight: height })} decorative={decorative} bare {...(focus ? { focus } : {})} />;
 }

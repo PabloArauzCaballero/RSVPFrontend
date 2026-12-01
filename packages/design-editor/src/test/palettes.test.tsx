@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createTranslator } from "@rsvp/i18n";
 import { afterEach, describe, expect, it } from "vitest";
 import { EditorShell } from "../ui/editor-shell.js";
-import { FONT_PAIRS } from "../ui/looks.js";
+import { FONT_PAIRS } from "../model/basic.js";
 import { openTool } from "./tools.js";
 import { applyPalettes } from "../model/ops.js";
 import { matchingPalette, PALETTE_TAGS, suggestedPalettes } from "../model/palettes.js";

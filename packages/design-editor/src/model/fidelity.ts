@@ -1,4 +1,4 @@
-import { design } from "@rsvp/celebration-theme";
+import { design } from "@rsvp/celebration-theme/model";
 import type { DocumentOp } from "./ops.js";
 
 /**

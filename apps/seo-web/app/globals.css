@@ -593,6 +593,8 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 /* The invitation's own bar (gifts and reply, sticky on the desktop) takes the top: the site header scrolls away instead of sharing it. */
 body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
+/* The preview an editor frames (payload `chrome: "bare"`): the invitation alone, with no site header or footer taking the little room a phone has. */
+body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
 .legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }

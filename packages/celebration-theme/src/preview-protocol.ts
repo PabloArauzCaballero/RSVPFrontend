@@ -23,6 +23,26 @@ export interface PreviewPayload {
   readonly theme: CelebrationTheme;
   readonly view: PublicCelebrationView;
   readonly gallery: readonly GalleryImage[];
+  /**
+   * The section the host just changed (its id in the page, e.g. `story`) and a counter the editor raises on every such change: the
+   * page brings the section into view each time the counter moves, so moving the same section twice follows it twice, and typing
+   * elsewhere (same counter) never pulls the page. Optional and additive: a site that does not know it draws the invitation as before.
+   */
+  readonly focus?: PreviewFocus;
+  /** `bare`: an editor frames the page, so the site draws the invitation alone (no site header or footer). */
+  readonly chrome?: "bare";
+}
+
+export interface PreviewFocus { readonly section: string; readonly seq: number }
+
+const SECTION_ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+
+/** A focus only as a plain section id and a non-negative whole counter; anything else is dropped. */
+function readFocus(value: unknown): { readonly focus: PreviewFocus } | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { section, seq } = value as { section?: unknown; seq?: unknown };
+  if (typeof section !== "string" || !SECTION_ID.test(section) || typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 0) return null;
+  return { focus: { section, seq } };
 }
 
 export interface PreviewMessage { readonly type: typeof PREVIEW_PAYLOAD; readonly payload: PreviewPayload }
@@ -32,11 +52,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** The payload when `value` has the shape of one, otherwise null: a page that is messaged by anything else draws nothing. */
 export function parsePreviewPayload(value: unknown): PreviewPayload | null {
   if (!isRecord(value)) return null;
-  const { theme, view, gallery } = value;
+  const { theme, view, gallery, focus, chrome } = value;
   if (!isRecord(theme) || !Array.isArray(theme["sections"]) || !isRecord(theme["palette"])) return null;
   if (!isRecord(view) || typeof view["slug"] !== "string" || typeof view["locale"] !== "string" || !isRecord(view["content"])) return null;
   if (!Array.isArray(gallery)) return null;
-  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[] };
+  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[], ...(readFocus(focus) ?? {}), ...(chrome === "bare" ? { chrome: "bare" as const } : {}) };
 }
 
 /** The payload inside a `message` event's data, or null. */

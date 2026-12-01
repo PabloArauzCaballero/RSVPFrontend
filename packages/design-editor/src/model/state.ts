@@ -1,4 +1,4 @@
-import type { design } from "@rsvp/celebration-theme";
+import type { design } from "@rsvp/celebration-theme/model";
 import { giftsIssues, type GiftsIssue } from "./guards.js";
 import { COALESCE_WINDOW_MS, redo, record, startHistory, undo, type History } from "./history.js";
 import type { DocumentOp } from "./ops.js";

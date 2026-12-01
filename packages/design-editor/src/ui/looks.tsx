@@ -1,6 +1,7 @@
 import { design } from "@rsvp/celebration-theme";
 import type { CSSProperties, ReactNode } from "react";
-import { applyPalettes, setFontFamily, type DocumentOp } from "../model/ops.js";
+import { applyFontPair, FONT_PAIRS, wearsLook } from "../model/basic.js";
+import { applyPalettes } from "../model/ops.js";
 import { matchingPalette, suggestedPalettes } from "../model/palettes.js";
 import { useEditor } from "./editor-context.js";
 import { CheckIcon } from "./icons.js";
@@ -33,19 +34,13 @@ export function MiniInvitation({ document, identity, fallbackTitle }: { readonly
   );
 }
 
-/** True when the document wears this template's look (palette and fonts): the card says «En uso». */
-const wears = (document: design.DesignDocumentV2, candidate: design.DesignDocumentV2): boolean =>
-  document.tokens.typography.heading.family === candidate.tokens.typography.heading.family
-  && document.tokens.typography.body.family === candidate.tokens.typography.body.family
-  && (Object.keys(candidate.tokens.palettes.light) as design.PaletteRole[]).every((role) => document.tokens.palettes.light[role] === candidate.tokens.palettes.light[role]);
-
 /** Templates as cards that show the host's own invitation in each look. One tap applies it (one undo step). */
 export function TemplateCards({ items, identity, onPick }: { readonly items: readonly { readonly id: string; readonly name: string; readonly document: design.DesignDocumentV2 }[]; readonly identity: InvitationIdentity | undefined; readonly onPick: (id: string) => void }): ReactNode {
   const { document, t } = useEditor();
   return (
     <ul className="de-cards" aria-label={t("designEditor.basic.template.label")}>
       {items.map((item) => {
-        const inUse = wears(document, item.document);
+        const inUse = wearsLook(document, item.document);
         return (
           <li key={item.id}>
             <button type="button" className="de-card" aria-current={inUse ? "true" : undefined} aria-label={inUse ? t(key("templateInUse"), { name: item.name }) : t(key("templateUse"), { name: item.name })} data-template={item.id} onClick={() => onPick(item.id)}>
@@ -90,18 +85,6 @@ export function PaletteCards({ tags }: { readonly tags: readonly string[] | unde
   );
 }
 
-/** Font pairs that work together, from the curated catalogue (heading, body). A test proves every id exists. */
-export const FONT_PAIRS: readonly { readonly id: string; readonly heading: string; readonly body: string }[] = [
-  { id: "classic", heading: "cormorant-garamond", body: "source-sans-3" },
-  { id: "romantic", heading: "great-vibes", body: "lora" },
-  { id: "editorial", heading: "playfair-display", body: "work-sans" },
-  { id: "modern", heading: "fraunces", body: "dm-sans" },
-  { id: "festive", heading: "dancing-script", body: "nunito" },
-  { id: "sober", heading: "marcellus", body: "figtree" }
-];
-
-const pairOp = (heading: string, body: string): DocumentOp => (doc) => setFontFamily("body", body)(setFontFamily("heading", heading)(doc));
-
 /** One tap sets the heading and body fonts together (one undo step); the selects below stay for a single change. */
 export function FontPairs(): ReactNode {
   const { document, dispatch, t, now, announce } = useEditor();
@@ -117,7 +100,7 @@ export function FontPairs(): ReactNode {
           return (
             <li key={pair.id}>
               <button type="button" className="de-pair" aria-current={chosen ? "true" : undefined} aria-label={`${chosen ? t(key("pairInUse"), { name }) : t(key("pairUse"), { name })} (${families})`} data-pair={pair.id}
-                onClick={() => { dispatch({ type: "edit", op: pairOp(pair.heading, pair.body), at: now() }); announce(t(key("pairApplied"), { name })); }}>
+                onClick={() => { dispatch({ type: "edit", op: applyFontPair(pair.heading, pair.body), at: now() }); announce(t(key("pairApplied"), { name })); }}>
                 <span className="de-pair-sample" aria-hidden="true" style={{ fontFamily: stack(pair.heading) }}>Aa</span>
                 <span className="de-pair-text"><span className="de-pair-name">{name}</span><small aria-hidden="true">{families}</small></span>
                 {chosen ? <CheckIcon size={16} /> : null}

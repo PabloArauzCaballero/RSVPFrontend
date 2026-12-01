@@ -21,10 +21,12 @@ export const siteOrigin = (): string => personalLinkOrigin(environment());
 export const publicSiteOrigin = (): string => resolvePublicSiteOrigin(environment());
 
 /**
- * Origin of the web app itself (this Expo web build): where iOS and Android open the design editor in a web view. Set it with
- * EXPO_PUBLIC_APP_URL; without it the RSVP origin is used, right only when one domain serves the app and the site.
+ * Origin of the web app itself (this Expo web build), or null when the build does not say it: «Abrir el editor en la web» of the
+ * native editor opens `/diseno` there, in the system browser. It fails closed (PF-7): the public site's origin is NOT a fallback,
+ * because the site has no `/diseno` and the link would end in a 404 wherever the app and the site live on different domains.
  */
-export const appOrigin = (): string => {
+export const webAppOrigin = (): string | null => {
   const app = process.env.EXPO_PUBLIC_APP_URL?.trim();
-  return app ? app.replace(/\/+$/, "") : siteOrigin();
+  if (!app) return null;
+  try { const url = new URL(app); return url.protocol === "https:" || url.protocol === "http:" ? app.replace(/\/+$/, "") : null; } catch { return null; }
 };

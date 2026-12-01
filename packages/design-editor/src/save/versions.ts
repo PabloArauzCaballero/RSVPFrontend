@@ -1,4 +1,4 @@
-import type { design } from "@rsvp/celebration-theme";
+import type { design } from "@rsvp/celebration-theme/model";
 
 export interface VersionSummary { readonly version: number; readonly label: string; readonly createdAt: string }
 /** One page of the history, newest first: `nextBefore` is the `before` of the next page, or null on the last one (the server keeps 100). */

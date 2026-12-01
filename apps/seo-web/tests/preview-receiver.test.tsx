@@ -54,6 +54,35 @@ describe("P10 · /vista-previa draws what the app sends, with the renderer of th
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Título del anfitrión");
   });
 
+  it("L4 · brings the section the host just changed into view each time the editor raises the counter, at once under reduced motion", () => {
+    framed();
+    const scroll = vi.fn();
+    const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView") };
+    try {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+      render(<PreviewReceiver origins={[APP]} />);
+      send({ type: PREVIEW_PAYLOAD, payload: payload() }, APP);
+      expect(scroll).not.toHaveBeenCalled();
+      const [first, second] = VIEW.enabledSections as [string, string];
+      send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: { section: first, seq: 1 } } }, APP);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.instances[0]).toBe(document.getElementById(first));
+      expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+      // The same section moved again: the counter moves, the page follows it again.
+      send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: { section: first, seq: 2 } } }, APP);
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // The host typed elsewhere: same counter, the page is not pulled back.
+      send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: { section: first, seq: 2 }, gallery: [] } }, APP);
+      expect(scroll).toHaveBeenCalledTimes(2);
+      window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+      send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: { section: second, seq: 3 } } }, APP);
+      expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
+    } finally {
+      window.matchMedia = original.matchMedia;
+      if (original.scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original.scroll); else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
+  });
+
   it("the preview is inert: a link in it does not navigate, an in-page anchor still works", () => {
     framed();
     render(<PreviewReceiver origins={[APP]} />);
