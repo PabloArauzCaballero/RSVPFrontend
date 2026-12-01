@@ -291,7 +291,13 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     title: "Languages", intro: "Choose the languages your invitation can be read in. We translate it for you.",
     back: "Back to languages", single: "Your invitation reads in one language. Pick another and we translate it for you.",
     choose: { title: "Your invitation's languages", body: "Your guests choose between these languages when they open it." },
-    main: { label: "Main language", help: "It's the language you write in. The others are translated from it automatically." },
+    main: {
+      label: "Main language", help: "It's the language you write in. The others are translated from it automatically.", chip: "{{language}} · main",
+      confirm: {
+        title: "Change the main language to {{language}}?", keep: "Keep it as it is", action: "Change to {{language}}",
+        body: "Changing it doesn't translate anything. What you wrote will be treated as {{language}} text for all your guests, and the other languages will be translated from it. Only do this if your invitation is already written in {{language}}; if it's in {{from}}, keep it as it is."
+      }
+    },
     auto: {
       title: "Automatic translation", body: "Every time you save something in {{language}}, we translate it into the other languages within a few minutes.",
       disabled: "Automatic translation isn't available right now. Meanwhile, your guests read in {{language}} whatever you don't correct by hand.",
@@ -300,8 +306,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     },
     correct: {
       action: "Correct translation", accessible: "Correct translation: {{language}}", title: "Correct {{language}}",
-      intro: "Only write what you want to change. Whatever you leave empty keeps the automatic translation."
+      intro: "Each field starts with the automatic translation: change only what you want. If you clear a text, the automatic translation comes back."
     },
+    leave: { title: "Leave without saving?", body: "You'll lose what you corrected in {{language}}.", confirm: "Leave without saving", stay: "Keep correcting" },
     progress: "{{done}} of {{total}} texts corrected by hand", original: "Original: {{text}}",
     fields: { title: "Name", subtitle: "Welcome line", story: "Story", dressCode: "Dress code" }, faqItem: "Question {{n}}", scheduleItem: "Activity {{n}}",
     design: {

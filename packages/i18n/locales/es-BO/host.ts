@@ -288,7 +288,13 @@ export const hostEsBO = {
     title: "Idiomas", intro: "Elige en qué idiomas se puede leer tu invitación. Nosotros la traducimos por ti.",
     back: "Volver a idiomas", single: "Tu invitación se lee en un solo idioma. Marca otro y la traducimos por ti.",
     choose: { title: "Idiomas de tu invitación", body: "Tus invitados eligen entre estos idiomas al abrirla." },
-    main: { label: "Idioma principal", help: "Es el idioma en el que escribes. Los demás se traducen solos a partir de él." },
+    main: {
+      label: "Idioma principal", help: "Es el idioma en el que escribes. Los demás se traducen solos a partir de él.", chip: "{{language}} · principal",
+      confirm: {
+        title: "¿Cambiar el idioma principal a {{language}}?", keep: "Dejarlo como está", action: "Cambiar a {{language}}",
+        body: "Cambiarlo no traduce nada. Lo que escribiste se tomará como texto en {{language}} para todos tus invitados, y los demás idiomas se traducirán desde ahí. Hazlo solo si tu invitación ya está escrita en {{language}}; si está en {{from}}, déjalo como está."
+      }
+    },
     auto: {
       title: "Traducción automática", body: "Cada vez que guardas algo en {{language}}, lo traducimos a los demás idiomas en unos minutos.",
       disabled: "La traducción automática no está disponible ahora. Mientras tanto, tus invitados ven en {{language}} lo que no corrijas a mano.",
@@ -297,8 +303,9 @@ export const hostEsBO = {
     },
     correct: {
       action: "Corregir traducción", accessible: "Corregir traducción: {{language}}", title: "Corregir {{language}}",
-      intro: "Escribe solo lo que quieras cambiar. Lo que dejes vacío sigue con la traducción automática."
+      intro: "Cada campo trae la traducción automática: cambia solo lo que quieras. Si borras un texto, vuelve la traducción automática."
     },
+    leave: { title: "¿Salir sin guardar?", body: "Perderás lo que corregiste en {{language}}.", confirm: "Salir sin guardar", stay: "Seguir corrigiendo" },
     progress: "{{done}} de {{total}} textos corregidos a mano", original: "Original: {{text}}",
     fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}",
     design: {

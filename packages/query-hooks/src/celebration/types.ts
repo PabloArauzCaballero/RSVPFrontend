@@ -58,7 +58,8 @@ export interface Celebration {
  * L3 (Celebration 1.15.0, BE #207) · state of the automatic translation of one language. ORIGINAL: the language the host writes in.
  * TRANSLATING: queued or running (untranslated texts show in the original). READY: every text has a machine or hand-written translation.
  * UNAVAILABLE: no engine on the server or the job kept failing (texts without a hand-written translation show in the original).
- * Hand-written until the frontend lock moves to 1.15.0 (the lock follows what is deployed); `contract-conformance.ts` lists it as an exception.
+ * Hand-written until the frontend lock moves to 1.15.0 (the lock follows what is deployed). `contract-conformance.ts` lists the three L3
+ * types as an exception (`PendingL3`) whose tripwire fails `tsc` once the lock brings them, so they are then checked against the contract.
  */
 export type TranslationStatus = "ORIGINAL" | "TRANSLATING" | "READY" | "UNAVAILABLE";
 

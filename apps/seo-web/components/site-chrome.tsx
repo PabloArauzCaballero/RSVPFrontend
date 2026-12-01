@@ -1,4 +1,4 @@
-import type { AppLocale, Translate } from "@rsvp/i18n/server";
+import type { Translate } from "@rsvp/i18n/server";
 import { supportedLocales } from "@rsvp/i18n/server";
 import { logo } from "@rsvp/design-tokens";
 import { appUrl, LOGIN_PATH, REGISTER_PATH } from "../lib/app-url";
@@ -32,7 +32,7 @@ export function SiteHeader({ t }: Readonly<{ t: Translate }>) {
 }
 
 /** Language selector: a real link per language that keeps the page, its filters and its pagination (the address is rebuilt, not just `?lang=`). */
-export function LanguageSwitch({ t, locale, path }: Readonly<{ t: Translate; locale: AppLocale; path: string }>) {
+export function LanguageSwitch({ t, locale, path }: Readonly<{ t: Translate; /** The document language: pt-BR around a Portuguese invitation, which marks none of the site languages as current. */ locale: string; path: string }>) {
   return (
     <nav className="site-languages" aria-label={t("language.label")}>
       {supportedLocales.map((option) => (
@@ -42,7 +42,7 @@ export function LanguageSwitch({ t, locale, path }: Readonly<{ t: Translate; loc
   );
 }
 
-export function SiteFooter({ t, locale, path = "/" }: Readonly<{ t: Translate; locale: AppLocale; path?: string }>) {
+export function SiteFooter({ t, locale, path = "/" }: Readonly<{ t: Translate; locale: string; path?: string }>) {
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">

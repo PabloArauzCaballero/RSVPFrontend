@@ -34,6 +34,8 @@ describe("L7 · «Idiomas»: choose languages, the server translates", () => {
     const portuguese = await screen.findByTestId("language-pt-BR");
     expect(screen.getByTestId("language-es-BO").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("language-es-BO").getAttribute("aria-disabled")).toBe("true");
+    // The main language reads as chosen and fixed, not as an unavailable option.
+    expect(screen.getByTestId("language-es-BO").textContent).toBe("Español · principal");
     expect(screen.getByTestId("language-en-US").getAttribute("aria-checked")).toBe("true");
     expect(portuguese.getAttribute("aria-checked")).toBe("false");
     // No translation field on the main screen: the manual editor is not the flow any more.
@@ -43,12 +45,36 @@ describe("L7 · «Idiomas»: choose languages, the server translates", () => {
     await waitFor(() => expect(patchBody(calls)).toEqual({ supportedLocales: ["es-BO", "en-US", "pt-BR"], defaultLocale: "es-BO" }));
   });
 
-  it("changing the main language sends it with the list", async () => {
+  it("changing the main language warns first that nothing gets translated, and only a confirmation sends it (review of #266)", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByRole("radio", { name: "English" }));
     fireEvent.click(screen.getByTestId("save-languages"));
+    expect(await screen.findByText("¿Cambiar el idioma principal a English?")).toBeTruthy();
+    expect(screen.getByText(/Cambiarlo no traduce nada\. Lo que escribiste se tomará como texto en English para todos tus invitados/)).toBeTruthy();
+    expect(screen.getByText(/si está en Español, déjalo como está/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("main-language-keep"));
+    await waitFor(() => expect(screen.queryByTestId("main-language-confirm")).toBeNull());
+    expect(patchBody(calls)).toBeUndefined();
+    fireEvent.click(screen.getByTestId("save-languages"));
+    fireEvent.click(await screen.findByTestId("main-language-confirm"));
     await waitFor(() => expect(patchBody(calls)).toEqual({ supportedLocales: ["es-BO", "en-US"], defaultLocale: "en-US" }));
+  });
+
+  it("adding a language with the same main one saves at once, without the warning", async () => {
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => CELEBRATION });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("language-pt-BR"));
+    fireEvent.click(screen.getByTestId("save-languages"));
+    await waitFor(() => expect(patchBody(calls)).toEqual({ supportedLocales: ["es-BO", "en-US", "pt-BR"], defaultLocale: "es-BO" }));
+    expect(screen.queryByTestId("main-language-confirm")).toBeNull();
+  });
+
+  it("the state of the automatic translation comes right after the choice, before the main language", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1/auto-translations": () => auto() });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const status = await screen.findByTestId("translation-status");
+    expect(status.compareDocumentPosition(screen.getByText("Idioma principal")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows «Traduciendo…» while the server works and «Traducido» when it is done", async () => {
@@ -80,20 +106,63 @@ describe("L7 · «Idiomas»: choose languages, the server translates", () => {
     expect(createTranslator("es-BO")("host.errors.save.UNSUPPORTED_LOCALE")).toBe("Ese idioma no está disponible. Puedes elegir español, inglés o portugués.");
   });
 
-  it("«Corregir traducción» opens one language: the machine's text is the suggestion, and correcting one answer keeps the machine's others", async () => {
+  it("«Corregir traducción» opens one language: each field starts with the machine's text, and correcting one answer keeps the machine's others", async () => {
     const withFaq = { ...CELEBRATION, content: { ...CELEBRATION.content, faq: [{ question: "¿Niños?", answer: "Sí" }, { question: "¿Parqueo?", answer: "Gratis" }] } };
     const { client, calls } = fakeClient({ ...baseHandlers(withFaq), "GET /celebrations/c-1/auto-translations": () => auto(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "PATCH /celebrations/c-1": () => withFaq });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
     expect(await screen.findByText("Corregir English")).toBeTruthy();
-    expect((screen.getByLabelText("Nombre") as HTMLInputElement).placeholder).toBe("Ana and Luis");
+    // The field holds the machine's text itself (not a grey placeholder): the host fixes one word instead of rewriting. Left as it is, it is not sent.
+    expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Ana and Luis");
+    expect((screen.getByLabelText("Nombre") as HTMLInputElement).placeholder).toBe("");
+    expect((screen.getAllByLabelText("Respuesta") as HTMLInputElement[]).map((answer) => answer.value)).toEqual(["Yes", "Free"]);
+    // Nothing corrected by hand yet: no «0 de N» counter.
+    expect(screen.queryByTestId("translation-progress")).toBeNull();
     const answers = screen.getAllByLabelText("Respuesta") as HTMLInputElement[];
     fireEvent.change(answers[0]!, { target: { value: "Yes, all of them" } });
     fireEvent.click(screen.getByTestId("save-translation"));
     // `faq` is one key on the server: the untouched question and answer carry the machine's translation, never "".
     await waitFor(() => expect(patchBody(calls)).toEqual({ translations: { "en-US": { faq: [{ question: "Kids?", answer: "Yes, all of them" }, { question: "Parking?", answer: "Free" }] } } }));
+  });
+
+  it("a field put back to the machine's text is not a correction; emptying a corrected one gives it back to the machine", async () => {
+    const corrected = { ...CELEBRATION, translations: { "en-US": { title: "Ana & Luis", subtitle: "Join us" } } };
+    const { client, calls } = fakeClient({ ...baseHandlers(corrected), "GET /celebrations/c-1/auto-translations": () => auto(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404), "PATCH /celebrations/c-1": () => corrected });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
+    const name = await screen.findByLabelText("Nombre") as HTMLInputElement;
+    expect(name.value).toBe("Ana & Luis");
+    fireEvent.change(name, { target: { value: "Ana and Luis" } });
+    fireEvent.change(screen.getByLabelText("Frase de bienvenida"), { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("save-translation"));
+    await waitFor(() => expect(patchBody(calls)).toEqual({ translations: { "en-US": null } }));
+  });
+
+  it("«Volver» with unsaved corrections asks first: «Seguir corrigiendo» keeps what was typed, «Salir sin guardar» leaves without saving", async () => {
+    const { client, calls } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1/auto-translations": () => auto(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404) });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
+    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Ana & Luis" } });
+    fireEvent.click(screen.getByTestId("translation-back"));
+    expect(await screen.findByText("¿Salir sin guardar?")).toBeTruthy();
+    expect(screen.getByText("Perderás lo que corregiste en English.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("translation-leave-stay"));
+    await waitFor(() => expect(screen.queryByTestId("translation-leave-confirm")).toBeNull());
+    expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Ana & Luis");
+    fireEvent.click(screen.getByTestId("translation-back"));
+    fireEvent.click(await screen.findByTestId("translation-leave-confirm"));
+    expect(await screen.findByTestId("language-pt-BR")).toBeTruthy();
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+  });
+
+  it("«Volver» without changes goes straight back", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1/auto-translations": () => auto(), "GET /media/celebrations/c-1/design": () => new HttpFailure(404) });
+    renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
+    await screen.findByLabelText("Nombre");
     fireEvent.click(screen.getByTestId("translation-back"));
     expect(await screen.findByTestId("language-pt-BR")).toBeTruthy();
+    expect(screen.queryByText("¿Salir sin guardar?")).toBeNull();
   });
 
   it("helpers: the state of a language and the languages offered (an older one the celebration has is kept)", () => {

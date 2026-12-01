@@ -9,6 +9,8 @@ import { useLocale } from "../platform/providers";
  * its own two (es-BO, en-US). A phone whose first offered language is Portuguese reads them in Portuguese; any other phone reads them in the
  * app's language (the person's own choice in Preferences, else the device's). The invitation's CONTENT language is still negotiated with the
  * server, which answers in this language when the celebration offers it and in its main language otherwise.
+ * Known, accepted limit: a Brazilian whose phone is set to English first reads the frame in English around a pt-BR invitation; only the
+ * FIRST offered device language decides, so a phone never mixes languages because of a secondary one.
  */
 export function guestLocaleFor(appLocale: AppLocale, device: readonly string[]): GuestLocale {
   return resolveGuestLocale(null, device) === "pt-BR" ? "pt-BR" : appLocale;

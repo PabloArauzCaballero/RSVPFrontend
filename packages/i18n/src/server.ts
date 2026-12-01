@@ -41,6 +41,7 @@ import { rsvpPtBR } from "../locales/pt-BR/rsvp.js";
 import { giftsPtBR } from "../locales/pt-BR/gifts.js";
 import { moderationPtBR } from "../locales/pt-BR/moderation.js";
 import { directoryPtBR } from "../locales/pt-BR/directory.js";
+import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.js";
 
 /**
  * React-free entry (`@rsvp/i18n/server`): resources, locale resolution and a synchronous
@@ -55,11 +56,14 @@ const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrati
  * form and the shared chrome: `common`, `celebration`, `rsvp`, `gifts` without `host`, `moderation` without `admin`, `directory`)
  * is written in Portuguese and typed key by key against es-BO, so a missing guest key fails `tsc`. The host's screens (host, admin,
  * portal, the gift assistant…) are not offered in Portuguese: the app's own language stays es-BO/en-US (`supportedLocales`), and
- * those namespaces carry the es-BO text in the pt-BR resource only so its shape is complete.
+ * those namespaces carry the es-BO text in the pt-BR resource only so its shape is complete. The public site's frame around a pt-BR
+ * invitation (`landing.nav`, `landing.footer`, `legal.links`) is Portuguese too, so `<html lang="pt-BR">` never wraps Spanish chrome.
  */
 const ptBR = {
   ...esBO, ...ptBRCommon, celebration: celebrationPtBR, rsvp: rsvpPtBR, directory: directoryPtBR,
-  gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin }
+  gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin },
+  // The site's frame around a pt-BR invitation (header, footer, legal links): the page around it must not read Spanish (review of #266).
+  landing: { ...landingEsBO, ...landingChromePtBR }, legal: { ...legalEsBO, links: legalLinksPtBR }
 };
 
 /** Every resource, by locale; tests compare their key sets. */

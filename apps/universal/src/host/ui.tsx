@@ -186,15 +186,16 @@ export function ChoiceGroup<TValue extends string>({ label, choices, value, onCh
   );
 }
 
-/** An on/off option in a group (destinations, weekdays). On is the filled outline, a drawn tick and a heavier label: never colour alone. */
-export function ToggleChip({ label, on, onPress, testID, disabled = false }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly testID?: string; readonly disabled?: boolean }): ReactNode {
+/** An on/off option in a group (destinations, weekdays). On is the filled outline, a drawn tick and a heavier label: never colour alone.
+ *  `locked` is an option that cannot change but is not unavailable (the main language): not pressable, yet it keeps its normal look. */
+export function ToggleChip({ label, on, onPress, testID, disabled = false, locked = false }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly testID?: string; readonly disabled?: boolean; readonly locked?: boolean }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   return (
-    <Pressable role="checkbox" aria-checked={on} aria-disabled={disabled} disabled={disabled} accessibilityLabel={label} onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} {...(testID ? { testID } : {})}>
-      <View style={[styles.choice, { flexDirection: "row", alignItems: "center", gap: spacing[2] }, on && styles.choiceSelected, disabled && styles.buttonDisabled, pressVisual(pressed && !disabled, reduced)]}>
+    <Pressable role="checkbox" aria-checked={on} aria-disabled={disabled || locked} disabled={disabled || locked} accessibilityLabel={label} onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} {...(testID ? { testID } : {})}>
+      <View style={[styles.choice, { flexDirection: "row", alignItems: "center", gap: spacing[2] }, on && styles.choiceSelected, disabled && styles.buttonDisabled, pressVisual(pressed && !disabled && !locked, reduced)]}>
         {on ? <View style={{ width: 5, height: 10, marginTop: -2, borderRightWidth: 2, borderBottomWidth: 2, borderColor: palette.primary, transform: [{ rotate: "45deg" }] }} /> : null}
         <Text style={[styles.body, on && { fontWeight: "600" }]}>{label}</Text>
       </View>

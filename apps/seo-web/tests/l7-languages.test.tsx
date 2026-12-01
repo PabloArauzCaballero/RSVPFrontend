@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { createApiClient } from "@rsvp/api-client";
-import { describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import RootLayout from "../app/layout";
+import { middleware } from "../middleware";
+import { guestFromAcceptLanguage } from "../lib/locale-negotiation";
+import { siteDocument, siteI18n } from "../lib/site-locale";
+import { requestHeaders } from "./setup";
+
+// next/font only works inside the Next compiler; the layout needs nothing from it but the class names.
+vi.mock("next/font/google", () => {
+  const font = () => ({ variable: "font" });
+  return { Geist: font, Geist_Mono: font, Fraunces: font };
+});
 import { PublicCelebration, translationNote } from "../components/public-celebration";
 import { loadPublicPage, publicCelebrationPath } from "../lib/celebration";
 import { requestedLanguage, uiLocale } from "../lib/locale";
@@ -58,5 +70,34 @@ describe("L7 · language of the public invitation", () => {
     const unavailable = dom(renderToStaticMarkup(<PublicCelebration page={{ view: { ...VIEW, locale: "en-US", translationStatus: "UNAVAILABLE" }, template: TEMPLATES[0] ?? null, gallery: [] }} />));
     expect(unavailable.querySelector('[data-testid="translation-note"]')?.textContent).toBe("Some texts are shown in the original language.");
     expect([translationNote("ORIGINAL"), translationNote("READY"), translationNote(undefined)]).toEqual([null, null, null]);
+  });
+});
+
+describe("L7 · the document around a pt-BR invitation (review of #266: `<html lang=\"es-BO\">` and a Spanish frame with ?lang=pt-BR)", () => {
+  const request = (path: string, acceptLanguage?: string): NextRequest => new NextRequest(`http://localhost:3000${path}`, { headers: acceptLanguage ? { "accept-language": acceptLanguage } : {} });
+  const localeOf = (response: Response): string | null => response.headers.get("x-middleware-request-x-site-locale");
+  afterEach(() => requestHeaders.delete("x-site-locale"));
+
+  it("a guest page takes pt-BR from ?lang= or a Portuguese browser; the rest of the site never does and nothing is remembered", () => {
+    const explicit = middleware(request("/c/ana-y-luis?lang=pt-BR", "es-BO"));
+    expect(localeOf(explicit)).toBe("pt-BR");
+    expect(explicit.cookies.get("rsvp-lang")).toBeUndefined();
+    expect(localeOf(middleware(request("/c/ana-y-luis/rsvp", "pt-PT,pt;q=0.9")))).toBe("pt-BR");
+    expect(localeOf(middleware(request("/proveedores?lang=pt-BR", "es-BO")))).toBe("es-BO");
+    expect([guestFromAcceptLanguage("pt"), guestFromAcceptLanguage("en-GB"), guestFromAcceptLanguage("fr"), guestFromAcceptLanguage(null)]).toEqual(["pt-BR", "en-US", "es-BO", "es-BO"]);
+  });
+
+  it("the document declares pt-BR and its header and footer read in Portuguese; the site's own language stays es-BO", async () => {
+    requestHeaders.set("x-site-locale", "pt-BR");
+    expect((await siteDocument()).lang).toBe("pt-BR");
+    expect((await siteI18n()).locale).toBe("es-BO");
+    const html = renderToStaticMarkup(await RootLayout({ children: null }));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    expect(document.documentElement.getAttribute("lang")).toBe("pt-BR");
+    expect([...document.querySelectorAll(".site-nav a")].map((link) => link.textContent)).toEqual(["Fornecedores", "Entrar", "Criar minha celebração"]);
+    expect(html).toContain("Política de privacidade");
+    expect(html).not.toContain("Proveedores");
+    // None of the site's languages (es-BO, en-US) is the current one around a Portuguese invitation.
+    expect(document.querySelector('.site-languages a[aria-current="true"]')).toBeNull();
   });
 });

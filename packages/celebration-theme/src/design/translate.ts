@@ -14,11 +14,14 @@ export const BLOCK_TRANSLATIONS_KEY = "blocks";
 export type BlockTextKey = "text" | "label";
 export interface BlockTranslation { readonly text?: string; readonly label?: string }
 export type BlockTranslations = Readonly<Record<string, BlockTranslation>>;
-/** The largest text and label of any block: what the Celebration service enforces, since it does not know the block's type (1.13.1). */
+/** The largest text and label of any block: what the Celebration service enforces, since it does not know the block's type (1.13.1).
+ *  Documentation of the server's ceiling only: an editor limits a translation with the block type's own `max` (`translatableBlocks`). */
 export const BLOCK_TEXT_LIMITS: Readonly<Record<BlockTextKey, number>> = { text: 5000, label: 60 };
 
 /** Which text of a block can be translated (the one the renderer draws from its config) and its limit in the Template/Media
- *  contract for that type: a translation never holds more than the original could. */
+ *  contract for that type: a translation never holds more than the original could. Known limit: a quote's `author` (120) has no
+ *  translation in the contract (DesignBlockTranslation holds `text` and `label` only); it is usually a name, but «Proverbio aymara»
+ *  reads in the original in every language. */
 const TRANSLATABLE: Readonly<Record<string, { readonly key: BlockTextKey; readonly max: number }>> = {
   heading: { key: "text", max: 200 }, text: { key: "text", max: 5000 }, quote: { key: "text", max: 1000 },
   button: { key: "label", max: 60 }, rsvpCta: { key: "label", max: 40 }, giftsCta: { key: "label", max: 40 }
