@@ -3,6 +3,7 @@ import type { giftsEsBO } from "../es-BO/gifts.js";
 /** Lista de presentes pública (F22). A gestão do anfitrião (`host`) fica fora do escopo de pt-BR. */
 export const giftsPtBR: DeepStrings<Omit<typeof giftsEsBO, "host">> = {
   meta: { title: "Presentes · {{name}}", description: "Lista de presentes de {{name}}. Os produtos dos nossos parceiros aparecem primeiro." },
+  place: { rsvp: "Minha resposta", list: "Presentes", invitation: "Convite" },
   back: "Voltar para a celebração",
   filters: { label: "Filtrar presentes", maxPrice: "Preço máximo", source: "Origem", sourceAll: "Todos", sourcePartner: "Dos nossos parceiros", sourceOther: "Outras lojas", onlyAvailable: "Só disponíveis", clear: "Limpar filtros", count_one: "{{count}} presente", count_other: "{{count}} presentes" },
   card: { photo: "Foto de {{title}}", open: "Ver detalhes de {{title}}", viaWhatsApp: "Pedir pelo WhatsApp", viaOther: "Ver na loja" },

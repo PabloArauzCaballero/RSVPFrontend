@@ -8,6 +8,18 @@ export const ptBR: DeepStrings<typeof esBO> = {
     signOut: { title: "Tem certeza de que quer sair?", body: "Você pode cancelar para continuar na sua conta." },
     restoreUnavailable: { title: "Não conseguimos recuperar sua sessão", body: "Verifique sua conexão e tente de novo. Não é preciso sair.", retry: "Tentar de novo" },
     email: "E-mail", password: "Senha", signIn: "Entrar", register: "Criar minha conta", forgotPassword: "Esqueci minha senha",
+    passwordsMatch: "As senhas coincidem.",
+    recovery: {
+      codeTitle: "Confira seu e-mail", codeIntro: "Se existir uma conta com {{email}}, enviamos um código de 6 dígitos. Ele vence em 10 minutos.",
+      codeLabel: "Código de 6 dígitos", verify: "Verificar código", verifying: "Verificando…", invalid: "O código está errado ou vencido. Confira ou peça um novo.",
+      resend: "Pedir outro código", resendIn: "Pedir outro código em {{seconds}} s", resent: "Se existir uma conta com esse e-mail, enviamos um novo código. Use o mais recente que chegar.",
+      locked: "Você tentou o código muitas vezes. Peça um novo para continuar.", spam: "Não chegou? Confira a pasta de spam ou promoções.", change: "Trocar o e-mail",
+      newTitle: "Escolha uma nova senha", newIntro: "Ao salvar, você entra aqui e encerramos sua sessão nos outros dispositivos.",
+      newPassword: "Nova senha", confirm: "Repita a nova senha", submit: "Salvar e entrar", busy: "Salvando…",
+      expired: "Passou muito tempo desde que você verificou o código. Comece de novo e enviaremos outro.", expiredTitle: "O código já não funciona", startOver: "Começar de novo"
+    },
+    consent: { sentence: "Aceito os [terms] e a [privacy].", openTerms: "Abrir os Termos de uso", openPrivacy: "Abrir a Política de privacidade" },
+   
     signInTitle: "Entre no DOne", signInIntro: "Retome seu convite ou seus serviços de onde parou.",
     registerTitle: "Crie sua conta", registerIntro: "Conte quem você é e o que vai fazer. Leva dois minutos.",
     recoverTitle: "Recupere sua senha", recoverIntro: "Digite seu e-mail e enviaremos as instruções.",
@@ -46,7 +58,7 @@ export const ptBR: DeepStrings<typeof esBO> = {
       invalid: "O código está incorreto ou expirou. Confira ou peça um novo.", verifyFailed: "Não conseguimos verificar o código. Verifique sua conexão e tente de novo.", sessionFailed: "Seu e-mail foi verificado, mas não conseguimos renovar sua sessão. Saia e entre de novo para publicar.", resend: "Pedir outro código", resendIn: "Pedir outro código em {{seconds}} s", resent: "Enviamos um código novo.",
       later: "Agora não", done: "E-mail verificado", failed: "Não conseguimos enviar o código. Tente de novo em instantes."
     },
-    validation: { invalidCode: "Digite os 6 dígitos do código.", invalidPhone: "Confira o celular: inclua o código do país, por exemplo +591 71234567.", passwordMismatch: "As senhas não coincidem.", required: "Falta este dado.", invalidEmail: "Confira o e-mail: ele deve ser como nome@email.com.", passwordShort: "Use pelo menos 12 caracteres. Uma frase curta funciona bem.", passwordBytes: "Essa senha é longa demais. Tente uma mais curta.", tooLong: "Está longo demais.", linkInvalid: "Este link não funciona mais." },
+    validation: { invalidCode: "Digite os 6 dígitos do código.", invalidPhone: "Confira o celular: inclua o código do país, por exemplo +591 71234567.", passwordLong: "Use no máximo 128 caracteres.", passwordRule: "Essa senha não cumpre a regra: entre 12 e 128 caracteres. Tente outra frase.", passwordMismatch: "As senhas não coincidem.", required: "Falta este dado.", invalidEmail: "Confira o e-mail: ele deve ser como nome@email.com.", passwordShort: "Use pelo menos 12 caracteres. Uma frase curta funciona bem.", passwordBytes: "Essa senha é longa demais. Tente uma mais curta.", tooLong: "Está longo demais.", linkInvalid: "Este link não funciona mais." },
     failure: { invalidCredentials: "Esse e-mail e essa senha não coincidem. Confira ou recupere sua senha.", emailTaken: "Não conseguimos criar a conta com esses dados. Tente outro e-mail, ou entre se já tiver conta.", validation: "Alguns dados não são válidos. Confira os campos marcados.", offline: "Sem conexão no momento. Verifique sua internet e tente de novo.", unavailable: "As contas não estão respondendo agora. Tente de novo em alguns minutos.", unknown: "Algo não saiu como esperado. Tente de novo.", forbidden: "Esta conta não pode fazer isso. Se achar que é um erro, fale com a gente.", rateLimited: "Foram muitas tentativas. Você poderá tentar de novo em {{seconds}} s.", rateLimitedNoWait: "Foram muitas tentativas. Aguarde um momento e tente de novo." },
     guard: { checking: "Abrindo seu espaço…", forbiddenTitle: "Esta seção é de outra conta", forbiddenBody: "Não é possível abrir com esta conta. Entre com a conta certa ou volte ao seu espaço.", goHome: "Ir para meu espaço", noRole: "Sua conta ainda não tem uma função atribuída. Quem administra o DOne pode atribuir uma.", partnerRequest: "Tem um negócio de eventos? Peça para ser parceiro" }
   },
@@ -59,6 +71,7 @@ export const ptBR: DeepStrings<typeof esBO> = {
   },
   stubs: { host: { title: "Painel do anfitrião", description: "Gerencie sua celebração em um só lugar." }, provider: { title: "Portal do fornecedor", description: "Veja e responda seus pedidos." }, guest: { title: "Seu convite", description: "Confirme sua presença e veja os detalhes." } },
   ui: {
+    formatLocale: "pt-BR",
     partnerDisclaimer: "Link patrocinado: ao abrir, você sai do DOne. O DOne conecta, mas não presta nem garante o serviço do fornecedor.", action: "Ação", loading: "Carregando…", empty: "Nenhuma informação disponível.", genericError: "Não foi possível concluir a ação.", close: "Fechar", emptyTable: "Nenhum registro.", chooseFile: "Escolher arquivo", dismiss: "Dispensar aviso", moreOptions: "Mais opções", searchPlaceholder: "Buscar", searchNoResults: "Nenhum resultado",
     datePlaceholder: "Escolher data", datePreviousMonth: "Mês anterior", dateNextMonth: "Próximo mês", dateToday: "Hoje", dateClear: "Limpar data", timePlaceholder: "Escolher horário", timeAm: "AM", timePm: "PM", timeHour: "Hora", timeMinute: "Minutos", timePeriod: "AM ou PM", timeDone: "OK", timeClear: "Limpar", confirmChange: "Confirmar alteração", cancel: "Cancelar",
     catalogTitle: "Catálogo de componentes", catalogIntro: "Cada bloco é um estado. Mesmos tokens no claro e no escuro.", catalogActions: "Ações", catalogState: "Estado:", catalogSave: "Salvar", catalogBlocked: "Bloqueado",
@@ -90,6 +103,10 @@ export const ptBR: DeepStrings<typeof esBO> = {
       accepted: "Pronto, agora você faz parte da equipe.", declined: "Você recusou o convite.", goToTeams: "Ver minhas organizações",
       errors: { notFound: "Este convite não está mais disponível: expirou, já foi respondido ou é para outra conta. Entre com a conta do e-mail convidado.", forbidden: "Para responder, abra o link do e-mail do convite ou verifique seu e-mail.", conflict: "Você já faz parte desta organização." }
     }
+  },
+  places: {
+    country: "País", city: "Cidade", cityNone: "Sem cidade", cityOther: "Outra cidade", cityOtherLabel: "Escreva sua cidade", cityOtherPlaceholder: "Por exemplo, Vallegrande",
+    countries: { BO: "Bolívia", AR: "Argentina", BR: "Brasil", CL: "Chile", CO: "Colômbia", EC: "Equador", PY: "Paraguai", PE: "Peru", UY: "Uruguai", VE: "Venezuela", MX: "México", US: "Estados Unidos", ES: "Espanha" }
   },
   theme: {
     title: "Aparência", label: "Tema do app", darkMode: "Modo escuro", system: "Sistema", light: "Claro", dark: "Escuro",
