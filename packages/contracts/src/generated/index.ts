@@ -13,7 +13,7 @@ export const contractVersions = {
   "gateway": "1307c08dc3ff407e",
   "gift-list": "893474c8804e4668",
   "guest-rsvp": "e749caa37963585e",
-  "identity": "57be4716204356ae",
+  "identity": "ddb32ea65244d84c",
   "notification": "3fe4eaf219509eaf",
   "provider-catalog": "3d356aabe2a29902",
   "template-media": "9af3032f538b537c"

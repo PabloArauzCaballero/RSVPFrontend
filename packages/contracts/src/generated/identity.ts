@@ -296,7 +296,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Public (E1). Always 202 for a well-formed address, with the same empty body whether or not the address has an account and also when a send limit stops the e-mail. An existing account receives a 6-digit code (10 minutes, single use; a new code replaces the previous one). Send limits per address: one per 60 seconds, 5 per hour, 10 per day. `Accept-Language` picks the e-mail language (en-US or es-BO). The recovery link of POST /auth/password-recovery keeps working. */
+        /** @description Public (E1). Always 202 for a well-formed address, with the same empty body whether or not the address has an account and also when a send limit stops the e-mail. The work is the same for every address (the send limit is checked first and a challenge is stored either way; without an account it is a decoy no code matches and no e-mail is queued), so the time of the answer does not reveal the account either. An existing account receives a 6-digit code (10 minutes, single use; a new code replaces the previous one). Send limits per address, for any address: one per 60 seconds, 5 per hour, 10 per day. `Accept-Language` picks the e-mail language (en-US or es-BO). Nothing is written to the account's security trail. The recovery link of POST /auth/password-recovery keeps working. */
         post: operations["requestPasswordRecoveryCode"];
         delete?: never;
         options?: never;
@@ -313,7 +313,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Public (E1). A correct code is consumed and answers a single-use reset token (15 minutes). Every other outcome (wrong, expired, exhausted after 5 attempts, replaced by a newer code, never asked, no such account, malformed address) is the same 422 on `code`. Cumulative cap: more than 15 wrong codes in 24 hours for the same address block verification for 1 hour; during the block even the right code answers the same 422. */
+        /** @description Public (E1). A correct code is consumed and answers a single-use reset token (15 minutes). Every other outcome (wrong, expired, exhausted after 5 attempts, replaced by a newer code, never asked, no such account, suspended account, malformed address) is the same 422 on `code`. Cumulative cap: more than 15 wrong codes in 24 hours for the same address block verification for 1 hour; during the block even the right code answers the same 422. Only a verified code and the moment the cap locks an address are written to the security trail (never one row per wrong guess). */
         post: operations["verifyPasswordRecoveryCode"];
         delete?: never;
         options?: never;
@@ -330,7 +330,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Public (E1). Consumes the reset token, sets the new password (12 to 128 characters; checked first, so a weak one does not burn the token), marks the e-mail verified, ends every session and forgets every trusted device of the account, then signs this device in. With `rememberDevice` and the second factor on, this device is trusted again. */
+        /** @description Public (E1). Consumes the reset token (or the `token` of a recovery link), sets the new password (12 to 128 characters; checked first, so a weak one does not burn the token), marks the e-mail verified, ends every session and forgets every trusted device of the account, then signs this device in. With `rememberDevice` and the second factor on, this device is trusted again. A suspended account never gets a code token; a recovery link token of a suspended account changes the password but answers 403 without a session. */
         post: operations["resetPasswordWithRecoveryCode"];
         delete?: never;
         options?: never;
@@ -347,7 +347,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Consumes the single-use link of a password-recovery e-mail, sets the new password, marks the e-mail verified and revokes every refresh-token chain of the account (signs it out everywhere). Unknown, used or expired links answer 422 on `token`; a weak password answers 422 on `newPassword` without consuming the link. */
+        /** @description Consumes the single-use link of a password-recovery e-mail, sets the new password, marks the e-mail verified and revokes every refresh-token chain of the account (signs it out everywhere). Unknown, used or expired links answer 422 on `token`; a weak password answers 422 on `newPassword` without consuming the link. The `resetToken` of POST /auth/password-recovery/code/verify is accepted here too (same kind of single-use token). Since 2.5.0 this path is on the gateway's strict credential limit (10 per minute, 100 per hour per IP). */
         post: operations["resetPassword"];
         delete?: never;
         options?: never;
@@ -979,13 +979,13 @@ export interface components {
              * @default false
              */
             rememberDevice: boolean;
-            /** @description The `resetToken` of POST /auth/password-recovery/code/verify. */
+            /** @description The `resetToken` of POST /auth/password-recovery/code/verify (the `token` of a recovery link is accepted too: both prove the mailbox). */
             resetToken: string;
         };
         PasswordRecoveryToken: {
             /** @description Seconds the token stays valid (900). */
             expiresIn: number;
-            /** @description Opaque, single use. Send it as `resetToken` in POST /auth/password-recovery/reset. Asking for or verifying another code, or opening a recovery link, makes an earlier one stop working. Never put it in a URL, storage or a log. */
+            /** @description Opaque, single use. Send it as `resetToken` in POST /auth/password-recovery/reset. A recovery code verified again or a recovery link requested later replaces it (only the newest token of the account works); asking for another code alone does not. It is the same kind of token as the `token` of the recovery link: either one works once on POST /auth/password-recovery/reset or POST /auth/password-reset. Never put it in a URL, storage or a log. */
             resetToken: string;
         };
         PasswordResetRequest: {
