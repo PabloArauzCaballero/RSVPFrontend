@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { SIGN_UP_CITIES, fieldErrorsOf, passwordConfirmationError, registrationCodeSchema, registrationContactSchema, registrationEmailSchema, registrationPasswordSchema, validate, validateRegistration, validateRegistrationAccount, type Role, type Session } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
+import { acceptedLegalVersion } from "@rsvp/i18n";
 import { Checkbox, FilterSelect, StepTransition, type IllustrationName } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
@@ -161,7 +162,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
     await submitState.run(async () => {
       try {
         await auth.register({
-          email: form.email, password: form.password, role: form.role, termsVersion: t("legal.version"),
+          email: form.email, password: form.password, role: form.role, termsVersion: acceptedLegalVersion(t),
           givenName: form.givenName, familyName: form.familyName, phone: form.phone, city: form.city, country: form.country,
           locale, timeZone: deviceTimeZone(), marketingOptIn: form.marketingOptIn, registrationProof: proof
         }, prepare);

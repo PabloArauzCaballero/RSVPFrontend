@@ -23,6 +23,14 @@ En Actions, ejecutar **EAS build** con perfil `preview`. EAS entrega un APK Andr
 
 Crear y publicar el tag `mobile-vX.Y.Z`. El workflow usa el perfil `production`, firma ambos binarios y los deja disponibles para envío a TestFlight e Internal Testing. Ejecutar `eas submit --platform all --profile production --latest` después de aprobar los artefactos.
 
+### Textos legales (L5)
+
+Privacidad y términos todavía muestran `[RAZÓN SOCIAL]`, `[NIT]` y `[DOMICILIO]`, y un abogado tiene que revisar el texto antes de producción (`docs/progress/L5-legal.md`). TEST puede publicarlos así; producción no:
+
+- `yarn workspace @rsvp/i18n check:legal-release` falla con `RSVP_RELEASE_CHANNEL=production` mientras quede un marcador, y en cualquier canal si `legal.version` no es una fecha (`AAAA-MM-DD`, nunca `-borrador`).
+- Lo ejecutan las dos imágenes de Coolify (argumento de build `RSVP_RELEASE_CHANNEL`; vacío = `test`, en producción hay que fijarlo en `production`) y EAS en el perfil `production` (`eas-build-post-install`). `testflight` lo fija en `test`.
+- Una actualización OTA no pasa por ese hook: antes de `eas update --channel production`, ejecutar el chequeo a mano con `RSVP_RELEASE_CHANNEL=production`.
+
 ## Parche JavaScript
 
 Para un cambio que no altere permisos, dependencias nativas ni configuración de Expo, ejecutar desde `apps/universal`:
