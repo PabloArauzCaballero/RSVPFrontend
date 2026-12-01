@@ -18,8 +18,28 @@ export type LegalDocument = keyof typeof LEGAL_DOCUMENTS;
 /** Translation key of the version of the texts a person accepts; the value is sent to Identity when the account is created. */
 export const LEGAL_VERSION_KEY = "legal.version";
 
+/**
+ * Anchors of the previous section layout that outside pages may still link to (a store listing pointing at /privacidad#android).
+ * The public site keeps them as extra ids on the section that now covers the subject, so those links still land on the right place.
+ */
+export const LEGAL_ANCHOR_ALIASES: Readonly<Partial<Record<LegalDocument, Readonly<Record<string, string>>>>> = {
+  privacy: { android: "app", maps: "sharing", basis: "purposes" }
+};
+
+const DRAFT_SUFFIX = "-borrador";
+
 /** A version ending in "-borrador" is a draft: both surfaces show the draft notice and the public site keeps it out of search engines. */
-export const isDraftLegalVersion = (version: string): boolean => version.endsWith("-borrador");
+export const isDraftLegalVersion = (version: string): boolean => version.endsWith(DRAFT_SUFFIX);
+
+/**
+ * The version line under the title. The draft marker is part of the identifier sent to Identity, not of what people read: the line
+ * shows the bare version and, for a draft, says it is not in effect yet instead of claiming an effective date.
+ */
+export function legalVersionLine(t: (key: string, values?: Readonly<Record<string, string | number>>) => string): string {
+  const version = t(LEGAL_VERSION_KEY);
+  const values = { version: isDraftLegalVersion(version) ? version.slice(0, -DRAFT_SUFFIX.length) : version, date: t("legal.effectiveDate") };
+  return isDraftLegalVersion(version) ? t("legal.updatedDraft", values) : t("legal.updated", values);
+}
 
 /** A legal detail still to be filled in by the controller: an uppercase Spanish label in square brackets, e.g. "[RAZÓN SOCIAL]". */
 const PLACEHOLDER = /\[[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]*\]/g;

@@ -603,6 +603,7 @@ body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-foo
 .legal-doc ul { list-style: disc; }
 .legal-doc li::marker { color: var(--text-muted); }
 .legal-section { display: grid; gap: .85rem; padding-top: 2rem; border-top: 1px solid var(--border); scroll-margin-top: 5rem; }
+.legal-alias { display: block; scroll-margin-top: 5rem; }
 .legal-num { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: .15em; }
 .legal-draft { margin: 0; padding: .85rem 1rem; border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: .5rem; background: var(--canvas); font-weight: 600; line-height: 1.5; }
 .legal-version { color: var(--text-muted); font-size: .9375rem; }
@@ -610,9 +611,9 @@ body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-foo
 .legal-placeholder { padding: 0 .25em; border-radius: .25rem; background: var(--accent-muted); color: var(--text); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .legal-toc { padding: 1.25rem 1.25rem 1.25rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-cell); background: var(--surface); scroll-margin-top: 5rem; }
 .legal-doc .legal-toc-title { margin: 0 0 .5rem .25rem; font-size: 1rem; }
-.legal-toc ol { gap: 0; padding-left: 1.75rem; list-style: decimal; }
-.legal-toc li { line-height: 1.4; }
-.legal-toc li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.legal-toc ol { gap: 0; padding-left: 0; list-style: none; counter-reset: legal-toc; }
+.legal-toc li { counter-increment: legal-toc; display: grid; grid-template-columns: 2rem minmax(0, 1fr); line-height: 1.4; }
+.legal-toc li::before { content: counter(legal-toc) "."; padding: .6rem 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .legal-toc a { display: block; padding: .6rem 0; min-height: 44px; box-sizing: border-box; }
 @media (min-width: 48rem) { .legal-toc ol { display: block; columns: 2; column-gap: 2.5rem; } .legal-toc li { break-inside: avoid; } }
 .legal-toc a, .legal-footer a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: .2em; }

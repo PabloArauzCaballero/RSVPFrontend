@@ -14,7 +14,10 @@ describe("B6 / L5 · legal texts inside the app", () => {
     render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
     const t = createTranslator("es-BO");
     expect(screen.getByTestId("legal-draft").textContent).toMatch(/faltan los datos legales marcados entre corchetes/);
-    expect(screen.getByText(`Versión ${t("legal.version")} · Vigente desde el 30 de noviembre de 2026`)).toBeTruthy();
+    // A draft never claims an effective date, and the "-borrador" suffix of the identifier is not shown.
+    expect(t("legal.version")).toBe("2026-11-30-borrador");
+    expect(screen.getByText("Borrador de la versión 2026-11-30 · Preparado el 30 de noviembre de 2026. Todavía no está vigente.")).toBeTruthy();
+    expect(screen.queryByText(/Vigente desde/)).toBeNull();
     const index = screen.getByRole("navigation", { name: "En esta página" });
     LEGAL_DOCUMENTS.privacy.sections.forEach((section, position) => {
       const heading = t(`legal.privacy.sections.${section}.heading`);
@@ -46,6 +49,8 @@ describe("B6 / L5 · legal texts inside the app", () => {
     render(<AppProviders locale="en-US" claims={CLAIMS}><LegalScreen document="terms" onNavigate={navigate} /></AppProviders>);
     expect(screen.getAllByText("Terms of use").length).toBeGreaterThan(0);
     expect(screen.getByText(/Draft: the legal details in square brackets/)).toBeTruthy();
+    expect(screen.getByText("Draft of version 2026-11-30 · Prepared on November 30, 2026. Not in effect yet.")).toBeTruthy();
+    expect(screen.queryByText(/borrador/)).toBeNull();
     const index = screen.getByRole("navigation", { name: "On this page" });
     expect(within(index).getAllByRole("link")).toHaveLength(LEGAL_DOCUMENTS.terms.sections.length);
     expect(screen.getAllByText("Your rights as a consumer").length).toBeGreaterThan(0);

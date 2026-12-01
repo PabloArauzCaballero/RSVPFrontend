@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import { LEGAL_DOCUMENTS, isDraftLegalVersion, legalBlocks, legalSegments, type LegalDocument } from "@rsvp/i18n";
+import { LEGAL_DOCUMENTS, isDraftLegalVersion, legalBlocks, legalSegments, legalVersionLine, type LegalDocument } from "@rsvp/i18n";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { Logo, fonts, useColors, useReducedMotion } from "@rsvp/ui";
 import { useT } from "../platform/providers";
@@ -58,7 +58,7 @@ export function LegalScreen({ document, onNavigate }: { readonly document: Legal
             ? <View role="note" testID="legal-draft" style={[styles.draft, { borderColor: palette.border, borderLeftColor: palette.warning, backgroundColor: palette.surfaceMuted }]}><Text style={[auth.bannerText, { fontWeight: "600" }]}>{t("legal.draftBanner")}</Text></View>
             : null}
           <Text accessibilityRole="header" aria-level={1} style={auth.title}>{t(`legal.${document}.title`)}</Text>
-          <Text style={[muted, { fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm }]}>{t("legal.updated", { version, date: t("legal.effectiveDate") })}</Text>
+          <Text style={[muted, { fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm }]}>{legalVersionLine(t)}</Text>
           <Text style={[text, { fontSize: 18, lineHeight: 29 }]}>{t(`legal.${document}.lead`)}</Text>
         </View>
 

@@ -51,3 +51,22 @@ Nota: `src/push/lifecycle.tsx(73)` falla en typecheck solo cuando existe `apps/u
 
 - La región del alojamiento (Francia): el código solo muestra Contabo.
 - La traducción automática propia en el servidor: L3 (BE #207) todavía no está fusionado.
+
+## Ronda 1 de la reseña (2026-12-01, reseña 6122903544 sobre `f1cbffae`)
+
+**Corregido en este commit**
+- Copias de seguridad: Contabo ya no figura como lugar de las copias. Se agregó como encargado el proveedor de copias externas que exige D-8, con el marcador `[PROVEEDOR DE COPIAS EXTERNAS]`, y se menciona en transferencias y en plazos.
+- Se quitó «No usamos tu ubicación exacta». Ahora dice que no guardamos tu ubicación y que solo se guarda el punto del mapa que el anfitrión confirma (`map-picker.tsx:117-120` usa alta precisión).
+- Cookies: se nombran `rsvp_refresh` (30 días) y `rsvp_device` (60 días desde el último uso, 180 como máximo; `AuthController.java:45-47`, `TrustedDeviceService.ABSOLUTE_LIFETIME`). El plazo del dispositivo de confianza en «plazos» se corrigió igual.
+- Anclas anteriores: `#android`, `#maps` y `#basis` siguen funcionando en seo-web como alias de `#app`, `#sharing` y `#purposes` (`LEGAL_ANCHOR_ALIASES`, con prueba).
+- Se recuperó el consejo «no escribas datos personales» en la búsqueda de direcciones.
+- Se quitó «el invitado puede pedir el borrado desde su enlace personal» porque esa función no existe: el borrado lo hace el anfitrión (`guests.erase`) o lo pide la persona por correo.
+- Línea de versión: un borrador ya no dice «Vigente desde». Ahora dice «Borrador de la versión 2026-11-30 · Preparado el … Todavía no está vigente», sin el sufijo `-borrador` a la vista, también en en-US (`legalVersionLine`, con prueba).
+- El índice del sitio usa la misma columna de número con sangría colgante que la app.
+- Permisos: se menciona el selector de archivos (documentos de verificación y canciones).
+
+**Para decidir el dueño (no lo puede cerrar un agente)**
+- Revisión legal de fondo (P6): este PR no la aporta. Sigue en borrador hasta tenerla.
+- Correos: el encargo pidió `[CORREO DE PRIVACIDAD]` como marcador. La base usaba `privacidad@doneapp.events` y `contacto@doneapp.events`. Si esas casillas existen y reciben correo, basta con reemplazar los marcadores antes de fusionar.
+- Nueva aceptación para las cuentas que aceptaron `2026-11-28`: `PATCH /users/me` rechaza `termsVersion` (Identity 2.1.0), así que pedirla exige un cambio de contrato en el BE (endpoint para aceptar una versión) y una pantalla en el FE. La otra opción es que el dueño decida no pedirla.
+- `termsVersion` del registro: mientras la versión tenga `-borrador`, quien se registre acepta el borrador. El PR no debe fusionarse con `-borrador`; al completar los marcadores y quitar el sufijo (la prueba lo exige), el registro envía la versión definitiva.

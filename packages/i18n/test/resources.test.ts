@@ -64,6 +64,14 @@ describe("B6 · legal texts", () => {
     ]);
   });
 
+  it("L5 · the version line of a draft shows the bare version and no effective date; a final one shows the date", async () => {
+    const { legalVersionLine } = await import("../src/index.js");
+    const fake = (version: string) => (key: string, values?: Readonly<Record<string, string | number>>) =>
+      key === "legal.version" ? version : key === "legal.effectiveDate" ? "1 de enero" : createTranslator("es-BO")(key, values);
+    expect(legalVersionLine(fake("2027-01-01-borrador"))).toBe("Borrador de la versión 2027-01-01 · Preparado el 1 de enero. Todavía no está vigente.");
+    expect(legalVersionLine(fake("2027-01-01"))).toBe("Versión 2027-01-01 · Vigente desde el 1 de enero");
+  });
+
   it("L5 · marks the missing legal details and splits a text around them", async () => {
     const { legalPlaceholders, legalSegments } = await import("../src/index.js");
     expect(legalPlaceholders("Es [RAZÓN SOCIAL], NIT [NIT]. Escribe a [CORREO DE PRIVACIDAD] o a [NIT].")).toEqual(["[RAZÓN SOCIAL]", "[NIT]", "[CORREO DE PRIVACIDAD]"]);

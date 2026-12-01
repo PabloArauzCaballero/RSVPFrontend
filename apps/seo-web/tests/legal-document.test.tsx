@@ -11,7 +11,7 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     const t = createTranslator("es-BO");
     const { container } = render(<LegalDocumentPage document="privacy" t={t} />);
     expect(screen.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeTruthy();
-    expect(screen.getByText(`Versión ${t("legal.version")} · Vigente desde el 30 de noviembre de 2026`)).toBeTruthy();
+    expect(screen.getByText("Borrador de la versión 2026-11-30 · Preparado el 30 de noviembre de 2026. Todavía no está vigente.")).toBeTruthy();
     expect(screen.getByRole("note").textContent).toMatch(/Borrador/);
     const index = screen.getByRole("navigation", { name: "En esta página" });
     const links = within(index).getAllByRole("link");
@@ -21,6 +21,10 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     const marks = [...container.querySelectorAll("mark.legal-placeholder")].map((mark) => mark.textContent);
     expect(marks).toEqual(expect.arrayContaining(["[RAZÓN SOCIAL]", "[NIT]", "[DOMICILIO]", "[CORREO DE PRIVACIDAD]"]));
     expect(screen.getByRole("link", { name: "Volver al índice" }).getAttribute("href")).toBe("#indice");
+    // Anchors of the previous layout still land on the section that now covers the subject.
+    expect(container.querySelector("#android")?.closest("section")?.id).toBe("app");
+    expect(container.querySelector("#maps")?.closest("section")?.id).toBe("sharing");
+    expect(container.querySelector("#basis")?.closest("section")?.id).toBe("purposes");
     expect(screen.getByRole("link", { name: "Términos de uso" }).getAttribute("href")).toBe("/terminos");
   });
 
