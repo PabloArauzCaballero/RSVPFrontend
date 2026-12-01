@@ -43,13 +43,13 @@ export function CountryCityField({ value, onChange, cityError, countryError, onS
     <View style={{ gap: spacing[4] }}>
       <View>
         <Text style={fieldLabel}>{t("places.country")}</Text>
-        <FilterSelect label={t("places.country")} value={value.country} options={countries.map((code) => ({ value: code, label: countryName(code) }))} testID={`${testID}-country`}
+        <FilterSelect label={t("places.country")} value={value.country} options={countries.map((code) => ({ value: code, label: countryName(code) }))} testID={`${testID}-country`} sheetTitle
           onChange={(country) => { if (country !== value.country) onChange({ country, choice: "", otherCity: "" }); }} />
         {countryError ? <StateHint state="error" error={countryError} /> : null}
       </View>
       <View>
         <Text style={fieldLabel}>{t("places.city")}</Text>
-        <FilterSelect label={t("places.city")} value={value.choice} options={cities} testID={`${testID}-city`} onChange={(choice) => onChange({ ...value, choice })} />
+        <FilterSelect label={t("places.city")} value={value.choice} options={cities} testID={`${testID}-city`} sheetTitle onChange={(choice) => onChange({ ...value, choice })} />
         {cityError && value.choice !== OTHER_CITY ? <StateHint state="error" error={cityError} /> : null}
       </View>
       {value.choice === OTHER_CITY ? (

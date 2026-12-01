@@ -46,5 +46,9 @@ describe("L2 · disposición del formulario de crear invitación", () => {
       expect(getComputedStyle(column).alignItems).not.toBe("flex-start");
     }
     expect(within(screen.getByTestId("onboarding-time-zone")).queryByText(/./)).toBeTruthy();
+    // The sheet title is opt-in (country and city only): the other search sheets of the app stay as they were.
+    fireEvent.click(zone);
+    expect(await screen.findByTestId("onboarding-time-zone-search")).toBeTruthy();
+    expect(screen.queryByTestId("onboarding-time-zone-title")).toBeNull();
   });
 });

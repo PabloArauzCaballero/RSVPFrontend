@@ -11,7 +11,8 @@ const TOUCH = 44;
 const FIELD_HEIGHT = 48;
 
 /**
- * The one picker sheet open in the app: opening another one cancels it first. The modal already covers the form on iOS, so a
+ * The one picker sheet open in the app: opening another one cancels it first. It is module state, shared by every React root
+ * that loads this package (one today); a second root (a widget, an extension) would also cancel the app's sheet. The modal already covers the form on iOS, so a
  * person cannot reach a second field, but the rule does not depend on that (a programmatic open, a field inside another overlay).
  */
 let openSheet: { readonly cancel: () => void } | null = null;
