@@ -8,7 +8,7 @@ Decisión del dueño (30/11): «en idiomas simplemente es cargar los idiomas a l
 
 | Superficie | Antes | Ahora |
 |---|---|---|
-| App · «Idiomas» (`apps/universal/src/host/translation-editor.tsx`) | Formulario para escribir cada texto en cada idioma; «Agregar idioma» solo con es-BO/en-US | Casillas Español / English / Português, idioma principal y estado por idioma («Traduciendo…», «Traducido», «Sin traducir por ahora») leído de `GET /celebrations/{id}/auto-translations`; consulta cada 5 s solo mientras algún idioma está `TRANSLATING`. «Corregir traducción» (botón secundario por idioma) abre el editor anterior, con la traducción de la máquina como sugerencia (placeholder). |
+| App · «Idiomas» (`apps/universal/src/host/translation-editor.tsx`) | Formulario para escribir cada texto en cada idioma; «Agregar idioma» solo con es-BO/en-US | Casillas Español / English / Português, idioma principal y estado por idioma («Traduciendo…», «Traducido», «Sin traducir por ahora») leído de `GET /celebrations/{id}/auto-translations`; consulta cada 5 s solo mientras algún idioma está `TRANSLATING`. «Corregir traducción» (botón secundario por idioma) abre el editor anterior, con la traducción de la máquina **dentro del campo** (ronda 2; antes era un placeholder). |
 | Corrección a mano | Editar una respuesta de las FAQ guardaba `""` en las demás | Las FAQ que no se tocan se guardan con la traducción de la máquina (o el original), porque `faq` es una clave entera en el servidor y la del anfitrión gana. |
 | Barra fija de guardado (reseña de #266, 375×667) | Aviso rojo + estado + botón (≈200 px) tapaban el error del campo | El error queda en el campo; la barra solo lleva estado y botón (se mide en el recorrido: el error termina en y=191 y el botón empieza en y=546). |
 | Vista previa de la app (`preview-model.ts`, `device-preview.tsx`) | Original + traducción a mano | Original < máquina < anfitrión, claves enteras; `blocks` bloque a bloque y campo a campo (la misma regla que el servidor). |
@@ -64,3 +64,54 @@ Pruebas viejas adaptadas (no debilitadas): las de M7 y REQ-F11-03 abren primero 
 ## Antes
 
 Las capturas «antes» son las de M7 en `../m7-traduccion/capturas/` (`app-translations-360-es-BO.png`: el editor obligaba a traducir a mano; `public-360-light-en-US.png`: el selector público solo tenía Español/English).
+
+## Revisión, ronda 2 de #266 (reseña de `77bb7a4a`, 2026-12-01)
+
+Base: `chore/deploy-contabo-coolify` sigue en `c763c60b`; ninguno de los PRs que van antes en el orden de fusión (BE #209, BE #207, FE #274, #271, #268, #272) está fusionado todavía, así que no hay nada que traer. Contrato: Celebration 1.15.0 de BE #207 en `c9bbbf9f` (sin cambios en `TranslationStatus`, `AutoTranslatedLocale`, `CelebrationAutoTranslations` ni en `?lang=` de la lectura pública).
+
+| Hallazgo | Qué se hizo | Prueba |
+|---|---|---|
+| Bloqueante · «Volver» en «Corregir» perdía lo escrito sin aviso (`translation-editor.tsx:296`) | Con cambios sin guardar, «Volver» abre «¿Salir sin guardar?» con «Seguir corrigiendo» y «Salir sin guardar». Sin cambios vuelve directo. | `l7-languages.test.tsx` («Volver» con y sin cambios). Mutación `back = onBack` → falla. |
+| Bloqueante · cambiar el idioma principal sin advertencia (`translation-editor.tsx:235`) | Guardar con otro idioma principal pide confirmación antes del PATCH: «Cambiarlo no traduce nada. Lo que escribiste se tomará como texto en {{idioma}}…». «Dejarlo como está» no envía nada. Agregar o quitar idiomas sin tocar el principal guarda directo. | `l7-languages.test.tsx` (aviso, cancelar, confirmar). Mutación `save = send` → falla. |
+| Importante 3 · `?lang=pt-BR` salía con `<html lang="es-BO">` y el marco en español | En `/c/` y `/rsvp/` el middleware acepta pt-BR (por `?lang=` o un navegador en portugués) y `siteDocument()` da `lang` y traductor al layout: `<html lang="pt-BR">`, cabecera y pie en portugués (`locales/pt-BR/site-chrome.ts`). El resto del sitio sigue en es-BO/en-US y no se guarda cookie. | `seo-web/tests/l7-languages.test.tsx` (middleware y layout). |
+| Importante 4 · la traducción de la máquina como placeholder | El campo arranca con el texto de la máquina. Un campo igual al de la máquina no es corrección: no se envía ni pasa a `manualKeys`. Vaciar un campo corregido lo devuelve a la máquina. Lo mismo para FAQ, actividades y bloques del diseño (por bloque). | `l7-languages.test.tsx` y `design-translations.test.tsx`. |
+| Importante 5 · el comentario decía que `contract-conformance.ts` listaba la excepción y no era así | Excepción real `PendingL3` con un cable trampa: si el lock trae alguno de los tres esquemas, `tsc` falla y hay que poner los `Equal`/`FieldsExist` que quedan escritos ahí. Lo comprobé agregando un esquema que sí existe (`EventTypeTranslation`): `TS2344`. | `yarn typecheck`. |
+| Importante 6 · sin recorrido contra el backend real | No es bloqueante de este PR por decisión de la orquestación: lo hace el integrador después de fusionar BE #207. Pasos abajo. | — |
+| Diseño · el estado quedaba bajo el pliegue a 375×667 | «Traducción automática» va justo debajo de la elección de idiomas, antes del idioma principal. | Prueba de orden y recorrido. |
+| Diseño · el chip del idioma principal se veía gris | `ToggleChip` con `locked`: no se puede tocar (`aria-disabled`), pero conserva el aspecto de marcado. Dice «Español · principal». | `l7-languages.test.tsx` y recorrido. |
+| Diseño · «0 de 1 textos corregidos a mano» | El contador solo aparece si hay alguno corregido. | `l7-languages.test.tsx`. |
+| Menor · `guest-language.tsx` | Documentado: decide el primer idioma del teléfono. | — |
+| Menores de la reseña de `e67500ae` | `BLOCK_TEXT_LIMITS` marcado como techo del servicio, no límite del editor; el autor de una cita sin traducción queda escrito como límite conocido. | — |
+| `lang` en un bloque sin traducir | Issue #273. | — |
+
+### Comandos y recorrido de la ronda 2
+
+```
+$ yarn lint                          → 19 successful, 19 total; exit 0
+$ yarn typecheck                     → 19 successful, 19 total; exit 0
+$ yarn test --concurrency=2          → 33 successful, 33 total; exit 0
+    universal 1616 passed (+1 omitida previa), seo-web 414, i18n 57, query-hooks 384, celebration-theme 3870
+```
+
+Mutaciones (revertidas): `back = onBack` y `save = send` → `l7-languages.test.tsx`: 2 failed | 14 passed. Cable trampa del contrato con un esquema existente → `TS2344`.
+
+Recorrido en Chromium (`recorrido/capture-ronda2.cjs`, mismo stack que la ronda 1: mock de contrato + sustituto `l3-proxy.mjs`): `recorrido/walk-ronda2.txt`, **32 PASS, 0 FAIL**. Capturas `capturas/r2-*.png` a 375×667 claro y oscuro: «Idiomas», aviso del idioma principal, «Corregir» con el texto de la máquina, «¿Salir sin guardar?» y la invitación pública en pt-BR.
+
+### Pasos para el integrador: recorrido contra el backend real con LibreTranslate
+
+Después de fusionar BE #209 → BE #207 y desplegar Celebration 1.15.0 con LibreTranslate en TEST:
+
+1. Subir el lock: `backend.lock.json` a la versión desplegada (1.15.0), regenerar `packages/contracts` y reemplazar `Expect<NotInContractYet>` en `packages/query-hooks/src/celebration/contract-conformance.ts` por las tres líneas comentadas allí. `yarn typecheck` debe pasar.
+2. En la app (anfitrión), en una celebración publicada escrita en español: «Mi invitación → Idiomas», marcar English y Português, «Guardar cambios». Esperar que cada idioma pase de «Traduciendo…» a «Traducido» (la pantalla consulta cada 5 s).
+3. Abrir `https://<sitio de TEST>/c/<slug>?lang=en-US` y `?lang=pt-BR`. Comprobar: el contenido está traducido, el selector marca el idioma, `<html lang>` es `en-US` / `pt-BR` y el pie está en ese idioma. Mientras traduce, debe verse «Some texts are still being translated.» / «Alguns textos ainda estão sendo traduzidos.».
+4. Probar con un título de diseño escrito por el anfitrión (la queja del build 27): aparece traducido en `?lang=en-US`.
+5. «Corregir traducción» en English: cambiar una palabra del Nombre, guardar. La página en inglés muestra la corrección y el estado dice «Tiene textos que corregiste a mano».
+6. Negativos: cambiar el idioma principal pide confirmación; «Volver» con cambios sin guardar pide confirmación; `?lang=fr-FR` cae al idioma principal.
+7. Capturas a 375×667 claro y oscuro, en iPhone si se puede.
+
+### Lo que NO se probó en esta ronda
+
+- El backend real (igual que antes: sin Docker en este contenedor).
+- iPhone o Android reales.
+- La barra fija de guardado siempre visible es compartida por todas las pantallas de edición (`useSaveHeader`). Ocultarla cuando no hay cambios es un cambio de patrón, fuera de este PR.
+- Traducciones a mano obsoletas cuando cambia el original: con L3 la máquina se actualiza sola, pero una corrección a mano no. Sigue siendo una decisión del dueño (elevada).
