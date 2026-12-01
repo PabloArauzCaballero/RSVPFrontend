@@ -3,12 +3,18 @@ import { ApiError } from "@rsvp/api-client";
 import { isExpired, sessionFromTokens } from "./claims.js";
 import type { AuthState, Session, SessionStore } from "./types.js";
 import { inProcessCoordinator, type SessionCoordinator } from "./coordination.js";
-import type { DeviceSession, DeviceVerificationInput, LoginInput, RegisterInput } from "../identity/client.js";
+import type { DeviceSession, DeviceVerificationInput, LoginInput, PasswordRecoveryResetInput, RegisterInput } from "../identity/client.js";
 
 export interface IdentityApi {
   login(input: LoginInput): Promise<Session>;
+  /** Sign-in that also hands back the rotated trusted-device token (E7). Optional: an API without it signs in as before. */
+  loginOnDevice?(input: LoginInput): Promise<DeviceSession>;
   verifyLoginDeviceCode(input: DeviceVerificationInput): Promise<DeviceSession>;
   register(input: RegisterInput): Promise<Session>;
+  /** Sign-up that also hands back the trusted-device token (E7). Optional: an API without it signs up as before. */
+  registerOnDevice?(input: RegisterInput): Promise<DeviceSession>;
+  /** E1: new password from a verified recovery code; answers this device's session. Optional for the same reason. */
+  resetPasswordWithCode?(input: PasswordRecoveryResetInput): Promise<DeviceSession>;
   refresh(refreshToken: string, correlationId: string): Promise<TokenPair>;
   logout(refreshToken: string): Promise<void>;
   /** "cookie": the refresh token is an httpOnly cookie, so a session can be restored with no stored state. */
@@ -91,18 +97,33 @@ export class SessionManager {
   }
 
   async establish(session: Session): Promise<void> { this.unsaved = undefined; await this.store.setSession(session); this.publish(session); }
-  async signIn(input: LoginInput): Promise<Session> { const session = await this.identity.login(input); await this.establish(session); return session; }
+  async signIn(input: LoginInput): Promise<Session> { return (await this.signInOnDevice(input)).session; }
+  /** {@link signIn} plus the rotated trusted-device token (native), which the caller must keep in place of the one it presented. */
+  async signInOnDevice(input: LoginInput): Promise<DeviceSession> {
+    const result = this.identity.loginOnDevice ? await this.identity.loginOnDevice(input) : { session: await this.identity.login(input), deviceToken: null };
+    await this.establish(result.session);
+    return result;
+  }
   /** Second step of a sign-in from a new device: the e-mailed code opens the session; the device token (native) is for the caller to keep. */
   async signInWithDeviceCode(input: DeviceVerificationInput): Promise<DeviceSession> { const result = await this.identity.verifyLoginDeviceCode(input); await this.establish(result.session); return result; }
   /**
    * Creates the account and signs in. `prepare` runs with the new session before anyone sees it (so a screen that opens on
    * sign-in already finds what it set up). It is best effort: the account exists, so its failure never blocks entry.
    */
-  async register(input: RegisterInput, prepare?: (session: Session) => Promise<void>): Promise<Session> {
-    const session = await this.identity.register(input);
-    if (prepare) await prepare(session).catch(() => undefined);
-    await this.establish(session);
-    return session;
+  async register(input: RegisterInput, prepare?: (session: Session) => Promise<void>): Promise<Session> { return (await this.registerOnDevice(input, prepare)).session; }
+  /** {@link register} plus the trusted-device token (native, when the device was remembered), for the caller to keep. */
+  async registerOnDevice(input: RegisterInput, prepare?: (session: Session) => Promise<void>): Promise<DeviceSession> {
+    const result = this.identity.registerOnDevice ? await this.identity.registerOnDevice(input) : { session: await this.identity.register(input), deviceToken: null };
+    if (prepare) await prepare(result.session).catch(() => undefined);
+    await this.establish(result.session);
+    return result;
+  }
+  /** E1: the recovery code was verified; the new password opens this device's session (every other one ended). */
+  async signInWithRecoveryCode(input: PasswordRecoveryResetInput): Promise<DeviceSession> {
+    if (!this.identity.resetPasswordWithCode) throw new Error("This Identity client cannot reset a password with a code");
+    const result = await this.identity.resetPasswordWithCode(input);
+    await this.establish(result.session);
+    return result;
   }
 
   /**

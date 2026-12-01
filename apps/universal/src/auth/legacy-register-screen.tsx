@@ -5,7 +5,7 @@ import { spacing } from "@rsvp/design-tokens";
 import { Checkbox, FilterSelect, StickyActions } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, AuthPair, AuthSection, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthLayout, AuthPair, AuthSection, ConsentCheckbox, NewPasswordFields, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type FieldErrors } from "./auth-shared";
 import { loginHref } from "./routes";
 import { IDLE, useAuthSubmit } from "./use-auth-submit";
@@ -119,15 +119,10 @@ export function LegacyRegisterScreen({ onNavigate, returnTo = null }: AuthScreen
         </AuthSection>
         <AuthSection title={t("auth.sectionAccess")}>
           <AuthField label={t("auth.email")} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...next} {...field("email")} />
-          <AuthField label={t("auth.password")} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" {...next} {...field("password")} />
-          <AuthField label={t("auth.passwordConfirmation")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={() => { void submit(); }} {...field("passwordConfirmation")} />
-          <View style={{ gap: spacing[1] }}>
-            <Checkbox label={t("legal.consent.accept")} value={termsAccepted} onChange={setTermsAccepted} state={busy ? "disabled" : "default"} error={errors["terms"]} />
-            <View style={[authStyles.switchRow, { paddingLeft: spacing[8], gap: spacing[4] }]}>
-              <TextLink label={t("legal.links.terms")} onPress={() => onNavigate("/terminos")} />
-              <TextLink label={t("legal.links.privacy")} onPress={() => onNavigate("/privacidad")} />
-            </View>
-          </View>
+          <NewPasswordFields password={draft.password} confirmation={draft.passwordConfirmation} onPassword={set("password")} onConfirmation={set("passwordConfirmation")}
+            errors={{ password: errors["password"], confirmation: errors["passwordConfirmation"] }} labels={{ password: t("auth.password"), confirmation: t("auth.passwordConfirmation") }}
+            editable={!busy} onSubmit={() => { void submit(); }} testID="register-password" />
+          <ConsentCheckbox value={termsAccepted} onChange={setTermsAccepted} onOpenTerms={() => onNavigate("/terminos")} onOpenPrivacy={() => onNavigate("/privacidad")} disabled={busy} error={errors["terms"]} testID="register-terms" />
           <Checkbox label={t("auth.marketingOptIn")} value={draft.marketingOptIn} onChange={set("marketingOptIn")} state={busy ? "disabled" : "default"} />
         </AuthSection>
         {compact ? (

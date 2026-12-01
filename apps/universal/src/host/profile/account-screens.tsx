@@ -1,12 +1,14 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { fieldErrorsOf, passwordChangeSchema, validate } from "@rsvp/auth";
+import { fieldErrorsOf, passwordChangeSchema, passwordConfirmationError, passwordRuleOf, validate } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { PROFILE_NAME_MAX, useDeleteAccount, useMe, useRevokeTrustedDevice, useTrustedDevices, useUpdateMe, type Me, type ProfilePatch, type TrustedDevice } from "@rsvp/query-hooks";
 import { useAuth } from "../../auth/auth-context";
-import { AuthField } from "../../auth/auth-ui";
+import { Illustration, NavIcon, useColors } from "@rsvp/ui";
+import { AuthField, NewPasswordFields } from "../../auth/auth-ui";
+import { deviceTokens } from "../../platform/device-tokens";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { HOST_ROUTES, hostNav, withCelebration } from "../routes";
 import { ActionButton, ConfirmDialog, ErrorNotice, Field, Loading, Notice, Screen, ScreenActions, Section, useStyles } from "../ui";
@@ -110,6 +112,7 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
   const t = useT();
   const styles = useStyles();
   const auth = useAuth();
+  const me = useMe(useApiClient());
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -123,15 +126,18 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
     setDone(false); setFailure(null);
     const checked = validate(passwordChangeSchema, { currentPassword: current, newPassword: next });
     const found: Record<string, string> = checked.ok ? {} : Object.fromEntries(Object.entries(checked.errors).map(([field, key]) => [field, t(`auth.validation.${key}`)]));
-    if (!found["newPassword"] && next !== repeat) found["repeat"] = t("auth.validation.passwordMismatch");
+    const mismatch = found["newPassword"] ? null : passwordConfirmationError(next, repeat);
+    if (mismatch) found["repeat"] = t(`auth.validation.${mismatch}`);
     setErrors(found);
     if (Object.keys(found).length) return;
     inFlight.current = true; setBusy(true);
     try {
-      await auth.changePassword({ currentPassword: current, newPassword: next });
+      await auth.changePassword({ currentPassword: current, newPassword: next }, me.data?.email);
       setCurrent(""); setNext(""); setRepeat(""); setDone(true);
     } catch (error) {
+      const rule = error instanceof ApiError && error.status === STATUS_INVALID ? passwordRuleOf(error, next) : null;
       if (error instanceof ApiError && error.status === STATUS_INVALID && "currentPassword" in fieldErrorsOf(error)) setErrors({ currentPassword: t("host.profile.password.wrongCurrent") });
+      else if (rule) setErrors({ newPassword: t(`auth.validation.${rule}`) });
       else setFailure(error);
     } finally { inFlight.current = false; setBusy(false); }
   };
@@ -139,8 +145,8 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
     <AccountFrame {...props} title={t("host.profile.password.title")} intro={t("host.profile.password.intro")}>
       <View style={[styles.card, { maxWidth: 720 }]}>
         <AuthField label={t("host.profile.password.current")} value={current} onChange={setCurrent} error={errors["currentPassword"]} secret autoComplete="current-password" textContentType="password" editable={!busy} testID="password-current" />
-        <AuthField label={t("host.profile.password.next")} value={next} onChange={setNext} error={errors["newPassword"]} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" editable={!busy} testID="password-new" />
-        <AuthField label={t("host.profile.password.confirm")} value={repeat} onChange={setRepeat} error={errors["repeat"]} secret autoComplete="new-password" textContentType="newPassword" editable={!busy} returnKeyType="go" onSubmitEditing={() => { void submit(); }} testID="password-repeat" />
+        <NewPasswordFields password={next} confirmation={repeat} onPassword={setNext} onConfirmation={setRepeat} errors={{ password: errors["newPassword"], confirmation: errors["repeat"] }}
+          labels={{ password: t("host.profile.password.next"), confirmation: t("host.profile.password.confirm") }} editable={!busy} onSubmit={() => { void submit(); }} testID="password-new" />
         {done ? <Notice kind="success">{t("host.profile.password.saved")}</Notice> : null}
         {failure ? <ErrorNotice error={failure} /> : null}
         <Pressable accessibilityRole="link" onPress={() => props.onNavigate("/recuperar")} testID="password-forgot" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
@@ -154,50 +160,106 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
   );
 }
 
-function DeviceRow({ device, onRemove, busy }: { readonly device: TrustedDevice; readonly onRemove: () => void; readonly busy: boolean }): ReactNode {
+/** A browser reads as a computer, the app (or a phone/tablet name) as a phone: only the drawing, the name says the rest. */
+function deviceIcon(label: string | null): "device" | "laptop" {
+  return label && /app DOne|iPhone|iPad|Android|Pixel|Galaxy|Phone/i.test(label) ? "device" : "laptop";
+}
+
+function DeviceRow({ device, onRemove, busy, last }: { readonly device: TrustedDevice; readonly onRemove: () => void; readonly busy: boolean; readonly last: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
+  const palette = useColors();
   const locale = useLocale();
   // On purpose the device's zone, not a celebration's: these are account data, the «celebration zone» rule does not apply here.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const name = device.label?.trim() || t("host.profile.devices.unnamed");
+  const lastUsed = t("host.profile.devices.lastUsed", { date: formatCelebrationDate(device.lastUsedAt, { locale, timeZone: zone }) });
   return (
-    <View role="listitem" testID={`trusted-${device.id}`} style={[styles.card, { gap: spacing[2], padding: spacing[5] }]}>
-      <Text style={styles.itemTitle}>{name}</Text>
-      {device.current ? <Text style={styles.label}>{t("host.profile.devices.current")}</Text> : null}
-      <Text style={styles.muted}>{t("host.profile.devices.lastUsed", { date: formatCelebrationDate(device.lastUsedAt, { locale, timeZone: zone }) })} · {t("host.profile.devices.expires", { date: formatCelebrationDate(device.expiresAt, { locale, timeZone: zone }) })}</Text>
-      <View style={{ alignSelf: "flex-start" }}><ActionButton variant="secondary" icon="trash" label={t("host.profile.devices.remove")} accessibilityLabel={t("host.profile.devices.removeLabel", { name })} busy={busy} onPress={onRemove} testID={`trusted-remove-${device.id}`} /></View>
+    <View role="listitem" testID={`trusted-${device.id}`} accessibilityLabel={[name, device.current ? t("host.profile.devices.current") : null, lastUsed].filter(Boolean).join(". ")}
+      style={{ flexDirection: "row", alignItems: "center", gap: spacing[3], paddingVertical: spacing[3], paddingLeft: spacing[4], paddingRight: spacing[1], minHeight: 64, borderBottomWidth: last ? 0 : 1, borderBottomColor: palette.border }}>
+      <View aria-hidden style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: palette.surfaceMuted }}>
+        <NavIcon name={deviceIcon(device.label)} size={22} color={palette.text} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[2], rowGap: 2 }}>
+          <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
+          {device.current ? <View style={{ borderRadius: 999, paddingHorizontal: spacing[2], paddingVertical: 2, backgroundColor: palette.successBg }}><Text style={[styles.label, { color: palette.text, fontSize: 12 }]} testID={`trusted-current-${device.id}`}>{t("host.profile.devices.current")}</Text></View> : null}
+        </View>
+        <Text style={styles.muted}>{lastUsed}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("host.profile.devices.removeLabel", { name })} aria-busy={busy} disabled={busy} onPress={onRemove} testID={`trusted-remove-${device.id}`}
+        style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, opacity: busy ? 0.5 : 1 }}>
+        <NavIcon name="trash" size={20} color={palette.danger} />
+      </Pressable>
     </View>
   );
 }
 
+/** Native: the token this phone keeps for the signed-in address, so the list can mark «Este dispositivo». Web: always null (the cookie does it). */
+function useOwnDeviceToken(email: string | undefined): { readonly ready: boolean; readonly token: string | null } {
+  const [state, setState] = useState<{ readonly email: string | undefined; readonly token: string | null } | null>(null);
+  useEffect(() => {
+    if (!email) return undefined;
+    let alive = true;
+    deviceTokens.get(email).then((token) => { if (alive) setState({ email, token }); }, () => { if (alive) setState({ email, token: null }); });
+    return () => { alive = false; };
+  }, [email]);
+  return state && state.email === email ? { ready: true, token: state.token } : { ready: false, token: null };
+}
+
+/**
+ * E7 · Trusted devices. A sub-screen with the standard way back at the top left; each device reads by its name («iPhone · app DOne»,
+ * «Chrome · Windows»), «Este dispositivo» first and marked, the last use, and a trash button that asks before removing. The empty state
+ * says how a device gets here. The app sends its own device token so the list can tell which row is this phone.
+ */
 export function ProfileDevicesScreen(props: AccountScreenProps): ReactNode {
   const t = useT();
   const styles = useStyles();
+  const palette = useColors();
   const client = useApiClient();
-  const devices = useTrustedDevices(client);
+  const me = useMe(client);
+  const own = useOwnDeviceToken(me.data?.email);
+  // The list waits for the account (and, on native, for the keychain) only so the first answer can already mark this device; if the account
+  // does not load, the list is still asked for without the token.
+  const devices = useTrustedDevices(client, { enabled: own.ready || me.isError, deviceToken: own.token });
+  // The token is not part of the cache key (it is a secret): when it changes (a new sign-in rotated it), ask again so «Este dispositivo» stays right.
+  const lastToken = useRef(own.token);
+  useEffect(() => { if (lastToken.current !== own.token) { lastToken.current = own.token; if (devices.isFetched) void devices.refetch(); } }, [own.token, devices]);
   const revoke = useRevokeTrustedDevice(client);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [asking, setAsking] = useState<TrustedDevice | null>(null);
   const [notice, setNotice] = useState<"removed" | "removedAll" | null>(null);
-  const items = devices.data?.items ?? [];
+  const items = [...(devices.data?.items ?? [])].sort((a, b) => Number(b.current) - Number(a.current) || b.lastUsedAt.localeCompare(a.lastUsedAt));
   const remove = (id: string | "all"): void => {
     if (revoke.isPending) return;
     setNotice(null);
-    revoke.mutate(id, { onSuccess: () => { setConfirmAll(false); setNotice(id === "all" ? "removedAll" : "removed"); } });
+    revoke.mutate(id, { onSuccess: () => { setConfirmAll(false); setAsking(null); setNotice(id === "all" ? "removedAll" : "removed"); } });
   };
+  const askingName = asking ? asking.label?.trim() || t("host.profile.devices.unnamed") : "";
+  const loading = !devices.isFetched && !devices.isError;
   return (
     <AccountFrame {...props} title={t("host.profile.devices.title")} intro={t("host.profile.devices.intro")}>
-      {devices.isPending ? <Loading kind="list" /> : null}
+      {loading ? <Loading kind="list" /> : null}
       {devices.isError ? <><ErrorNotice error={devices.error} /><View style={{ alignSelf: "flex-start" }}><ActionButton icon="refresh" variant="secondary" label={t("common.retry")} onPress={() => { void devices.refetch(); }} testID="devices-retry" /></View></> : null}
       {notice ? <Notice kind="success">{t(`host.profile.devices.${notice}`)}</Notice> : null}
       {revoke.isError ? <ErrorNotice error={revoke.error} /> : null}
-      {devices.isSuccess && !items.length ? <Text style={styles.muted} testID="devices-empty">{t("host.profile.devices.empty")}</Text> : null}
+      {devices.isSuccess && !items.length ? (
+        <View style={[styles.card, { alignItems: "center", maxWidth: 720 }]} testID="devices-empty">
+          <Illustration name="verified" tone="auto" size="md" />
+          <Text accessibilityRole="header" aria-level={2} style={[styles.itemTitle, { textAlign: "center" }]}>{t("host.profile.devices.emptyTitle")}</Text>
+          <Text style={[styles.muted, { textAlign: "center" }]}>{t("host.profile.devices.emptyBody")}</Text>
+        </View>
+      ) : null}
+      {items.length && !items.some((device) => device.current) ? <Notice kind="info">{t("host.profile.devices.thisNotRemembered")}</Notice> : null}
       {items.length ? (
-        <View role="list" style={{ gap: spacing[3], maxWidth: 720 }}>
-          {items.map((device) => <DeviceRow key={device.id} device={device} busy={revoke.isPending && revoke.variables === device.id} onRemove={() => remove(device.id)} />)}
+        <View role="list" aria-label={t("host.profile.devices.listLabel")} style={{ maxWidth: 720, borderWidth: 1, borderColor: palette.border, borderRadius: 16, backgroundColor: palette.surface, overflow: "hidden" }}>
+          {items.map((device, index) => <DeviceRow key={device.id} device={device} last={index === items.length - 1} busy={revoke.isPending && revoke.variables === device.id} onRemove={() => setAsking(device)} />)}
         </View>
       ) : null}
       {items.length > 1 ? <View style={{ alignSelf: "flex-start" }}><ActionButton variant="danger" icon="trash" label={t("host.profile.devices.removeAll")} onPress={() => setConfirmAll(true)} testID="devices-remove-all" /></View> : null}
+      <ConfirmDialog visible={asking !== null} danger title={t("host.profile.devices.confirmTitle", { name: askingName })} body={asking?.current ? t("host.profile.devices.confirmCurrentBody") : t("host.profile.devices.confirmBody")}
+        confirmLabel={t("host.profile.devices.remove")} busy={revoke.isPending && asking !== null && revoke.variables === asking.id} confirmTestID="device-confirm-remove"
+        onConfirm={() => { if (asking) remove(asking.id); }} onCancel={() => setAsking(null)} />
       <ConfirmDialog visible={confirmAll} danger title={t("host.profile.devices.confirmAllTitle")} body={t("host.profile.devices.confirmAllBody")} confirmLabel={t("host.profile.devices.removeAll")} busy={revoke.isPending && revoke.variables === "all"}
         confirmTestID="devices-confirm-all" onConfirm={() => remove("all")} onCancel={() => setConfirmAll(false)} />
     </AccountFrame>

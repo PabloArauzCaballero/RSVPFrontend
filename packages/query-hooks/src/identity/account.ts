@@ -49,9 +49,21 @@ export function useDeleteAccount(client: ApiClient) {
   return useMutation({ mutationFn: (input: { readonly password: string }) => client.request<void, { readonly password: string }>("/identity/users/me", { method: "DELETE", body: input }) });
 }
 
+/**
+ * How the list knows which device is asking. The web needs nothing (the `rsvp_device` cookie travels by itself); a native app passes the
+ * token it keeps in the keychain, sent as `X-Device-Token` (E7: without it no row was ever «Este dispositivo» in the app). It is a secret:
+ * it goes in the header only, never in the query key.
+ */
+export interface TrustedDevicesOptions { readonly enabled?: boolean; readonly deviceToken?: string | null }
+
 /** GET /auth/devices: devices that skip the sign-in code. `current` is the one making the request. */
-export function useTrustedDevices(client: ApiClient, enabled = true) {
-  return useQuery({ queryKey: queryKeys.identity.devices, queryFn: () => client.request<{ readonly items: readonly TrustedDevice[] }>("/identity/auth/devices"), ...cachePolicy.identity, enabled, retry: false });
+export function useTrustedDevices(client: ApiClient, options: TrustedDevicesOptions | boolean = true) {
+  const { enabled = true, deviceToken = null } = typeof options === "boolean" ? { enabled: options } : options;
+  return useQuery({
+    queryKey: queryKeys.identity.devices,
+    queryFn: () => client.request<{ readonly items: readonly TrustedDevice[] }>("/identity/auth/devices", deviceToken ? { headers: { "x-device-token": deviceToken } } : {}),
+    ...cachePolicy.identity, enabled, retry: false
+  });
 }
 
 /** DELETE /auth/devices/{id} (one) or DELETE /auth/devices (all): that device asks for the code at its next sign-in. */

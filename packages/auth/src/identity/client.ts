@@ -8,8 +8,11 @@ export interface LoginInput {
   /** Native only: the token of a device already verified for this account (kept in the keychain). The web one is the `rsvp_device` httpOnly cookie. */
   deviceToken?: string;
 }
-/** Credentials again plus the 6 digits Identity e-mailed when it answered DEVICE_VERIFICATION_REQUIRED. */
-export interface DeviceVerificationInput { email: string; password: string; code: string; rememberDevice: boolean; }
+/**
+ * Credentials again plus the 6 digits Identity e-mailed when it answered DEVICE_VERIFICATION_REQUIRED. `deviceName` (up to 60 characters)
+ * is how the device reads in the owner's list («iPhone · app DOne»); without it Identity derives one from the User-Agent.
+ */
+export interface DeviceVerificationInput { email: string; password: string; code: string; rememberDevice: boolean; deviceName?: string; }
 /** The session and, when the person chose to remember the device on native, the token to keep (on web it is a cookie). */
 export interface DeviceSession { session: Session; deviceToken: string | null; }
 export interface RegisterInput extends LoginInput {
@@ -27,6 +30,12 @@ export interface RegisterInput extends LoginInput {
    * with its e-mail verified. Single use: never put it in a URL, a log or storage.
    */
   registrationProof?: string;
+  /**
+   * E7: with a proven address and the second factor on, Identity trusts the device that signs up (the next sign-in from it asks for no
+   * code). Native keeps the returned token in the keychain; the web gets the `rsvp_device` cookie. `deviceName` labels it in the list.
+   */
+  rememberDevice?: boolean;
+  deviceName?: string;
 }
 /** Answer of the code check: a single-use proof (30 minutes by default) bound to the verified address. */
 export interface RegistrationProof { proof: string; expiresIn: number; }
@@ -34,6 +43,10 @@ export type RegistrationLocale = "es-BO" | "en-US";
 export interface PasswordRecoveryInput { email: string; }
 /** `token` is the `token` query parameter of the e-mail link. */
 export interface PasswordResetInput { token: string; newPassword: string; }
+/** E1: the single-use token a correct recovery code buys (15 minutes). Never put it in a URL, storage or a log. */
+export interface PasswordRecoveryToken { resetToken: string; expiresIn: number; }
+/** E1: the new password with the token of a verified code; like the sign-in code, this device may be remembered. */
+export interface PasswordRecoveryResetInput { resetToken: string; newPassword: string; rememberDevice: boolean; deviceName?: string; }
 /** Signed-in password change: the current password and the new one (12 to 128 characters). */
 export interface PasswordChangeInput { currentPassword: string; newPassword: string; }
 
@@ -43,6 +56,8 @@ export interface PasswordChangeInput { currentPassword: string; newPassword: str
  */
 export type SessionTransport = "body" | "cookie";
 const TRANSPORT_HEADER = "x-session-transport";
+/** The trusted-device token of a native answer (the web one is a cookie, never in the body). */
+const deviceTokenOf = (answer: { deviceToken?: unknown }): string | null => (typeof answer.deviceToken === "string" && answer.deviceToken ? answer.deviceToken : null);
 const STATUS_UNAUTHORIZED = 401;
 
 /** Identity operations only call endpoints declared in the OpenAPI contract (identity.openapi.json). */
@@ -51,7 +66,15 @@ export class IdentityClient {
 
   private get headers(): Record<string, string> { return this.transport === "cookie" ? { [TRANSPORT_HEADER]: "cookie" } : {}; }
 
-  async login(input: LoginInput): Promise<Session> { return sessionFromTokens(await this.api.request<TokenPair, LoginInput>("/identity/auth/login", { method: "POST", body: input, auth: false, headers: this.headers })); }
+  async login(input: LoginInput): Promise<Session> { return (await this.loginOnDevice(input)).session; }
+  /**
+   * Sign-in that keeps the trusted-device token Identity ROTATES at every sign-in that presents one (E7). The native caller must store the
+   * new token: presenting the old one again is a replay for Identity, which revokes the device and asks for the code.
+   */
+  async loginOnDevice(input: LoginInput): Promise<DeviceSession> {
+    const answer = await this.api.request<TokenPair & { deviceToken?: unknown }, LoginInput>("/identity/auth/login", { method: "POST", body: input, auth: false, headers: this.headers });
+    return { session: sessionFromTokens(answer), deviceToken: deviceTokenOf(answer) };
+  }
   /**
    * Sign-in from a new device: asks Identity to e-mail a new code (202, at least 60 s apart). The first one was already sent by the
    * login that answered DEVICE_VERIFICATION_REQUIRED. The answer never says whether the account exists.
@@ -62,7 +85,7 @@ export class IdentityClient {
   /** Checks the code and signs in. 200 carries the session and, for the native transport with `rememberDevice`, a `deviceToken`. */
   async verifyLoginDeviceCode(input: DeviceVerificationInput): Promise<DeviceSession> {
     const answer = await this.api.request<TokenPair & { deviceToken?: unknown }, DeviceVerificationInput>("/identity/auth/login/device-code/verify", { method: "POST", body: input, auth: false, headers: this.headers });
-    return { session: sessionFromTokens(answer), deviceToken: typeof answer.deviceToken === "string" && answer.deviceToken ? answer.deviceToken : null };
+    return { session: sessionFromTokens(answer), deviceToken: deviceTokenOf(answer) };
   }
   /** Sends a 6-digit code to the signed-in account's e-mail (202), needed before publishing or sending to guests. */
   async requestEmailVerificationCode(accessToken: string): Promise<void> {
@@ -73,7 +96,12 @@ export class IdentityClient {
     await this.api.request<void, { code: string }>("/identity/auth/email-verification/code/verify", { method: "POST", body: { code }, auth: false, headers: { authorization: `Bearer ${accessToken}` } });
   }
   /** 201 returns the account (`id`, `email`, `roles`) plus a ready session. */
-  async register(input: RegisterInput): Promise<Session> { return sessionFromTokens(await this.api.request<TokenPair, RegisterInput>("/identity/auth/register", { method: "POST", body: input, auth: false, headers: this.headers })); }
+  async register(input: RegisterInput): Promise<Session> { return (await this.registerOnDevice(input)).session; }
+  /** Same sign-up, keeping the trusted-device token Identity answers to native clients that asked to remember the device (E7). */
+  async registerOnDevice(input: RegisterInput): Promise<DeviceSession> {
+    const answer = await this.api.request<TokenPair & { deviceToken?: unknown }, RegisterInput>("/identity/auth/register", { method: "POST", body: input, auth: false, headers: this.headers });
+    return { session: sessionFromTokens(answer), deviceToken: deviceTokenOf(answer) };
+  }
   /**
    * First step of sign-up (2.3.0). Identity answers 202 with an empty body for a well-formed address whether or not it has an account,
    * and also when a send limit applies: nothing here may depend on which. `locale` picks the language of the e-mail (Accept-Language).
@@ -93,6 +121,25 @@ export class IdentityClient {
   }
   async requestPasswordRecovery(input: PasswordRecoveryInput): Promise<void> {
     await this.api.request<void, PasswordRecoveryInput>("/identity/auth/password-recovery", { method: "POST", body: input, auth: false });
+  }
+  /**
+   * E1 step 1 (Identity 2.5.0): asks for a 6-digit recovery code. Always 202 for a well-formed address, whether or not it has an account
+   * and also when a send limit applies: nothing here may depend on which. `locale` picks the language of the e-mail.
+   */
+  async requestPasswordRecoveryCode(email: string, locale?: RegistrationLocale): Promise<void> {
+    await this.api.request<void, { email: string }>("/identity/auth/password-recovery/code", { method: "POST", body: { email }, auth: false, ...(locale ? { headers: { "accept-language": locale } } : {}) });
+  }
+  /** E1 step 2: the right code answers a single-use reset token; every other case (wrong, expired, used up, no account) is one identical 422. */
+  async verifyPasswordRecoveryCode(email: string, code: string): Promise<PasswordRecoveryToken> {
+    return this.api.request<PasswordRecoveryToken, { email: string; code: string }>("/identity/auth/password-recovery/code/verify", { method: "POST", body: { email, code }, auth: false });
+  }
+  /**
+   * E1 step 3: sets the new password, ends every other session and trusted device, and signs this device in (same transport rules as
+   * login). 422 on `resetToken` (expired or used) or `newPassword` (policy).
+   */
+  async resetPasswordWithCode(input: PasswordRecoveryResetInput): Promise<DeviceSession> {
+    const answer = await this.api.request<TokenPair & { deviceToken?: unknown }, PasswordRecoveryResetInput>("/identity/auth/password-recovery/reset", { method: "POST", body: input, auth: false, headers: this.headers });
+    return { session: sessionFromTokens(answer), deviceToken: deviceTokenOf(answer) };
   }
   /** Consumes the single-use link, sets the new password and ends every session (Identity 1.3.0). */
   async resetPassword(input: PasswordResetInput): Promise<void> {

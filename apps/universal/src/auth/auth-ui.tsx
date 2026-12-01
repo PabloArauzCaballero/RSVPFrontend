@@ -1,7 +1,7 @@
-import { useRef, useState, type PropsWithChildren, type ReactNode } from "react";
+import { useRef, useState, type PropsWithChildren, type ReactNode, type Ref } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
-import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
+import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
 import type { AppLocale } from "@rsvp/i18n";
 import { useLocalePreference, useT } from "../platform/providers";
 
@@ -49,8 +49,7 @@ function createAuthStyles(palette: (typeof colors)[ColorTheme]) {
   input: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH + 4, borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.md, paddingHorizontal: spacing[3], color: palette.text, backgroundColor: palette.surface, fontSize: typography.fontSize.base, fontFamily: textFamily },
   inputWithToggle: { borderTopRightRadius: 0, borderBottomRightRadius: 0 },
   inputError: { borderColor: palette.danger },
-  toggle: { flexShrink: 0, minWidth: MIN_TOUCH * 1.6, minHeight: MIN_TOUCH + 4, alignItems: "center", justifyContent: "center", borderWidth: 1, borderLeftWidth: 0, borderColor: palette.fieldBorder, borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md, backgroundColor: palette.surfaceMuted, paddingHorizontal: spacing[3] },
-  toggleText: { color: palette.text, fontWeight: "500", fontSize: typography.fontSize.sm, fontFamily: textFamily },
+  toggle: { flexShrink: 0, width: MIN_TOUCH + 4, minHeight: MIN_TOUCH + 4, alignItems: "center", justifyContent: "center", borderWidth: 1, borderLeftWidth: 0, borderColor: palette.fieldBorder, borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md, backgroundColor: palette.surface },
   hint: { color: palette.textMuted, fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm, fontFamily: textFamily },
   fieldError: { color: palette.danger, fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm, fontFamily: textFamily },
   primary: { minHeight: MIN_TOUCH + 4, alignItems: "center", justifyContent: "center", borderRadius: radius.button, backgroundColor: palette.primary, paddingHorizontal: spacing[4] },
@@ -64,9 +63,20 @@ function createAuthStyles(palette: (typeof colors)[ColorTheme]) {
   banner: { borderRadius: radius.md, padding: spacing[4], backgroundColor: palette.dangerBg, borderWidth: 1, borderColor: palette.danger },
   bannerOk: { backgroundColor: palette.successBg, borderColor: palette.success },
   bannerText: { color: palette.text, fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm, fontFamily: textFamily },
-  languages: { flexDirection: "row", gap: spacing[2], alignItems: "center", flexWrap: "wrap" },
-  language: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: spacing[3], justifyContent: "center", borderRadius: radius.button, borderWidth: 1, borderColor: palette.border },
-  languageActive: { backgroundColor: palette.surfaceMuted, borderColor: palette.text },
+  languages: { flexDirection: "row", alignItems: "center", borderRadius: radius.button, borderWidth: 1, borderColor: palette.border, padding: 1, gap: 2 },
+  language: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: spacing[2], alignItems: "center", justifyContent: "center", borderRadius: radius.button },
+  languageActive: { backgroundColor: palette.surfaceMuted },
+  languageText: { color: palette.textMuted, fontSize: typography.fontSize.sm, fontWeight: "600", letterSpacing: 0.4, fontFamily: textFamily },
+  languageTextActive: { color: palette.text },
+  headEnd: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  consentRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing[3] },
+  /** The same box as the news checkbox below it (22 pt, 12 pt to the text); `hitSlop` makes the target 44 pt. */
+  consentBox: { width: 22, height: 22, marginTop: 2 },
+  consentSquare: { width: 22, height: 22, borderRadius: 4, borderWidth: 1, borderColor: palette.fieldBorder, alignItems: "center", justifyContent: "center", backgroundColor: palette.surface },
+  consentSquareOn: { backgroundColor: palette.primary, borderColor: palette.primary },
+  consentText: { flex: 1, color: palette.textMuted, fontSize: typography.fontSize.base, lineHeight: typography.lineHeight.base, fontFamily: textFamily },
+  inlineLink: { color: palette.text, fontWeight: "600", textDecorationLine: "underline" },
+  matchHint: { color: palette.success, fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm, fontFamily: textFamily },
   roleOption: { minHeight: MIN_TOUCH + 12, justifyContent: "center", paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.md, backgroundColor: palette.surface },
   roleOptionActive: { borderColor: palette.text, backgroundColor: palette.surfaceMuted },
   section: { gap: spacing[4], paddingTop: spacing[2] },
@@ -87,16 +97,20 @@ export function useAuthStyles(): AuthStyles {
 }
 
 
+/**
+ * E9: the language as a small segmented control in the header (ES · EN), not a pair of loose buttons at the end of the form. Each segment
+ * is a 44 pt target and says the full language name to a screen reader; the group is a radio group named «Idioma».
+ */
 export function LanguageSwitch(): ReactNode {
   const authStyles = useAuthStyles();
   const focusRing = useAuthFocusRing();
   const t = useT();
   const { locale, setLocale, options } = useLocalePreference();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t("language.label")} style={authStyles.languages}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t("language.label")} style={authStyles.languages} testID="auth-language">
       {options.map((option: AppLocale) => (
-        <Pressable key={option} accessibilityRole="radio" aria-checked={option === locale} accessibilityLabel={t(`language.${option}`)} onPress={() => setLocale(option)} style={[authStyles.language, option === locale && authStyles.languageActive, focusRing]}>
-          <Text style={[authStyles.linkText, { textDecorationLine: "none" }]}>{t(`language.${option}`)}</Text>
+        <Pressable key={option} accessibilityRole="radio" aria-checked={option === locale} accessibilityState={{ checked: option === locale }} accessibilityLabel={t(`language.${option}`)} onPress={() => setLocale(option)} style={[authStyles.language, option === locale && authStyles.languageActive, focusRing]} testID={`auth-language-${option}`}>
+          <Text aria-hidden style={[authStyles.languageText, option === locale && authStyles.languageTextActive]}>{option.slice(0, 2).toUpperCase()}</Text>
         </Pressable>
       ))}
     </View>
@@ -129,7 +143,7 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
     <View style={[authStyles.root, wide && authStyles.rootWide]}>
       {wide ? (
         <View style={authStyles.brand}>
-          <Logo tone="auto" height={32} />
+          <View style={[authStyles.narrowHead, { paddingBottom: 0 }]}><Logo tone="auto" height={32} /><LanguageSwitch /></View>
           <View style={{ gap: spacing[6] }}>
             <Illustration name={illustration} tone="auto" size="lg" pastel={authPastel(illustration)} />
             <Text accessibilityElementsHidden aria-hidden style={authStyles.pitch}>{t("auth.brandPitch")}</Text>
@@ -140,7 +154,7 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
       ) : null}
       <ActionDock fixed inset={spacing[6]} style={wide ? authStyles.panelWide : undefined}>
       <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled">
-        {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><Illustration name={illustration} tone="auto" size="sm" pastel={authPastel(illustration)} /></View>}
+        {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><View style={authStyles.headEnd}><LanguageSwitch /><Illustration name={illustration} tone="auto" size="sm" pastel={authPastel(illustration)} /></View></View>}
         <View style={authStyles.column}>
           {progress}
           <Enter from="down"><View style={{ gap: spacing[3] }}>
@@ -148,7 +162,6 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
             <Text style={authStyles.intro}>{intro}</Text>
           </View></Enter>
           {children}
-          <LanguageSwitch />
         </View>
       </ScrollView>
       </ActionDock>
@@ -165,13 +178,23 @@ export interface AuthFieldProps extends Pick<TextInputProps, "autoComplete" | "k
   readonly secret?: boolean;
   readonly editable?: boolean;
   readonly testID?: string;
+  /** Called when the field loses focus (the confirmation field shows a mismatch then, not on every key). */
+  readonly onBlur?: () => void;
+  /** A positive note under the field (the two passwords match), shown when there is no error. */
+  readonly success?: string;
+  /** The text field itself, so «Siguiente» on the keyboard can move the focus to it. */
+  readonly inputRef?: Ref<TextInput>;
 }
 
-/** Visible label, error tied to the field, and for passwords a reveal toggle (a 44 px target, never colour alone). */
-export function AuthField({ label, value, onChange, error, hint, secret = false, editable = true, testID, ...input }: AuthFieldProps): ReactNode {
+/**
+ * Visible label, error tied to the field, and for passwords a reveal toggle: an eye drawn in the icon stroke (E9), a 48 pt square that says
+ * «Mostrar contraseña» / «Ocultar contraseña» and its pressed state to a screen reader; never a word button that crowds the field.
+ */
+export function AuthField({ label, value, onChange, error, hint, secret = false, editable = true, testID, onBlur, success, inputRef, ...input }: AuthFieldProps): ReactNode {
   const authStyles = useAuthStyles();
   const focusRing = useAuthFocusRing();
   const t = useT();
+  const palette = colors[useTheme().scheme];
   const [revealed, setRevealed] = useState(false);
   const errorId = `${testID ?? label}-error`;
   return (
@@ -179,17 +202,94 @@ export function AuthField({ label, value, onChange, error, hint, secret = false,
       <Text style={authStyles.label}>{label}</Text>
       <View style={authStyles.inputRow}>
         <TextInput
-          accessibilityLabel={label} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} aria-required
-          value={value} onChangeText={onChange} editable={editable} testID={testID} secureTextEntry={secret && !revealed} autoCapitalize="none" autoCorrect={false}
+          ref={inputRef} accessibilityLabel={label} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} aria-required
+          value={value} onChangeText={onChange} editable={editable} testID={testID} secureTextEntry={secret && !revealed} autoCapitalize="none" autoCorrect={false} {...(onBlur ? { onBlur } : {})}
           style={[authStyles.input, secret && authStyles.inputWithToggle, error ? authStyles.inputError : null, focusRing]} {...input}
         />
         {secret ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={revealed ? t("auth.hidePassword") : t("auth.showPassword")} aria-pressed={revealed} onPress={() => setRevealed((current) => !current)} style={[authStyles.toggle, error ? authStyles.inputError : null, focusRing]}>
-            <Text style={authStyles.toggleText}>{revealed ? t("auth.hidePassword") : t("auth.showPassword")}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={revealed ? t("auth.hidePassword") : t("auth.showPassword")} aria-pressed={revealed} accessibilityState={{ selected: revealed }} onPress={() => setRevealed((current) => !current)} style={[authStyles.toggle, error ? authStyles.inputError : null, focusRing]} hitSlop={4} {...(testID ? { testID: `${testID}-toggle` } : {})}>
+            <NavIcon name={revealed ? "eyeOff" : "eye"} size={22} color={palette.text} />
           </Pressable>
         ) : null}
       </View>
-      {hint && !error ? <Text style={authStyles.hint}>{hint}</Text> : null}
+      {hint && !error && !success ? <Text style={authStyles.hint}>{hint}</Text> : null}
+      {success && !error ? <Text role="status" style={authStyles.matchHint}>{success}</Text> : null}
+      {error ? <Text nativeID={errorId} accessibilityRole="alert" style={authStyles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Where the confirmation stands while it is typed: nothing yet, a mismatch (once it can no longer become a match), or a match. */
+export function confirmationState(password: string, confirmation: string): "empty" | "typing" | "mismatch" | "match" {
+  if (!confirmation) return "empty";
+  if (confirmation === password) return "match";
+  return password.startsWith(confirmation) ? "typing" : "mismatch";
+}
+
+export interface NewPasswordFieldsProps {
+  readonly password: string;
+  readonly confirmation: string;
+  readonly onPassword: (value: string) => void;
+  readonly onConfirmation: (value: string) => void;
+  /** Already translated messages of a failed submit: `password` and `confirmation`. */
+  readonly errors: { readonly password?: string | undefined; readonly confirmation?: string | undefined };
+  readonly labels: { readonly password: string; readonly confirmation: string };
+  readonly editable: boolean;
+  readonly onSubmit: () => void;
+  /** testID of the first field; the second one is `${testID}-confirm`. */
+  readonly testID: string;
+}
+
+/**
+ * E1/E9: the new password typed twice, with the same eye on both fields. The mismatch is said as soon as the second entry can no longer
+ * match (or when it loses focus), not after the button; a match is confirmed in words, never by colour alone. Used by sign-up, recovery,
+ * the e-mailed link and the password change.
+ */
+export function NewPasswordFields({ password, confirmation, onPassword, onConfirmation, errors, labels, editable, onSubmit, testID }: NewPasswordFieldsProps): ReactNode {
+  const t = useT();
+  const [left, setLeft] = useState(false);
+  const confirmRef = useRef<TextInput>(null);
+  const state = confirmationState(password, confirmation);
+  const liveMismatch = state === "mismatch" || (left && state === "typing") ? t("auth.validation.passwordMismatch") : undefined;
+  return (
+    <>
+      <AuthField label={labels.password} value={password} onChange={onPassword} error={errors.password} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="next" onSubmitEditing={() => confirmRef.current?.focus()} editable={editable} testID={testID} />
+      <AuthField inputRef={confirmRef} label={labels.confirmation} value={confirmation} onChange={(value) => { onConfirmation(value); setLeft(false); }} onBlur={() => setLeft(true)}
+        error={state === "match" ? undefined : errors.confirmation ?? liveMismatch} success={state === "match" && password ? t("auth.passwordsMatch") : undefined}
+        secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={onSubmit} editable={editable} testID={`${testID}-confirm`} />
+    </>
+  );
+}
+
+/**
+ * E9: the terms checkbox with the two documents linked inside its own sentence («Acepto los Términos de uso y la Política de privacidad»).
+ * The box is a 44 pt checkbox; the links open the documents and do not toggle it. `[terms]` and `[privacy]` mark the links in the copy.
+ */
+export function ConsentCheckbox({ value, onChange, onOpenTerms, onOpenPrivacy, disabled = false, error, testID }: { readonly value: boolean; readonly onChange: (value: boolean) => void; readonly onOpenTerms: () => void; readonly onOpenPrivacy: () => void; readonly disabled?: boolean; readonly error?: string | undefined; readonly testID?: string }): ReactNode {
+  const authStyles = useAuthStyles();
+  const focusRing = useAuthFocusRing();
+  const t = useT();
+  const palette = colors[useTheme().scheme];
+  const terms = t("legal.links.terms"), privacy = t("legal.links.privacy");
+  const sentence = t("auth.consent.sentence");
+  const plain = sentence.replace("[terms]", terms).replace("[privacy]", privacy);
+  const parts = sentence.split(/(\[terms\]|\[privacy\])/);
+  const errorId = `${testID ?? "consent"}-error`;
+  return (
+    <View style={{ gap: spacing[1] }}>
+      <View style={authStyles.consentRow}>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={plain} aria-checked={value} accessibilityState={{ checked: value, disabled }} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+          disabled={disabled} onPress={() => onChange(!value)} hitSlop={11} style={[authStyles.consentBox, focusRing]} {...(testID ? { testID } : {})}>
+          <View style={[authStyles.consentSquare, value && authStyles.consentSquareOn, error && !value ? authStyles.inputError : null]}>
+            {value ? <View style={{ width: 6, height: 11, marginTop: -2, borderRightWidth: 2, borderBottomWidth: 2, borderColor: palette.onPrimary, transform: [{ rotate: "45deg" }] }} /> : null}
+          </View>
+        </Pressable>
+        <Text style={authStyles.consentText} onPress={disabled ? undefined : () => onChange(!value)} accessibilityElementsHidden={false}>
+          {parts.map((part, index) => part === "[terms]" ? <Text key={index} accessibilityRole="link" accessibilityLabel={t("auth.consent.openTerms")} style={authStyles.inlineLink} onPress={onOpenTerms} suppressHighlighting={false} {...(testID ? { testID: `${testID}-terms` } : {})}>{terms}</Text>
+            : part === "[privacy]" ? <Text key={index} accessibilityRole="link" accessibilityLabel={t("auth.consent.openPrivacy")} style={authStyles.inlineLink} onPress={onOpenPrivacy} {...(testID ? { testID: `${testID}-privacy` } : {})}>{privacy}</Text>
+            : part)}
+        </Text>
+      </View>
       {error ? <Text nativeID={errorId} accessibilityRole="alert" style={authStyles.fieldError}>{error}</Text> : null}
     </View>
   );

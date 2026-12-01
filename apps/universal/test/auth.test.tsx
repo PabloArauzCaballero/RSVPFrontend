@@ -87,18 +87,32 @@ describe("REQ-F05-01 · sign in", () => {
     expect(calls).toHaveLength(1);
     await act(async () => { release(tokenResponse(["HOST"])); await pending; });
   });
-  it("the password can be revealed and hidden by an accessible toggle", () => {
+  it("the password can be revealed and hidden by an accessible eye toggle (E9): it names the field and its pressed state", () => {
     setup(<LoginScreen onNavigate={vi.fn()} />);
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).type).toBe("password");
-    press("Mostrar");
+    const eye = screen.getByRole("button", { name: "Mostrar contraseña" });
+    expect(eye.getAttribute("aria-pressed")).toBe("false");
+    expect(eye.querySelector("svg[data-nav-icon='eye']")).toBeTruthy();
+    expect(eye.textContent).toBe("");
+    press("Mostrar contraseña");
     expect((screen.getByLabelText("Contraseña") as HTMLInputElement).type).toBe("text");
-    expect(screen.getByRole("button", { name: "Ocultar" }).getAttribute("aria-pressed")).toBe("true");
+    const hide = screen.getByRole("button", { name: "Ocultar contraseña" });
+    expect(hide.getAttribute("aria-pressed")).toBe("true");
+    expect(hide.querySelector("svg[data-nav-icon='eyeOff']")).toBeTruthy();
+  });
+  it("the language segments in the header are 44 pt targets that say the full language name (E9)", () => {
+    setup(<LoginScreen onNavigate={vi.fn()} />);
+    for (const name of ["Español", "English"]) {
+      const segment = screen.getByRole("radio", { name });
+      expect(parseFloat(getComputedStyle(segment).minHeight)).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(getComputedStyle(segment).minWidth)).toBeGreaterThanOrEqual(44);
+    }
   });
   it("links to recovery and sign-up, carrying returnTo", () => {
     const onNavigate = vi.fn();
     setup(<LoginScreen onNavigate={onNavigate} returnTo="/editor/general?c=c-1" />);
     expect(screen.getByText("Tu sesión terminó. Entra otra vez para seguir.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Olvidé mi contraseña" })); expect(onNavigate).toHaveBeenLastCalledWith(AUTH_ROUTES.recover);
+    fireEvent.click(screen.getByRole("link", { name: "¿Olvidaste tu contraseña?" })); expect(onNavigate).toHaveBeenLastCalledWith(AUTH_ROUTES.recover);
     fireEvent.click(screen.getByRole("link", { name: "Crear mi cuenta" })); expect(onNavigate).toHaveBeenLastCalledWith("/registro?returnTo=%2Feditor%2Fgeneral%3Fc%3Dc-1");
   });
 });
@@ -118,7 +132,7 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     expect(screen.getByText("Para crear tu cuenta necesitas aceptar los términos y la política de privacidad.")).toBeTruthy();
     expect(screen.queryByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeNull();
     const input = screen.getByLabelText("Contraseña");
-    const toggle = screen.getAllByRole("button", { name: "Mostrar" })[0]!;
+    const toggle = screen.getAllByRole("button", { name: "Mostrar contraseña" })[0]!;
     expect(getComputedStyle(toggle).borderTopColor).toBe(getComputedStyle(input).borderTopColor);
     expect(calls).toHaveLength(0);
   });
@@ -129,7 +143,8 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     fillSignUp("p@x.co"); press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["PROVIDER"]));
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.body).toEqual({ email: "p@x.co", password: "correct-horse-battery", role: "PROVIDER", ...PROFILE });
+    // E7: the device that signs up asks to be remembered (Identity only trusts it with a proven address and the second factor on).
+    expect(calls[0]?.body).toEqual({ email: "p@x.co", password: "correct-horse-battery", role: "PROVIDER", ...PROFILE, rememberDevice: true });
   });
   it("cross-field rules: different passwords, a malformed phone and a missing company are reported together", async () => {
     const { calls } = setup(<RegisterScreen onNavigate={vi.fn()} />);
@@ -147,7 +162,7 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Quiero recibir novedades y consejos por correo (opcional)." })); press("Crear mi cuenta");
     await waitFor(() => expect(manager.getState().session?.roles).toEqual(["HOST"]));
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.body).toEqual({ email: "ana@example.com", password: "correct-horse-battery", role: "HOST", ...PROFILE, city: "Cochabamba", marketingOptIn: true });
+    expect(calls[0]?.body).toEqual({ email: "ana@example.com", password: "correct-horse-battery", role: "HOST", ...PROFILE, city: "Cochabamba", marketingOptIn: true, rememberDevice: true });
   });
   it("another city can be typed when it is not in the list", async () => {
     const { calls } = setup(<RegisterScreen onNavigate={vi.fn()} />, { "POST /identity/auth/register": () => ({ id: "u", email: "ana@example.com", roles: ["HOST"], ...tokenResponse(["HOST"]) }) });
@@ -185,8 +200,10 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     type("Correo", "p@x.co"); type("Contraseña", "correct-horse-battery"); type("Repite la contraseña", "correct-horse-battery"); press("Crear mi cuenta");
     expect(await screen.findByText("Para crear tu cuenta necesitas aceptar los términos y la política de privacidad.")).toBeTruthy();
     expect(calls).toHaveLength(0);
-    fireEvent.click(screen.getByRole("link", { name: "Términos de uso" })); fireEvent.click(screen.getByRole("link", { name: "Política de privacidad" }));
+    // E9: the two documents are links inside the checkbox's own sentence, not loose links under it; opening one does not tick the box.
+    fireEvent.click(screen.getByRole("link", { name: "Abrir los Términos de uso" })); fireEvent.click(screen.getByRole("link", { name: "Abrir la Política de privacidad" }));
     expect(navigate.mock.calls.map(([href]) => href)).toEqual(["/terminos", "/privacidad"]);
+    expect(screen.getByRole("checkbox", { name: "Acepto los Términos de uso y la Política de privacidad." }).getAttribute("aria-checked")).toBe("false");
   });
   it("offers only the self-service roles (ADMIN never appears)", () => {
     setup(<RegisterScreen onNavigate={vi.fn()} />);
@@ -195,7 +212,8 @@ describe("REQ-F05-01 · sign up and recovery", () => {
   });
   it("the role question comes first, in words about what the person does, and the sign-up never names an existing account", () => {
     setup(<RegisterScreen onNavigate={vi.fn()} />);
-    const radios = screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label") ?? "");
+    // The language segments (ES · EN, in the header) are radios too: only the role choices are compared here.
+    const radios = screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label") ?? "").filter((label) => !/^(Español|English)$/.test(label));
     expect(radios[0]).toMatch(/Organizo una celebración/); expect(radios[1]).toMatch(/Ofrezco servicios/); expect(radios[2]).toMatch(/Ayudo a organizar/);
     expect(screen.getByRole("radio", { name: /Organizo una celebración/ }).getAttribute("aria-checked")).toBe("true");
   });
@@ -220,15 +238,15 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     expect(await screen.findByText("Algunos datos no son válidos. Revisa los campos marcados.")).toBeTruthy();
     expect(screen.queryByText(/bean validation/)).toBeNull();
   });
-  it("recovery: confirms without revealing whether the account exists", async () => {
-    const { calls } = setup(<RecoveryScreen onNavigate={vi.fn()} />, { "POST /identity/auth/password-recovery": () => undefined });
-    type("Correo", "nadie@example.com"); press("Enviar instrucciones");
-    expect(await screen.findByText("Listo. Si hay una cuenta con ese correo, te enviamos un enlace que vence en 30 minutos. Revisa también la carpeta de spam.")).toBeTruthy();
-    expect(calls[0]).toMatchObject({ path: "/identity/auth/password-recovery", body: { email: "nadie@example.com" } });
+  it("recovery (E1): asks for a code and moves on with the same words whether or not the account exists", async () => {
+    const { calls } = setup(<RecoveryScreen onNavigate={vi.fn()} />, { "POST /identity/auth/password-recovery/code": () => undefined });
+    type("Correo", "nadie@example.com"); press("Enviar código");
+    expect(await screen.findByText("Si hay una cuenta con nadie@example.com, te enviamos un código de 6 dígitos. Vence en 10 minutos.")).toBeTruthy();
+    expect(calls[0]).toMatchObject({ path: "/identity/auth/password-recovery/code", body: { email: "nadie@example.com" } });
   });
   it("recovery offline shows the connection message and keeps the e-mail", async () => {
-    setup(<RecoveryScreen onNavigate={vi.fn()} />, { "POST /identity/auth/password-recovery": () => { throw new TypeError("offline"); } });
-    type("Correo", "ana@example.com"); press("Enviar instrucciones");
+    setup(<RecoveryScreen onNavigate={vi.fn()} />, { "POST /identity/auth/password-recovery/code": () => { throw new TypeError("offline"); } });
+    type("Correo", "ana@example.com"); press("Enviar código");
     expect(await screen.findByText(/Sin conexión por ahora/)).toBeTruthy();
     expect((screen.getByLabelText("Correo") as HTMLInputElement).value).toBe("ana@example.com");
   });

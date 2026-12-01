@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { deviceResendAfterOf, fieldErrorsOf, isDeviceVerificationRequired, isInvalidLink, loginSchema, passwordResetSchema, recoverySchema, validate } from "@rsvp/auth";
+import { deviceResendAfterOf, isDeviceVerificationRequired, isInvalidLink, loginSchema, passwordConfirmationError, passwordResetSchema, passwordRuleOf, validate } from "@rsvp/auth";
 import { useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, Banner, FormActions, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthLayout, Banner, FormActions, NewPasswordFields, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ACCOUNT_LINK_ROUTES, AUTH_ROUTES, loginHref } from "./routes";
 import { IDLE, useAuthSubmit } from "./use-auth-submit";
 import { fieldMessages, FailureBanner, type AuthScreenProps, type FieldErrors, type Navigate } from "./auth-shared";
@@ -14,6 +14,7 @@ import { registrationEmailProofEnabled } from "../platform/registration-flags";
 import { LegacyRegisterScreen } from "./legacy-register-screen";
 import { StepsRegisterScreen } from "./register-screen";
 import { LoginDeviceStep } from "./login-device-step";
+export { RecoveryScreen } from "./recovery-screen";
 
 /**
  * Sign-in, sign-up and recovery against the real Identity service (REQ-F05-01). Navigation after
@@ -69,31 +70,6 @@ export function LoginScreen({ onNavigate, returnTo = null }: AuthScreenProps): R
   );
 }
 
-export function RecoveryScreen({ onNavigate }: AuthScreenProps): ReactNode {
-  const authStyles = useAuthStyles();
-  const t = useT();
-  const auth = useAuth();
-  const [email, setEmail] = useState(""); const [errors, setErrors] = useState<FieldErrors>({}); const submitState = useAuthSubmit(); const { busy, setStatus } = submitState;
-  const submit = async (): Promise<void> => {
-    if (busy || submitState.waitSeconds > 0) return;
-    const checked = validate(recoverySchema, { email });
-    if (!checked.ok) { setErrors(fieldMessages(t, checked.errors)); setStatus(IDLE); return; }
-    setErrors({});
-    await submitState.run(async () => { await auth.requestRecovery(checked.value); return { kind: "sent" }; });
-  };
-  return (
-    <AuthLayout title={t("auth.recoverTitle")} intro={t("auth.recoverIntro")} illustration="verifying">
-      <View style={authStyles.form}>
-        <AuthField label={t("auth.email")} value={email} onChange={setEmail} error={errors["email"]} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={() => { void submit(); }} editable={!busy} testID="recover-email" />
-        <FormActions summary={<>{submitState.status.kind === "sent" ? <Banner kind="success">{t("auth.recoverSent")}</Banner> : null}<FailureBanner submit={submitState} /></>}>
-          <SubmitButton label={t("auth.recoverSend")} busyLabel={t("common.loading")} busy={busy} blocked={submitState.waitSeconds > 0} onPress={() => { void submit(); }} testID="recover-submit" />
-        </FormActions>
-      </View>
-      <TextLink label={t("auth.backToSignIn")} onPress={() => onNavigate(AUTH_ROUTES.login)} />
-    </AuthLayout>
-  );
-}
-
 export interface LinkScreenProps extends AuthScreenProps {
   /** The `token` query parameter of the e-mail link; absent when the link was cut. */
   readonly token: string | null;
@@ -107,7 +83,7 @@ export function ResetPasswordScreen({ onNavigate, token }: LinkScreenProps): Rea
   const authStyles = useAuthStyles();
   const t = useT();
   const auth = useAuth();
-  const [password, setPassword] = useState(""); const [errors, setErrors] = useState<FieldErrors>({}); const [linkInvalid, setLinkInvalid] = useState(!token);
+  const [password, setPassword] = useState(""); const [confirmation, setConfirmation] = useState(""); const [errors, setErrors] = useState<FieldErrors>({}); const [linkInvalid, setLinkInvalid] = useState(!token);
   const submitState = useAuthSubmit(); const { busy, setStatus } = submitState;
   const submit = async (): Promise<void> => {
     if (busy || submitState.waitSeconds > 0) return;
@@ -116,13 +92,16 @@ export function ResetPasswordScreen({ onNavigate, token }: LinkScreenProps): Rea
       if (checked.errors["token"]) { setLinkInvalid(true); return; }
       setErrors(fieldMessages(t, checked.errors)); setStatus(IDLE); return;
     }
+    const mismatch = passwordConfirmationError(password, confirmation);
+    if (mismatch) { setErrors({ confirmation: t(`auth.validation.${mismatch}`) }); setStatus(IDLE); return; }
     setErrors({});
     await submitState.run(async () => {
       try { await auth.resetPassword(checked.value); return { kind: "sent" }; }
       catch (error) {
         if (isInvalidLink(error)) { setLinkInvalid(true); return IDLE; }
         // The server's password policy is the authority: show its verdict on the field.
-        if ("newPassword" in fieldErrorsOf(error)) { setErrors({ newPassword: t("auth.validation.passwordShort") }); return IDLE; }
+        const rule = passwordRuleOf(error, password);
+        if (rule) { setErrors({ newPassword: t(`auth.validation.${rule}`) }); return IDLE; }
         throw error;
       }
     });
@@ -149,7 +128,9 @@ export function ResetPasswordScreen({ onNavigate, token }: LinkScreenProps): Rea
   return (
     <AuthLayout title={t("auth.reset.title")} intro={t("auth.reset.intro")} illustration="verifying">
       <View style={authStyles.form}>
-        <AuthField label={t("auth.reset.newPassword")} value={password} onChange={setPassword} error={errors["newPassword"]} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={() => { void submit(); }} editable={!busy} testID="reset-password" />
+        <NewPasswordFields password={password} confirmation={confirmation} onPassword={setPassword} onConfirmation={setConfirmation}
+          errors={{ password: errors["newPassword"], confirmation: errors["confirmation"] }} labels={{ password: t("auth.reset.newPassword"), confirmation: t("auth.recovery.confirm") }}
+          editable={!busy} onSubmit={() => { void submit(); }} testID="reset-password" />
         <FormActions summary={<FailureBanner submit={submitState} />}>
           <SubmitButton label={t("auth.reset.submit")} busyLabel={t("auth.reset.busy")} busy={busy} blocked={submitState.waitSeconds > 0} onPress={() => { void submit(); }} testID="reset-submit" />
         </FormActions>

@@ -3,18 +3,18 @@ export const enUS = {
   auth: {
     signOut: { title: "Are you sure you want to sign out?", body: "You can cancel to stay signed in." },
     restoreUnavailable: { title: "We couldn't restore your session", body: "Check your connection and try again. You don't need to sign out.", retry: "Try again" },
-    email: "Email", password: "Password", signIn: "Sign in", register: "Create my account", forgotPassword: "I forgot my password",
+    email: "Email", password: "Password", signIn: "Sign in", register: "Create my account", forgotPassword: "Forgot your password?",
     signInTitle: "Sign in to DOne", signInIntro: "Pick up your invitation or your services where you left them.",
     registerTitle: "Create your account", registerIntro: "Tell us who you are and what you will do. It takes two minutes.",
-    recoverTitle: "Reset your password", recoverIntro: "Type your email and we will send you the instructions.",
-    recoverSend: "Send instructions", recoverSent: "All set. If there is an account with that email, we sent a link that expires in 30 minutes. Check your spam folder too.",
+    recoverTitle: "Reset your password", recoverIntro: "Type your account's email and we will send you a 6-digit code to choose a new password.",
+    recoverSend: "Send code", recoverSent: "All set. If there is an account with that email, we sent a link that expires in 30 minutes. Check your spam folder too.",
     signingIn: "Signing in…", creating: "Creating your account…",
     backToSignIn: "Back to sign in", noAccount: "No account yet?", haveAccount: "Already have an account?",
     role: "What will you do on DOne?", roleHost: "I am organizing a celebration", roleHostHint: "I create my invitation and see who is coming.", roleProvider: "I offer services", roleProviderHint: "I get requests from people who organize.", rolePlanner: "I help organize", rolePlannerHint: "I run celebrations for other people.",
     sectionRole: "What you will do", sectionAbout: "About you", sectionAccess: "Your sign-in", givenName: "First name", familyName: "Last name", phone: "Mobile phone", phoneHint: "With country code, for example +591 71234567. We use it for important notices.", city: "City", cityOther: "Another city", cityOtherLabel: "Which city are you in?", organizationPlanner: "Company or team name", organizationPlannerHint: "This is how people who add you to their celebrations will see you.", passwordConfirmation: "Repeat the password", marketingOptIn: "Send me news and tips by email (optional).",
-    passwordHint: "At least 12 characters. A phrase you will remember works.", showPassword: "Show", hidePassword: "Hide", brandPitch: "Invite today. Tomorrow you know who is coming.", brandBody: "Your guests answer in one tap, no account needed. You see the list up to date.",
+    passwordHint: "At least 12 characters. A phrase you will remember works.", showPassword: "Show password", hidePassword: "Hide password", passwordsMatch: "The passwords match.", brandPitch: "Invite today. Tomorrow you know who is coming.", brandBody: "Your guests answer in one tap, no account needed. You see the list up to date.",
     sessionEnded: "Your session ended. Sign in again to continue.",
-    reset: { title: "Choose a new password", intro: "Saving it signs you out everywhere, including other devices.", newPassword: "New password", submit: "Save password", busy: "Saving…", doneTitle: "Your password changed", doneBody: "We signed you out everywhere. Sign in with the new password.", goSignIn: "Go to sign in", linkInvalidTitle: "This link no longer works", linkInvalidBody: "You may have used it already, more than half an hour may have passed, or you asked for a newer one. Ask for another and use the latest one you get.", requestNew: "Ask for a new link" },
+    reset: { title: "Choose a new password", intro: "Saving it signs you out everywhere, including other devices.", newPassword: "New password", submit: "Save password", busy: "Saving…", doneTitle: "Your password changed", doneBody: "We signed you out everywhere. Sign in with the new password.", goSignIn: "Go to sign in", linkInvalidTitle: "This link no longer works", linkInvalidBody: "You may have used it already, more than half an hour may have passed, or you asked for a newer one. Reset your password again from the start.", requestNew: "Reset my password" },
     verify: { title: "Confirming your email", checking: "One moment, we are confirming your email…", doneTitle: "Email confirmed", doneBody: "Thanks. Now we know this email is yours.", continue: "Continue", failedBody: "We could not confirm it right now. Check your connection and try again.", linkInvalidTitle: "This link no longer works", linkInvalidBody: "You may have used it already or it expired (it lasts 24 hours). Sign in and we will offer you a new one.", linkInvalidSignedIn: "You may have used it already or it expired (it lasts 24 hours). If your email is still unconfirmed, we will send you a new one.", resend: "Send a new link", resent: "Done. If your email was not confirmed yet, a new link will arrive in a few minutes." },
     signup: {
       progress: "Your sign-up", step: "Step {{step}} of 4", back: "Back", next: "Next",
@@ -27,6 +27,16 @@ export const enUS = {
       access: { title: "Create your password", intro: "This is the last step. You will use it to sign in next time." },
       verified: "Email verified"
     },
+    recovery: {
+      codeTitle: "Check your email", codeIntro: "If there is an account with {{email}}, we sent a 6-digit code. It expires in 10 minutes.",
+      codeLabel: "6-digit code", verify: "Verify code", verifying: "Verifying…", invalid: "The code is wrong or expired. Check it or ask for a new one.",
+      resend: "Ask for another code", resendIn: "Ask for another code in {{seconds}} s", resent: "If there is an account with that email, we sent a new code. Use the latest one you get.",
+      locked: "You tried the code too many times. Ask for a new one to continue.", spam: "Not arriving? Check your spam or promotions folder.", change: "Change the email",
+      newTitle: "Choose a new password", newIntro: "When you save it you are signed in here and we sign you out on your other devices.",
+      newPassword: "New password", confirm: "Repeat the new password", submit: "Save and sign in", busy: "Saving…",
+      expired: "Too much time passed since you verified the code. Start again and we will send another one.", expiredTitle: "The code no longer works", startOver: "Start again"
+    },
+    consent: { sentence: "I accept the [terms] and the [privacy].", openTerms: "Open the Terms of use", openPrivacy: "Open the Privacy policy" },
     resend: { soon: "You can ask for another code in {{seconds}} seconds.", ready: "You can ask for another code now." },
     device: {
       title: "Confirm it's you", intro: "You signed in from a new device. We sent a 6-digit code to {{email}}.",
@@ -42,7 +52,7 @@ export const enUS = {
       invalid: "The code is wrong or expired. Check it or ask for a new one.", verifyFailed: "We could not verify the code. Check your connection and try again.", sessionFailed: "Your email is verified, but we could not renew your session. Sign out and back in to publish.", resend: "Send another code", resendIn: "Send another code in {{seconds}} s", resent: "We sent you a new code.",
       later: "Not now", done: "Email verified", failed: "We could not send the code. Try again in a moment."
     },
-    validation: { invalidCode: "Type the 6 digits of the code.", invalidPhone: "Check the phone: include the country code, for example +591 71234567.", passwordMismatch: "The passwords do not match.", required: "This is missing.", invalidEmail: "Check the email: it should look like name@mail.com.", passwordShort: "Use at least 12 characters. A short phrase works well.", passwordBytes: "That password is too long. Try a shorter one.", tooLong: "That is too long.", linkInvalid: "This link no longer works." },
+    validation: { invalidCode: "Type the 6 digits of the code.", invalidPhone: "Check the phone: include the country code, for example +591 71234567.", passwordMismatch: "The passwords do not match.", required: "This is missing.", invalidEmail: "Check the email: it should look like name@mail.com.", passwordShort: "Use at least 12 characters. A short phrase works well.", passwordBytes: "That password is too long. Try a shorter one.", passwordLong: "Use at most 128 characters.", passwordRule: "That password breaks the rule: 12 to 128 characters. Try another phrase.", tooLong: "That is too long.", linkInvalid: "This link no longer works." },
     failure: { invalidCredentials: "That email and password do not match. Check them or reset your password.", emailTaken: "We could not create the account with those details. Try another email, or sign in if you already have an account.", validation: "Some details are not valid. Check the marked fields.", offline: "No connection right now. Check your internet and try again.", unavailable: "Accounts are not responding right now. Try again in a few minutes.", unknown: "Something did not go as expected. Try again.", forbidden: "This account cannot do that. If you think this is a mistake, write to us.", rateLimited: "There were a lot of attempts. You can try again in {{seconds}} s.", rateLimitedNoWait: "There were a lot of attempts. Wait a moment and try again." },
     guard: { checking: "Opening your space…", forbiddenTitle: "This section belongs to another account", forbiddenBody: "This account cannot open it. Sign in with the right one or go back to your space.", goHome: "Go to my space", noRole: "Your account has no role yet. Whoever manages DOne can assign one.", partnerRequest: "Do you run an events business? Apply to become a partner" }
   },
