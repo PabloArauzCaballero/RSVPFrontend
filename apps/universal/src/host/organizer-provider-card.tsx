@@ -17,6 +17,11 @@ const CARD_HOME = "/celebraciones";
 const STATUS_UNAUTHORIZED = 401;
 const STATUS_FORBIDDEN = 403;
 const refusedKey = (userId: string): string => `rsvp.organizer.${userId}.enroll-refused`;
+const problemType = (error: ApiError): string => (typeof error.problem?.type === "string" ? error.problem.type : "");
+/** Identity's own 403 for this account (the administrator's block), not a gateway's or a suspension. */
+const isAdministratorBlock = (error: unknown): boolean => error instanceof ApiError && error.status === STATUS_FORBIDDEN && problemType(error).endsWith("/forbidden");
+const isSessionOver = (error: unknown): boolean => error instanceof ApiError
+  && (error.status === STATUS_UNAUTHORIZED || (error.status === STATUS_FORBIDDEN && problemType(error).endsWith("/account-suspended")));
 
 /**
  * P1 · «Organizador = proveedor», on the list of celebrations («Eventos de mis clientes» for an organizer):
@@ -25,9 +30,13 @@ const refusedKey = (userId: string): string => `rsvp.organizer.${userId}.enroll-
  *    own account (POST /identity/users/me/provider-enrollment), renews the session and opens the sign-up of its provider profile.
  *    Nothing happens without that tap: the role is never given to someone who did not ask.
  * Any other account sees nothing.
- * Failures say what really happened: a 403 (an administrator blocked the provider role, Identity 2.6.0) says so, hides the button and
- * remembers it on this device; a 401 after the session was renewed means the session is over and sends the person to sign in; anything
- * else is a connection problem that may be retried.
+ * Failures say what really happened:
+ *  - Identity's 403 `forbidden`: for a PLANNER without PROVIDER (the only account that sees this card) it can only mean that an
+ *    administrator revoked PROVIDER (Identity 2.6.0). The card collapses to one notice without the button and remembers it on this device;
+ *    if an administrator grants PROVIDER later, the account is an organizer and this card is no longer shown.
+ *  - Identity's 403 `account-suspended`, or a 401 after the session was renewed: the session is over. It is closed here (otherwise the
+ *    sign-in page sends a signed-in person straight back) and the person goes to sign in, coming back to this list.
+ *  - Anything else, including a 403 that is not Identity's (a gateway rule): nothing is remembered; it can be retried.
  */
 export function OrganizerProviderCard({ onNavigate }: { readonly onNavigate: (href: string) => void }): ReactNode {
   const { roles } = useClaims();
@@ -77,24 +86,25 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
       await auth.enrollAsProvider();
       onNavigate(ORGANIZER_FIRST_STEP);
     } catch (error) {
-      if (error instanceof ApiError && error.status === STATUS_FORBIDDEN) {
+      if (isAdministratorBlock(error)) {
         setState("refused");
         if (userId) await writeLocal(refusedKey(userId), "1").catch(() => undefined);
-      } else if (error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) {
+      } else if (isSessionOver(error)) {
+        await auth.signOut();
         onNavigate(loginHref(CARD_HOME));
       } else {
         setState("failed");
       }
     }
   };
+  // Blocked: one compact notice, without the offer it cannot keep (title and body would promise what the button no longer gives).
+  if (state === "refused") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused"><Notice>{t("host.organizer.enroll.refused")}</Notice></View>;
   return (
     <Card testID="organizer-enroll-card" title={t("host.organizer.enroll.title")} body={t("host.organizer.enroll.body")}>
       {state === "failed" ? <View accessibilityLiveRegion="polite"><Notice kind="error">{t("host.organizer.enroll.failed")}</Notice></View> : null}
-      {state === "refused" ? <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused"><Notice>{t("host.organizer.enroll.refused")}</Notice></View> : (
-        <View style={{ alignItems: "flex-start" }}>
-          <ActionButton icon="plus" label={state === "busy" ? t("host.organizer.enroll.busy") : t("host.organizer.enroll.action")} busy={state === "busy"} disabled={state === "busy"} onPress={() => { void enroll(); }} testID="organizer-enroll" />
-        </View>
-      )}
+      <View style={{ alignItems: "flex-start" }}>
+        <ActionButton icon="plus" label={state === "busy" ? t("host.organizer.enroll.busy") : t("host.organizer.enroll.action")} busy={state === "busy"} disabled={state === "busy"} onPress={() => { void enroll(); }} testID="organizer-enroll" />
+      </View>
     </Card>
   );
 }

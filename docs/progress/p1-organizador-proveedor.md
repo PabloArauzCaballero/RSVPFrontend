@@ -35,10 +35,10 @@ llevando las celebraciones de sus clientes. Antes quedaba como un anfitrión má
 |---|---|
 | `corepack yarn typecheck` (turbo, 14 paquetes de universal) | PASS |
 | `eslint . --max-warnings 0` (raíz) | PASS |
-| `vitest` de `apps/universal` completo | PASS, 125 archivos, 1693 pruebas, 1 skip que ya existía (tras la reseña) |
+| `vitest` de `apps/universal` completo | PASS, 125 archivos, 1697 pruebas (ronda 3) |
 | `vitest` de `packages/auth` | PASS, 133 pruebas, 3 skip que ya existían |
 | Pruebas nuevas | `test/organizer-provider.test.tsx` (10, incluidos el token vencido y el 401 con reintento), más casos en `auth.test.tsx`, `register-steps.test.tsx`, `navigation.test.tsx` y `packages/auth/test/guards.test.ts` |
-| Recorrido en Chromium (Playwright) sobre `expo export` web | 69 PASS después y 20 PASS antes. Sin desborde horizontal. axe sin críticos ni serios. Sin objetivos táctiles de menos de 44 px en las pantallas medidas. Ver `evidence/p1-organizador-proveedor/despues/walk-after.log` |
+| Recorrido en Chromium (Playwright) sobre `expo export` web | 79 PASS después (con el bloqueo del ADMIN, el 401 final y la cuenta suspendida) y 20 PASS antes. Sin desborde horizontal. axe sin críticos ni serios. Sin objetivos táctiles de menos de 44 px en las pantallas medidas. Ver `evidence/p1-organizador-proveedor/despues/walk-after.log` |
 | Capturas 390x844 y 375x667, claro y oscuro | `evidence/p1-organizador-proveedor/antes/` y `despues/` |
 
 **Límite de la prueba visual:** la API del recorrido la responden rutas de Playwright (`walk.cjs.txt`). TEST
@@ -68,3 +68,13 @@ la interfaz, no la integración con el servidor real. La integración del servid
   - La tarjeta del organizador va primero en `/celebraciones`, visible a 375x667.
   - `clientEvents` tiene su propio icono (maletín).
   - El título «Mis celebraciones» de la pantalla de destino es del carril del anfitrión y no se cambió.
+
+## Reseña, ronda 3 (FE #281)
+
+- **El 401 final no llegaba al inicio de sesión (ALTA): corregido.** La sesión seguía abierta y la guarda real de `/login` devolvía a la persona a `/celebraciones`. Ahora la tarjeta cierra la sesión (`auth.signOut()`) y después navega. La prueba monta la guarda real (`RedirectIfSignedIn`) y el recorrido de Chromium termina en «Entra a DOne» (`despues/sesion-terminada-*.png`).
+- **No todo 403 es un bloqueo (MEDIA): corregido.**
+  - Solo se recuerda el 403 `…/problems/forbidden` de Identity, que para esta cuenta significa que un ADMIN revocó PROVIDER.
+  - El 403 `…/problems/account-suspended` sigue el camino de sesión terminada.
+  - Cualquier otro 403, por ejemplo de una regla de Kong, es un error que se puede reintentar y no queda guardado.
+  - Cada caso tiene su prueba, y fallan con la tarjeta anterior.
+- **Estado bloqueado compacto (BAJA):** queda un solo aviso, sin el título ni el texto que ofrecían la ficha. «Crear celebración» queda en el primer pliegue a 375x667 (`despues/organizador-bloqueado-por-admin-*.png`).

@@ -19,6 +19,9 @@ PASS axe alta-ficha-organizador-390x844-light: sin críticos/serios []
 PASS eventos-de-mis-clientes-390x844-light: sin desborde horizontal
 NOTE eventos-de-mis-clientes-390x844-light: objetivos < 44 px de alto: []
 PASS axe eventos-de-mis-clientes-390x844-light: sin críticos/serios []
+PASS organizador-bloqueado-por-admin-390x844-light: sin desborde horizontal
+NOTE organizador-bloqueado-por-admin-390x844-light: objetivos < 44 px de alto: []
+PASS axe organizador-bloqueado-por-admin-390x844-light: sin críticos/serios []
 PASS organizador-antiguo-oferta-390x844-light: sin desborde horizontal
 NOTE organizador-antiguo-oferta-390x844-light: objetivos < 44 px de alto: []
 PASS axe organizador-antiguo-oferta-390x844-light: sin críticos/serios []
@@ -43,6 +46,9 @@ PASS axe alta-ficha-organizador-390x844-dark: sin críticos/serios []
 PASS eventos-de-mis-clientes-390x844-dark: sin desborde horizontal
 NOTE eventos-de-mis-clientes-390x844-dark: objetivos < 44 px de alto: []
 PASS axe eventos-de-mis-clientes-390x844-dark: sin críticos/serios []
+PASS organizador-bloqueado-por-admin-390x844-dark: sin desborde horizontal
+NOTE organizador-bloqueado-por-admin-390x844-dark: objetivos < 44 px de alto: []
+PASS axe organizador-bloqueado-por-admin-390x844-dark: sin críticos/serios []
 PASS organizador-antiguo-oferta-390x844-dark: sin desborde horizontal
 NOTE organizador-antiguo-oferta-390x844-dark: objetivos < 44 px de alto: []
 PASS axe organizador-antiguo-oferta-390x844-dark: sin críticos/serios []
@@ -67,6 +73,9 @@ PASS axe alta-ficha-organizador-375x667-light: sin críticos/serios []
 PASS eventos-de-mis-clientes-375x667-light: sin desborde horizontal
 NOTE eventos-de-mis-clientes-375x667-light: objetivos < 44 px de alto: []
 PASS axe eventos-de-mis-clientes-375x667-light: sin críticos/serios []
+PASS organizador-bloqueado-por-admin-375x667-light: sin desborde horizontal
+NOTE organizador-bloqueado-por-admin-375x667-light: objetivos < 44 px de alto: []
+PASS axe organizador-bloqueado-por-admin-375x667-light: sin críticos/serios []
 PASS organizador-antiguo-oferta-375x667-light: sin desborde horizontal
 NOTE organizador-antiguo-oferta-375x667-light: objetivos < 44 px de alto: []
 PASS axe organizador-antiguo-oferta-375x667-light: sin críticos/serios []
@@ -91,7 +100,12 @@ PASS axe alta-ficha-organizador-375x667-dark: sin críticos/serios []
 PASS eventos-de-mis-clientes-375x667-dark: sin desborde horizontal
 NOTE eventos-de-mis-clientes-375x667-dark: objetivos < 44 px de alto: []
 PASS axe eventos-de-mis-clientes-375x667-dark: sin críticos/serios []
+PASS organizador-bloqueado-por-admin-375x667-dark: sin desborde horizontal
+NOTE organizador-bloqueado-por-admin-375x667-dark: objetivos < 44 px de alto: []
+PASS axe organizador-bloqueado-por-admin-375x667-dark: sin críticos/serios []
 PASS organizador-antiguo-oferta-375x667-dark: sin desborde horizontal
 NOTE organizador-antiguo-oferta-375x667-dark: objetivos < 44 px de alto: []
 PASS axe organizador-antiguo-oferta-375x667-dark: sin críticos/serios []
 PASS migración: tras el botón abre /portal/alta
+PASS 401 final: llega a /login?returnTo=%2Fcelebraciones con el formulario de inicio de sesión («Entra a DOne»)
+PASS cuenta suspendida: llega a /login?returnTo=%2Fcelebraciones con el formulario de inicio de sesión («Entra a DOne»)
