@@ -7,6 +7,7 @@ export * from "./session/coordination.js";
 export * from "./identity/client.js";
 export * from "./identity/errors.js";
 export * from "./identity/schemas.js";
+export * from "./identity/places.js";
 export * from "./guards/roles.js";
 export * from "./deep-links/index.js";
 export * from "./deep-links/verification.js";

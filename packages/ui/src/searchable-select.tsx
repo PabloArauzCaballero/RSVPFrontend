@@ -33,7 +33,7 @@ const text = (option: { label: string; count?: number }): string => (option.coun
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
  */
-export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false }: FilterSelectProps<T>) {
+export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false }: FilterSelectProps<T>) {
   const { palette, strings } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -75,6 +75,8 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                   : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing[6], maxHeight: Math.max(240, height * 0.8) }
               ]}
             >
+              {/* With `sheetTitle`, the sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}
+              {sheetTitle ? <Text accessibilityRole="header" aria-level={2} numberOfLines={1} testID={testID ? `${testID}-title` : undefined} style={{ color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '600', paddingHorizontal: spacing[1], paddingTop: spacing[1], flexShrink: 0 }}>{label}</Text> : null}
               <TextInput
                 ref={input}
                 autoFocus

@@ -363,7 +363,7 @@ export const hostEsBO = {
     back: "Volver al perfil",
     details: {
       title: "Datos personales", intro: "Así te ven tu equipo y los proveedores con los que hablas. Tu correo no se cambia desde aquí.",
-      email: "Correo", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHelp: "Con código de país, por ejemplo +591 71234567.", city: "Ciudad",
+      email: "Correo", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHelp: "Con código de país, por ejemplo +591 71234567.", city: "Ciudad", country: "País",
       save: "Guardar cambios", saving: "Guardando…", saved: "Guardamos tus datos.", unchanged: "No hay cambios para guardar.",
       tooLong: "Admite hasta {{max}} caracteres.", invalidPhone: "Revisa el celular: escribe el código de país, por ejemplo +591 71234567.",
       invalid: "Revisa el campo «{{field}}»: no pudimos guardarlo así."
