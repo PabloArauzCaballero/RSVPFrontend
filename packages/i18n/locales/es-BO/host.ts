@@ -67,7 +67,7 @@ export const hostEsBO = {
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", providers: "Proveedores", providerQuotes: "Cotizaciones", label: "Pestañas de la sección" },
   providers: {
     home: {
-      title: "Proveedores para tu evento", inCity: "Con proveedores en {{city}}", nationwide: "Proveedores de toda Bolivia", categoriesLabel: "Categorías de proveedores para tu evento",
+      title: "Proveedores para tu evento", inCity: "Proveedores en {{city}}", nationwide: "Proveedores de toda Bolivia", categoriesLabel: "Categorías de proveedores para tu evento",
       count_one: "{{count}} proveedor", count_other: "{{count}} proveedores", openCategory: "{{name}}: {{count}}",
       seeAll: "Ver todos los proveedores", myQuotes: "Mis cotizaciones", loading: "Cargando proveedores…",
       emptyCityTitle: "Todavía no hay proveedores en {{city}}", emptyCityBody: "Mira los de todo el país: muchos viajan para atender eventos.", widen: "Ver en todo el país",
@@ -77,7 +77,7 @@ export const hostEsBO = {
     list: {
       title: "Proveedores para tu evento", intro: "Proveedores verificados. Pide cotización y llenamos por ti los datos de tu evento.",
       filtersLabel: "Filtrar proveedores", category: "Categoría", allCategories: "Todas las categorías", city: "Ciudad", allBolivia: "Toda Bolivia",
-      maxPrice: "Precio máximo (Bs.)", maxPriceHelp: "Muestra ofertas que empiezan en este monto o menos.", apply: "Aplicar precio", clear: "Quitar filtros",
+      maxPrice: "Precio máximo (Bs.)", maxPriceHelp: "Muestra ofertas que empiezan en este monto o menos.", apply: "Aplicar precio", clear: "Quitar filtros", priceToggle: "Filtrar por precio", priceToggleApplied: "Precio hasta {{price}}",
       resultCount_one: "{{count}} proveedor", resultCount_other: "{{count}} proveedores",
       priceFrom: "Desde {{price}}", verified: "Verificado", sponsored: "Destacado", view: "Ver ficha", viewLabel: "Ver la ficha de {{name}}", loadMore: "Ver más proveedores",
       emptyTitle: "Ningún proveedor coincide con estos filtros", emptyBody: "Prueba con otra categoría o quita el precio máximo.",
@@ -94,7 +94,6 @@ export const hostEsBO = {
       title: "Pedir cotización", intro: "Llenamos los datos de tu evento. Revísalos y envía: {{name}} te responderá por tu correo o teléfono.",
       back: "{{name}}", backLabel: "Volver a la ficha de {{name}}", eventSection: "Tu evento", contactSection: "Cómo te responde",
       prefilled: "Tomamos la fecha, la ciudad y los invitados de tu celebración. Puedes cambiarlos.", guestsHelp: "Tu lista suma {{count}} con acompañantes.",
-      sessionTitle: "Tu sesión terminó", sessionBody: "Vuelve a iniciar sesión para enviar la solicitud. Lo que escribiste sigue aquí.", sessionAction: "Iniciar sesión",
       sentTitle: "Solicitud enviada", sentBody: "{{name}} recibió tu pedido y te responderá a {{email}}.", sentList: "La verás en «Mis cotizaciones».",
       seeMyQuotes: "Ver mis cotizaciones", keepLooking: "Seguir viendo proveedores",
       outOfCoverage: "Este proveedor no atiende en la ciudad que elegiste. Elige otra o deja la ciudad vacía y cuéntale dónde es en el mensaje."

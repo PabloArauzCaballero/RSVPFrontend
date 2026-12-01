@@ -92,7 +92,8 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
     <View style={styles.card} testID="home-providers">
       <View style={{ gap: spacing[1] }}>
         <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.providers.home.title")}</Text>
-        <Text style={styles.muted} testID="home-providers-where">{where}</Text>
+        {/* Where the row looks: said only above a row (or while it loads). An empty city has its own sentence below, never a contradicting subtitle. */}
+        {items.length || categories.isPending ? <Text style={styles.muted} testID="home-providers-where">{where}</Text> : null}
       </View>
       {body}
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing[5], rowGap: spacing[1] }}>

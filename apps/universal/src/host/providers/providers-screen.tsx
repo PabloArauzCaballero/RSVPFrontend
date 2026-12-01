@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
 import { PROVIDER_CITIES, useHostProviderCategories, useHostProviderSearch, type Celebration, type HostProviderCard } from "@rsvp/query-hooks";
-import { CheckMark, FilterSelect, fonts, useColors } from "@rsvp/ui";
+import { CheckMark, FilterSelect, fonts, useColors, useTheme } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { hostProviderPath, withCelebration } from "../routes";
@@ -58,6 +58,8 @@ function ProvidersBody({ celebration, initialCategory, initialCity, onNavigate }
   const [category, setCategory] = useState<string | undefined>(initialCategory || undefined);
   const [priceDraft, setPriceDraft] = useState("");
   const [price, setPrice] = useState("");
+  const [priceOpen, setPriceOpen] = useState(false);
+  const { styles: ui } = useTheme();
   const eventType = celebration.eventTypeCode;
   const maxPriceMinor = price ? Number(price) * MINOR_PER_UNIT : undefined;
 
@@ -81,22 +83,28 @@ function ProvidersBody({ celebration, initialCategory, initialCity, onNavigate }
     <View style={{ gap: spacing[5] }}>
       <View accessibilityRole="search" aria-label={t("host.providers.list.filtersLabel")} style={[styles.card, { gap: spacing[4] }]} testID="host-providers-filters">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[4] }}>
-          <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0, gap: spacing[1] }}>
-            <Text style={styles.label}>{t("host.providers.list.category")}</Text>
+          <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0 }}>
+            <Text style={ui.label}>{t("host.providers.list.category")}</Text>
             <FilterSelect label={t("host.providers.list.category")} value={category ?? ""} onChange={chooseCategory} options={categoryOptions} testID="host-providers-category" />
           </View>
-          <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0, gap: spacing[1] }}>
-            <Text style={styles.label}>{t("host.providers.list.city")}</Text>
+          <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0 }}>
+            <Text style={ui.label}>{t("host.providers.list.city")}</Text>
             <FilterSelect label={t("host.providers.list.city")} value={city ?? ""} onChange={chooseCity} testID="host-providers-city"
               options={[{ value: "", label: t("host.providers.list.allBolivia") }, ...PROVIDER_CITIES.map((item) => ({ value: item.slug, label: item.name }))]} />
           </View>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: spacing[3] }}>
-          <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0 }}>
-            <Field label={t("host.providers.list.maxPrice")} help={t("host.providers.list.maxPriceHelp")} value={priceDraft} onChange={(value) => setPriceDraft(value.replace(/[^0-9]/g, "").slice(0, 9))} keyboardType="number-pad" onSubmit={() => setPrice(priceDraft)} testID="host-providers-price" />
+        {/* The price sits behind one control (with the applied amount in its name), so on a 375 × 667 phone the first results show under the filters. */}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: priceOpen }} aria-expanded={priceOpen} onPress={() => setPriceOpen((open) => !open)} style={{ minHeight: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start" }} testID="host-providers-price-toggle">
+          <Text style={{ color: palette.text, fontFamily: fonts.sans, fontWeight: "600", textDecorationLine: "underline" }}>{price ? t("host.providers.list.priceToggleApplied", { price: formatMinor(Number(price) * MINOR_PER_UNIT, "BOB", locale) }) : t("host.providers.list.priceToggle")}</Text>
+        </Pressable>
+        {priceOpen ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: spacing[3] }}>
+            <View style={{ flexGrow: 1, flexBasis: 220, minWidth: 0 }}>
+              <Field label={t("host.providers.list.maxPrice")} help={t("host.providers.list.maxPriceHelp")} value={priceDraft} onChange={(value) => setPriceDraft(value.replace(/[^0-9]/g, "").slice(0, 9))} keyboardType="number-pad" onSubmit={() => setPrice(priceDraft)} testID="host-providers-price" />
+            </View>
+            <ActionButton icon="search" variant="secondary" label={t("host.providers.list.apply")} onPress={() => setPrice(priceDraft)} testID="host-providers-apply" />
           </View>
-          <ActionButton icon="search" variant="secondary" label={t("host.providers.list.apply")} onPress={() => setPrice(priceDraft)} testID="host-providers-apply" />
-        </View>
+        ) : null}
         {filtered ? (
           <Pressable accessibilityRole="button" onPress={clear} style={{ minHeight: MIN_TOUCH, justifyContent: "center", alignSelf: "flex-start" }} testID="host-providers-clear">
             <Text style={{ color: palette.primary, fontFamily: fonts.sans, fontWeight: "600", textDecorationLine: "underline" }}>{t("host.providers.list.clear")}</Text>

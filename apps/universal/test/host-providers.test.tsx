@@ -1,4 +1,5 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { createApiClient, toApiError } from "@rsvp/api-client";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,9 +10,10 @@ import { MyQuotesScreen } from "../src/host/providers/my-quotes-screen";
 import { HostProviderSheetScreen } from "../src/host/providers/provider-sheet-screen";
 import { HostProvidersScreen } from "../src/host/providers/providers-screen";
 import { HostQuoteScreen } from "../src/host/providers/quote-screen";
+import { resetQuoteDrafts } from "../src/host/providers/quote-draft";
 import { resolveCity } from "../src/host/providers/parts";
 import { hostNav, hostProvidersListPath } from "../src/host/routes";
-import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, type Call } from "./support";
+import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, renderApp, type Call } from "./support";
 
 /**
  * P2 · «Proveedores para tu evento» in the host's app: the Inicio row, the full screen with filters, the provider's sheet, «Pedir cotización» with the event's data
@@ -20,7 +22,7 @@ import { baseHandlers, CELEBRATION, fakeClient, HttpFailure, renderApp, type Cal
  */
 
 const navigate = vi.fn();
-afterEach(() => { navigate.mockReset(); vi.restoreAllMocks(); });
+afterEach(() => { navigate.mockReset(); vi.restoreAllMocks(); resetQuoteDrafts(); });
 
 const PROVIDER_ID = "11111111-1111-4111-8111-111111111111";
 const LISTING = "22222222-2222-4222-8222-222222222222";
@@ -54,7 +56,7 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
     const section = await screen.findByTestId("home-providers");
     expect(within(section).getByText("Proveedores para tu evento")).toBeTruthy();
-    expect(within(section).getByTestId("home-providers-where").textContent).toBe("Con proveedores en Cochabamba");
+    expect(within(section).getByTestId("home-providers-where").textContent).toBe("Proveedores en Cochabamba");
     const row = await within(section).findByTestId("home-providers-row");
     expect(within(row).getByText("Salones")).toBeTruthy();
     expect(within(row).getByText("3 proveedores")).toBeTruthy();
@@ -72,6 +74,8 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     const { client, calls } = fakeClient(catalogue({ "GET /providers/categories": (call: Call) => (query(call).get("city") ? { items: [] } : CATEGORIES) }));
     renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect((await screen.findByTestId("home-providers-empty-city")).textContent).toContain("Todavía no hay proveedores en Cochabamba");
+    // No subtitle that contradicts the empty sentence («Proveedores en Cochabamba» above «Todavía no hay proveedores en Cochabamba»).
+    expect(screen.queryByTestId("home-providers-where")).toBeNull();
     fireEvent.click(screen.getByTestId("home-providers-widen"));
     expect(await screen.findByTestId("home-providers-row")).toBeTruthy();
     expect(screen.getByTestId("home-providers-where").textContent).toBe("Proveedores de toda Bolivia");
@@ -113,9 +117,12 @@ describe("P2 · the full screen", () => {
     expect(screen.getByTestId("host-providers-count").textContent).toBe("1 proveedor");
     const searches = () => calls.filter((call) => call.path === "/providers" && query(call).get("view") === "host").map((call) => Object.fromEntries(query(call)));
     expect(searches()[0]).toEqual({ view: "host", groupBy: "provider", category: "fotografia", city: "cochabamba", eventType: "WEDDING", page: "1", pageSize: "12" });
+    expect(screen.queryByTestId("host-providers-price")).toBeNull();
+    fireEvent.click(screen.getByTestId("host-providers-price-toggle"));
     fireEvent.change(screen.getByTestId("host-providers-price"), { target: { value: "2.500x" } });
     fireEvent.click(screen.getByTestId("host-providers-apply"));
     await waitFor(() => expect(searches().at(-1)?.maxPriceMinor).toBe("250000"));
+    expect(screen.getByTestId("host-providers-price-toggle").textContent).toMatch(/^Precio hasta Bs/);
     fireEvent.click(within(card).getByTestId("host-view-provider-foto-andina"));
     expect(navigate).toHaveBeenCalledWith("/evento/proveedores/foto-andina?c=c-1");
   });
@@ -216,15 +223,68 @@ describe("P2 · «Pedir cotización» with the event's data filled in", () => {
     expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("Boda en Tiquipaya");
   });
 
-  it("an expired session offers to sign in again and come back here", async () => {
-    const { client } = fakeClient(catalogue({ [`POST /providers/${PROVIDER_ID}/quotes`]: () => new HttpFailure(401) }));
-    renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, client);
+  it("a session that ends while sending: the real API client ends it (no false promise on screen) and what was typed is there after signing in again", async () => {
+    resetQuoteDrafts();
+    const handlers = catalogue();
+    const onUnauthorized = vi.fn();
+    const fetchFn = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
+      if (method === "POST" && url.pathname === `/providers/${PROVIDER_ID}/quotes`) return json(401, { title: "Unauthorized", status: 401 });
+      const handler = (handlers as Record<string, (call: Call) => unknown>)[`${method} ${url.pathname}`];
+      return handler ? json(200, handler({ method, path: url.pathname, url: `${url.pathname}${url.search}`, body: undefined, headers: new Headers() })) : json(404, { title: "Not found", status: 404 });
+    };
+    const real = createApiClient({
+      baseUrl: "http://gw.test", fetchFn,
+      tokenStore: { getAccessToken: async () => "a.b.c", getRefreshToken: async () => "r", setTokens: async () => undefined, clear: async () => undefined },
+      refreshSession: { refresh: async () => { throw toApiError(401, "test", { title: "Session ended", status: 401 }); } },
+      onUnauthorized
+    });
+    const first = renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, real);
     await screen.findByTestId("host-quote-form");
     await waitFor(() => expect((screen.getByTestId("host-quote-email") as HTMLInputElement).value).toBe("ana@correo.bo"));
     fireEvent.click(screen.getByText(/Cobertura completa/));
+    fireEvent.change(screen.getByTestId("host-quote-message"), { target: { value: "Boda en Tiquipaya, 150 personas" } });
     fireEvent.click(screen.getAllByTestId("host-quote-submit")[0]!);
-    fireEvent.click(await screen.findByTestId("host-quote-signin"));
-    expect(navigate.mock.calls.at(-1)?.[0]).toContain(encodeURIComponent("/evento/proveedores/foto-andina/cotizar?c=c-1"));
+    // The client could not refresh: it ended the session (the route guard then opens «Entra a DOne» with returnTo). The form promises nothing it cannot keep.
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/sigue aquí/)).toBeNull();
+    first.unmount();
+    // Back after signing in: the same user, celebration and provider find what they wrote.
+    renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, fakeClient(catalogue()).client);
+    await screen.findByTestId("host-quote-form");
+    expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("Boda en Tiquipaya, 150 personas");
+    // Another account on this device does not.
+    cleanup();
+    renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, fakeClient(catalogue()).client, { ...HOST, userId: "u-otra" });
+    await screen.findByTestId("host-quote-form");
+    expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a sent request forgets the draft; «future» is the celebration's calendar, not the provider's", async () => {
+    resetQuoteDrafts();
+    // 23:30 UTC on 19 December: still the 19th in La Paz (the celebration), already the 20th in Tokyo (this provider's zone).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T23:30:00Z") });
+    const posted: Call[] = [];
+    const { client } = fakeClient(catalogue({
+      [`GET /providers/${PROVIDER_ID}`]: () => ({ ...PROFILE, timeZone: "Asia/Tokyo" }),
+      [`POST /providers/${PROVIDER_ID}/quotes`]: (call: Call) => { posted.push(call); return { id: "44444444-4444-4444-8444-444444444444", providerId: PROVIDER_ID, status: "REQUESTED", leadId: "l", disclaimer: "x", listings: [] }; }
+    }));
+    try {
+      const view = renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, client);
+      await screen.findByTestId("host-quote-form");
+      await waitFor(() => expect((screen.getByTestId("host-quote-email") as HTMLInputElement).value).toBe("ana@correo.bo"));
+      fireEvent.click(screen.getByText(/Cobertura completa/));
+      fireEvent.change(screen.getByTestId("host-quote-message"), { target: { value: "Hola" } });
+      fireEvent.click(screen.getAllByTestId("host-quote-submit")[0]!);
+      expect(await screen.findByTestId("host-quote-sent")).toBeTruthy();
+      expect((posted[0]?.body as { eventDate: string }).eventDate).toBe("2026-12-19");
+      view.unmount();
+      renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, client);
+      await screen.findByTestId("host-quote-form");
+      expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("");
+    } finally { vi.useRealTimers(); }
   });
 });
 

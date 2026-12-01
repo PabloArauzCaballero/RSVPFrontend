@@ -80,7 +80,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     list: {
       title: "Providers for your event", intro: "Verified providers. Ask for a quote and we fill in your event details for you.",
       filtersLabel: "Filter providers", category: "Category", allCategories: "All categories", city: "City", allBolivia: "All of Bolivia",
-      maxPrice: "Maximum price (Bs.)", maxPriceHelp: "Shows offers that start at this amount or less.", apply: "Apply price", clear: "Clear filters",
+      maxPrice: "Maximum price (Bs.)", maxPriceHelp: "Shows offers that start at this amount or less.", apply: "Apply price", clear: "Clear filters", priceToggle: "Filter by price", priceToggleApplied: "Price up to {{price}}",
       resultCount_one: "{{count}} provider", resultCount_other: "{{count}} providers",
       priceFrom: "From {{price}}", verified: "Verified", sponsored: "Featured", view: "See details", viewLabel: "See the details of {{name}}", loadMore: "See more providers",
       emptyTitle: "No provider matches these filters", emptyBody: "Try another category or remove the maximum price.",
@@ -97,7 +97,6 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       title: "Ask for a quote", intro: "We filled in your event details. Check them and send: {{name}} will answer by your e-mail or phone.",
       back: "{{name}}", backLabel: "Back to the details of {{name}}", eventSection: "Your event", contactSection: "How they answer you",
       prefilled: "We took the date, the city and the guests from your celebration. You can change them.", guestsHelp: "Your list adds up to {{count}} with companions.",
-      sessionTitle: "Your session ended", sessionBody: "Sign in again to send the request. What you typed is still here.", sessionAction: "Sign in",
       sentTitle: "Request sent", sentBody: "{{name}} got your request and will answer at {{email}}.", sentList: "You will find it in «My quotes».",
       seeMyQuotes: "See my quotes", keepLooking: "Keep looking at providers",
       outOfCoverage: "This provider does not work in the city you picked. Pick another one, or leave the city empty and say where it is in the message."

@@ -12,7 +12,7 @@ Fecha de la evidencia: 2026-12-01.
 | Navegación | Inicio tenía una sola pantalla. | Inicio tiene tres pestañas: Resumen, Proveedores y Cotizaciones. |
 | `/evento/proveedores` (nueva) | — | Filtros de categoría, ciudad («Toda Bolivia» incluida) y precio máximo. Lista con foto, verificado, destacado y precio «desde». Estados de carga, error, vacío y vacío por ciudad con «Ver en todo el país». |
 | `/evento/proveedores/{slug}` (nueva) | — | Ficha dentro de la app: fotos, servicios con precio, cobertura, dirección y horario, y el contacto que habilitó el proveedor tras el aviso de la plataforma. Todo contacto pasa por `/r/{listingId}` con `surface=APP`. Acción principal: «Pedir cotización». |
-| `/evento/proveedores/{slug}/cotizar` (nueva) | — | Formulario con fecha, ciudad e invitados ya llenos, y nombre, correo y teléfono de la cuenta. La fecha sale en la zona de la celebración y los invitados incluyen acompañantes (guest-rsvp). `POST /providers/{id}/quotes` va con la sesión del anfitrión y `origin {APP, celebrationId, eventType}`. Muestra un error propio para `OUT_OF_COVERAGE`, la sesión vencida y los límites. Lo escrito se conserva tras cualquier error. |
+| `/evento/proveedores/{slug}/cotizar` (nueva) | — | Formulario con fecha, ciudad e invitados ya llenos, y nombre, correo y teléfono de la cuenta. La fecha sale en la zona de la celebración, igual que la validación de «fecha futura», y los invitados incluyen acompañantes (guest-rsvp). `POST /providers/{id}/quotes` va con la sesión del anfitrión y `origin {APP, celebrationId, eventType}`. Muestra un error propio para `OUT_OF_COVERAGE` y los límites. Lo escrito se conserva tras cualquier error, **incluso si la sesión termina** (`quote-draft.ts`): queda en memoria por usuario, celebración y proveedor, y vuelve al formulario después de iniciar sesión. |
 | `/evento/cotizaciones` (nueva) | — | «Mis cotizaciones»: proveedor, ofertas, día, invitados, presupuesto y ciudad. El estado se dice con palabras y uno desconocido se lee como «Enviada». Paginación por cursor, vacío con «Buscar proveedores» y error con reintento. |
 
 Decisión de diseño: la app lee el catálogo con `view=host` (BE 3.16.0) y no con `view=marketplace`. El interruptor `GUEST_MARKETPLACE` del carril P3 apaga la pestaña del invitado, no la herramienta del anfitrión.
@@ -41,7 +41,7 @@ i18n: `es-BO` y `en-US` (`host.providers.*`, `host.tabs.providers|providerQuotes
 
 Montaje del recorrido (scripts en `docs/progress/evidence/p2-proveedores-anfitrion/`):
 
-- `stack.mjs` levanta **el servicio real provider-catalog** de la rama BE. Corre sobre PostgreSQL 16 con migraciones de producción, un rol sin superusuario y FORCE RLS, y se siembra por su propia API HTTP con 6 proveedores verificados en La Paz y Cochabamba. Usa además un gateway local que envía `/providers`, `/listings` y `/r` a ese servicio y el resto al contract mock del FE (`scripts/visual-mock.ts`). El único fixture es que la dirección del lugar de la celebración demo nombra La Paz.
+- `stack.mjs` (las fotos de prueba están en `media/`) levanta **el servicio real provider-catalog** de la rama BE. Corre sobre PostgreSQL 16 con migraciones de producción, un rol sin superusuario y FORCE RLS, y se siembra por su propia API HTTP con 6 proveedores verificados en La Paz y Cochabamba. Usa además un gateway local que envía `/providers`, `/listings` y `/r` a ese servicio y el resto al contract mock del FE (`scripts/visual-mock.ts`). El único fixture es que la dirección del lugar de la celebración demo nombra La Paz.
 - Expo web (`expo start --web`) apunta a ese gateway con una sesión de anfitrión firmada en RS256, la misma que valida el servicio real.
 - `walk.cjs` corre en Chromium 1243 con 390×844 y 375×667, claro y oscuro, `es-BO` y `deviceScaleFactor` 2. En cada vista revisa el desborde horizontal, los controles de menos de 44×44 y axe (wcag2a/aa, 21aa, 22aa).
 
@@ -53,6 +53,20 @@ Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada ·
 
 - Después: `evidence/p2-proveedores-anfitrion/despues-390x844-light.png`, `despues-390x844-dark.png`, `despues-375x667-light.png`, `despues-375x667-dark.png`.
 - Antes (base, mismo montaje con `GUEST_MARKETPLACE=on`): `antes-390x844.png` y `antes-375x667.png` (Inicio al final y vista previa con el botón que abría el navegador, claro y oscuro).
+
+## Ronda 2: revisión del 2026-12-01
+
+- **401 (bloqueante):** el formulario ya no muestra un aviso propio de sesión vencida. Ese aviso nunca aparecía, porque el `api-client` renueva la sesión o la cierra, y la guarda lleva a «Entra a DOne» con `returnTo`. Lo escrito y las ofertas elegidas quedan en memoria (`quote-draft.ts`, clave usuario|celebración|proveedor) y vuelven al formulario al regresar. Prueba con el `api-client` **real** (`createApiClient`): el POST da 401 y falla la renovación, así que se llama a `onUnauthorized` y no aparece ninguna promesa en pantalla. Al volver se recupera el mensaje y otra cuenta no lo ve. Una cotización enviada borra el borrador. Mutación: sin restaurar el borrador, la prueba falla.
+- **Fecha futura:** ahora se compara con el calendario de la celebración (`todayIn(celebration.timeZone)`), no con el del proveedor. La prueba usa un proveedor en Tokio y un evento «hoy» en La Paz, y falla con la zona del proveedor.
+- **Inicio:** el subtítulo «Proveedores en {ciudad}» (es-BO y en-US ya dicen lo mismo) solo aparece sobre una fila. Con la ciudad vacía queda solo la frase del vacío.
+- **375×667:**
+  - el precio de la lista va detrás de «Filtrar por precio», con el monto aplicado en el nombre del control;
+  - la ciudad del formulario es un selector cerrado (`FilterSelect`) y ya no despliega las 10 opciones en línea;
+  - todas las etiquetas usan el estilo `label` del tema.
+- **Tras enviar:** en web, la pantalla vuelve arriba (el `role="main"` del marco queda con `scrollTop = 0`, medido en el recorrido). En iOS, el lector de pantalla pasa a la confirmación.
+- **Cambio de celebración:** el formulario lleva `key` = celebración|proveedor, así que no arrastra el borrador de otra.
+- **Recorrido reproducible:** las fotos de prueba se commitearon (`evidence/p2-proveedores-anfitrion/media/`, 52 KB) y `stack.mjs` quedó actualizado (CORS y token largo).
+- Se repitió el recorrido completo: 28 comprobaciones sin problemas (0 desborde, 0 objetivos de menos de 44 px, axe sin críticos ni serios, 4/4 cotizaciones, 0 botones de navegador). Las capturas de «después» se regeneraron.
 
 ## Lo que NO se probó (Verificación pendiente del integrador)
 
