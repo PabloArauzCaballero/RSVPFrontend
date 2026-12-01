@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { SIGN_UP_CITIES, validateRegistration, type Role, type Session } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
+import { acceptedLegalVersion } from "@rsvp/i18n";
 import { Checkbox, FilterSelect, StickyActions } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
@@ -81,7 +82,7 @@ export function LegacyRegisterScreen({ onNavigate, returnTo = null }: AuthScreen
     };
     await submitState.run(async () => {
       await auth.register({
-        email: form.email, password: form.password, role: form.role, termsVersion: t("legal.version"),
+        email: form.email, password: form.password, role: form.role, termsVersion: acceptedLegalVersion(t),
         givenName: form.givenName, familyName: form.familyName, phone: form.phone, city: form.city, country: form.country,
         locale, timeZone: deviceTimeZone(), marketingOptIn: form.marketingOptIn
       }, prepare);

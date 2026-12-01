@@ -64,12 +64,17 @@ describe("B6 · legal texts", () => {
     ]);
   });
 
-  it("L5 · the version line of a draft shows the bare version and no effective date; a final one shows the date", async () => {
+  it("L5 · the version line shows the version and the date it took effect", async () => {
     const { legalVersionLine } = await import("../src/index.js");
-    const fake = (version: string) => (key: string, values?: Readonly<Record<string, string | number>>) =>
-      key === "legal.version" ? version : key === "legal.effectiveDate" ? "1 de enero" : createTranslator("es-BO")(key, values);
-    expect(legalVersionLine(fake("2027-01-01-borrador"))).toBe("Borrador de la versión 2027-01-01 · Preparado el 1 de enero. Todavía no está vigente.");
-    expect(legalVersionLine(fake("2027-01-01"))).toBe("Versión 2027-01-01 · Vigente desde el 1 de enero");
+    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-01 · Vigente desde el 1 de diciembre de 2026");
+    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-01 · In effect since December 1, 2026");
+  });
+
+  it("L5 · sign-up can only send a dated release as termsVersion, never a draft", async () => {
+    const { acceptedLegalVersion } = await import("../src/index.js");
+    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-01");
+    const fake = (version: string) => (key: string) => key === "legal.version" ? version : key;
+    for (const version of ["2026-12-01-borrador", "Borrador-2026", "legal.version", ""]) expect(() => acceptedLegalVersion(fake(version))).toThrow(/cannot be accepted/);
   });
 
   it("L5 · marks the missing legal details and splits a text around them", async () => {
@@ -79,16 +84,29 @@ describe("B6 · legal texts", () => {
     expect(legalSegments("Hola [NIT] fin")).toEqual([{ text: "Hola ", placeholder: false }, { text: "[NIT]", placeholder: true }, { text: " fin", placeholder: false }]);
   });
 
-  it("L5 · a final version (without -borrador) cannot be published while a legal detail is still a placeholder; es-BO and en-US carry the same ones", async () => {
-    const { LEGAL_DOCUMENTS, isDraftLegalVersion, legalPlaceholders } = await import("../src/index.js");
-    const all = (locale: "es-BO" | "en-US"): string[] => {
+  it("L5 · only the company details are left as placeholders, the same in es-BO and en-US; the contact mailboxes are real", async () => {
+    const { LEGAL_DOCUMENTS, legalPlaceholders } = await import("../src/index.js");
+    const bodies = (locale: "es-BO" | "en-US"): string => {
       const t = createTranslator(locale);
-      return Object.entries(LEGAL_DOCUMENTS).flatMap(([document, { sections }]) => sections.map((section) => t(`legal.${document}.sections.${section}.body`))).flatMap(legalPlaceholders);
+      return Object.entries(LEGAL_DOCUMENTS).flatMap(([document, { sections }]) => sections.map((section) => t(`legal.${document}.sections.${section}.body`))).join("\n");
     };
-    const es = [...new Set(all("es-BO"))].sort();
-    expect([...new Set(all("en-US"))].sort()).toEqual(es);
-    expect(es).toEqual(expect.arrayContaining(["[RAZÓN SOCIAL]", "[NIT]", "[DOMICILIO]", "[CORREO DE PRIVACIDAD]"]));
-    if (!isDraftLegalVersion(createTranslator("es-BO")("legal.version"))) expect(es).toEqual([]);
+    for (const locale of ["es-BO", "en-US"] as const) {
+      expect([...new Set(legalPlaceholders(bodies(locale)))].sort()).toEqual(["[DOMICILIO]", "[NIT]", "[RAZÓN SOCIAL]"]);
+      expect(bodies(locale)).toMatch(/privacidad@doneapp\.events/);
+      expect(bodies(locale)).toMatch(/contacto@doneapp\.events/);
+    }
+  });
+
+  it("L5 · release gate: TEST accepts the placeholders, production fails while one is left, and no channel accepts a draft version", async () => {
+    const { legalReleaseProblems } = await import("../src/index.js");
+    const es = createTranslator("es-BO");
+    expect(legalReleaseProblems(es, "test")).toEqual([]);
+    expect(legalReleaseProblems(es, "production")).toEqual(["legal texts still have placeholders: [RAZÓN SOCIAL], [NIT], [DOMICILIO]"]);
+    const filled = (key: string): string => es(key).replaceAll("[RAZÓN SOCIAL]", "Ejemplo S.R.L.").replaceAll("[NIT]", "123").replaceAll("[DOMICILIO]", "La Paz");
+    expect(legalReleaseProblems(filled, "production")).toEqual([]);
+    const draft = (key: string): string => key === "legal.version" ? "2026-12-01-borrador" : filled(key);
+    expect(legalReleaseProblems(draft, "test")).toHaveLength(1);
+    expect(legalReleaseProblems(draft, "production")).toHaveLength(1);
   });
 
   it("L5 · the privacy policy covers every subject the product needs, with tú and never voseo", async () => {

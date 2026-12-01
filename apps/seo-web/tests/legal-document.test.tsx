@@ -11,15 +11,17 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     const t = createTranslator("es-BO");
     const { container } = render(<LegalDocumentPage document="privacy" t={t} />);
     expect(screen.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeTruthy();
-    expect(screen.getByText("Borrador de la versión 2026-11-30 · Preparado el 30 de noviembre de 2026. Todavía no está vigente.")).toBeTruthy();
-    expect(screen.getByRole("note").textContent).toMatch(/Borrador/);
+    expect(screen.getByText("Versión 2026-12-01 · Vigente desde el 1 de diciembre de 2026")).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(container.textContent).not.toMatch(/borrador/i);
     const index = screen.getByRole("navigation", { name: "En esta página" });
     const links = within(index).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(LEGAL_DOCUMENTS.privacy.sections.map((section) => `#${section}`));
     for (const section of LEGAL_DOCUMENTS.privacy.sections) expect(container.querySelector(`section#${section}`)).not.toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Si eres proveedor" })).toBeTruthy();
     const marks = [...container.querySelectorAll("mark.legal-placeholder")].map((mark) => mark.textContent);
-    expect(marks).toEqual(expect.arrayContaining(["[RAZÓN SOCIAL]", "[NIT]", "[DOMICILIO]", "[CORREO DE PRIVACIDAD]"]));
+    expect([...new Set(marks)].sort()).toEqual(["[DOMICILIO]", "[NIT]", "[RAZÓN SOCIAL]"]);
+    expect(container.textContent).toMatch(/privacidad@doneapp\.events/);
     expect(screen.getByRole("link", { name: "Volver al índice" }).getAttribute("href")).toBe("#indice");
     // Anchors of the previous layout still land on the section that now covers the subject.
     expect(container.querySelector("#android")?.closest("section")?.id).toBe("app");
@@ -34,8 +36,7 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     expect(screen.getByRole("link", { name: "Privacy policy" }).getAttribute("href")).toBe("/privacidad");
   });
 
-  it("a draft stays out of search engines", () => {
-    const metadata = legalMetadata("privacy", createTranslator("es-BO"), "es-BO");
-    expect(metadata.robots).toEqual({ index: false, follow: true });
+  it("both pages are indexable: a dated release never carries a robots noindex", () => {
+    for (const document of ["privacy", "terms"] as const) expect(legalMetadata(document, createTranslator("es-BO"), "es-BO").robots).toEqual({ index: true, follow: true });
   });
 });

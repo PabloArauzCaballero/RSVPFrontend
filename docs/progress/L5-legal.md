@@ -23,7 +23,23 @@ Rama `fix/l5-legal`, base `chore/deploy-contabo-coolify`. Fecha: 2026-11-30. Bug
 
 ## Versión
 
-`2026-11-30-borrador`. El texto tiene marcadores y no lo revisó un abogado, así que las dos superficies muestran el aviso de borrador y seo-web lo sirve con `noindex`. Una prueba impide publicar una versión sin `-borrador` mientras quede un marcador. Esa versión es la que se envía a Identity al registrarse (`termsVersion`; el BE solo exige `[A-Za-z0-9._-]{1,64}`).
+`2026-12-01` (antes `2026-11-30-borrador`). Es la que se envía a Identity al registrarse (`termsVersion`, mediante `acceptedLegalVersion`, que rechaza todo lo que no sea una fecha `AAAA-MM-DD`). Desde la ronda 3 ya no hay versión «borrador»: ni aviso de borrador ni `noindex`.
+
+## Nota interna: revisión de un abogado antes de producción
+
+**El texto nuevo reemplaza al anterior por decisión del dueño, pero un abogado boliviano tiene que revisarlo antes de publicarlo en producción** (P6, B6 sigue «Parcial» en el catálogo). Esta nota es interna y no aparece en la página pública. Puntos de fondo que no validó nadie con formación jurídica:
+
+- edad mínima de 18 años (`minors`, `eligibility`);
+- plazo de respuesta de 15 días hábiles (`rights`, `consumer`);
+- aviso de cambios por correo y con antelación (`changes`, `availability`);
+- jurisdicción en los jueces del domicilio de la empresa, sin perjuicio del fuero del consumidor (`law`);
+- consentimiento a transferencias internacionales y cláusulas tipo de la UE (`transfers`);
+- cesión de datos si la empresa se vende o se fusiona (`sharing` › Otros casos);
+- base de «interés legítimo» y referencia al RGPD (`purposes`, `transfers`);
+- licencia del contenido con derecho a adaptarlo y traducirlo (`content`);
+- facturación a proveedores por clic y su conservación (`purposes`, `retention`).
+
+Faltan además los datos de la empresa, que quedan como marcadores visibles: `[RAZÓN SOCIAL]`, `[NIT]` y `[DOMICILIO]`. El build de producción falla mientras quede alguno (`check:legal-release`, ver `docs/runbooks/releases.md`); TEST puede publicarlos.
 
 ## Evidencia (2026-11-30, sandbox en la nube)
 
@@ -76,3 +92,17 @@ Nota: `src/push/lifecycle.tsx(73)` falla en typecheck solo cuando existe `apps/u
 - Copias externas: el texto ya no dice que el proveedor «no puede leer» la copia. En `rsvp-backup.sh` solo los volcados de Postgres pasan por `age`; los buckets `rsvp-media`, `provider-documents` y `provider-media` se copian con `mc mirror` sin cifrado propio. Ahora se distingue la copia de las bases de datos, cifrada con nuestra clave, de la de fotos y documentos de verificación, protegida por el cifrado en reposo del proveedor. También se nombran los documentos KYP. Una prueba impide volver a la frase anterior.
 - Nueva aceptación: los dos textos dejan de prometer que «te pediremos aceptarla otra vez», porque el producto no puede hacerlo todavía (`PATCH /users/me` rechaza `termsVersion`). Prometen aviso por correo antes de aplicar un cambio, que no se aplica a tus datos un cambio que necesite tu consentimiento hasta tenerlo, y la opción de borrar la cuenta antes de esa fecha. Una prueba impide volver a prometer la nueva aceptación sin el flujo.
 - Siguen para el dueño: la revisión del abogado, los correos y quitar `-borrador` al completar los marcadores.
+
+## Ronda 3 (2026-12-01, decisiones del integrador)
+
+- Correos: vuelven `privacidad@doneapp.events` y `contacto@doneapp.events`, los que estaban desplegados. Solo `[RAZÓN SOCIAL]`, `[NIT]` y `[DOMICILIO]` quedan como marcadores. Los demás se resolvieron sin inventar datos:
+  - `[MATRÍCULA DE COMERCIO]`: se quitó la mención;
+  - `[PROVEEDOR DE COPIAS EXTERNAS]`: «Backblaze o Cloudflare (Estados Unidos), el que usemos para las copias externas» (D-8 aún no eligió; los dos son empresas de EE. UU.);
+  - `[PLAZO DE CONSERVACIÓN DE CLICS]`: «el tiempo necesario para las estadísticas y la facturación de cada proveedor» y, al borrar la celebración, se quita el vínculo, que es lo que hace el BE hoy (`lead` no tiene depuración por plazo; `eraseCelebrationLeads` lo desvincula al borrar la celebración). Fijar un plazo es parte de la revisión legal;
+  - `[CIUDAD]`: «los jueces de la ciudad del domicilio indicado al inicio de estos términos».
+- Versión `2026-12-01` sin sufijo. Se retiró todo lo de «borrador»: aviso, `updatedDraft`, `isDraftLegalVersion` y `noindex` (las dos páginas vuelven a ser indexables, como la base). Esto cierra también el aviso con `border-left` de 4 px que señaló L6.
+- Protecciones:
+  - `acceptedLegalVersion` (registro y registro anterior): solo envía una fecha `AAAA-MM-DD`; con «borrador» o una clave ausente, falla. Prueba en `resources.test.ts`.
+  - `legalReleaseProblems` y `check:legal-release`: un build de producción falla con marcadores; TEST no. Imágenes de Coolify (`RSVP_RELEASE_CHANNEL`) y EAS `production`. Prueba de los tres casos en `resources.test.ts`.
+- L6 (comentario en el PR): «← Volver» arriba a la izquierda cuando hay historial (`router.canGoBack()`), con prueba; el logo tiene 24 pt de aire antes del título.
+- Nota interna de revisión legal: sección «Nota interna» de este archivo, no en la página pública.

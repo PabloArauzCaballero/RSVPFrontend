@@ -1,13 +1,11 @@
 import { useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import { LEGAL_DOCUMENTS, isDraftLegalVersion, legalBlocks, legalSegments, legalVersionLine, type LegalDocument } from "@rsvp/i18n";
+import { LEGAL_DOCUMENTS, legalBlocks, legalSegments, legalVersionLine, type LegalDocument } from "@rsvp/i18n";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { Logo, fonts, useColors, useReducedMotion } from "@rsvp/ui";
 import { useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
 import { TextLink, useAuthFocusRing, useAuthStyles } from "../auth/auth-ui";
-
-export { isDraftLegalVersion };
 
 /** Comfortable reading on a phone: ~16–17 px text with generous leading, never wider than a line of ~70 characters. */
 const READING_WIDTH = 680;
@@ -17,15 +15,15 @@ const BODY_LEADING = 28;
 /**
  * B6 / L5 · The privacy policy or the terms inside the app (web, iOS and Android, without the public site). Same copy, order and
  * section anchors as seo-web's /privacidad and /terminos, from `@rsvp/i18n`. The index jumps to each section (scroll plus screen-reader
- * focus on its heading), without animation when the person asked for reduced motion.
+ * focus on its heading), without animation when the person asked for reduced motion. People arrive from sign-up or from an
+ * invitation, so when there is somewhere to go back to, a «← Volver» link sits at the top left, as on every other screen (L6).
  */
-export function LegalScreen({ document, onNavigate }: { readonly document: LegalDocument; readonly onNavigate: (href: string) => void }): ReactNode {
+export function LegalScreen({ document, onNavigate, onBack }: { readonly document: LegalDocument; readonly onNavigate: (href: string) => void; readonly onBack?: () => void }): ReactNode {
   const auth = useAuthStyles();
   const focusRing = useAuthFocusRing();
   const palette = useColors();
   const reduced = useReducedMotion();
   const t = useT();
-  const version = t("legal.version");
   const other: LegalDocument = document === "privacy" ? "terms" : "privacy";
   const { sections } = LEGAL_DOCUMENTS[document];
 
@@ -53,10 +51,8 @@ export function LegalScreen({ document, onNavigate }: { readonly document: Legal
     <ScrollView ref={scroll} style={auth.root} contentContainerStyle={auth.panelContentNarrow}>
       <View onLayout={(event) => { columnY.current = event.nativeEvent.layout.y; }} style={{ width: "100%", maxWidth: READING_WIDTH, gap: spacing[8] }}>
         <View style={{ gap: spacing[4] }}>
-          <Logo tone="auto" height={28} />
-          {isDraftLegalVersion(version)
-            ? <View role="note" testID="legal-draft" style={[styles.draft, { borderColor: palette.border, borderLeftColor: palette.warning, backgroundColor: palette.surfaceMuted }]}><Text style={[auth.bannerText, { fontWeight: "600" }]}>{t("legal.draftBanner")}</Text></View>
-            : null}
+          {onBack ? <View style={{ alignSelf: "flex-start" }}><TextLink label={`← ${t("legal.back")}`} onPress={onBack} /></View> : null}
+          <View style={{ marginBottom: spacing[2] }}><Logo tone="auto" height={28} /></View>
           <Text accessibilityRole="header" aria-level={1} style={auth.title}>{t(`legal.${document}.title`)}</Text>
           <Text style={[muted, { fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm }]}>{legalVersionLine(t)}</Text>
           <Text style={[text, { fontSize: 18, lineHeight: 29 }]}>{t(`legal.${document}.lead`)}</Text>
@@ -107,7 +103,6 @@ export function LegalScreen({ document, onNavigate }: { readonly document: Legal
 }
 
 const styles = StyleSheet.create({
-  draft: { borderWidth: 1, borderLeftWidth: 4, borderRadius: radius.md, padding: spacing[4] },
   toc: { borderWidth: 1, borderRadius: radius.lg, paddingVertical: spacing[4], paddingHorizontal: spacing[4], gap: spacing[1] },
   tocItem: { flexDirection: "row", gap: spacing[2], minHeight: 44, alignItems: "center", paddingVertical: spacing[1], borderRadius: radius.sm },
   tocNumber: { minWidth: 26, fontVariant: ["tabular-nums"] },

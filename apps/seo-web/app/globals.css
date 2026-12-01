@@ -605,7 +605,6 @@ body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-foo
 .legal-section { display: grid; gap: .85rem; padding-top: 2rem; border-top: 1px solid var(--border); scroll-margin-top: 5rem; }
 .legal-alias { display: block; scroll-margin-top: 5rem; }
 .legal-num { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: .15em; }
-.legal-draft { margin: 0; padding: .85rem 1rem; border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: .5rem; background: var(--canvas); font-weight: 600; line-height: 1.5; }
 .legal-version { color: var(--text-muted); font-size: .9375rem; }
 .legal-lead { font-size: 1.1875rem; }
 .legal-placeholder { padding: 0 .25em; border-radius: .25rem; background: var(--accent-muted); color: var(--text); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

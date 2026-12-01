@@ -9,15 +9,14 @@ afterEach(cleanup);
 const CLAIMS = { userId: null, roles: [], organizationIds: [] };
 
 describe("B6 / L5 · legal texts inside the app", () => {
-  it("privacy (es-BO): draft notice, version and effective date, a numbered index with every section, and the real facts", () => {
+  it("privacy (es-BO): version and effective date, a numbered index with every section, and the real facts", () => {
     const navigate = vi.fn();
     render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
     const t = createTranslator("es-BO");
-    expect(screen.getByTestId("legal-draft").textContent).toMatch(/faltan los datos legales marcados entre corchetes/);
-    // A draft never claims an effective date, and the "-borrador" suffix of the identifier is not shown.
-    expect(t("legal.version")).toBe("2026-11-30-borrador");
-    expect(screen.getByText("Borrador de la versión 2026-11-30 · Preparado el 30 de noviembre de 2026. Todavía no está vigente.")).toBeTruthy();
-    expect(screen.queryByText(/Vigente desde/)).toBeNull();
+    // The version people accept is a dated release: no draft notice, no "borrador" anywhere on the page.
+    expect(t("legal.version")).toBe("2026-12-01");
+    expect(screen.getByText("Versión 2026-12-01 · Vigente desde el 1 de diciembre de 2026")).toBeTruthy();
+    expect(screen.queryByText(/borrador/i)).toBeNull();
     const index = screen.getByRole("navigation", { name: "En esta página" });
     LEGAL_DOCUMENTS.privacy.sections.forEach((section, position) => {
       const heading = t(`legal.privacy.sections.${section}.heading`);
@@ -29,9 +28,10 @@ describe("B6 / L5 · legal texts inside the app", () => {
     expect(screen.getByText("Si eres invitado")).toBeTruthy();
     expect(screen.getAllByText(/Resend \(Estados Unidos\)/).length).toBe(1);
     expect(screen.getAllByText(/12 meses después de la fecha del evento/).length).toBe(1);
-    // The missing legal details are visible marks, not hidden text.
+    // The missing company details are visible marks, not hidden text; the privacy mailbox is the real one.
     expect(screen.getAllByText("[RAZÓN SOCIAL]").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("[CORREO DE PRIVACIDAD]").length).toBeGreaterThan(0);
+    expect(screen.queryByText("[CORREO DE PRIVACIDAD]")).toBeNull();
+    expect(screen.getAllByText(/privacidad@doneapp\.events/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("link", { name: "Términos de uso" }));
     expect(navigate).toHaveBeenCalledWith("/terminos");
   });
@@ -48,13 +48,22 @@ describe("B6 / L5 · legal texts inside the app", () => {
     const navigate = vi.fn();
     render(<AppProviders locale="en-US" claims={CLAIMS}><LegalScreen document="terms" onNavigate={navigate} /></AppProviders>);
     expect(screen.getAllByText("Terms of use").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Draft: the legal details in square brackets/)).toBeTruthy();
-    expect(screen.getByText("Draft of version 2026-11-30 · Prepared on November 30, 2026. Not in effect yet.")).toBeTruthy();
-    expect(screen.queryByText(/borrador/)).toBeNull();
+    expect(screen.getByText("Version 2026-12-01 · In effect since December 1, 2026")).toBeTruthy();
+    expect(screen.queryByText(/draft|borrador/i)).toBeNull();
     const index = screen.getByRole("navigation", { name: "On this page" });
     expect(within(index).getAllByRole("link")).toHaveLength(LEGAL_DOCUMENTS.terms.sections.length);
     expect(screen.getAllByText("Your rights as a consumer").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("link", { name: "Privacy policy" }));
     expect(navigate).toHaveBeenCalledWith("/privacidad");
+  });
+
+  it("L6 · «← Volver» appears only when there is somewhere to go back to, and goes back", () => {
+    const back = vi.fn();
+    render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="terms" onNavigate={vi.fn()} onBack={back} /></AppProviders>);
+    fireEvent.click(screen.getByRole("link", { name: "← Volver" }));
+    expect(back).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="terms" onNavigate={vi.fn()} /></AppProviders>);
+    expect(screen.queryByRole("link", { name: "← Volver" })).toBeNull();
   });
 });

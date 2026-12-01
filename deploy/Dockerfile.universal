@@ -22,6 +22,10 @@ ARG EXPO_PUBLIC_GUEST_MARKETPLACE=off
 RUN sh deploy/check-build-args.sh EXPO_PUBLIC_API_URL EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN
 # The public gateway URL configures nginx below. The browser always calls this app's own /api.
 ENV EXPO_PUBLIC_API_URL=/api EXPO_PUBLIC_SITE_URL=$EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN=$EXPO_PUBLIC_RSVP_ORIGIN EXPO_PUBLIC_MAP_TILE_URL=$EXPO_PUBLIC_MAP_TILE_URL EXPO_PUBLIC_GIFT_QUANTITY=$EXPO_PUBLIC_GIFT_QUANTITY EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF=$EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF EXPO_PUBLIC_GUEST_MARKETPLACE=$EXPO_PUBLIC_GUEST_MARKETPLACE
+# L5 · "production" stops the build while the legal texts still show [RAZÓN SOCIAL], [NIT] or [DOMICILIO]; any channel stops it if
+# legal.version is not a dated release. TEST (the default) may publish those placeholders.
+ARG RSVP_RELEASE_CHANNEL=test
+RUN RSVP_RELEASE_CHANNEL=$RSVP_RELEASE_CHANNEL yarn workspace @rsvp/i18n check:legal-release
 RUN yarn workspace @rsvp/universal build
 
 # M14 · Pinned by digest (nginx 1.27.5-alpine): rebuilds are reproducible.

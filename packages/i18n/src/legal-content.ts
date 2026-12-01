@@ -26,25 +26,28 @@ export const LEGAL_ANCHOR_ALIASES: Readonly<Partial<Record<LegalDocument, Readon
   privacy: { android: "app", maps: "sharing", basis: "purposes" }
 };
 
-const DRAFT_SUFFIX = "-borrador";
+/** The version line under the title: the version people accept and the date it took effect. */
+export function legalVersionLine(t: (key: string, values?: Readonly<Record<string, string | number>>) => string): string {
+  return t("legal.updated", { version: t(LEGAL_VERSION_KEY), date: t("legal.effectiveDate") });
+}
 
-/** A version ending in "-borrador" is a draft: both surfaces show the draft notice and the public site keeps it out of search engines. */
-export const isDraftLegalVersion = (version: string): boolean => version.endsWith(DRAFT_SUFFIX);
+/** A version people accept is a release date (YYYY-MM-DD), never a draft: Identity stores it as what the person agreed to. */
+const ACCEPTABLE_VERSION = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * The version line under the title. The draft marker is part of the identifier sent to Identity, not of what people read: the line
- * shows the bare version and, for a draft, says it is not in effect yet instead of claiming an effective date.
+ * The value sign-up sends as `termsVersion`. It refuses anything that is not a dated release (a "-borrador" suffix, a missing key
+ * that i18next returns as the key itself), so nobody can ever be recorded as having accepted a draft.
  */
-export function legalVersionLine(t: (key: string, values?: Readonly<Record<string, string | number>>) => string): string {
+export function acceptedLegalVersion(t: (key: string) => string): string {
   const version = t(LEGAL_VERSION_KEY);
-  const values = { version: isDraftLegalVersion(version) ? version.slice(0, -DRAFT_SUFFIX.length) : version, date: t("legal.effectiveDate") };
-  return isDraftLegalVersion(version) ? t("legal.updatedDraft", values) : t("legal.updated", values);
+  if (!ACCEPTABLE_VERSION.test(version) || /borrador/i.test(version)) throw new Error(`legal.version "${version}" cannot be accepted: it must be a release date (YYYY-MM-DD)`);
+  return version;
 }
 
 /** A legal detail still to be filled in by the controller: an uppercase Spanish label in square brackets, e.g. "[RAZÓN SOCIAL]". */
 const PLACEHOLDER = /\[[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]*\]/g;
 
-/** Every distinct placeholder in a text, in order of appearance. A final (non-draft) version must have none. */
+/** Every distinct placeholder in a text, in order of appearance. A production build must have none (see legalReleaseProblems). */
 export function legalPlaceholders(text: string): string[] {
   return [...new Set(text.match(PLACEHOLDER) ?? [])];
 }
@@ -86,4 +89,23 @@ export function legalBlocks(body: string): LegalBlock[] {
     flushParagraph(); flushList();
   }
   return blocks;
+}
+
+/** Where a build is going. TEST may still show the company details as placeholders; production may not. */
+export type LegalReleaseChannel = "test" | "production";
+
+/**
+ * L5 · What stops the legal texts from going to production: every placeholder still in a section body and a version that is not a
+ * dated release. In TEST only the version is checked. `check:legal-release` (seo-web and app images, EAS production profile) fails
+ * the build when this list is not empty.
+ */
+export function legalReleaseProblems(t: (key: string) => string, channel: LegalReleaseChannel): string[] {
+  const problems: string[] = [];
+  try { acceptedLegalVersion(t); } catch (error) { problems.push((error as Error).message); }
+  if (channel === "production") {
+    const bodies = Object.entries(LEGAL_DOCUMENTS).flatMap(([document, { sections }]) => sections.map((section) => t(`legal.${document}.sections.${section}.body`)));
+    const missing = [...new Set(bodies.flatMap(legalPlaceholders))];
+    if (missing.length) problems.push(`legal texts still have placeholders: ${missing.join(", ")}`);
+  }
+  return problems;
 }

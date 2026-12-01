@@ -42,12 +42,16 @@
     "production": {
       "extends": "base",
       "environment": "production",
+      "env": {
+        "RSVP_RELEASE_CHANNEL": "production"
+      },
       "autoIncrement": true,
       "channel": "production"
     },
     "testflight": {
       "extends": "production",
       "env": {
+        "RSVP_RELEASE_CHANNEL": "test",
         "EXPO_PUBLIC_EAS_OWNER": "pablo28809",
         "EXPO_PUBLIC_EAS_PROJECT_ID": "addd43ee-7779-4dfa-bf74-b7bd0f1ca1f7",
         "EXPO_IOS_BUNDLE_IDENTIFIER": "com.pablo28809.done",

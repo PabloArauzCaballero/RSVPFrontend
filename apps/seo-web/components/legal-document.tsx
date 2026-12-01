@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { LEGAL_ANCHOR_ALIASES, LEGAL_DOCUMENTS, isDraftLegalVersion, legalBlocks, legalSegments, legalVersionLine, type LegalDocument, type Translate } from "@rsvp/i18n/server";
+import { LEGAL_ANCHOR_ALIASES, LEGAL_DOCUMENTS, legalBlocks, legalSegments, legalVersionLine, type LegalDocument, type Translate } from "@rsvp/i18n/server";
 import { routeMetadata } from "../lib/seo";
 import { isSupported } from "../lib/locale-negotiation";
 import type { AppLocale } from "@rsvp/i18n/server";
 
-/** B6 · A draft (version ending in "-borrador") is published so it can be linked and reviewed, but not indexed until legal review (P6). */
+/** B6 · Indexable like any public page: a version is always a dated release (`acceptedLegalVersion`), never a draft. */
 export function legalMetadata(document: LegalDocument, t: Translate, locale: AppLocale): Metadata {
-  const base = routeMetadata({ path: LEGAL_DOCUMENTS[document].path, locale: isSupported(locale) ? locale : "es-BO", title: t(`legal.${document}.title`), description: t(`legal.${document}.description`) });
-  return isDraftLegalVersion(t("legal.version")) ? { ...base, robots: { index: false, follow: true } } : base;
+  return routeMetadata({ path: LEGAL_DOCUMENTS[document].path, locale: isSupported(locale) ? locale : "es-BO", title: t(`legal.${document}.title`), description: t(`legal.${document}.description`) });
 }
 
 /** A text with its missing legal details ("[RAZÓN SOCIAL]") drawn as visible marks, so the controller finds every one. */
@@ -16,19 +15,17 @@ function Rich({ text }: Readonly<{ text: string }>) {
 }
 
 /**
- * L5 · The privacy policy or the terms: draft notice, version and effective date, a numbered index whose entries jump to each section,
+ * L5 · The privacy policy or the terms: version and effective date, a numbered index whose entries jump to each section,
  * and each section with its subheadings, paragraphs and lists. Same copy, order and anchors as the app's LegalScreen.
  */
 export function LegalDocumentPage({ document, t }: Readonly<{ document: LegalDocument; t: Translate }>) {
   const { sections } = LEGAL_DOCUMENTS[document];
-  const version = t("legal.version");
   const other: LegalDocument = document === "privacy" ? "terms" : "privacy";
   const aliases = Object.entries(LEGAL_ANCHOR_ALIASES[document] ?? {});
   return (
     <main className="legal-page">
       <article className="legal-doc" aria-labelledby="legal-title">
         <header className="legal-header">
-          {isDraftLegalVersion(version) ? <p className="legal-draft" role="note">{t("legal.draftBanner")}</p> : null}
           <h1 id="legal-title">{t(`legal.${document}.title`)}</h1>
           <p className="legal-version">{legalVersionLine(t)}</p>
           <p className="legal-lead">{t(`legal.${document}.lead`)}</p>
