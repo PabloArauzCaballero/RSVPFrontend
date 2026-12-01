@@ -20,6 +20,9 @@ const tokens = (roles: Role[], refresh = "r".repeat(40), lifetime = 900) => ({ a
 
 const FORBIDDEN = { type: "https://rsvp.local/problems/forbidden", title: "Forbidden", status: 403 };
 const SUSPENDED = { type: "https://rsvp.local/problems/account-suspended", title: "This account is suspended", status: 403 };
+/** Identity 2.7.0 (A24 / DPA-1, option b): PROVIDER_SELF_SERVICE_SIGNUP is closed and an administrator reviews the organizer's PROVIDER. */
+const UNDER_REVIEW = { type: "https://rsvp.local/problems/provider-enrollment-closed", title: "Provider self-service enrollment is closed: an administrator reviews it", status: 403, code: "PROVIDER_ENROLLMENT_CLOSED" };
+const REVIEW_ES = "Tu solicitud como organizador está en revisión. Cuando el equipo de DOne la apruebe, podrás crear tu ficha de proveedor desde aquí.";
 
 /**
  * The card inside the real provider stack. With `withSignIn`, the sign-in page's real guard (RedirectIfSignedIn) is mounted beside it:
@@ -127,6 +130,36 @@ describe("P1 · the organizer on its clients' events", () => {
     expect(await screen.findByTestId("organizer-enroll-refused")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
     expect(again.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(0);
+  });
+
+  it("the closed switch (403 provider-enrollment-closed) says the request is under review, and is never remembered as a block", async () => {
+    const closed = signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, UNDER_REVIEW) });
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    expect(await screen.findByText(REVIEW_ES)).toBeTruthy();
+    expect(screen.getByTestId("organizer-enroll-review")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
+    // Neither the administrator's block nor a connection failure.
+    expect(screen.queryByTestId("organizer-enroll-refused")).toBeNull();
+    expect(screen.queryByText(/Revisa tu conexión/)).toBeNull();
+    expect(closed.navigate).not.toHaveBeenCalled();
+    expect(closed.manager.getState().session?.roles).toEqual(["PLANNER"]);
+    expect(Object.keys(localStorage).filter((key) => key.includes("enroll-refused"))).toHaveLength(0);
+    cleanup();
+    // Next visit, once an administrator approved or the switch opened: the button is back and the enrollment goes through.
+    const reopened = signedIn(["PLANNER"], {
+      "POST /identity/users/me/provider-enrollment": () => ({ roles: ["PLANNER", "PROVIDER"] }),
+      "POST /identity/auth/refresh": () => tokens(["PLANNER", "PROVIDER"], "n".repeat(40))
+    });
+    expect(screen.queryByTestId("organizer-enroll-refused")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    await waitFor(() => expect(reopened.navigate).toHaveBeenCalledWith("/portal/alta"));
+  });
+
+  it("the review is recognised by its stable code too, even if a proxy rewrites the problem type", async () => {
+    signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, { title: "Forbidden", status: 403, code: "PROVIDER_ENROLLMENT_CLOSED" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    expect(await screen.findByText(REVIEW_ES)).toBeTruthy();
+    expect(Object.keys(localStorage).filter((key) => key.includes("enroll-refused"))).toHaveLength(0);
   });
 
   it("a suspended account (Identity's 403 account-suspended) is signed out and sent to sign in; nothing is remembered on the device", async () => {

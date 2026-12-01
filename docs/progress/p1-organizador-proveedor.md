@@ -78,3 +78,11 @@ la interfaz, no la integración con el servidor real. La integración del servid
   - Cualquier otro 403, por ejemplo de una regla de Kong, es un error que se puede reintentar y no queda guardado.
   - Cada caso tiene su prueba, y fallan con la tarjeta anterior.
 - **Estado bloqueado compacto (BAJA):** queda un solo aviso, sin el título ni el texto que ofrecían la ficha. «Crear celebración» queda en el primer pliegue a 375x667 (`despues/organizador-bloqueado-por-admin-*.png`).
+
+## A24 / DPA-1, opción (b) del dueño (BE #211, Identity 2.7.0)
+
+- Con `PROVIDER_SELF_SERVICE_SIGNUP` cerrado, Identity registra al organizador solo con `PLANNER` y el enrollment responde 403 `…/problems/provider-enrollment-closed` (`code: PROVIDER_ENROLLMENT_CLOSED`).
+- La tarjeta lo reconoce por el tipo o por el `code` y muestra «Tu solicitud como organizador está en revisión…» (es-BO, en-US y pt-BR en `auth.organizerProviderReview`), sin el botón.
+- **No se guarda en el dispositivo:** se termina cuando se abre el interruptor o un ADMIN aprueba. En la visita siguiente vuelve el botón. Solo el `…/forbidden` del ADMIN se sigue recordando.
+- Pruebas: 2 nuevas en `apps/universal/test/organizer-provider.test.tsx`; las 2 fallan con la tarjeta anterior.
+- Sin verificar: el recorrido en Chromium y en el simulador de iOS de este estado, y contra TEST con el interruptor cerrado.

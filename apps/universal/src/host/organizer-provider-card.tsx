@@ -20,6 +20,12 @@ const refusedKey = (userId: string): string => `rsvp.organizer.${userId}.enroll-
 const problemType = (error: ApiError): string => (typeof error.problem?.type === "string" ? error.problem.type : "");
 /** Identity's own 403 for this account (the administrator's block), not a gateway's or a suspension. */
 const isAdministratorBlock = (error: unknown): boolean => error instanceof ApiError && error.status === STATUS_FORBIDDEN && problemType(error).endsWith("/forbidden");
+/**
+ * A24 / DPA-1 (b), Identity 2.7.0: PROVIDER_SELF_SERVICE_SIGNUP is closed and an administrator reviews the organizer's PROVIDER. Its own
+ * problem type (never `forbidden`): it ends when the switch opens or an administrator approves, so it is never remembered on the device.
+ */
+const isUnderReview = (error: unknown): boolean => error instanceof ApiError && error.status === STATUS_FORBIDDEN
+  && (problemType(error).endsWith("/provider-enrollment-closed") || error.problem?.code === "PROVIDER_ENROLLMENT_CLOSED");
 const isSessionOver = (error: unknown): boolean => error instanceof ApiError
   && (error.status === STATUS_UNAUTHORIZED || (error.status === STATUS_FORBIDDEN && problemType(error).endsWith("/account-suspended")));
 
@@ -34,6 +40,9 @@ const isSessionOver = (error: unknown): boolean => error instanceof ApiError
  *  - Identity's 403 `forbidden`: for a PLANNER without PROVIDER (the only account that sees this card) it can only mean that an
  *    administrator revoked PROVIDER (Identity 2.6.0). The card collapses to one notice without the button and remembers it on this device;
  *    if an administrator grants PROVIDER later, the account is an organizer and this card is no longer shown.
+ *  - Identity's 403 `provider-enrollment-closed` (2.7.0, PROVIDER_SELF_SERVICE_SIGNUP closed): the request is under an administrator's
+ *    review. The card says so without the button, for this visit only: nothing is stored, so once the switch opens or an
+ *    administrator approves, the next visit offers the button again (or, with PROVIDER granted, the way to the portal).
  *  - Identity's 403 `account-suspended`, or a 401 after the session was renewed: the session is over. It is closed here (otherwise the
  *    sign-in page sends a signed-in person straight back) and the person goes to sign in, coming back to this list.
  *  - Anything else, including a 403 that is not Identity's (a gateway rule): nothing is remembered; it can be retried.
@@ -72,7 +81,7 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
   const t = useT();
   const auth = useAuth();
   const { userId } = useClaims();
-  const [state, setState] = useState<"idle" | "busy" | "failed" | "refused">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "failed" | "refused" | "review">("idle");
   useEffect(() => {
     if (!userId) return undefined;
     let alive = true;
@@ -80,13 +89,16 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
     return () => { alive = false; };
   }, [userId]);
   const enroll = async (): Promise<void> => {
-    if (state === "busy" || state === "refused") return;
+    if (state === "busy" || state === "refused" || state === "review") return;
     setState("busy");
     try {
       await auth.enrollAsProvider();
       onNavigate(ORGANIZER_FIRST_STEP);
     } catch (error) {
-      if (isAdministratorBlock(error)) {
+      if (isUnderReview(error)) {
+        // Not remembered on purpose: unlike the administrator's block, it ends without anything changing on this device.
+        setState("review");
+      } else if (isAdministratorBlock(error)) {
         setState("refused");
         if (userId) await writeLocal(refusedKey(userId), "1").catch(() => undefined);
       } else if (isSessionOver(error)) {
@@ -99,6 +111,7 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
   };
   // Blocked: one compact notice, without the offer it cannot keep (title and body would promise what the button no longer gives).
   if (state === "refused") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused"><Notice>{t("host.organizer.enroll.refused")}</Notice></View>;
+  if (state === "review") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-review"><Notice>{t("auth.organizerProviderReview")}</Notice></View>;
   return (
     <Card testID="organizer-enroll-card" title={t("host.organizer.enroll.title")} body={t("host.organizer.enroll.body")}>
       {state === "failed" ? <View accessibilityLiveRegion="polite"><Notice kind="error">{t("host.organizer.enroll.failed")}</Notice></View> : null}
