@@ -6,7 +6,7 @@ import { invalidation } from "../invalidation.js";
 import { celebrationApi, mediaApi, templateApi, type Versioned } from "./api.js";
 import { uploadToPresignedUrl } from "../media/upload.js";
 import { isProcessingStuck, processingAge } from "./processing-age.js";
-import type { EmbedIntent, Celebration, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, EventTypeDefinition, MediaAsset, MediaPurpose, SettingsPatch, TemplateInput } from "./types.js";
+import type { EmbedIntent, Celebration, CelebrationAutoTranslations, CelebrationPatch, CreateCelebrationInput, DuplicateCelebrationInput, EventTypeDefinition, MediaAsset, MediaPurpose, SettingsPatch, TemplateInput } from "./types.js";
 
 export * from "./types.js";
 export * from "./api.js";
@@ -23,6 +23,12 @@ export function useCelebration<T = Celebration>(client: ApiClient, id: string) {
 export function usePublicCelebration<T>(client: ApiClient, slug: string) {
   return useQuery({ queryKey: queryKeys.celebration.public(slug), queryFn: () => client.request<T>(`/celebrations/public/${slug}`, { auth: false }), ...cachePolicy.celebration, enabled: Boolean(slug) });
 }
+/** One language tag (es-BO, pt-BR…): it also goes as `?lang=` (1.15.0), which wins over Accept-Language; a language the celebration lacks falls back on the server. */
+const SINGLE_LANGUAGE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
+export function publicInvitationPath(slug: string, language: string): string {
+  const path = `/celebrations/public/${encodeURIComponent(slug)}`;
+  return SINGLE_LANGUAGE.test(language) ? `${path}?lang=${encodeURIComponent(language)}` : path;
+}
 /**
  * GET /celebrations/public/{slug} in the language the guest reads (Accept-Language), as the public site loads it.
  * A 404 is the answer for an unpublished or unknown slug, so it is not retried.
@@ -30,8 +36,23 @@ export function usePublicCelebration<T>(client: ApiClient, slug: string) {
 export function usePublicInvitation<T>(client: ApiClient, slug: string, language: string) {
   return useQuery({
     queryKey: queryKeys.celebration.publicIn(slug, language),
-    queryFn: ({ signal }) => client.request<T>(`/celebrations/public/${encodeURIComponent(slug)}`, { auth: false, signal, headers: language ? { "accept-language": language } : {} }),
+    queryFn: ({ signal }) => client.request<T>(publicInvitationPath(slug, language), { auth: false, signal, headers: language ? { "accept-language": language } : {} }),
     ...cachePolicy.celebration, enabled: Boolean(slug), retry: retryTransient
+  });
+}
+/** While a language is being translated the server answers again within seconds; READY, UNAVAILABLE and ORIGINAL do not change by themselves. */
+export const AUTO_TRANSLATION_POLL_MS = 5_000;
+export const isTranslating = (data: CelebrationAutoTranslations | undefined): boolean => Array.isArray(data?.locales) && data.locales.some((entry) => entry.status === "TRANSLATING");
+/**
+ * L3 · the automatic translation of a celebration (GET /celebrations/{id}/auto-translations, 1.15.0). Polls only while a language is TRANSLATING.
+ * Only informs the screen: a failure (an older server without the route answers 404) is not retried and callers render without it.
+ */
+export function useAutoTranslations(client: ApiClient, celebrationId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.celebration.autoTranslations(celebrationId ?? ""),
+    queryFn: ({ signal }) => celebrationApi(client).autoTranslations(celebrationId ?? "", signal),
+    enabled: Boolean(celebrationId), staleTime: 0, gcTime: cachePolicy.celebration.gcTime, retry: false,
+    refetchInterval: (query) => (isTranslating(query.state.data) ? AUTO_TRANSLATION_POLL_MS : false)
   });
 }
 /** Photos of a published celebration. Only dresses the page: callers render without it when it fails. */

@@ -1,0 +1,72 @@
+import type { DeepStrings } from "../types.js";
+import type { directoryEsBO } from "../es-BO/directory.js";
+
+/** Diretório público de fornecedores (F24). */
+export const directoryPtBR: DeepStrings<typeof directoryEsBO> = {
+  title: "Fornecedores para sua celebração na Bolívia",
+  description: "Salões, buffet, fotografia e mais. Compare, veja preços a partir de e peça orçamento direto ao fornecedor.",
+  lead: "Escolha uma categoria ou refine por cidade, preço e data. Quando gostar de alguém, peça um orçamento pela página dele.",
+  categoriesHeading: "Do que você precisa?",
+  citiesHeading: "Ou busque por cidade",
+  category: {
+    VENUE: "Salões de festa", CATERING: "Buffet", PHOTOGRAPHY: "Fotografia", MUSIC: "Música", DECORATION: "Decoração", MAKEUP: "Maquiagem",
+    TRANSPORT: "Transporte", INVITATIONS: "Convites", WEDDING_PLANNER: "Wedding planners", ACCOMMODATION: "Hospedagem", HONEYMOON: "Lua de mel",
+    PASTRY: "Confeitaria", KITCHENWARE: "Utensílios de cozinha", CLOTHING: "Roupas e acessórios", TABLEWARE: "Louças e cristais", SMALL_APPLIANCES: "Eletroportáteis",
+    HOME_DECOR: "Decoração para casa", BED_BATH: "Cama, mesa e banho", FURNITURE: "Móveis", FLOWERS: "Flores e arranjos", GIFT_BASKETS: "Cestas e cafés da manhã surpresa",
+    WINES_GOURMET: "Vinhos e gourmet", JEWELRY: "Joias e relógios", BEAUTY: "Beleza e cuidados pessoais", BABY: "Bebê e maternidade", TOYS: "Brinquedos e educativos",
+    RELIGIOUS: "Artigos religiosos", ELECTRONICS: "Tecnologia", BOOKS_STATIONERY: "Livros e papelaria", SPORTS_OUTDOOR: "Esporte e ar livre", PERSONALIZED: "Personalizados e corporativos",
+    GIFT_CARDS: "Vale-presentes"
+  },
+  categoryTitle: "{{category}} na Bolívia",
+  categoryDescription: "Compare {{category}} verificados para seu casamento, festa de 15 anos ou evento, e peça orçamento sem compromisso.",
+  cityTitle: "{{category}} em {{city}}",
+  cityDescription: "{{category}} em {{city}}: fornecedores verificados, preços de referência e disponibilidade.",
+  verified: "Verificado",
+  priceFrom: "A partir de {{price}}",
+  viewProvider: "Ver {{name}}",
+  empty: "Ainda não há fornecedores publicados aqui.",
+  emptyHint: "Tente outra cidade ou categoria, ou remova algum filtro.",
+  emptyAction: "Ver todas as categorias",
+  unavailable: "Não conseguimos carregar os fornecedores agora. Tente de novo em alguns minutos.",
+  retry: "Tentar de novo",
+  results_one: "{{count}} resultado",
+  results_other: "{{count}} resultados",
+  pagination: { label: "Páginas de resultados", previous: "Anterior", next: "Próxima", page: "Página {{page}} de {{pages}}" },
+  filters: { legend: "Refine sua busca", category: "Categoria", city: "Cidade", any: "Qualquer uma", verifiedOnly: "Só verificados", maxPrice: "Preço máximo (Bs)", date: "Disponível em", submit: "Buscar", more: "Mais filtros" },
+  searchTitle: "Buscar fornecedores",
+  searchDescription: "Filtre fornecedores por cidade, preço, verificação e disponibilidade.",
+  steps: {
+    title: "Como pedir um orçamento",
+    chooseTitle: "Escolha um fornecedor",
+    chooseBody: "Veja os serviços, os preços e os dias livres.",
+    tellTitle: "Conte sobre seu evento",
+    tellBody: "Data, convidados e o que você procura, em um só formulário.",
+    replyTitle: "Receba a resposta",
+    replyBody: "O fornecedor responde no e-mail que você informou."
+  },
+  intro_one: "Há {{count}} fornecedor verificado de {{category}} em {{place}}.",
+  intro_other: "Há {{count}} fornecedores verificados de {{category}} em {{place}}.",
+  otherCities: "Esta categoria em outras cidades",
+  otherCategories: "Outras categorias em {{city}}",
+  partnerCta: { title: "Você tem um negócio de eventos?", body: "Publique seus serviços na DOne. Conte sobre seu negócio e a equipe entra em contato.", link: "Quero ser parceiro" },
+  trust: "«Verificado» quer dizer que o fornecedor passou pela verificação da DOne. A DOne não presta nem garante o serviço: preço, cobertura e prazos você combina com o fornecedor.",
+  notFound: { title: "Esta página do diretório não existe", body: "Talvez a categoria ou a cidade do link esteja escrita errado. No diretório você pode buscar pelas duas." },
+  breadcrumb: { label: "Caminho de navegação", home: "Início", directory: "Fornecedores" },
+  guestMarketplace: {
+    entry: "Fornecedores para meu evento", entryBody: "Salões, buffet, fotos e mais, verificados pela DOne.", entryCta: "Ver fornecedores",
+    title: "Fornecedores para meu evento", metaTitle: "Fornecedores para meu evento · {{name}}", metaDescription: "Fornecedores verificados para organizar sua própria celebração.",
+    lead: "Para sua própria celebração, do jeito que você precisar.",
+    trust: "A DOne verifica os fornecedores; não presta o serviço. O fornecedor pode pagar à DOne pelo seu contato.",
+    back: "Voltar ao convite", categoriesLabel: "Categorias de fornecedores", all: "Todas", cityLabel: "Cidade", allBolivia: "Toda a Bolívia", apply: "Ver fornecedores",
+    resultCount_one: "{{count}} fornecedor", resultCount_other: "{{count}} fornecedores", resultsLabel: "Fornecedores",
+    sponsored: "Destaque", verified: "Verificado", viewProvider: "Ver fornecedor", priceFrom: "A partir de {{price}}", offerOf: "{{offer}} · {{category}}",
+    previous: "Anterior", next: "Próxima", pagination: "Páginas de fornecedores", pageOf: "Página {{page}} de {{pages}}",
+    empty: { title: "Ainda não há fornecedores aqui", body: "Tente outra categoria ou cidade.", seeAll: "Ver toda a Bolívia", clear: "Remover filtros" },
+    emptyCatalog: { title: "Estamos reunindo fornecedores", body: "Volte em breve: vamos mostrar opções verificadas para seu evento." },
+    error: { title: "Não conseguimos carregar os fornecedores", body: "Verifique sua conexão e tente de novo.", retry: "Tentar de novo" },
+    filters: { legend: "Filtros", more: "Preço e data", price: "Preço máximo (Bs)", priceHelp: "Fornecedores com preço «a partir de» até esse valor.", date: "Data do seu evento", dateHelp: "Só fornecedores com esse dia disponível.", clear: "Remover filtros" },
+    loadMore: "Mostrar mais fornecedores",
+    unavailable: { title: "Esta página não está disponível", body: "Os fornecedores para seu evento ainda não estão habilitados." },
+    notFound: { title: "Esta página não está disponível" }
+  }
+};

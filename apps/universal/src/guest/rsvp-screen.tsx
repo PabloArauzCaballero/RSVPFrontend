@@ -8,7 +8,7 @@ import { guestCover, readContent, type HostContact, type PublicCelebrationView }
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
 import { rsvpSchema, unregisteredRsvpSchema } from "@rsvp/forms";
-import { joinList, formatCelebrationDate, type AppLocale, type Translate } from "@rsvp/i18n";
+import { joinList, formatCelebrationDate, type GuestLocale, type Translate } from "@rsvp/i18n";
 import {
   classifyRsvpError, guestVisible, nearCountdown, newIdempotencyKey, rsvpFailureNotice, rsvpIssueKeys, rsvpScreenFor, rsvpSubmitKey, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type Countdown as CountdownValue, type RsvpFailure, type RsvpState
@@ -17,7 +17,8 @@ import { AttendanceChoice, CompanionsStepper, ExtrasFields, type Attendance } fr
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { InvalidLink, LinkState, OfflineState } from "./link-states";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
-import { useApiClient, useLocale, useT } from "../platform/providers";
+import { useApiClient, useT } from "../platform/providers";
+import { useGuestLocale } from "./guest-language";
 import { useSingleFlightGate } from "../platform/single-flight";
 import { copyText } from "../platform/clipboard";
 import { saveGiftCredential } from "./gift-credential";
@@ -43,7 +44,7 @@ const initialDraft = (state: RsvpState): Draft => ({ status: state.status === "P
 function hostList(hosts: readonly string[], locale: string): string { return joinList(hosts, locale); }
 
 /** The invitation as it sits on the cover (`guestCover`, shared with the public site): title, who invites, when and where. */
-function coverFor(view: PublicCelebrationView, locale: AppLocale, t: Translate): GuestFrameProps {
+function coverFor(view: PublicCelebrationView, locale: GuestLocale, t: Translate): GuestFrameProps {
   return guestCover(view, { locale, t, formatDate: (iso) => formatCelebrationDate(iso, { locale, timeZone: view.timeZone }, { dateStyle: "full" }) });
 }
 
@@ -84,7 +85,7 @@ function CountdownLine({ deadline }: { readonly deadline: string | null }): Reac
 function DeadlineLine({ state }: { readonly state: RsvpState }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   if (!state.deadline) return <Text style={styles.muted}>{t("rsvp.invite.deadlineNone")}</Text>;
   return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), timeZone: state.timeZone })}</Text>;
 }
@@ -92,7 +93,7 @@ function DeadlineLine({ state }: { readonly state: RsvpState }): ReactNode {
 function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const waiting = state.status === "CONFIRMED" ? Math.max(0, state.requestedCompanions - state.approvedCompanions) : 0;
   return (
     <View accessibilityLabel={t("rsvp.invite.summaryLabel")} style={{ gap: spacing[1] }}>
@@ -110,7 +111,7 @@ function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
 function HostContactLines({ hosts, contact }: { readonly hosts: readonly string[]; readonly contact?: HostContact | undefined }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   return (
     <View style={{ gap: spacing[1], alignItems: "center" }}>
       <Text style={[styles.body, { textAlign: "center" }]}>{hosts.length ? t("rsvp.invite.contact", { hosts: hostList(hosts, locale) }) : t("rsvp.invite.contactGeneric")}</Text>
@@ -124,7 +125,7 @@ function HostContactLines({ hosts, contact }: { readonly hosts: readonly string[
 function Closed({ info, state, cover, hosts, contact, children }: { readonly info: ClosedInfo; readonly state: RsvpState | null; readonly cover: GuestFrameProps; readonly hosts: readonly string[]; readonly contact?: HostContact | undefined; readonly children?: ReactNode }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const deadline = info.deadline ?? state?.deadline ?? undefined;
   const timeZone = info.timeZone ?? state?.timeZone;
   const when = info.deadlineLocal ?? (deadline && timeZone ? formatCelebrationDate(deadline, { locale, timeZone }) : undefined);
@@ -184,7 +185,7 @@ export function GuestRsvpScreen({ slug, token }: GuestRsvpScreenProps): ReactNod
   const [revoked, setRevoked] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<Saved>(null);
-  const locale = useLocale();
+  const locale = useGuestLocale();
 
   if (!slug || revoked || (celebration.error instanceof ApiError && celebration.error.status === 404)) return <InvalidLink />;
   if (celebration.isError) return <OfflineState onRetry={() => { void celebration.refetch(); }} />;
@@ -326,7 +327,7 @@ function RestrictedNotice({ cover, hosts, contact }: { readonly cover: GuestFram
 function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonly view: PublicCelebrationView; readonly slug: string; readonly cover: GuestFrameProps; readonly hosts: readonly string[]; readonly contact: HostContact | undefined }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const client = useApiClient();
   const palette = useColors();
   const register = useRegisterUnregistered(client, view.celebrationId);

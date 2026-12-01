@@ -1,0 +1,11 @@
+PASS the design heading is listed next to its original
+PASS a label over 60 characters is refused inline
+PASS axe on the design texts: no critical/serious ([])
+PASS PATCH through Kong answered 200
+PASS stored blocks {"b-hero":{"text":"Welcome to our wedding"},"b-par":{"text":"A sunny day in Sorata, with the whole family."},"b-btn":{"label":"See the schedule"}}
+PASS the other translated texts are kept
+PASS public page ?lang=en-US shows the saved design translation
+PASS public page in the default language keeps the design text
+PASS app preview (en-US) shows «Welcome to our wedding» and not «Bienvenidos a nuestra boda»
+PASS app preview (es-BO) shows «Bienvenidos a nuestra boda» and not «Welcome to our wedding»
+exit 0

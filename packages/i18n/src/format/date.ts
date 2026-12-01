@@ -1,6 +1,6 @@
-import type { AppLocale } from "../index.js";
+import type { GuestLocale } from "../index.js";
 
-export interface CelebrationFormatContext { locale: AppLocale; timeZone: string; }
+export interface CelebrationFormatContext { locale: GuestLocale; timeZone: string; }
 function date(value: string | Date): Date { return value instanceof Date ? value : new Date(value); }
 
 export function formatCelebrationDate(value: string | Date, context: CelebrationFormatContext, options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }): string {

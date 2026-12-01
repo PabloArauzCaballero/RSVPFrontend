@@ -1,9 +1,9 @@
-import { formatMinor, type AppLocale, type Translate } from "@rsvp/i18n/server";
+import { formatMinor, type GuestLocale, type Translate } from "@rsvp/i18n/server";
 import { zoneName } from "@rsvp/query-hooks";
 import type { ProviderCard } from "../../lib/providers";
 
 /** B7 · Who is responsible, coverage, transport cost and lead time, always visible before any contact or quote button (REQ-F25-04). */
-export function FulfillmentNotice({ fulfillment, currency, t, locale }: { readonly fulfillment: ProviderCard["fulfillment"]; readonly currency: string; readonly t: Translate; readonly locale: AppLocale }) {
+export function FulfillmentNotice({ fulfillment, currency, t, locale }: { readonly fulfillment: ProviderCard["fulfillment"]; readonly currency: string; readonly t: Translate; readonly locale: GuestLocale }) {
   if (!fulfillment) return <p className="directory-status" role="status" data-testid="fulfillment">{t("fulfillment.missing")}</p>;
   const responsible = fulfillment.responsible === "CUSTOMER" ? "CUSTOMER" : "PROVIDER";
   return (

@@ -15,7 +15,7 @@ export const celebrationEsBO = {
   app: { invitationFrame: "Invitación", previewFrame: "Vista previa de la invitación", loading: "Cargando la invitación…", previewLoading: "Cargando la vista previa…", previewError: "No pudimos cargar la vista previa. Revisa tu conexión e inténtalo de nuevo.", previewRetry: "Reintentar vista previa", misconfiguredTitle: "Esta invitación no se puede abrir desde aquí", misconfiguredBody: "Quien te la compartió puede darte otro enlace. La lista de regalos sigue a un toque." },
   notFound: { title: "Esta celebración no está disponible", body: "Puede que el enlace esté mal escrito o que los anfitriones todavía no la hayan publicado.", home: "Ir al inicio" },
   meta: { description: "{{eventType}} · {{date}} · {{venue}}", fallbackDescription: "Toda la información de la celebración en un solo lugar.", sectionTitle: "{{section}} · {{title}}" },
-  language: { label: "Idioma", "es-BO": "Español", "en-US": "English" },
+  language: { label: "Idioma", "es-BO": "Español", "en-US": "English", "pt-BR": "Português", translating: "Algunos textos todavía se están traduciendo.", original: "Algunos textos se muestran en el idioma original." },
   site: { title: "DOne · Celebraciones que se sienten personales", description: "Sitios para bodas, quinceaños, bautizos y más, con confirmación de asistencia y lista de regalos.", tagline: "Celebraciones memorables, organizadas en un solo lugar.", directory: "Encuentra proveedores para tu evento" },
   errors: { unavailable: "No pudimos cargar esta página. Inténtalo de nuevo en unos minutos." }
 } as const;

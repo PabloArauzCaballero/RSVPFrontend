@@ -36,6 +36,7 @@ export const hostEsBO = {
       HOST_CONTACT_CONSENT_REQUIRED: "Para mostrar tu contacto, acepta que sea público.",
       INVALID_LOCALES: "Revisa los idiomas: no pudimos guardarlos.",
       INVALID_TRANSLATION: "Las traducciones no pueden llevar fechas ni horas.",
+      UNSUPPORTED_LOCALE: "Ese idioma no está disponible. Puedes elegir español, inglés o portugués.", INVALID_BLOCK_TRANSLATION: "Revisa los textos del diseño: alguno está vacío o es más largo de lo permitido.",
       INVALID_EVENT_END: "Revisa la fecha y la hora de fin. El fin debe ser igual o posterior al inicio.",
       INVALID_TIME_ZONE: "La zona horaria no es válida.",
       UNSUPPORTED_CURRENCY: "Esa moneda no está disponible.",
@@ -284,10 +285,34 @@ export const hostEsBO = {
     }
   },
   translations: {
-    title: "Idiomas", intro: "Escribe tu invitación en cada idioma. Lo que no traduzcas se muestra en el idioma principal.",
-    language: "Idioma", addLanguage: "Agregar idioma", emptyTitle: "Tu invitación habla un solo idioma", emptyBody: "Agrega otro y escribe aquí cómo se lee en él.", loadFailedTitle: "No pudimos cargar tus idiomas",
-    progress: "{{done}} de {{total}} textos traducidos", original: "Original: {{text}}",
-    fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}"
+    title: "Idiomas", intro: "Elige en qué idiomas se puede leer tu invitación. Nosotros la traducimos por ti.",
+    back: "Volver a idiomas", single: "Tu invitación se lee en un solo idioma. Marca otro y la traducimos por ti.",
+    choose: { title: "Idiomas de tu invitación", body: "Tus invitados eligen entre estos idiomas al abrirla." },
+    main: {
+      label: "Idioma principal", help: "Es el idioma en el que escribes. Los demás se traducen solos a partir de él.", chip: "{{language}} · principal",
+      confirm: {
+        title: "¿Cambiar el idioma principal a {{language}}?", keep: "Dejarlo como está", action: "Cambiar a {{language}}",
+        body: "Cambiarlo no traduce nada. Lo que escribiste se tomará como texto en {{language}} para todos tus invitados, y los demás idiomas se traducirán desde ahí. Hazlo solo si tu invitación ya está escrita en {{language}}; si está en {{from}}, déjalo como está."
+      }
+    },
+    auto: {
+      title: "Traducción automática", body: "Cada vez que guardas algo en {{language}}, lo traducimos a los demás idiomas en unos minutos.",
+      disabled: "La traducción automática no está disponible ahora. Mientras tanto, tus invitados ven en {{language}} lo que no corrijas a mano.",
+      corrected: "Tiene textos que corregiste a mano. Esos no se cambian solos.",
+      status: { ORIGINAL: "Idioma original", TRANSLATING: "Traduciendo…", READY: "Traducido", UNAVAILABLE: "Sin traducir por ahora" }
+    },
+    correct: {
+      action: "Corregir traducción", accessible: "Corregir traducción: {{language}}", title: "Corregir {{language}}",
+      intro: "Cada campo trae la traducción automática: cambia solo lo que quieras. Si borras un texto, vuelve la traducción automática."
+    },
+    leave: { title: "¿Salir sin guardar?", body: "Perderás lo que corregiste en {{language}}.", confirm: "Salir sin guardar", stay: "Seguir corrigiendo" },
+    progress: "{{done}} de {{total}} textos corregidos a mano", original: "Original: {{text}}",
+    fields: { title: "Nombre", subtitle: "Frase de bienvenida", story: "Historia", dressCode: "Código de vestimenta" }, faqItem: "Pregunta {{n}}", scheduleItem: "Actividad {{n}}",
+    design: {
+      title: "Textos del diseño", intro: "Los títulos, textos y botones que escribiste en el diseño de tu invitación.", loading: "Cargando los textos del diseño…", failed: "No pudimos cargar los textos del diseño. Lo demás se puede traducir y guardar igual.",
+      unpublished: "Tu diseño tiene cambios sin publicar. Aquí ves sus textos actuales; tus invitados verán estas traducciones cuando publiques el diseño.",
+      blocks: { heading: "Título {{n}}", text: "Texto {{n}}", quote: "Cita {{n}}", button: "Botón {{n}}", rsvpCta: "Botón de confirmar {{n}}", giftsCta: "Botón de regalos {{n}}" }
+    }
   },
   customize: { accessible: "Personalizar mi invitación", applyAndOpen: "Usar y personalizar", action: "Personalizar", failed: "No pudimos abrir el editor. Inténtalo de nuevo." },
   templates: {

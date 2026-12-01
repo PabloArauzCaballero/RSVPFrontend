@@ -2,7 +2,7 @@
 
 import { nativeMagicLink, personalLinkPath } from '@rsvp/auth';
 import { ApiError, type ApiClient } from '@rsvp/api-client';
-import { createTranslator, type AppLocale } from '@rsvp/i18n/server';
+import { createTranslator, type GuestLocale } from '@rsvp/i18n/server';
 import { useResolveGuestCredential } from '@rsvp/query-hooks';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -12,7 +12,7 @@ import { InvalidView, LoadFailureView, LoadingView } from './rsvp-status';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-interface Props { readonly locale: AppLocale; readonly token?: string; readonly client?: ApiClient; readonly navigate?: (path: string) => void }
+interface Props { readonly locale: GuestLocale; readonly token?: string; readonly client?: ApiClient; readonly navigate?: (path: string) => void }
 
 /**
  * Legacy link `/rsvp/{token}`: the opaque credential alone is enough. POST /rsvp/resolve (Bearer, no-store) returns the

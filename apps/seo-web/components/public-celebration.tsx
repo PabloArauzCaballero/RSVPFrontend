@@ -1,5 +1,5 @@
 import { CelebrationRenderer, fontStylesheet, hasOwnMusic, themeFromTemplate, type SectionId } from "@rsvp/celebration-theme";
-import { createTranslator, supportedLocales } from "@rsvp/i18n/server";
+import { createTranslator, isGuestLocale } from "@rsvp/i18n/server";
 import { marketplacePath } from "@rsvp/query-hooks";
 import type { PublicPage } from "../lib/celebration";
 import { visualTestNow } from "../lib/dev-surfaces";
@@ -23,7 +23,9 @@ export function PublicCelebration({ page, only, providersEntry = false }: { read
   const fonts = fontStylesheet(theme);
   const basePath = celebrationPath(view.slug);
   const jsonLd = only ? null : eventJsonLd(view, gallery, `${siteUrl()}${basePath}`);
-  const languages = view.availableLocales.filter((candidate) => (supportedLocales as readonly string[]).includes(candidate));
+  const languages = view.availableLocales.filter(isGuestLocale);
+  // L3/L7: while the server is still translating this language, or cannot, some texts read in the original. Say so once, quietly.
+  const partial = translationNote(view.translationStatus);
   return (
     <>
       {/* The invitation is the guest's page: the site's sales navigation and pitch step back (see `body:has([data-quiet-chrome])` in globals.css). */}
@@ -41,6 +43,7 @@ export function PublicCelebration({ page, only, providersEntry = false }: { read
           ))}
         </nav>
       ) : null}
+      {partial ? <p className="celebration-languages__note" role="status" data-testid="translation-note">{t(`celebration.language.${partial}`)}</p> : null}
       {/* The page is shared and server-rendered, so it never knows the visitor's personal link: the reply always goes to
           `/c/{slug}/rsvp` (the help, which also registers them when the celebration is open) and starts as «Busca tu enlace
           personal». `RsvpCredentialIsland` flips it to «Confirmar asistencia» when this tab holds the guest's credential; the
@@ -52,4 +55,11 @@ export function PublicCelebration({ page, only, providersEntry = false }: { read
       <ReportInvitation slug={view.slug} locale={locale} hasOwnMusic={hasOwnMusic(view, gallery)} />
     </>
   );
+}
+
+/** Only a language that is not the original can be partly translated; ORIGINAL, READY and an older server (no status) say nothing. */
+export function translationNote(status: string | undefined): "translating" | "original" | null {
+  if (status === "TRANSLATING") return "translating";
+  if (status === "UNAVAILABLE") return "original";
+  return null;
 }

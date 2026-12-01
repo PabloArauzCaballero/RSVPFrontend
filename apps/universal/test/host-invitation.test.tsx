@@ -244,12 +244,12 @@ describe("photos, languages and styles: empty and failed states", () => {
     expect(navigate).toHaveBeenCalledWith("/preview?c=c-1");
   });
 
-  it("languages: a single-language celebration gets a way to add one; progress counts translated texts", async () => {
+  it("languages: a single-language celebration says so and offers the other languages to tick; progress counts hand corrections", async () => {
     const single = { ...CELEBRATION, supportedLocales: ["es-BO"] };
     const { client } = fakeClient({ ...baseHandlers(single), "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    expect(await screen.findByText("Tu invitación habla un solo idioma")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Agregar idioma: English" })).toBeTruthy();
+    expect(await screen.findByText("Tu invitación se lee en un solo idioma. Marca otro y la traducimos por ti.")).toBeTruthy();
+    expect(screen.getByTestId("language-pt-BR")).toBeTruthy();
     const withFaq = { ...CELEBRATION, content: { ...CELEBRATION.content, subtitle: "Los esperamos", faq: [{ question: "¿Niños?", answer: "Sí" }] } };
     expect(translationProgress(withFaq, {})).toEqual({ done: 0, total: 5 });
     expect(translationProgress(withFaq, { title: "Ana & Luis", faq: [{ question: "Kids?", answer: "" }] })).toEqual({ done: 2, total: 5 });

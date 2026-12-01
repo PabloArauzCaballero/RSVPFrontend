@@ -1,5 +1,6 @@
 import { FALLBACK_TEMPLATE, type GalleryImage, type PublicCelebrationView, type TemplateDocument } from "@rsvp/celebration-theme";
 import type { ApiClient } from "@rsvp/api-client";
+import { isGuestLocale } from "@rsvp/i18n/server";
 import { orNull, publicClient } from "./api";
 
 /** Everything one public page needs, loaded in parallel. */
@@ -17,9 +18,18 @@ export interface PublicSlug {
   readonly indexable?: boolean;
 }
 
+/**
+ * L3/L7 (Celebration 1.15.0): an explicit guest language also goes as `?lang=`, which wins over Accept-Language on the server and is part of
+ * the URL (so a CDN or the fetch cache never mixes languages). An Accept-Language list (the browser's) is sent only as the header.
+ */
+export function publicCelebrationPath(slug: string, language: string): string {
+  const path = `/celebrations/public/${encodeURIComponent(slug)}`;
+  return isGuestLocale(language) ? `${path}?lang=${encodeURIComponent(language)}` : path;
+}
+
 /** GET /celebrations/public/{slug} (read model), then its template and gallery. Unpublished → null (A21). */
 export async function loadPublicPage(slug: string, language: string, client: ApiClient = publicClient()): Promise<PublicPage | null> {
-  const view = await orNull(client.request<PublicCelebrationView>(`/celebrations/public/${encodeURIComponent(slug)}`, { auth: false, headers: language ? { "accept-language": language } : {} }));
+  const view = await orNull(client.request<PublicCelebrationView>(publicCelebrationPath(slug, language), { auth: false, headers: language ? { "accept-language": language } : {} }));
   if (!view) return null;
   const [template, gallery, published] = await Promise.all([
     view.templateId ? optional(client.request<TemplateDocument>(`/media/templates/${view.templateId}`, { auth: false })) : Promise.resolve(null),

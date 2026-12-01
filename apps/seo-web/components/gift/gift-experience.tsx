@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type ApiClient } from '@rsvp/api-client';
-import { createTranslator, formatMinor, type AppLocale } from '@rsvp/i18n/server';
+import { createTranslator, formatMinor, type GuestLocale } from '@rsvp/i18n/server';
 import {
   activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, giftListBlocker, guestGiftState, guestVisible, insufficientUnitsLeft, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey,
   reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, usePurchasePrompt, useReserveGiftItem,
@@ -35,7 +35,7 @@ export interface GiftExperienceProps {
   readonly slug: string;
   readonly celebrationId: string;
   readonly celebrationTitle: string;
-  readonly locale: AppLocale;
+  readonly locale: GuestLocale;
   /** Event type code of the celebration: travels in the partner link so the provider's lead report can break leads down by it. */
   readonly eventType?: string;
   /** Server-rendered list (cataloged first). Absent when Gift List answered 401 to the anonymous server read. */

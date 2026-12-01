@@ -12,7 +12,9 @@ export const queryKeys = {
     publicIn: (slug: string, language: string) => ["celebrations", "public", slug, language] as const,
     publishCheck: (id: string) => ["celebrations", id, "publish-check"] as const,
     publicPage: (id: string) => ["celebrations", id, "public-page"] as const,
-    audit: (id: string) => ["celebrations", id, "audit"] as const
+    audit: (id: string) => ["celebrations", id, "audit"] as const,
+    /** L3: a child of `detail(id)`, so every edit of the celebration (which re-queues the translation) refreshes it. */
+    autoTranslations: (id: string) => ["celebrations", id, "auto-translations"] as const
   },
   eventType: { all: ["event-types"] as const, list: (locale: string) => ["event-types", locale] as const, admin: ["event-types", "admin"] as const },
   template: { all: ["templates"] as const, compatible: (tags: string) => ["templates", "compatible", tags] as const, detail: (id: string) => ["templates", id] as const, admin: ["templates", "admin"] as const },

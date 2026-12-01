@@ -58,7 +58,7 @@ export const enUS = {
   },
   errorBoundary: { title: "This part could not be shown", body: "Something failed while opening this screen. Your data is safe. Try again or go back to the start.", retry: "Try again", home: "Go to the start" },
   notFound: { title: "This page does not exist", intro: "The link may be incomplete. Go back to the start and we will pick up from there.", home: "Go to the start" },
-  language: { label: "Language", "es-BO": "Español", "en-US": "English" },
+  language: { label: "Language", "es-BO": "Español", "en-US": "English", "pt-BR": "Português" },
   invitation: {
     title: "Open your invitation", body: "This link is meant for the DOne app. If you have it installed, open it from here; otherwise you can continue in the browser.", openApp: "Open in the DOne app",
     pendingTitle: "This link uses an older format", pendingBody: "The celebration name is missing from the link. Ask whoever invited you to send the updated link, or open it from the DOne app, which can resolve it.", appTitle: "Opening your invitation", appBody: "This link uses an older format and does not say which celebration it belongs to. Ask whoever invited you for the updated link.", invalidTitle: "This link does not open", invalidBody: "A piece of it may be missing, or it may have expired. Ask whoever invited you for a new one.", home: "Go to the home page"

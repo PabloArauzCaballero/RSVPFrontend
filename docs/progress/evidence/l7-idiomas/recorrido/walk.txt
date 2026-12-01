@@ -1,0 +1,45 @@
+PASS app-idiomas-375-light: no horizontal scroll
+PASS app-idiomas-375-light: English reads «Traduciendo…»
+PASS app-idiomas-375-light: Português chip is 44 px tall (≥ 44)
+PASS app-idiomas-375-light: axe critical/serious []
+PASS PATCH body {"supportedLocales":["es-BO","en-US","pt-BR"],"defaultLocale":"es-BO"}
+PASS app-idiomas-375-dark: no horizontal scroll
+PASS app-idiomas-375-dark: English reads «Traducido»
+PASS app-idiomas-375-dark: Português chip is 44 px tall (≥ 44)
+PASS app-idiomas-375-dark: axe critical/serious []
+PASS correction suggests the machine text as placeholder («Ana and Luis»)
+PASS the inline error (191) ends above the save button (546)
+PASS correction view: no horizontal scroll
+PASS app-idiomas-390-light: no horizontal scroll
+PASS app-idiomas-390-light: English reads «Traducido»
+PASS app-idiomas-390-light: Português chip is 44 px tall (≥ 44)
+PASS app-idiomas-390-light: axe critical/serious []
+PASS app-idiomas-1280-light: no horizontal scroll
+PASS app-idiomas-1280-light: English reads «Traducido»
+PASS app-idiomas-1280-light: Português chip is 44 px tall (≥ 44)
+PASS app-idiomas-1280-light: axe critical/serious []
+PASS public-375-light-pt-BR: shows «Nos conhecemos em La Paz»
+PASS public-375-light-pt-BR: switcher marks Português
+PASS public-375-light-pt-BR: no horizontal scroll
+PASS public-375-light-pt-BR: language links [44,44,44] px (≥ 44)
+PASS public-375-light-pt-BR: axe critical/serious []
+PASS public-375-dark-pt-BR: shows «Nos conhecemos em La Paz»
+PASS public-375-dark-pt-BR: switcher marks Português
+PASS public-375-dark-pt-BR: no horizontal scroll
+PASS public-375-dark-pt-BR: language links [44,44,44] px (≥ 44)
+PASS public-375-dark-pt-BR: axe critical/serious []
+PASS public-768-light-en-US: shows «We met in La Paz»
+PASS public-768-light-en-US: switcher marks English
+PASS public-768-light-en-US: no horizontal scroll
+PASS public-768-light-en-US: language links [44,44,44] px (≥ 44)
+PASS public-768-light-en-US: axe critical/serious []
+PASS public-1280-light-pt-BR: shows «Nos conhecemos em La Paz»
+PASS public-1280-light-pt-BR: switcher marks Português
+PASS public-1280-light-pt-BR: no horizontal scroll
+PASS public-1280-light-pt-BR: language links [44,44,44] px (≥ 44)
+PASS public-1280-light-pt-BR: axe critical/serious []
+PASS public-375-light-es-BO: shows «Nos conocimos en La Paz»
+PASS public-375-light-es-BO: switcher marks Español
+PASS public-375-light-es-BO: no horizontal scroll
+PASS public-375-light-es-BO: language links [44,44,44] px (≥ 44)
+PASS public-375-light-es-BO: axe critical/serious []

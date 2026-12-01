@@ -35,6 +35,13 @@ import { moderationEsBO } from "../locales/es-BO/moderation.js";
 import { legalEsBO } from "../locales/es-BO/legal.js";
 import { welcomeEnUS } from "../locales/en-US/welcome.js";
 import { welcomeEsBO } from "../locales/es-BO/welcome.js";
+import { ptBR as ptBRCommon } from "../locales/pt-BR/common.js";
+import { celebrationPtBR } from "../locales/pt-BR/celebration.js";
+import { rsvpPtBR } from "../locales/pt-BR/rsvp.js";
+import { giftsPtBR } from "../locales/pt-BR/gifts.js";
+import { moderationPtBR } from "../locales/pt-BR/moderation.js";
+import { directoryPtBR } from "../locales/pt-BR/directory.js";
+import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.js";
 
 /**
  * React-free entry (`@rsvp/i18n/server`): resources, locale resolution and a synchronous
@@ -44,34 +51,63 @@ import { welcomeEsBO } from "../locales/es-BO/welcome.js";
 const esBO = { ...esBOCommon, moderation: moderationEsBO, celebration: celebrationEsBO, directory: directoryEsBO, host: hostEsBO, admin: adminEsBO, landing: landingEsBO, partner: partnerEsBO, search: searchEsBO, rsvp: rsvpEsBO, guests: guestsEsBO, gifts: giftsEsBO, ...quoteEsBO, portal: portalEsBO, legal: legalEsBO, account: accountEsBO, designEditor: designEditorEsBO, welcome: welcomeEsBO };
 const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrationEnUS, directory: directoryEnUS, host: hostEnUS, admin: adminEnUS, landing: landingEnUS, partner: partnerEnUS, search: searchEnUS, rsvp: rsvpEnUS, guests: guestsEnUS, gifts: giftsEnUS, ...quoteEnUS, portal: portalEnUS, legal: legalEnUS, account: accountEnUS, designEditor: designEditorEnUS, welcome: welcomeEnUS };
 
+/**
+ * L7 · pt-BR is a GUEST language: everything a guest reads (the public invitation, RSVP, gifts, the guest marketplace, the report
+ * form and the shared chrome: `common`, `celebration`, `rsvp`, `gifts` without `host`, `moderation` without `admin`, `directory`)
+ * is written in Portuguese and typed key by key against es-BO, so a missing guest key fails `tsc`. The host's screens (host, admin,
+ * portal, the gift assistant…) are not offered in Portuguese: the app's own language stays es-BO/en-US (`supportedLocales`), and
+ * those namespaces carry the es-BO text in the pt-BR resource only so its shape is complete. The public site's frame around a pt-BR
+ * invitation (`landing.nav`, `landing.footer`, `legal.links`) is Portuguese too, so `<html lang="pt-BR">` never wraps Spanish chrome.
+ */
+const ptBR = {
+  ...esBO, ...ptBRCommon, celebration: celebrationPtBR, rsvp: rsvpPtBR, directory: directoryPtBR,
+  gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin },
+  // The site's frame around a pt-BR invitation (header, footer, legal links): the page around it must not read Spanish (review of #266).
+  landing: { ...landingEsBO, ...landingChromePtBR }, legal: { ...legalEsBO, links: legalLinksPtBR }
+};
+
 /** Every resource, by locale; tests compare their key sets. */
-export const resources = { "es-BO": esBO, "en-US": enUS } as const;
-export const i18nextResources = { "es-BO": { translation: esBO }, "en-US": { translation: enUS } } as const;
+export const resources = { "es-BO": esBO, "en-US": enUS, "pt-BR": ptBR } as const;
+export const i18nextResources = { "es-BO": { translation: esBO }, "en-US": { translation: enUS }, "pt-BR": { translation: ptBR } } as const;
 
 export { formatMinor } from "./format/money.js";
 export * from "./landing-content.js";
 export * from "./legal-content.js";
+/** The app's own language (host screens, preferences): es-BO and en-US. */
 export type AppLocale = "es-BO" | "en-US";
 export const supportedLocales: readonly AppLocale[] = ["es-BO", "en-US"];
 export const defaultLocale: AppLocale = "es-BO";
+/** L7 · the languages an invitation can be read in (Celebration 1.15.0 offers exactly these; another one is 422 UNSUPPORTED_LOCALE). */
+export type GuestLocale = AppLocale | "pt-BR";
+export const guestLocales: readonly GuestLocale[] = ["es-BO", "en-US", "pt-BR"];
+export const isGuestLocale = (value: unknown): value is GuestLocale => typeof value === "string" && (guestLocales as readonly string[]).includes(value);
 
-export function resolveLocale(explicit?: string | null, system?: readonly string[]): AppLocale {
+function firstMatch<TLocale extends string>(offered: readonly TLocale[], explicit: string | null | undefined, system: readonly string[] | undefined): TLocale | null {
   const candidates = [explicit, ...(system ?? [])].filter((value): value is string => Boolean(value));
   for (const candidate of candidates) {
-    if (supportedLocales.includes(candidate as AppLocale)) return candidate as AppLocale;
+    if ((offered as readonly string[]).includes(candidate)) return candidate as TLocale;
     const language = candidate.split("-")[0];
-    const matching = supportedLocales.find((locale) => locale.startsWith(`${language}-`));
+    const matching = offered.find((locale) => locale.startsWith(`${language}-`));
     if (matching) return matching;
   }
-  return defaultLocale;
+  return null;
+}
+
+export function resolveLocale(explicit?: string | null, system?: readonly string[]): AppLocale {
+  return firstMatch(supportedLocales, explicit, system) ?? defaultLocale;
+}
+
+/** The same rule over the guest languages: pt-* → pt-BR as well. */
+export function resolveGuestLocale(explicit?: string | null, system?: readonly string[]): GuestLocale {
+  return firstMatch(guestLocales, explicit, system) ?? defaultLocale;
 }
 
 export type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
 
-const translators = new Map<AppLocale, Translate>();
+const translators = new Map<GuestLocale, Translate>();
 
 /** A synchronous `t`. Instances are cached per locale; resources are bundled, so nothing loads at runtime. */
-export function createTranslator(locale: AppLocale): Translate {
+export function createTranslator(locale: GuestLocale): Translate {
   const cached = translators.get(locale);
   if (cached) return cached;
   const instance = i18n.createInstance();

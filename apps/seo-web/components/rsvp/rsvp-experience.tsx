@@ -4,7 +4,7 @@ import { personalLinkUrl } from '@rsvp/auth';
 import { ApiError, type ApiClient } from '@rsvp/api-client';
 import { guestCover, readContent, type GuestCover, type HostContact, type PublicCelebrationView } from '@rsvp/celebration-theme';
 import { formatCelebrationDate } from '@rsvp/i18n/format';
-import { createTranslator, type AppLocale, type Translate } from '@rsvp/i18n/server';
+import { createTranslator, type GuestLocale, type Translate } from '@rsvp/i18n/server';
 import {
   classifyRsvpError, guestVisible, newIdempotencyKey, rsvpScreenFor, rsvpSubmitKey, tokenFingerprint, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type RsvpFailure, type RsvpState
@@ -29,7 +29,7 @@ import { AnswerSummary, Celebrate, ClosedView, Countdown, DeadlineLine, Declined
  */
 
 interface Props {
-  readonly slug: string; readonly token?: string; readonly locale: AppLocale; readonly siteOrigin: string; readonly client?: ApiClient;
+  readonly slug: string; readonly token?: string; readonly locale: GuestLocale; readonly siteOrigin: string; readonly client?: ApiClient;
   /** `/c/{slug}/proveedores` when the deployment offers the guest marketplace (never carries the token); absent = no entry. */
   readonly providersHref?: string;
 }
@@ -64,7 +64,7 @@ const initialFrom = (state: RsvpState): RsvpDraft => ({
 });
 
 /** The invitation on the cover (`guestCover`, shared with the app): title, who invites, when and where. */
-const coverFor = (view: PublicCelebrationView, locale: AppLocale, t: Translate): GuestCover =>
+const coverFor = (view: PublicCelebrationView, locale: GuestLocale, t: Translate): GuestCover =>
   guestCover(view, { locale, t, formatDate: (iso) => formatCelebrationDate(iso, { locale, timeZone: view.timeZone }, { dateStyle: 'full' }) });
 
 /** `fromStored`: the token is the one this tab saved, not the one in the route; if it no longer works the visit falls to the registration, as if there were none. */
@@ -159,7 +159,7 @@ function Flow({ slug, token, fromStored = false, locale, siteOrigin, client: inj
 }
 
 /** After answering: a quiet second line, below the gifts, to the vendors tab. Not a button: it must never compete with the answer or the gifts. */
-function ProvidersEntry({ href, locale, t }: { href: string; locale: AppLocale; t: Translate }): ReactNode {
+function ProvidersEntry({ href, locale, t }: { href: string; locale: GuestLocale; t: Translate }): ReactNode {
   return (
     <aside className="celebration-providers" data-testid="providers-entry">
       <p>{t('directory.guestMarketplace.entryBody')}</p>
@@ -172,7 +172,7 @@ function ProvidersEntry({ href, locale, t }: { href: string; locale: AppLocale; 
  * One tap to the gift list (the app's `GiftsLink`), shown only when the list has something to give or could not be checked. The
  * line under it invites to reserve only when the list is known to be open; closed by hand it says so.
  */
-function GiftsLink({ client, celebrationId, slug, token, locale, t }: { client: ApiClient; celebrationId: string; slug: string; token: string; locale: AppLocale; t: Translate }): ReactNode {
+function GiftsLink({ client, celebrationId, slug, token, locale, t }: { client: ApiClient; celebrationId: string; slug: string; token: string; locale: GuestLocale; t: Translate }): ReactNode {
   const list = useGiftList(client, celebrationId, token);
   if (list.isSuccess && guestVisible(list.data.items).length === 0) return null;
   const hint = !list.isSuccess ? null : list.data.closed ? 'rsvp.invite.giftsClosedHint' : 'rsvp.invite.giftsHint';
@@ -257,7 +257,7 @@ function AnswerForm({ client, celebrationId, token, state, t, allowedCompanions,
 
 /* ---------------------------- A13 · not registered ---------------------------- */
 
-interface UnregisteredProps { client: ApiClient; view: PublicCelebrationView; slug: string; t: Translate; locale: AppLocale; siteOrigin: string; cover: GuestCover; hosts: readonly string[]; contact: HostContact | undefined }
+interface UnregisteredProps { client: ApiClient; view: PublicCelebrationView; slug: string; t: Translate; locale: GuestLocale; siteOrigin: string; cover: GuestCover; hosts: readonly string[]; contact: HostContact | undefined }
 
 /** Asks GET .../public-settings first: the form is only shown when public registration can succeed; otherwise it explains and says who to write to. */
 function UnregisteredFlow(props: UnregisteredProps): ReactNode {

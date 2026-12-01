@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_SITE_LOCALE, fromAcceptLanguage, isRedirectable, isSupported, OWN_LANGUAGE_PREFIXES, SITE_LOCALE_COOKIE, SITE_LOCALE_HEADER, SITE_PATH_HEADER } from "./lib/locale-negotiation";
+import { DEFAULT_SITE_LOCALE, fromAcceptLanguage, guestFromAcceptLanguage, isGuestPageLocale, isRedirectable, isSupported, OWN_LANGUAGE_PREFIXES, SITE_LOCALE_COOKIE, SITE_LOCALE_HEADER, SITE_PATH_HEADER } from "./lib/locale-negotiation";
 
 /**
  * Interface language for the whole site: an explicit `?lang=` (language switcher) wins and is remembered in a cookie,
@@ -11,7 +11,11 @@ export function middleware(request: NextRequest) {
   const ownLanguage = OWN_LANGUAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const explicit = searchParams.get("lang");
   const cookie = ownLanguage ? undefined : request.cookies.get(SITE_LOCALE_COOKIE)?.value;
-  const locale = isSupported(explicit) ? explicit : isSupported(cookie) ? cookie : fromAcceptLanguage(request.headers.get("accept-language"));
+  const acceptLanguage = request.headers.get("accept-language");
+  // A guest page's frame follows the guest languages (pt-BR included, L7); the rest of the site keeps es-BO/en-US.
+  const locale = ownLanguage
+    ? (isGuestPageLocale(explicit) ? explicit : guestFromAcceptLanguage(acceptLanguage))
+    : isSupported(explicit) ? explicit : isSupported(cookie) ? cookie : fromAcceptLanguage(acceptLanguage);
   // One address, one language. A visitor with no explicit choice (no ?lang=, no cookie) whose browser asks for English is sent to the address that
   // already declares English (canonical and hreflang say `?lang=en-US`), and the choice is remembered. Without this, `/proveedores` would answer
   // in Spanish to crawlers and in English to an English browser while its hreflang says it is Spanish. Temporary (307) and keyed on Accept-Language

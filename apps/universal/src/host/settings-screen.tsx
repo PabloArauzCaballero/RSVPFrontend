@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { supportedLocales } from "@rsvp/i18n";
+import { guestLocales } from "@rsvp/i18n";
 import { useEditCelebration, useUpdateSettings, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
@@ -97,7 +97,7 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
       <Section title={t("host.settings.general")}>
         <Text style={styles.label}>{t("host.settings.languages")}</Text>
         <View style={styles.row}>
-          {supportedLocales.map((code) => (
+          {guestLocales.map((code) => (
             <ToggleChip key={code} label={t(`celebration.language.${code}`)} on={languages.includes(code)}
               onPress={() => setLanguages((current) => (current.includes(code) ? current.filter((item) => item !== code || code === defaultLocale) : [...current, code]))} />
           ))}
