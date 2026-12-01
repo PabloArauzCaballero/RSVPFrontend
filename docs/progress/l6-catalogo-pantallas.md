@@ -31,7 +31,7 @@ Pedido del dueño: «las disposiciones en demasiadas pantallas están demasiado 
 | # | Problema | Dónde | Sev. | Carril | Estado | Captura |
 |---|---|---|---|---|---|---|
 | T1 | Las sub-pantallas (formulario, detalle, página de cuenta) no tenían una forma estándar de volver: un enlace «Volver a la lista» quedaba **debajo** de la barra fija del botón principal, o «‹ Perfil» iba **al costado del título**, o el único ítem del «⋯» era volver. | Agregar invitado, Importar, Grupos, Ajustes de invitados, Ficha del invitado, Agregar regalo, Avisos en este dispositivo, Datos personales, Contraseña, Dispositivos, Eliminar cuenta, Nuevo producto, Editar producto, Solicita ser partner | P1 | L6 | **Arreglado**: `Screen` y `CelebrationScreen` aceptan `back`; dibuja «← Nombre del padre» arriba a la izquierda, 44 pt, con nombre completo para el lector de pantalla | `antes/host-invitado-nuevo.png` → `despues/host-invitado-nuevo.png` |
-| T2 | Las sub-pantallas mostraban las pestañas de su destino (por ejemplo «Quién viene · Respuestas · Acompañantes» sobre el formulario de agregar invitado), como si fueran una pestaña más. | Las mismas de T1 | P2 | L6 | **Arreglado**: con `back` no hay barra de pestañas | `antes/host-invitados-grupos.png` |
+| T2 | Las sub-pantallas mostraban las pestañas de su destino (por ejemplo «Quién viene · Respuestas · Acompañantes» sobre el formulario de agregar invitado). | Las mismas de T1 | P2 | L6 | **Decisión de integración (1-12)**: las pestañas se conservan donde existían; la vuelta va encima del título y las pestañas debajo, con el padre marcado como sección actual | `antes/host-invitados-grupos.png` |
 | T3 | La intro iba en la misma columna que el título y el botón «⋯»: en el teléfono se partía en una columna de 250 pt (y de 120 pt en «Solicita ser partner»). | Quién viene, Respuestas, Bandeja, Publicar, Avisos en este dispositivo, Tu invitación, Elige el estilo | P2 | L6 | **Arreglado**: la intro va debajo de la fila del título, a todo el ancho | `antes/host-invitados.png` → `despues/host-invitados.png` |
 | T4 | Pestañas de tres secciones cortadas a 375 y 390 («Acompai», «én viene»), con flecha encima de la letra. | Invitados, Clientes (proveedor), Regalos, Avisos | P2 | L6 | **Arreglado**: en el teléfono cada pestaña lleva 8 pt de relleno y sin hueco; tres caben enteras a 375 y la primera queda alineada con el título | `antes/host-acompanantes.png` → `despues/host-acompanantes.png` |
 | T5 | Destinos de 5 y 6 pestañas (Mi invitación, Ajustes) siguen desplazándose y la del borde se ve cortada bajo el indicador. | Contenido/Galería/Idiomas/Estilo/Personalizar/Vista previa; Configuración/Publicar/Modos/Mis celebraciones/Equipo | P2 | L6 + dueño | **Pendiente, decisión del dueño (Pablo)**: hay que elegir entre tres opciones. (a) Mantener el desplazamiento con indicador, el patrón de iOS. (b) Pasar a un selector de sección «Ajustes: Configuración ▾». (c) Dividir el destino en dos. La reseña de #274 pide que tenga dueño: queda como pregunta en el PR | `antes/host-templates.png`, `antes/host-modos.png` |
@@ -92,3 +92,14 @@ Pedido del dueño: «las disposiciones en demasiadas pantallas están demasiado 
 - `npx vitest run` en `apps/universal`: ver el PR para el resultado final. Prueba nueva: `test/l6-screen-layout.test.tsx`.
 - Recorrido final: ninguna pantalla con desplazamiento horizontal a 375 ni a 390; el único objetivo de menos de 44 pt que queda es
   «Reintentar vista previa» (L4).
+
+## Control «atrás» compartido (`ScreenBack` / `BackRow`)
+
+L6 es dueño de la única implementación, en `apps/universal/src/host/shell.tsx` (exportada por `host/ui`). Nadie más dibuja una vuelta propia.
+
+- **Forma:** `ScreenBack = { label; accessibilityLabel; onPress; testID?; disabled? }`. `accessibilityLabel` es obligatorio y dice la frase completa («Volver al perfil»); `label` es el nombre corto del padre («Perfil»).
+- **Uso:** en una pantalla con marco, `<Screen back={...}>` (o `CelebrationScreen`/`PortalScreen` con `back`). En el invitado, `<GuestFrame back={...}>` (testID por defecto `guest-back`). Fuera de un marco, `<BackRow back={...} />`.
+- **Dibujo:** chevrón `NavIcon` y nombre, arriba a la izquierda sobre el título; 44 pt de alto y de ancho mínimo; anillo de foco del sistema; una etiqueta larga pasa a dos líneas y solo entonces termina en «…» (fila y texto encogen, también en nativo).
+- **Pestañas:** `back` no las quita; se conservan donde el destino las tiene.
+- **Bloqueo:** `disabled` mientras haya una petición que salir dejaría huérfana (crear un borrador); se anuncia con `aria-disabled`.
+

@@ -1,8 +1,9 @@
 import type { PropsWithChildren, ReactNode, RefObject } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, ButtonAlignContext, Enter, Logo, NavIcon, PressFeedback, fonts, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, ButtonAlignContext, Enter, Logo, fonts, useThemedStyles, type Palette } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
+import { BackRow, type ScreenBack } from "../host/ui";
 
 /**
  * Frame of every guest screen (mode Persuade): the invitation as a sheet of paper. A bone page, the sheet in white with a
@@ -28,21 +29,16 @@ const createFrameStyles = (palette: Palette) => StyleSheet.create({
   lead: { color: palette.text, fontSize: 18, lineHeight: 28, fontFamily: fonts.sans },
   meta: { color: palette.textMuted, fontSize: 13, lineHeight: 21, fontFamily: fonts.mono },
   body: { gap: spacing[6] },
-  head: { gap: spacing[2] },
-  back: { alignSelf: "flex-start", minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing[2], borderRadius: radius.md, maxWidth: "100%" },
-  /* React Native does not shrink a Text in a row by default: a long label ends in «…» instead of running off the screen. */
-  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2], minWidth: 0, flexShrink: 1 },
-  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily: fonts.sans, flexShrink: 1 }
+  head: { gap: spacing[2] }
 });
 
-/** Where a guest screen goes back to (the answer, the list, the invitation): `label` names that place. */
-export interface GuestBack { readonly label: string; /** The full name for a screen reader («Volver a mi respuesta») when `label` is the short place name. */ readonly accessibilityLabel?: string; readonly onPress: () => void; readonly testID?: string }
+/** Where a guest screen goes back to (the answer, the list, the invitation): the same `ScreenBack` as every other screen. */
+export type GuestBack = ScreenBack;
 
 export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack }
 
 export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
   const s = useThemedStyles(createFrameStyles);
-  const palette = useColors();
   const { width } = useWindowDimensions();
   const compact = width < COMPACT;
   const pad = compact ? spacing[6] : spacing[12];
@@ -53,14 +49,7 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: P
       <View style={s.inner} testID="guest-column">
         <View style={s.head}>
           <View style={s.top}><Logo tone="auto" height={26} /></View>
-          {back ? (
-            <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID={back.testID ?? "guest-back"} style={[s.back, Platform.select({ web: { outlineColor: palette.primary, outlineWidth: 2, outlineOffset: -2 }, default: {} }) as object]}>
-              <View style={s.backInner}>
-                <NavIcon name="back" size={20} color={palette.text} />
-                <Text numberOfLines={1} style={s.backText}>{back.label}</Text>
-              </View>
-            </PressFeedback>
-          ) : null}
+          {back ? <BackRow back={{ ...back, testID: back.testID ?? "guest-back" }} /> : null}
         </View>
         <View style={[s.sheet, { padding: pad, gap: spacing[8] }]}>
           {heading ? (

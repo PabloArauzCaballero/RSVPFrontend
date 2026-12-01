@@ -199,6 +199,8 @@ describe("Datos personales", () => {
     // The frame's standard way back above the title (arrow + «Perfil»), named in full for screen readers.
     expect(screen.getByTestId("profile-back").getAttribute("aria-label")).toBe(es("host.profile.back"));
     expect(screen.getByTestId("profile-back").textContent).toBe(es("host.profile.title"));
+    // It is the frame's control (above the h1), not one of its own in the header's action slot.
+    expect(screen.getByTestId("profile-back").compareDocumentPosition(screen.getByRole("heading", { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     click("profile-back");
     expect(go).toHaveBeenCalledWith("/perfil?c=c-1");
   });
