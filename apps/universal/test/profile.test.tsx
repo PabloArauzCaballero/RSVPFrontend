@@ -257,6 +257,15 @@ describe("Contraseña", () => {
     expect(await screen.findByText(es("host.profile.password.wrongCurrent"))).toBeTruthy();
   });
 
+  it("a 422 on the new password shows the rule the server names on that field, not a generic failure", async () => {
+    withSession({ "POST /identity/auth/password": () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "newPassword must have between 30 and 128 characters" }] }) }, (P) => <><P /><ProfilePasswordScreen onNavigate={vi.fn()} /></>);
+    fireEvent.change(await screen.findByTestId("password-current"), { target: { value: "actual-secreta" } });
+    fireEvent.change(screen.getByTestId("password-new"), { target: { value: "una frase bastante larga" } });
+    fireEvent.change(screen.getByTestId("password-new-confirm"), { target: { value: "una frase bastante larga" } });
+    click("password-save");
+    expect(await screen.findByText(es("auth.validation.passwordShort"))).toBeTruthy();
+  });
+
   it("changes it with the session's token and keeps the new session Identity answers", async () => {
     const fresh = token("u-host", "new");
     const { calls, manager } = withSession({ "POST /identity/auth/password": () => ({ accessToken: fresh, refreshToken: "r-new", expiresIn: 900 }) }, (P) => <><P /><ProfilePasswordScreen onNavigate={vi.fn()} /></>);

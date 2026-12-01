@@ -89,11 +89,16 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   headText: { flex: 1, minWidth: 0, gap: spacing[3] },
   headActions: { flexDirection: "row", alignItems: "center", gap: spacing[2], flexShrink: 0, minHeight: 52, marginTop: -4 },
   mContent: { flexGrow: 1 },
-  mTabs: { marginHorizontal: -spacing[5], marginTop: spacing[2] },
+  mTabsBar: { marginHorizontal: -spacing[5], marginTop: spacing[2] },
   mTitle: { color: palette.text, fontSize: 32, lineHeight: 36, fontWeight: "500", letterSpacing: -0.9, fontFamily: fontDisplay },
+  /* A drill-down screen: the way back sits right under the top bar, so the header starts higher and the title is one step smaller. */
+  mHeaderSub: { paddingTop: spacing[2] },
+  mTitleSub: { fontSize: 28, lineHeight: 32, letterSpacing: -0.7 },
   back: { alignSelf: "flex-start", minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", marginLeft: -spacing[2], paddingHorizontal: spacing[2], borderRadius: radius.md, maxWidth: "100%" },
-  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily },
+  /* React Native does not shrink a Text in a row by default: without these a long parent name runs off an iPhone screen instead of ending in «…». */
+  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2], minWidth: 0, flexShrink: 1 },
+  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily, flexShrink: 1 },
+  backDisabled: { opacity: 0.5 },
   stack: { flexGrow: 1, gap: spacing[8] },
   stackWide: { gap: spacing[10] },
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
@@ -113,7 +118,10 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   sheetText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily },
   sheetTextActive: { color: palette.text, fontWeight: "600" },
   tabs: { flexDirection: "row", gap: spacing[3], paddingRight: spacing[4] },
-  mTabsRow: { paddingHorizontal: spacing[5] },
+  /* Narrow: no gap and an 8 px pad per tab, so three tabs fit at 375 px uncut; the row starts 8 px early so the first label lines up with the title. Spare width is shared out evenly. */
+  mTabs: { flexDirection: "row", flexGrow: 1 },
+  mTabsRow: { flexGrow: 1, paddingHorizontal: spacing[5] - spacing[2] },
+  mSectionTab: { flexGrow: 1, alignItems: "center", paddingHorizontal: spacing[2] },
   themeRow: { flexDirection: "row", gap: spacing[1], padding: 3, borderRadius: radius.md, borderWidth: 1, borderColor: palette.border },
   themeOption: { flex: 1, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: "center", justifyContent: "center", paddingHorizontal: 2, borderRadius: radius.sm },
   themeOptionOn: { backgroundColor: palette.surfaceMuted },
@@ -185,10 +193,10 @@ function SectionTabs({ tabs, current, onNavigate, inset, activeRef }: { readonly
         onContentSizeChange={(content) => setMetrics((m) => (m.content === content ? m : { ...m, content }))}
         contentContainerStyle={inset ? s.mTabsRow : undefined}
       >
-        <View role="tablist" aria-label={t("host.tabs.label")} style={s.tabs}>
+        <View role="tablist" aria-label={t("host.tabs.label")} style={inset ? s.mTabs : s.tabs}>
           {tabs.map((tab, index) => {
             const active = index === activeIndex;
-            const box = [s.sectionTab, active && s.sectionTabActive];
+            const box = [s.sectionTab, inset && s.mSectionTab, active && s.sectionTabActive];
             const text = [s.sectionTabText, active && s.sectionTabTextActive];
             return (
               <Pressable key={tab.key} ref={(node) => { refs.current[index] = node; if (active) activeRef.current = node; }} onLayout={(event) => { const { x, width } = event.nativeEvent.layout; spans.current[index] = { x, w: width }; }} role="tab" aria-selected={active} aria-current={active ? "page" : undefined} onPress={() => { requestTabFocus(tab.key); onNavigate?.(tab.href); }} {...({ onKeyDown: (event: { key: string; preventDefault: () => void }) => onKey(event, index) } as object)} style={[...box, tabRing]}>
@@ -446,14 +454,14 @@ const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
  * The way back of a drill-down screen (a form, a detail, an account page): `label` names the screen it returns to, `accessibilityLabel`
  * says it in full when the short name alone would not ("Volver a Perfil").
  */
-export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string }
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string; /** While a request that leaving would orphan is in flight (creating a draft). */ readonly disabled?: boolean }
 
 /** The standard back control: a drawn chevron and the parent's name, at the left above the title, 44 pt tall. Never beside the title. */
 function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
   const s = useThemedStyles(createShellStyles);
   const palette = useColors();
   return (
-    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, ring(palette.primary)]}>
+    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} aria-disabled={back.disabled ?? false} disabled={back.disabled ?? false} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, back.disabled && s.backDisabled, ring(palette.primary)]}>
       <View style={s.backInner}>
         <NavIcon name="back" size={20} color={palette.text} />
         <Text numberOfLines={1} style={s.backText}>{back.label}</Text>
@@ -514,18 +522,19 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
   const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
   const tabs = !back && sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
-  const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : s.mTitle}>{title}</Text>;
+  const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : [s.mTitle, back && s.mTitleSub]}>{title}</Text>;
+  // The intro runs the full width under the title row: beside the menu button it wrapped into a narrow column on a phone.
   const headRow = (
     <>
-      <View style={s.headText}>
-        {back ? <BackRow back={back} /> : null}
-        {heading}
-        {intro ? <PageIntro>{intro}</PageIntro> : null}
+      {back ? <BackRow back={back} /> : null}
+      <View style={s.headRow}>
+        <View style={s.headText}>{heading}</View>
+        {headerActions}
       </View>
-      {headerActions}
+      {intro ? <PageIntro>{intro}</PageIntro> : null}
     </>
   );
-  const sectionTabBar = tabs ? <View style={wide ? s.bandTabs : s.mTabs}><SectionTabs tabs={tabs} current={current} onNavigate={onNavigate} inset={!wide} activeRef={activeTabRef} /></View> : null;
+  const sectionTabBar = tabs ? <View style={wide ? s.bandTabs : s.mTabsBar}><SectionTabs tabs={tabs} current={current} onNavigate={onNavigate} inset={!wide} activeRef={activeTabRef} /></View> : null;
   // One tree for both widths: the header moves from the scrolling page (narrow) to a fixed band (wide), and the content keeps its
   // place, so crossing the breakpoint never remounts it (what the person typed, its scroll and focus stay).
   // On a phone the action is fixed at the bottom (MV-D1): the dock draws the `StickyActions` bar under the scroll area, so the
@@ -533,10 +542,10 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   // when no bar is published, as from 768 px), so crossing the breakpoint keeps the same nodes and never remounts the content.
   const main = (
     <View style={s.scroll}>
-      {wide ? <View style={s.band}><View style={[s.bandInner, s.headRow]}>{headRow}</View>{sectionTabBar}</View> : null}
+      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         <ScrollView role="main" tabIndex={0} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled">
-          {wide ? null : <View style={s.mHeader}><View style={s.headRow}>{headRow}</View>{sectionTabBar}</View>}
+          {wide ? null : <View style={[s.mHeader, back && s.mHeaderSub]}>{headRow}{sectionTabBar}</View>}
           <View style={wide ? undefined : s.mSheet}>{content}{stickyActions}</View>
         </ScrollView>
       </ActionDock>

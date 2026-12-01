@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { deviceResendAfterOf, fieldErrorsOf, isDeviceVerificationRequired, isInvalidLink, loginSchema, passwordConfirmationError, passwordResetSchema, validate } from "@rsvp/auth";
+import { deviceResendAfterOf, isDeviceVerificationRequired, isInvalidLink, loginSchema, passwordConfirmationError, passwordResetSchema, passwordRuleOf, validate } from "@rsvp/auth";
 import { useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
 import { AuthField, AuthLayout, Banner, FormActions, NewPasswordFields, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
@@ -100,7 +100,8 @@ export function ResetPasswordScreen({ onNavigate, token }: LinkScreenProps): Rea
       catch (error) {
         if (isInvalidLink(error)) { setLinkInvalid(true); return IDLE; }
         // The server's password policy is the authority: show its verdict on the field.
-        if ("newPassword" in fieldErrorsOf(error)) { setErrors({ newPassword: t("auth.validation.passwordShort") }); return IDLE; }
+        const rule = passwordRuleOf(error, password);
+        if (rule) { setErrors({ newPassword: t(`auth.validation.${rule}`) }); return IDLE; }
         throw error;
       }
     });

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { fieldErrorsOf, passwordChangeSchema, passwordConfirmationError, validate } from "@rsvp/auth";
+import { fieldErrorsOf, passwordChangeSchema, passwordConfirmationError, passwordRuleOf, validate } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import { PROFILE_NAME_MAX, useDeleteAccount, useMe, useRevokeTrustedDevice, useTrustedDevices, useUpdateMe, type Me, type ProfilePatch, type TrustedDevice } from "@rsvp/query-hooks";
-import { Illustration, NavIcon, useColors } from "@rsvp/ui";
 import { useAuth } from "../../auth/auth-context";
+import { Illustration, NavIcon, useColors } from "@rsvp/ui";
 import { AuthField, NewPasswordFields } from "../../auth/auth-ui";
 import { deviceTokens } from "../../platform/device-tokens";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -135,7 +135,9 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
       await auth.changePassword({ currentPassword: current, newPassword: next }, me.data?.email);
       setCurrent(""); setNext(""); setRepeat(""); setDone(true);
     } catch (error) {
+      const rule = error instanceof ApiError && error.status === STATUS_INVALID ? passwordRuleOf(error, next) : null;
       if (error instanceof ApiError && error.status === STATUS_INVALID && "currentPassword" in fieldErrorsOf(error)) setErrors({ currentPassword: t("host.profile.password.wrongCurrent") });
+      else if (rule) setErrors({ newPassword: t(`auth.validation.${rule}`) });
       else setFailure(error);
     } finally { inFlight.current = false; setBusy(false); }
   };

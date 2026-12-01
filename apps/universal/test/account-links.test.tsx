@@ -38,7 +38,7 @@ describe("B4 · new password from the recovery link", () => {
     const navigate = vi.fn();
     const { calls } = setup(<ResetPasswordScreen token={null} onNavigate={navigate} />);
     expect(await screen.findByText("Este enlace ya no sirve")).toBeTruthy();
-    press("Pedir un enlace nuevo");
+    press("Recuperar mi contraseña");
     expect(navigate).toHaveBeenCalledWith("/recuperar");
     expect(calls).toHaveLength(0);
   });
@@ -82,7 +82,9 @@ describe("B4 · new password from the recovery link", () => {
       "POST /identity/auth/password-reset": () => (++attempts === 1 ? new HttpFailure(422, { errors: [{ field: "newPassword", message: "too long in bytes" }] }) : undefined)
     });
     typeInto("Contraseña nueva", "a brand new passphrase"); typeInto("Repite la contraseña nueva", "a brand new passphrase"); press("Guardar contraseña");
-    expect(await screen.findByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeTruthy();
+    // The answer names the 72-byte rule: that rule is what the field says, never «at least 12» for a 22-character password.
+    expect(await screen.findByText("Esa contraseña es muy larga. Prueba con una más corta.")).toBeTruthy();
+    expect(screen.queryByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeNull();
     press("Guardar contraseña");
     expect(await screen.findByText("Tu contraseña cambió")).toBeTruthy();
     expect(calls.filter((call) => call.path === "/identity/auth/password-reset")).toHaveLength(2);

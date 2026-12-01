@@ -99,12 +99,37 @@ describe("E1 · password recovery with a code", () => {
     expect(navigate).toHaveBeenLastCalledWith("/celebraciones");
   });
 
-  it("a password the server refuses for a rule the app cannot name is never blamed on its length", async () => {
+  it("a password the server refuses for a rule the app cannot name is never blamed on its length: the whole policy is stated", async () => {
     setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "rejected" }] }) });
     await toPasswordStep();
     type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
-    expect(await screen.findByText("No pudimos usar esa contraseña. Prueba con otra frase de al menos 12 caracteres.")).toBeTruthy();
+    expect(await screen.findByText("Esa contraseña no cumple la regla: entre 12 y 128 caracteres. Prueba con otra frase.")).toBeTruthy();
     expect(screen.queryByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeNull();
+  });
+
+  it("a 422 on the new password shows the rule the server's answer names (its own bounds, or the 72 bytes bcrypt reads)", async () => {
+    let answer: () => unknown = () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "newPassword must have between 40 and 128 characters" }] });
+    setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => answer() });
+    await toPasswordStep();
+    type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
+    expect(await screen.findByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeTruthy();
+    answer = () => new HttpFailure(422, { errors: [{ field: "password", message: "password must not exceed 72 bytes" }] });
+    press("Guardar y entrar");
+    expect(await screen.findByText("Esa contraseña es muy larga. Prueba con una más corta.")).toBeTruthy();
+  });
+
+  it("the code flow never speaks of a link: e-mail, code, new password and the expired-token screen", async () => {
+    const LINK = /enlace/i;
+    setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => new HttpFailure(422, { errors: [{ field: "resetToken", message: "expired" }] }) });
+    expect(document.body.textContent).not.toMatch(LINK);
+    await toCodeStep();
+    expect(document.body.textContent).not.toMatch(LINK);
+    type("Código de 6 dígitos", "123456");
+    await screen.findByText("Elige una contraseña nueva");
+    expect(document.body.textContent).not.toMatch(LINK);
+    type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
+    expect(await screen.findByText("El código ya no sirve")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(LINK);
   });
 
   it("against an Identity without the code (before 2.5.0, 404) it sends the e-mailed link instead, with the same neutral answer", async () => {
@@ -127,11 +152,11 @@ describe("E1 · password recovery with a code", () => {
   });
 
   it("an expired token (422 on resetToken) says so, offers to start over or go back to sign in; a 422 on the password is said on the field", async () => {
-    let answer: () => unknown = () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "too short" }] });
+    let answer: () => unknown = () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "rejected" }] });
     setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => answer() });
     await toPasswordStep();
     type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
-    expect(await screen.findByText("No pudimos usar esa contraseña. Prueba con otra frase de al menos 12 caracteres.")).toBeTruthy();
+    expect(await screen.findByText("Esa contraseña no cumple la regla: entre 12 y 128 caracteres. Prueba con otra frase.")).toBeTruthy();
     answer = () => new HttpFailure(422, { errors: [{ field: "resetToken", message: "this link is invalid, was already used or has expired" }] });
     press("Guardar y entrar");
     expect(await screen.findByText("El código ya no sirve")).toBeTruthy();

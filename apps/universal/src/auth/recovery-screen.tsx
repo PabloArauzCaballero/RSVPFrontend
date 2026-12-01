@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { fieldErrorsOf, passwordConfirmationError, recoveryResetSchema, recoverySchema, validate, verificationCodeSchema } from "@rsvp/auth";
+import { fieldErrorsOf, passwordConfirmationError, passwordRuleOf, recoveryResetSchema, recoverySchema, validate, verificationCodeSchema } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { Checkbox } from "@rsvp/ui";
 import { useLocale, useT } from "../platform/providers";
@@ -21,8 +21,6 @@ const MAX_ATTEMPTS = 5;
 const STATUS_INVALID = 422;
 /** Identity before 2.5.0 has no code endpoint: the screen falls back to the e-mailed link, which every version keeps. */
 const STATUS_NOT_FOUND = 404;
-const MAX_PASSWORD_BYTES = 72;
-const MIN_PASSWORD = 12;
 
 type Stage = { readonly kind: "email" } | { readonly kind: "code"; readonly email: string } | { readonly kind: "password"; readonly email: string; readonly resetToken: string };
 
@@ -160,11 +158,9 @@ function RecoveryPasswordStep({ email, resetToken, onExpired, onNavigate }: { re
       catch (failure) {
         const fields = fieldErrorsOf(failure);
         if ("resetToken" in fields) { setExpired(true); return IDLE; }
-        // The server's password policy is the authority: say the rule we can name, otherwise that the server refused it (never a false reason).
-        if ("newPassword" in fields) {
-          const key = password.length < MIN_PASSWORD ? "auth.validation.passwordShort" : new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES ? "auth.validation.passwordBytes" : "auth.recovery.passwordRejected";
-          setErrors({ password: t(key) }); return IDLE;
-        }
+        // The server's password policy is the authority: say the rule its answer names (never a reason it did not give).
+        const rule = passwordRuleOf(failure, password);
+        if (rule) { setErrors({ password: t(`auth.validation.${rule}`) }); return IDLE; }
         throw failure;
       }
     });

@@ -61,8 +61,9 @@ const source: readonly NavShape[] = [{ t: 'circle', cx: 6, cy: 6, r: 2 }, { t: '
 
 export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
+  laptop, eye, eyeOff,
   overview: home, offers: tag, agenda: calendar, clients: people, profile: user,
   review: shield, catalog: grid, people, operation: sliders, more,
-  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device, laptop, eye, eyeOff
+  plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device
 };
 export const NAV_ICON_STROKE = 1.75;
