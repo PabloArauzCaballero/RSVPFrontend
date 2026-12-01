@@ -98,6 +98,11 @@ describe("B6 · legal texts", () => {
     for (const subject of [/Contabo/, /Francia/, /Resend/, /OpenStreetMap/, /motor de código abierto instalado en nuestro propio servidor/, /artículo 21/, /artículo 130/, /RGPD/, /18 años/, /cookies/i, /90 días/]) expect(privacy).toMatch(subject);
     const terms = t("legal.terms.sections.consumer.body") + t("legal.terms.sections.law.body");
     for (const subject of [/Ley 453/, /Ley 164/, /Código de Comercio/]) expect(terms).toMatch(subject);
+    // Only the database dumps are encrypted with our own key (age); the MinIO mirror of photos and KYP documents is not (rsvp-backup.sh).
+    expect(privacy).toMatch(/documentos de verificación de proveedores/);
+    expect(privacy).not.toMatch(/no puede leerla/);
+    // No re-acceptance flow exists yet (PATCH /users/me rejects termsVersion): the texts must not promise one.
+    expect(privacy + t("legal.terms.sections.changes.body")).not.toMatch(/aceptarla otra vez|aceptarlo otra vez/);
     // Voseo forms that must never appear (tú: puedes, tienes, escribe; never podés, tenés, escribí).
     expect(privacy + terms).not.toMatch(/\b(podés|tenés|querés|sabés|escribí|elegí|aceptás|vos)\b/i);
   });
