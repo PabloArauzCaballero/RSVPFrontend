@@ -6,6 +6,7 @@ import { giftsWizardEnUS } from "./gifts-wizard.js";
 export const giftsEnUS: DeepStrings<typeof giftsEsBO> = {
   meta: { title: "Gifts · {{name}}", description: "Gift list for {{name}}. Products from our partners come first." },
   back: "Back to the celebration",
+  place: { rsvp: "My answer", list: "Gifts", invitation: "Invitation" },
   filters: { label: "Filter gifts", maxPrice: "Maximum price", source: "Source", sourceAll: "All", sourcePartner: "From our partners", sourceOther: "Other stores", onlyAvailable: "Available only", clear: "Clear filters", count_one: "{{count}} gift", count_other: "{{count}} gifts" },
   card: { photo: "Photo of {{title}}", open: "See details of {{title}}", viaWhatsApp: "Order on WhatsApp", viaOther: "See at the store" },
   detail: { title: "{{title}} · Gifts", back: "Back to the list", notFound: "This gift is no longer on the list.", notFoundBody: "The hosts may have removed it. The full list is still open to you.", notFoundBodyClosed: "The hosts may have removed it. You can go back to the list to see the others.", partnerNote: "A DOne partner offers this product. Opening the link takes you out of DOne." },

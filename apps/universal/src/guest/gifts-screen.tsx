@@ -357,9 +357,9 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   );
 
   const invitationPath = `/c/${encodeURIComponent(slug)}`;
-  const back = onlyItemId ? { label: t("gifts.detail.back"), onPress: () => go(listPath), testID: "gifts-list" }
-    : credential ? { label: t("gifts.guest.backToRsvp"), onPress: () => go(rsvpPath), testID: "gifts-back" }
-    : { label: t("gifts.back"), onPress: () => go(invitationPath), testID: "gifts-invitation" };
+  const back = onlyItemId ? { label: t("gifts.place.list"), accessibilityLabel: t("gifts.detail.back"), onPress: () => go(listPath), testID: "gifts-list" }
+    : credential ? { label: t("gifts.place.rsvp"), accessibilityLabel: t("gifts.guest.backToRsvp"), onPress: () => go(rsvpPath), testID: "gifts-back" }
+    : { label: t("gifts.place.invitation"), accessibilityLabel: t("gifts.back"), onPress: () => go(invitationPath), testID: "gifts-invitation" };
 
   return (
     <GuestFrame {...cover} scrollRef={scroller} back={back}>

@@ -145,7 +145,7 @@ export function PushPermissionsScreen(props: ScreenProps): ReactNode {
       actions={push.permission === "denied" ? <ActionButton icon="arrow" label={t("guests.push.openSettings")} onPress={() => { void Linking.openSettings(); }} />
         : canEnable ? <ActionButton testID="enable-push" label={push.busy ? t("guests.push.registering") : t("guests.push.enable")} busy={push.busy} onPress={() => { void push.enable(); }} /> : undefined}
       // A screen under Preferencias: the way back is the standard control above the title (it used to be the only item of a «⋯» menu).
-      back={{ label: t("host.tabs.preferences"), accessibilityLabel: t("guests.push.preferences"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.preferences, props.celebrationId)) }}>
+      back={{ label: t("host.tabs.preferences"), accessibilityLabel: t("guests.push.back"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.preferences, props.celebrationId)) }}>
       {({ celebration }) => <PermissionBody celebrationId={celebration.id} timeZone={celebration.timeZone} push={push} />}
     </CelebrationScreen>
   );

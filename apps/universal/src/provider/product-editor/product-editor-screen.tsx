@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,11 +55,24 @@ function StepLink({ step, index, current, missing, enabled, onPress }: { readonl
   );
 }
 
+/** Under this width the seven steps are one row that scrolls sideways (wrapped, they took three rows, ~150 pt, and hid the first field at 375×667). */
+const STEPS_ONE_ROW_BELOW = 600;
+
 function StepList({ step, missing, created, locked, onOpen }: { readonly step: EditorStep; readonly missing: ReadonlySet<StepKey>; readonly created: boolean; readonly locked: boolean; readonly onOpen: (step: EditorStep) => void }): ReactNode {
   const t = useT();
+  const { width } = useWindowDimensions();
+  const scroller = useRef<ScrollView>(null);
+  const oneRow = width < STEPS_ONE_ROW_BELOW;
+  const links = ALL_STEPS.map((key, index) => (
+    <View key={key} onLayout={oneRow && key === step ? (event) => { scroller.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - spacing[5]), animated: false }); } : undefined}>
+      <StepLink step={key} index={index} current={key === step} missing={key !== "summary" && missing.has(key)} enabled={!locked && (created || key === "basic")} onPress={() => onOpen(key)} />
+    </View>
+  ));
+  if (!oneRow) return <View role="navigation" aria-label={t("portal.product.steps.label")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>{links}</View>;
+  // The row reaches the screen edges (the column has 20 pt of padding) so the next step peeking at the edge says «there is more».
   return (
-    <View role="navigation" aria-label={t("portal.product.steps.label")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-      {ALL_STEPS.map((key, index) => <StepLink key={key} step={key} index={index} current={key === step} missing={key !== "summary" && missing.has(key)} enabled={!locked && (created || key === "basic")} onPress={() => onOpen(key)} />)}
+    <View role="navigation" aria-label={t("portal.product.steps.label")} style={{ marginHorizontal: -spacing[5] }}>
+      <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], paddingHorizontal: spacing[5] }}>{links}</ScrollView>
     </View>
   );
 }
@@ -78,14 +91,14 @@ function templateSample(draft: SheetDraft, sheet: ProductSheet | undefined, prov
   return { producto: draft.title.trim() || sheet?.title || "", version: chosen?.label.trim() ?? "", precio: minor ? formatMinor(minor, "BOB", locale) : "", proveedor: providerName };
 }
 
-interface EditorProps { readonly provider: Provider; readonly listingId: string | undefined; readonly initialStep: EditorStep; readonly duplicated: boolean }
+interface EditorProps { readonly provider: Provider; readonly listingId: string | undefined; readonly initialStep: EditorStep; readonly duplicated: boolean; /** Tells the screen a save is in flight, so the way back in the header waits (leaving mid-create would orphan the draft). */ readonly onBusyChange?: (busy: boolean) => void }
 
 /**
  * R2 · the product sheet, step by step (Básico, Ideas, Fotos, Precio y versiones, Entrega, Contacto) and the summary with the card as
  * the guest sees it. Each step saves only its own fields (PATCH with If-Match = the loaded version); a 409 reloads the sheet and keeps
  * what was typed in the open step. A new product is created on Básico (POST with one Idempotency-Key per draft), because photos need it.
  */
-function ProductEditor({ provider, listingId, initialStep, duplicated }: EditorProps): ReactNode {
+function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyChange }: EditorProps): ReactNode {
   const t = useT();
   const styles = useStyles();
   const locale = useLocale();
@@ -151,6 +164,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated }: EditorP
   };
   const missing = stepsMissing(sheet?.missing);
   const busy = checkingIdeas || create.isPending || patch.isPending || publish.isPending || duplicate.isPending;
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
   const reload = (): void => { patch.reset(); setIdeasFailed(false); void sheetQuery.refetch(); };
   const hasDestination = (sheet?.destinations ?? []).some((destination) => destination === "WHATSAPP" || destination === "PRODUCT_PAGE");
 
@@ -337,26 +351,28 @@ function Summary({ sheet, provider, published, onOpen }: { readonly sheet: Produ
 }
 
 /** The product sheet is a drill-down of Ofertas: the standard way back sits above the title. */
-function useOffersBack(): ScreenBack {
+function useOffersBack(busy: boolean): ScreenBack {
   const t = useT();
   const router = useRouter();
-  return { label: t("portal.dest.offers"), accessibilityLabel: t("portal.product.actions.backToOffers"), onPress: () => router.dismissTo(PORTAL_ROUTES.services as Href) };
+  return { label: t("portal.dest.offers"), accessibilityLabel: t("portal.product.actions.backToOffers"), disabled: busy, onPress: () => router.dismissTo(PORTAL_ROUTES.services as Href) };
 }
 
 export function NewProductScreen(): ReactNode {
   const t = useT();
-  const back = useOffersBack();
-  return <PortalScreen title={t("portal.product.newTitle")} intro={t("portal.product.intro")} back={back} current="products">{(provider) => <ProductEditor provider={provider} listingId={undefined} initialStep="basic" duplicated={false} />}</PortalScreen>;
+  const [busy, setBusy] = useState(false);
+  const back = useOffersBack(busy);
+  return <PortalScreen title={t("portal.product.newTitle")} intro={t("portal.product.intro")} back={back} current="products">{(provider) => <ProductEditor provider={provider} listingId={undefined} initialStep="basic" duplicated={false} onBusyChange={setBusy} />}</PortalScreen>;
 }
 
 export function ProductEditorScreen(): ReactNode {
   const t = useT();
   const params = useLocalSearchParams<{ lid?: string; paso?: string; copia?: string }>();
   const listingId = typeof params.lid === "string" ? params.lid : undefined;
-  const back = useOffersBack();
+  const [busy, setBusy] = useState(false);
+  const back = useOffersBack(busy);
   return (
     <PortalScreen title={t("portal.product.editTitle")} intro={t("portal.product.intro")} back={back} current="products">
-      {(provider) => listingId ? <ProductEditor key={listingId} provider={provider} listingId={listingId} initialStep={stepFromSlug(params.paso, "summary")} duplicated={params.copia === "1"} /> : null}
+      {(provider) => listingId ? <ProductEditor key={listingId} provider={provider} listingId={listingId} initialStep={stepFromSlug(params.paso, "summary")} duplicated={params.copia === "1"} onBusyChange={setBusy} /> : null}
     </PortalScreen>
   );
 }

@@ -33,7 +33,7 @@ function PhotoRow({ photo, index, cover, variant, busy, onCover, onDelete }: { r
   return (
     <View role="listitem" style={{ flexDirection: "row", alignItems: "center", gap: spacing[3], paddingVertical: spacing[3], borderTopWidth: index === 0 ? 0 : 1, borderTopColor: palette.border }} testID={`photo-${photo.id}`}>
       {thumb ? (
-        <Image source={{ uri: thumb }} accessibilityLabel={photo.altText ?? name} style={{ width: THUMB, height: THUMB, borderRadius: radius.md }} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Image role="img" source={{ uri: thumb }} accessibilityLabel={photo.altText ?? name} style={{ width: THUMB, height: THUMB, borderRadius: radius.md }} resizeMode="cover" accessibilityIgnoresInvertColors />
       ) : (
         <View style={{ width: THUMB, height: THUMB, borderRadius: radius.md, backgroundColor: palette.surfaceMuted }} />
       )}

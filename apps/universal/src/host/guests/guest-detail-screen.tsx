@@ -15,7 +15,7 @@ import { siteOrigin } from "../../platform/site-origin";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
-import { FailureNotice, RetryNotice, StatusBadge, TextAction, BlockSkeleton, useGuestsBack } from "./parts";
+import { FailureNotice, RetryNotice, StatusBadge, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 
 /**
@@ -145,7 +145,7 @@ function useEraseFlow(celebration: Celebration | undefined, guestId: string, onD
 }
 type EraseFlow = ReturnType<typeof useEraseFlow>;
 
-function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow; readonly onNavigate: (href: string) => void }): ReactNode {
+function DetailBody({ celebration, guestId, guest, link, eraser }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const locale = useLocale();
@@ -153,7 +153,7 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: {
   const status = useGuestList(client, celebration.id, { search: guest.data?.name ?? "", limit: 100 });
   if (guest.isPending) return <BlockSkeleton />;
   if (guest.isError && guest.error instanceof ApiError && guest.error.status === 404) {
-    return <View style={{ gap: spacing[2] }}><Notice kind="error">{t("guests.detail.missing")}</Notice><TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebration.id))} /></View>;
+    return <Notice kind="error">{t("guests.detail.missing")}</Notice>;
   }
   if (guest.isError) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
   const data = guest.data;
@@ -203,7 +203,7 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
           { key: "erase", label: t("guests.detail.erase.action"), testID: "erase-guest", destructive: true, disabled: eraser.erase.isPending, onPress: () => eraser.setConfirm(true) }
         ]} />
       ) : undefined}>
-      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} onNavigate={props.onNavigate} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
+      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
     </CelebrationScreen>
   );
 }

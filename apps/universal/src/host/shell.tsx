@@ -95,8 +95,10 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mHeaderSub: { paddingTop: spacing[2] },
   mTitleSub: { fontSize: 28, lineHeight: 32, letterSpacing: -0.7 },
   back: { alignSelf: "flex-start", minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", marginLeft: -spacing[2], paddingHorizontal: spacing[2], borderRadius: radius.md, maxWidth: "100%" },
-  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily },
+  /* React Native does not shrink a Text in a row by default: without these a long parent name runs off an iPhone screen instead of ending in «…». */
+  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2], minWidth: 0, flexShrink: 1 },
+  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily, flexShrink: 1 },
+  backDisabled: { opacity: 0.5 },
   stack: { flexGrow: 1, gap: spacing[8] },
   stackWide: { gap: spacing[10] },
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
@@ -452,14 +454,14 @@ const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
  * The way back of a drill-down screen (a form, a detail, an account page): `label` names the screen it returns to, `accessibilityLabel`
  * says it in full when the short name alone would not ("Volver a Perfil").
  */
-export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string }
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string; /** While a request that leaving would orphan is in flight (creating a draft). */ readonly disabled?: boolean }
 
 /** The standard back control: a drawn chevron and the parent's name, at the left above the title, 44 pt tall. Never beside the title. */
 function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
   const s = useThemedStyles(createShellStyles);
   const palette = useColors();
   return (
-    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, ring(palette.primary)]}>
+    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} aria-disabled={back.disabled ?? false} disabled={back.disabled ?? false} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, back.disabled && s.backDisabled, ring(palette.primary)]}>
       <View style={s.backInner}>
         <NavIcon name="back" size={20} color={palette.text} />
         <Text numberOfLines={1} style={s.backText}>{back.label}</Text>

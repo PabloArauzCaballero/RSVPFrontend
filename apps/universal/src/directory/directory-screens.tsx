@@ -128,18 +128,18 @@ export function SearchForm({ values, onNavigate }: { readonly values: SearchValu
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("directory.filters.legend")}</Text>
       {/* L6: a closed selector, full width (20+ categories as an open list of radios filled the whole phone screen). */}
       <View style={{ gap: spacing[1] }}>
-        <Text style={fieldLabel}>{t("directory.filters.category")}</Text>
+        <Text aria-hidden style={fieldLabel}>{t("directory.filters.category")}</Text>
         <FilterSelect testID="directory-category" label={t("directory.filters.category")} value={draft.categoria ?? ""} onChange={(value) => set("categoria", value)} options={[any, ...PROVIDER_CATEGORIES.map((category) => ({ label: t(`directory.category.${category.code}`), value: category.slug }))]} />
       </View>
       <View style={{ gap: spacing[1] }}>
-        <Text style={fieldLabel}>{t("directory.filters.city")}</Text>
+        <Text aria-hidden style={fieldLabel}>{t("directory.filters.city")}</Text>
         <FilterSelect testID="directory-city" label={t("directory.filters.city")} value={draft.ciudad ?? ""} onChange={(value) => set("ciudad", value)} options={[any, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
       </View>
       <Field label={t("directory.filters.maxPrice")} value={draft.precioMax ?? ""} onChange={(value) => set("precioMax", value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" testID="directory-max-price" />
       <DatePicker label={t("directory.filters.date")} value={draft.fecha ?? ""} onChange={(value: string) => set("fecha", value)} testID="directory-date" />
       <Checkbox label={t("directory.filters.verifiedOnly")} value={draft.verificado === "1"} onChange={(checked) => set("verificado", checked ? "1" : "")} />
       <View style={{ gap: spacing[1] }}>
-        <Text style={fieldLabel}>{t("search.radius")}</Text>
+        <Text aria-hidden style={fieldLabel}>{t("search.radius")}</Text>
         <FilterSelect testID="directory-radius" label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
       </View>
       <NearMe onLocated={(lat, lng) => submit({ ...draft, lat, lng })} />
