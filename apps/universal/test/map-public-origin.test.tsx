@@ -13,10 +13,17 @@ import { resetWebViews, webViews } from "./stubs/react-native-webview";
  */
 const APP = "https://dev.doneapp.events";
 const SITE = "https://invita-dev.doneapp.events";
+/** The three origins differ, as in the EAS production build: personal links, the Expo web app and the public site. */
+const RSVP = "https://rsvp-dev.doneapp.events";
 const MAP_CONFIG = { tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors", maxZoom: 19, searchEnabled: true };
 const PLACE = { id: "p1", name: "Salón Las Palmas", label: "Salón Las Palmas, Santa Cruz de la Sierra", lat: -17.7833, lng: -63.1821 };
 
-beforeEach(() => { resetWebViews(); vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", APP); vi.stubEnv("EXPO_PUBLIC_SITE_URL", SITE); });
+beforeEach(() => {
+  resetWebViews();
+  vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", RSVP);
+  vi.stubEnv("EXPO_PUBLIC_APP_URL", APP);
+  vi.stubEnv("EXPO_PUBLIC_SITE_URL", SITE);
+});
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("E5 · los mapas de la app cargan la página del sitio público, no la del dominio de la app", () => {
@@ -28,8 +35,10 @@ describe("E5 · los mapas de la app cargan la página del sitio público, no la 
     expect(new URL(uri).pathname).toBe("/mapa/incrustado");
     expect(view?.originWhitelist).toEqual([SITE]);
     expect(view?.onShouldStartLoadWithRequest?.({ url: uri, isTopFrame: true })).toBe(true);
-    // The app's own domain (where the page does not exist) and any other site are refused.
-    expect(view?.onShouldStartLoadWithRequest?.({ url: `${APP}/mapa/incrustado?lat=1&lng=2`, isTopFrame: true })).toBe(false);
+    // The app's own domains (where the page does not exist) and any other site are refused.
+    for (const wrong of [APP, RSVP]) {
+      expect(view?.onShouldStartLoadWithRequest?.({ url: `${wrong}/mapa/incrustado?lat=1&lng=2`, isTopFrame: true })).toBe(false);
+    }
     expect(view?.onShouldStartLoadWithRequest?.({ url: "https://evil.example/mapa/incrustado", isTopFrame: true })).toBe(false);
     await screen.findByTestId("map-picker");
   });
@@ -57,16 +66,24 @@ describe("E5 · los mapas de la app cargan la página del sitio público, no la 
     expect(onPick).toHaveBeenLastCalledWith({ lat: -17.79, lng: -63.2 });
   });
 
-  it.each([["nativo", NativePlaceView], ["web", WebPlaceView]] as const)("vista de lugar %s: el mapa sale del sitio público", (_name, PlaceView) => {
-    renderApp(<PlaceView name="Dulce Sol" point={{ lat: -16.5, lng: -68.15 }} />, fakeClient({}).client);
+  it("vista de lugar nativa: el web view abre el sitio público y rechaza el dominio de la app y el de los enlaces", () => {
+    renderApp(<NativePlaceView name="Dulce Sol" point={{ lat: -16.5, lng: -68.15 }} />, fakeClient({}).client);
     fireEvent.click(screen.getByTestId("place-map-toggle"));
-    const uri = webViews.byId.get("place-webview")?.source?.uri ?? screen.getByTestId("place-iframe").getAttribute("src") ?? "";
+    const view = webViews.byId.get("place-webview");
+    const uri = view?.source?.uri ?? "";
     expect(new URL(uri).origin).toBe(SITE);
     expect(new URL(uri).pathname).toBe("/mapa/incrustado");
-    const view = webViews.byId.get("place-webview");
-    if (view) {
-      expect(view.originWhitelist).toEqual([SITE]);
-      expect(view.onShouldStartLoadWithRequest?.({ url: `${APP}/mapa/incrustado?lat=1&lng=2&mode=view`, isTopFrame: true })).toBe(false);
+    expect(view?.originWhitelist).toEqual([SITE]);
+    for (const wrong of [APP, RSVP]) {
+      expect(view?.onShouldStartLoadWithRequest?.({ url: `${wrong}/mapa/incrustado?lat=1&lng=2&mode=view`, isTopFrame: true })).toBe(false);
     }
+  });
+
+  it("vista de lugar web: el iframe sale del sitio público", () => {
+    renderApp(<WebPlaceView name="Dulce Sol" point={{ lat: -16.5, lng: -68.15 }} />, fakeClient({}).client);
+    fireEvent.click(screen.getByTestId("place-map-toggle"));
+    const uri = screen.getByTestId("place-iframe").getAttribute("src") ?? "";
+    expect(new URL(uri).origin).toBe(SITE);
+    expect(new URL(uri).pathname).toBe("/mapa/incrustado");
   });
 });
