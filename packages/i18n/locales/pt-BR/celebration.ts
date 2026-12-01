@@ -7,7 +7,7 @@ export const celebrationPtBR: DeepStrings<typeof celebrationEsBO> = {
   hero: { countdown_one: "Falta {{count}} dia", countdown_other: "Faltam {{count}} dias", today: "É hoje", inProgress: "Acontecendo agora", finished: "Encerrado" },
   dock: { label: "Ações do convite" },
   actions: { title: "Confirme e escolha seu presente", label: "Confirmar presença e presentes" },
-  nav: { label: "Seções da celebração", home: "Início", providers: "Fornecedores para meu evento" },
+  nav: { label: "Seções da celebração", home: "Início" },
   schedule: { zoneNote: "Os horários estão no horário local do evento ({{zone}}).", at: "Em {{place}}" },
   venues: { howToGetThere: "Como chegar", showMap: "Ver mapa", hideMap: "Ocultar mapa", copyAddress: "Copiar endereço", copied: "Endereço copiado.", copyFailed: "Não conseguimos copiar o endereço. Você pode selecionar e copiar.", mapOfPlace: "Mapa do local", mapLabel: "Mapa de {{name}}", mapPrivacy: "Ao abrir o mapa, seu navegador se conecta ao OpenStreetMap, que pode receber dados da sua visita.", mapLoading: "Carregando o mapa…", mapUnavailable: "Não conseguimos carregar o mapa.", openInOsm: "Abrir no OpenStreetMap", searchNote: "Abre a busca deste endereço no OpenStreetMap; não é um ponto confirmado.", unverified: "O ponto no mapa não foi verificado; confirme com os anfitriões.", kind: { ceremony: "Cerimônia", reception: "Recepção", other: "Local" } },
   recommendations: { view: "Ver opção", kind: { lodging: "Hospedagem", transport: "Transporte", other: "Recomendação" } },

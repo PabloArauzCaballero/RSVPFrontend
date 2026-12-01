@@ -16,7 +16,7 @@ ARG EXPO_PUBLIC_MAP_TILE_URL
 # Regalos R4 (PF-5) · Optional "true" or "1": quantity per gift and «entre varios» in the host assistant. Empty keeps both off until R5 is deployed.
 ARG EXPO_PUBLIC_GIFT_QUANTITY
 ARG EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF
-# «Proveedores para mi evento» (the same switch as the public site's GUEST_MARKETPLACE): "on", "true" or "1" turns the native screen on; anything else keeps it off.
+# Read only by the host's «Ver proveedores como mis invitados» entry (the guest has no marketplace since P3): "on", "true" or "1" shows it. Goes away with P2.
 ARG EXPO_PUBLIC_GUEST_MARKETPLACE=off
 # M9 · Empty or relative values would bake relative links into the app: stop the build instead.
 RUN sh deploy/check-build-args.sh EXPO_PUBLIC_API_URL EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN

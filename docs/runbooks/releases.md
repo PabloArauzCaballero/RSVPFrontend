@@ -51,7 +51,6 @@ Si cambia código nativo, se requiere una nueva build de producción, no una act
 - Primer build y envío (interactivo, requiere la cuenta de Apple Developer y su 2FA): `cd apps/universal && eas build -p ios --profile production --auto-submit`. EAS registra el bundle id, crea certificado y perfil, y `--auto-submit` crea la app en App Store Connect si no existe y sube el build a TestFlight.
 - Ficha de la tienda: `docs/release/app-store-connect.md`.
 
-## Interruptor `GUEST_MARKETPLACE` (seo-web)
+## `GUEST_MARKETPLACE` ya no aplica al sitio (P3, 2026-12-01)
 
-Variable de build y de runtime del contenedor `seo-web` (declarada en ambos lados en `docker-compose.coolify.yml`, valor por defecto `off`). Con `on` se abren `/c/{slug}/proveedores` y sus entradas (invitación y RSVP); con cualquier otro valor la ruta responde 404 y no hay entradas. Encender primero en TEST, y solo con el backend `provider-catalog` 3.15.0 o superior ya desplegado. Apagarla revierte al instante. No encender en producción hasta cumplir los requisitos de `docs/progress/marketplace-invitado-fe.md`.
-
+Decisión del dueño: los proveedores son para el anfitrión; el invitado no ve marketplace en la invitación (sí ve productos de proveedores dentro de la lista de regalos). Desde P3 `seo-web` no lee `GUEST_MARKETPLACE`: ya no es argumento de `deploy/Dockerfile.seo-web` ni variable del servicio `seo-web` en `docker-compose.coolify.yml`, y `/c/{slug}/proveedores` responde 308 a `/c/{slug}` (conserva `?lang=`). En Coolify la variable puede quedarse: hoy solo alimenta `EXPO_PUBLIC_GUEST_MARKETPLACE` del build de `universal`, que lee únicamente la entrada del anfitrión «Ver proveedores como mis invitados» hasta que P2 la reemplace. El interruptor homónimo del backend (`provider-catalog`) no cambia con este PR. Detalle: `docs/progress/p3-sin-marketplace-invitado.md`.
