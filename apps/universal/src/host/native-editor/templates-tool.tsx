@@ -18,6 +18,7 @@ const THUMB_MIN = 130;
 const THUMB_MAX = 232;
 /** A phone's proportions (360 × 560 frame), so the cover reads as in the real invitation. */
 const THUMB_RATIO = 0.64;
+const NAME_LINE = 18;
 export const thumbSize = (windowHeight: number): { readonly width: number; readonly height: number } => {
   const height = Math.round(Math.min(THUMB_MAX, Math.max(THUMB_MIN, windowHeight * THUMB_SHARE)));
   return { width: Math.round(height * THUMB_RATIO), height };
@@ -67,7 +68,8 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
               style={({ pressed }) => [{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
               <TemplateThumb celebration={sources.celebration} eventType={sources.eventType} template={item} size={size} />
               <View style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: spacing[1] }}>
-                <Text numberOfLines={2} style={styles.label}>{item.name}</Text>
+                {/* Two lines of room for every name, so cards with short and long names line up. */}
+                <Text numberOfLines={2} style={[styles.label, { minHeight: 2 * NAME_LINE, lineHeight: NAME_LINE }]}>{item.name}</Text>
                 {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><NavIcon name="check" size={14} color={palette.text} /><Text style={[styles.muted, smallText]}>{t("designEditor.looks.inUse")}</Text></View> : null}
               </View>
             </Pressable>

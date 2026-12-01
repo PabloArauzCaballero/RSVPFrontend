@@ -12,8 +12,9 @@ export function IconButton({ icon, label, onPress, disabled = false, testID }: {
   const palette = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={onPress} hitSlop={2} testID={testID}
-      style={({ pressed }) => ({ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.control, opacity: disabled ? 0.35 : 1, backgroundColor: pressed ? palette.surfaceMuted : "transparent" })}>
-      <NavIcon name={icon} size={22} color={palette.text} />
+      style={({ pressed }) => ({ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.control, backgroundColor: pressed && !disabled ? palette.surfaceMuted : "transparent" })}>
+      {/* Disabled is a lighter ink, not a faded one: it still reads at 3:1 (WCAG 1.4.11) so the host sees the arrow is there. */}
+      <NavIcon name={icon} size={22} color={disabled ? palette.textMuted : palette.text} />
     </Pressable>
   );
 }

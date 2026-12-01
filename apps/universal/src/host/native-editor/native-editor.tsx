@@ -116,6 +116,8 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
     }
   }), []);
   const [previewHeight, setPreviewHeight] = useState(0);
+  /** The section the host just switched or moved: the preview scrolls to it so the change is seen. */
+  const [focus, setFocus] = useState<string | undefined>(undefined);
   const scroll = useRef<ScrollView>(null);
 
   const unsaved = UNSAVED.has(session.status.kind);
@@ -124,11 +126,12 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
   const leaveText = useMemo(() => ({ title: t("designEditor.native.leaveTitle"), body: t("designEditor.native.leaveBody"), stay: t("designEditor.native.stay"), leave: t("designEditor.native.leave") }), [t]);
   const back = useCallback((): void => {
     // A pending debounce is sent now; only edits the server refused or could not take stop the way out.
-    void flush().then(() => {
-      if (!unsavedRef.current) { onLeave(); return; }
+    // The answer comes from the saver after the flush: the render that would update `unsavedRef` has not happened yet.
+    void flush().then((kind) => {
+      if (!UNSAVED.has(kind)) { onLeave(); return; }
       Alert.alert(leaveText.title, leaveText.body, [{ text: leaveText.stay, style: "cancel" }, { text: leaveText.leave, style: "destructive", onPress: onLeave }]);
     });
-  }, [flush, onLeave, leaveText, unsavedRef]);
+  }, [flush, onLeave, leaveText]);
   backRef.current = back;
   useEffect(() => { scroll.current?.scrollTo?.({ y: 0, animated: false }); }, [tool]);
 
@@ -149,7 +152,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
       <EditorBanner session={session} onReloadAsk={askReload} />
       <View style={{ flex: 1, overflow: "hidden", paddingHorizontal: spacing[3], paddingTop: spacing[2] }} onLayout={onPreviewLayout} testID="editor-preview">
         {/* Until the area is measured the frame takes its usual height; then it fills the area exactly (no remount: the page stays loaded). */}
-        <DesignLivePreview celebration={sources.celebration} eventType={sources.eventType} document={session.document} canvas="mobile" {...(previewHeight > spacing[2] ? { height: previewHeight - spacing[2] } : {})} />
+        <DesignLivePreview celebration={sources.celebration} eventType={sources.eventType} document={session.document} canvas="mobile" {...(previewHeight > spacing[2] ? { height: previewHeight - spacing[2] } : {})} {...(focus ? { focus } : {})} />
       </View>
       {tool ? (
         <View style={{ flex: expanded ? SHEET_SHARE.expanded : typing ? SHEET_SHARE.typing : SHEET_SHARE.resting, marginTop: spacing[2], backgroundColor: palette.surface, borderTopLeftRadius: radius.lg + 4, borderTopRightRadius: radius.lg + 4, borderWidth: 1, borderBottomWidth: 0, borderColor: palette.border, overflow: "hidden" }}
@@ -166,7 +169,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
             contentContainerStyle={{ paddingHorizontal: spacing[4], paddingBottom: spacing[6], gap: spacing[4] }}>
             {tool === "templates" ? <TemplatesTool session={session} sources={sources} /> : null}
             {tool === "texts" ? <TextsTool session={session} /> : null}
-            {tool === "sections" ? <SectionsTool session={session} /> : null}
+            {tool === "sections" ? <SectionsTool session={session} onFocus={setFocus} /> : null}
             {tool === "style" ? <StyleTool session={session} tags={sources.tags} media={sources.media} /> : null}
             {tool === "publish" ? <PublishTool session={session} sources={sources} /> : null}
           </ScrollView>

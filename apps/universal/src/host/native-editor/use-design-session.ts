@@ -28,8 +28,8 @@ export interface DesignSession {
   readonly restore: (version: number, warned: boolean) => Promise<RestoreDraftResult>;
   /** After a conflict: replaces the document with the server's draft and saves from its version. */
   readonly loadNewer: () => Promise<boolean>;
-  /** Saves what is pending now (before leaving). */
-  readonly flush: () => Promise<void>;
+  /** Saves what is pending now (before leaving) and says where saving stands afterwards, read from the saver itself, not a render. */
+  readonly flush: () => Promise<SaveStatus["kind"]>;
 }
 
 /**
@@ -103,6 +103,6 @@ export function useDesignSession({ source, gateway, versions, onReload, now = Da
     redo: useCallback(() => dispatch({ type: "redo" }), []),
     dismissRefusal: useCallback(() => dispatch({ type: "dismissRefusal" }), []),
     retry: useCallback(() => { void saver.current?.retry(); }, []),
-    flush: useCallback(async () => { await saver.current?.flush(); }, [])
+    flush: useCallback(async (): Promise<SaveStatus["kind"]> => { const gate = saver.current; if (!gate) return "saved"; await gate.flush(); return gate.status.kind; }, [])
   };
 }

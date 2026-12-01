@@ -85,8 +85,6 @@ export function PaletteCards({ tags }: { readonly tags: readonly string[] | unde
   );
 }
 
-export { FONT_PAIRS } from "../model/basic.js";
-
 /** One tap sets the heading and body fonts together (one undo step); the selects below stay for a single change. */
 export function FontPairs(): ReactNode {
   const { document, dispatch, t, now, announce } = useEditor();
