@@ -76,7 +76,7 @@ describe("P1 · the organizer on its clients' events", () => {
     expect(calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(1);
   });
 
-  it("a 401 in flight (token revoked or expired on the way) renews once and retries once; a second 401 is reported", async () => {
+  it("a 401 in flight (token revoked or expired on the way) renews once and retries once; a second 401 sends the person to sign in", async () => {
     let enrollments = 0;
     const retried = signedIn(["PLANNER"], {
       "POST /identity/auth/refresh": () => tokens(["PLANNER", "PROVIDER"], "n".repeat(40)),
@@ -91,9 +91,25 @@ describe("P1 · the organizer on its clients' events", () => {
       "POST /identity/users/me/provider-enrollment": () => new HttpFailure(401, { title: "Unauthorized" })
     });
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
-    expect(await screen.findByText("No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo.")).toBeTruthy();
+    // The session is over: no "check your connection", the person signs in again and comes back to this list.
+    await waitFor(() => expect(refused.navigate).toHaveBeenCalledWith("/login?returnTo=%2Fcelebraciones"));
     expect(refused.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(2);
-    expect(refused.navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText("No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo.")).toBeNull();
+  });
+
+  it("a 403 (an administrator blocked the provider role) says so, hides the button and is remembered on this device", async () => {
+    const blocked = signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, { title: "Forbidden" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
+    expect(await screen.findByText("Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos a soporte.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
+    expect(screen.queryByText(/Revisa tu conexión/)).toBeNull();
+    expect(blocked.navigate).not.toHaveBeenCalled();
+    cleanup();
+    // Back on the list later: the card says why, offers no button and asks Identity nothing.
+    const again = signedIn(["PLANNER"]);
+    expect(await screen.findByTestId("organizer-enroll-refused")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
+    expect(again.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(0);
   });
 
   it("a failed enrollment says so, keeps the account as it was and does not leave the screen", async () => {

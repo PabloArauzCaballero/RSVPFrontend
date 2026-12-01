@@ -4,11 +4,11 @@ import { IdentityClient, isExpired, type SessionManager, type AuthState, type De
 /** E1 step 3 as a screen sees it: the address (to keep the device token under it), the verified token, the new password and «remember». */
 export interface RecoveryResetInput { readonly email: string; readonly resetToken: string; readonly newPassword: string; readonly rememberDevice: boolean }
 import { ApiError, type ApiClient } from "@rsvp/api-client";
-
-const STATUS_UNAUTHORIZED = 401;
 import { claimsOf, type SessionClaims } from "../platform/session";
 import { deviceTokens } from "../platform/device-tokens";
 import { trustedDeviceName } from "../platform/device-name";
+
+const STATUS_UNAUTHORIZED = 401;
 
 /** What a screen can do with the session. `state.status` is "loading" until the stored session is read. */
 export interface AuthApi {
