@@ -6,10 +6,14 @@ export const Link = (props: ComponentProps<"a">) => createElement("a", props);
 export const routerCalls: { readonly method: "push" | "replace" | "dismissTo" | "setParams"; readonly target: unknown }[] = [];
 let searchParams: Record<string, string> = {};
 export const setSearchParams = (next: Record<string, string>): void => { searchParams = next; };
-export const resetRouter = (): void => { routerCalls.length = 0; searchParams = {}; };
+export const resetRouter = (): void => { routerCalls.length = 0; searchParams = {}; globalParams = {}; pathname = "/celebraciones"; };
 export const useLocalSearchParams = () => searchParams;
-export const useGlobalSearchParams = () => ({});
-export const usePathname = () => "/celebraciones";
+let globalParams: Record<string, string> = {};
+let pathname = "/celebraciones";
+/** Tests that follow a navigation: the current path and its global params (defaults: "/celebraciones", none). */
+export const setLocation = (nextPath: string, nextParams: Record<string, string> = {}): void => { pathname = nextPath; globalParams = nextParams; };
+export const useGlobalSearchParams = () => globalParams;
+export const usePathname = () => pathname;
 export const useRouter = () => ({
   push: (target: unknown) => { routerCalls.push({ method: "push", target }); },
   replace: (target: unknown) => { routerCalls.push({ method: "replace", target }); },

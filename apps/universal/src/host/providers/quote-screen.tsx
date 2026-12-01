@@ -33,7 +33,8 @@ export interface QuoteScreenProps extends ScreenProps { readonly slug: string }
 
 function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly celebration: Celebration; readonly partner: Partner; readonly profile: PartnerProfile; readonly onNavigate: (href: string) => void }): ReactNode {
   const { styles: ui } = useTheme();
-  const draftKey = quoteDraftKey(useClaims().userId, celebration.id, partner.slug);
+  const userId = useClaims().userId;
+  const draftKey = quoteDraftKey(userId, celebration.id, partner.slug);
   const kept = readQuoteDraft(draftKey);
   const t = useT();
   const locale = useLocale();
@@ -56,7 +57,8 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
   const set = (key: Key) => (next: string): void => setDraft((current) => ({ ...current, [key]: next }));
   const [selected, setSelected] = useState<readonly string[]>(() => kept?.selected ?? (partner.listings.length === 1 && partner.listings[0] ? [partner.listings[0].listingId] : []));
   // Every change is kept for this app session, so signing in again (session ended) brings the host back to what they wrote.
-  useEffect(() => { if (Object.keys(draft).length || selected.length) saveQuoteDraft(draftKey, { fields: draft, selected }); }, [draftKey, draft, selected]);
+  // Only for a signed-in person: when the session ends with the form open, the key would turn anonymous and the contact would be copied there.
+  useEffect(() => { if (userId && (Object.keys(draft).length || selected.length)) saveQuoteDraft(draftKey, { fields: draft, selected }); }, [userId, draftKey, draft, selected]);
   const [errors, setErrors] = useState<Partial<Record<QuoteField, string>>>({});
   const [receipt, setReceipt] = useState<{ readonly receipt: QuoteReceipt; readonly email: string } | null>(null);
   const err = (field: QuoteField): string | undefined => (errors[field] ? t(`quote.errors.${errors[field]}`) : undefined);
@@ -160,7 +162,7 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
         <Field label={`${t("quote.phone")} ${t("quote.optional")}`} value={value("phone")} onChange={set("phone")} keyboardType="phone-pad" testID="host-quote-phone" />
       </View>
 
-      {/* A 401 never reaches here: the API client refreshes the session or ends it, and the route guard sends the host to sign in and back (the draft stays). */}
+      {/* A 401 never reaches here: the API client refreshes the session or ends it; the route guard sends the host to sign in with this screen as returnTo, and the draft kept for this user comes back. */}
       {failure ? <Notice kind="error"><Text role="alert" style={styles.body} testID="host-quote-error">{"values" in failure && failure.values ? t(failure.key, failure.values) : t(failure.key)}</Text></Notice> : null}
     </View>
   );

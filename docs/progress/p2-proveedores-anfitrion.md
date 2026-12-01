@@ -68,6 +68,16 @@ Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada ·
 - **Recorrido reproducible:** las fotos de prueba se commitearon (`evidence/p2-proveedores-anfitrion/media/`, 52 KB) y `stack.mjs` quedó actualizado (CORS y token largo).
 - Se repitió el recorrido completo: 28 comprobaciones sin problemas (0 desborde, 0 objetivos de menos de 44 px, axe sin críticos ni serios, 4/4 cotizaciones, 0 botones de navegador). Las capturas de «después» se regeneraron.
 
+## Ronda 3: revisión del 2026-12-01 (segunda pasada)
+
+- **Volver al formulario tras iniciar sesión.** El `returnTo` llegaba como `/`. Causa en la guarda (`src/auth/route-guard.tsx`), que ya existía antes en todas las pantallas del anfitrión: mientras el `<Redirect>` navega, la guarda se renderiza otra vez con la ubicación transitoria `/`, sin parámetros. Ahora el `returnTo` se congela en el primer render que decide «login».
+  - Prueba nueva: `test/route-guard-return.test.tsx`, que falla sin la corrección.
+  - Recorrido real en Chromium: en `…/cotizar?c=…` la sesión termina (401 en el POST y en la renovación), se abre `/login?returnTo=/evento/proveedores/{slug}/cotizar?c=…` y, al entrar, vuelve al formulario con el mensaje escrito («Boda en Tiquipaya»).
+  - `/invitados?c=…` y `/evento/cotizaciones?c=…` también conservan su `returnTo`.
+  - Quedó registrado en `bugs/catalogo` como hallazgo previo, corregido aquí.
+- **Borrador sin sesión (PF-1):** solo se guarda con un `userId`. La prueba comprueba que no existe ninguna clave `anonymous|…`.
+- **Flechas distintas en los selectores:** vienen de dos componentes de `packages/ui`. Es el issue #285: no se cambia dentro de P2 porque afecta a todos los selectores y a las baselines.
+
 ## Lo que NO se probó (Verificación pendiente del integrador)
 
 1. **iOS nativo (no WebView).** Desde la nube no hay simulador ni dispositivo. Pasos:

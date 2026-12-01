@@ -10,7 +10,7 @@ import { MyQuotesScreen } from "../src/host/providers/my-quotes-screen";
 import { HostProviderSheetScreen } from "../src/host/providers/provider-sheet-screen";
 import { HostProvidersScreen } from "../src/host/providers/providers-screen";
 import { HostQuoteScreen } from "../src/host/providers/quote-screen";
-import { resetQuoteDrafts } from "../src/host/providers/quote-draft";
+import { quoteDraftKeys, resetQuoteDrafts } from "../src/host/providers/quote-draft";
 import { resolveCity } from "../src/host/providers/parts";
 import { hostNav, hostProvidersListPath } from "../src/host/routes";
 import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, renderApp, type Call } from "./support";
@@ -250,6 +250,9 @@ describe("P2 · «Pedir cotización» with the event's data filled in", () => {
     // The client could not refresh: it ended the session (the route guard then opens «Entra a DOne» with returnTo). The form promises nothing it cannot keep.
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/sigue aquí/)).toBeNull();
+    // The draft is kept under this user only: nothing is ever copied to an anonymous key (PF-1, review of FE #282).
+    expect(quoteDraftKeys().some((key) => key.startsWith("u-host|"))).toBe(true);
+    expect(quoteDraftKeys().some((key) => key.startsWith("anonymous|"))).toBe(false);
     first.unmount();
     // Back after signing in: the same user, celebration and provider find what they wrote.
     renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, fakeClient(catalogue()).client);

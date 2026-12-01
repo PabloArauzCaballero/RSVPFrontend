@@ -12,7 +12,10 @@ export interface QuoteDraft {
 
 const drafts = new Map<string, QuoteDraft>();
 
+/** Callers save only with a signed-in `userId`; the anonymous key exists so a read without session finds nothing. */
 export const quoteDraftKey = (userId: string | null, celebrationId: string, slug: string): string => `${userId ?? "anonymous"}|${celebrationId}|${slug}`;
+/** Tests: how many drafts are kept (none may be anonymous). */
+export const quoteDraftKeys = (): readonly string[] => [...drafts.keys()];
 export const readQuoteDraft = (key: string): QuoteDraft | undefined => drafts.get(key);
 export const saveQuoteDraft = (key: string, draft: QuoteDraft): void => { drafts.set(key, draft); };
 export const clearQuoteDraft = (key: string): void => { drafts.delete(key); };
