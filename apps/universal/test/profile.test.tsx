@@ -12,7 +12,7 @@ import { SettingsScreen } from "../src/host/settings-screen";
 import { AppProviders } from "../src/platform/providers";
 import { useAuth } from "../src/auth/auth-context";
 import { HttpFailure, baseHandlers, fakeClient, renderApp, type Handler } from "./support";
-import { resetSecureStore, setItemAsync } from "./stubs/expo-secure-store";
+import { resetSecureStore, secureStoreSnapshot, setItemAsync } from "./stubs/expo-secure-store";
 
 /** M3 · Profile replaces «Más»: identity on top, the settings grouped, every option still works and every old route is still linked. */
 
@@ -231,6 +231,21 @@ describe("Contraseña", () => {
     click("password-save");
     expect(await screen.findByText(es("auth.validation.passwordMismatch"))).toBeTruthy();
     expect(calls.some((call) => call.path === "/identity/auth/password")).toBe(false);
+  });
+
+  it("after the change this phone forgets its trusted-device token (Identity revoked every device)", async () => {
+    await setItemAsync("rsvp.device-tokens", JSON.stringify({ [ME.email]: "dev-token-old" }));
+    const fresh = token("u-host", "new");
+    const { calls } = withSession({ ...meHandler(), "POST /identity/auth/password": () => ({ accessToken: fresh, refreshToken: "r-new", expiresIn: 900 }) }, () => <ProfilePasswordScreen onNavigate={vi.fn()} />);
+    await waitFor(() => expect(calls.some((call) => call.path === "/identity/users/me")).toBe(true));
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.change(screen.getByTestId("password-current"), { target: { value: "actual-secreta" } });
+    fireEvent.change(screen.getByTestId("password-new"), { target: { value: "una frase bastante larga" } });
+    fireEvent.change(screen.getByTestId("password-new-confirm"), { target: { value: "una frase bastante larga" } });
+    click("password-save");
+    expect(await screen.findByText(es("host.profile.password.saved"))).toBeTruthy();
+    await waitFor(() => expect(secureStoreSnapshot().get("rsvp.device-tokens")).toBe("{}"));
+    resetSecureStore();
   });
 
   it("negative: a wrong current password (422 on currentPassword) is said on that field", async () => {

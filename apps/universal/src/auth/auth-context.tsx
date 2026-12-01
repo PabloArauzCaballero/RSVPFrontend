@@ -40,7 +40,7 @@ export interface AuthApi {
   /** Sets the new password from a recovery link. Identity ends every session, so this one is closed too. */
   resetPassword(input: PasswordResetInput): Promise<void>;
   /** Changes the password of the signed-in account. Identity ends the other sessions and answers a new one for this device, kept here. */
-  changePassword(input: PasswordChangeInput): Promise<void>;
+  changePassword(input: PasswordChangeInput, /** The account's address, to forget this device's token (Identity revoked it). */ email?: string): Promise<void>;
   /** Confirms the e-mail from a verification link; a signed-in session is renewed so it knows. */
   confirmEmail(token: string): Promise<void>;
   /** Asks Identity for a new verification link for the signed-in account. */
@@ -108,11 +108,16 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
       resetWithRecoveryCode: async ({ email, resetToken, newPassword, rememberDevice }) => {
         const deviceName = trustedDeviceName();
         const { session: opened, deviceToken } = await manager.signInWithRecoveryCode({ resetToken, newPassword, rememberDevice, ...(deviceName ? { deviceName } : {}) });
-        if (deviceToken && rememberDevice) await deviceTokens.set(email, deviceToken).catch(() => undefined);
+        // The reset revoked every trusted device: keep the new token, or forget the old one so the next sign-in does not present a dead token.
+        await (deviceToken && rememberDevice ? deviceTokens.set(email, deviceToken) : deviceTokens.remove(email)).catch(() => undefined);
         return opened;
       },
       resetPassword: async (input) => { await identity.resetPassword(input); await manager.logout().catch(() => undefined); },
-      changePassword: async (input) => { await manager.establish(await identity.changePassword(await accessToken(), input)); },
+      changePassword: async (input, email) => {
+        await manager.establish(await identity.changePassword(await accessToken(), input));
+        // Identity forgets every trusted device when the password changes, this one included: drop its token too.
+        if (email) await deviceTokens.remove(email).catch(() => undefined);
+      },
       confirmEmail: async (token) => { await identity.confirmEmail(token); if (manager.getState().session) await manager.refresh().catch(() => undefined); },
       resendVerification: async () => {
         const accessToken = await manager.tokenStore.getAccessToken();

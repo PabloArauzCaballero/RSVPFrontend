@@ -30,11 +30,12 @@ export const enUS = {
     recovery: {
       codeTitle: "Check your email", codeIntro: "If there is an account with {{email}}, we sent a 6-digit code. It expires in 10 minutes.",
       codeLabel: "6-digit code", verify: "Verify code", verifying: "Verifying…", invalid: "The code is wrong or expired. Check it or ask for a new one.",
-      resend: "Ask for another code", resendIn: "Ask for another code in {{seconds}} s", resent: "If there is an account with that email, we sent a new code. The previous one no longer works.",
+      resend: "Ask for another code", resendIn: "Ask for another code in {{seconds}} s", resent: "If there is an account with that email, we sent a new code. Use the latest one you get.",
       locked: "You tried the code too many times. Ask for a new one to continue.", spam: "Not arriving? Check your spam or promotions folder.", change: "Change the email",
       newTitle: "Choose a new password", newIntro: "When you save it you are signed in here and we sign you out on your other devices.",
       newPassword: "New password", confirm: "Repeat the new password", submit: "Save and sign in", busy: "Saving…",
-      expired: "Too much time passed since you verified the code. Ask for a new one to continue."
+      expired: "Too much time passed since you verified the code. Start again and we will send another one.", expiredTitle: "The code no longer works", startOver: "Start again",
+      passwordRejected: "We could not use that password. Try another phrase of at least 12 characters."
     },
     consent: { sentence: "I accept the [terms] and the [privacy].", openTerms: "Open the Terms of use", openPrivacy: "Open the Privacy policy" },
     resend: { soon: "You can ask for another code in {{seconds}} seconds.", ready: "You can ask for another code now." },

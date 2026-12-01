@@ -177,3 +177,15 @@ describe("E1 · password recovery with a code", () => {
     expect(passwordConfirmationError("una frase larga", "una frase larga")).toBeNull();
   });
 });
+
+describe("device token store · remove", () => {
+  it("forgets one address and keeps the others; the web store has nothing to forget", async () => {
+    const keychain = memoryKeychain();
+    const store = createNativeDeviceTokenStore(keychain);
+    await store.set("Ana@b.co", "t-1"); await store.set("otra@b.co", "t-2");
+    await store.remove("ana@b.co ");
+    expect(await store.get("ana@b.co")).toBeNull();
+    expect(await store.get("otra@b.co")).toBe("t-2");
+    await expect(createCookieDeviceTokenStore().remove("a@b.co")).resolves.toBeUndefined();
+  });
+});

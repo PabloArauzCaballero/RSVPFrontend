@@ -87,13 +87,13 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   /* Title (and intro) on the left, menu + primary action on the right, centred on the first title line. */
   headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing[4] },
   headText: { flex: 1, minWidth: 0, gap: spacing[3] },
-  back: { minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing[1], marginLeft: -spacing[2], paddingHorizontal: spacing[2], marginBottom: -spacing[1] },
-  backChevron: { width: 9, height: 9, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: palette.text, transform: [{ rotate: "45deg" }], marginLeft: 3 },
-  backLabel: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily: fonts.sans },
   headActions: { flexDirection: "row", alignItems: "center", gap: spacing[2], flexShrink: 0, minHeight: 52, marginTop: -4 },
   mContent: { flexGrow: 1 },
   mTabs: { marginHorizontal: -spacing[5], marginTop: spacing[2] },
   mTitle: { color: palette.text, fontSize: 32, lineHeight: 36, fontWeight: "500", letterSpacing: -0.9, fontFamily: fontDisplay },
+  back: { alignSelf: "flex-start", minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", marginLeft: -spacing[2], paddingHorizontal: spacing[2], borderRadius: radius.md, maxWidth: "100%" },
+  backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily },
   stack: { flexGrow: 1, gap: spacing[8] },
   stackWide: { gap: spacing[10] },
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
@@ -443,6 +443,26 @@ interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (nod
 const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
 
 /**
+ * The way back of a drill-down screen (a form, a detail, an account page): `label` names the screen it returns to, `accessibilityLabel`
+ * says it in full when the short name alone would not ("Volver a Perfil").
+ */
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string }
+
+/** The standard back control: a drawn chevron and the parent's name, at the left above the title, 44 pt tall. Never beside the title. */
+function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
+  const s = useThemedStyles(createShellStyles);
+  const palette = useColors();
+  return (
+    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, ring(palette.primary)]}>
+      <View style={s.backInner}>
+        <NavIcon name="back" size={20} color={palette.text} />
+        <Text numberOfLines={1} style={s.backText}>{back.label}</Text>
+      </View>
+    </PressFeedback>
+  );
+}
+
+/**
  * The primary action of a form that lives below `Screen` (the form owns the state the buttons need, so it cannot be passed as `actions`).
  * From `ACTIONS_IN_HEADER` the buttons are published to the enclosing `Screen` and drawn in its header (nothing is drawn where this sits);
  * below it they are the `StickyActions` bar (fixed at the bottom edge, as everywhere). Outside a `Screen` it is the plain bar.
@@ -469,20 +489,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * A form that keeps its own state states its primary action with `ScreenActions` instead of `StickyActions`: it lands in the header from 960 px and in the bar below it.
  * `status` is the one line that says where the work stands (see the prop).
  */
-/** E7: the way back of a sub-screen, iOS style: a chevron and the parent's name at the top left, above the title (a 44 pt target). */
-export interface ScreenBack { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void; readonly testID?: string }
-
-function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
-  const s = useThemedStyles(createShellStyles);
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={back.accessibilityLabel} onPress={back.onPress} style={s.back} hitSlop={4} {...(back.testID ? { testID: back.testID } : {})}>
-      <View aria-hidden style={s.backChevron} />
-      <Text style={s.backLabel}>{back.label}</Text>
-    </Pressable>
-  );
-}
-
-export function Screen({ title, intro, nav, current, onNavigate, actions, menu, status, back, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A sub-screen's way back, drawn at the top left above the title. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A drill-down screen: the standard way back above the title, and no section tabs (it belongs to its parent, it is not one of its siblings). */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -506,7 +513,7 @@ export function Screen({ title, intro, nav, current, onNavigate, actions, menu, 
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
   const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
-  const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
+  const tabs = !back && sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : s.mTitle}>{title}</Text>;
   const headRow = (
     <>

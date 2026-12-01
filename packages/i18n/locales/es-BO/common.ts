@@ -30,11 +30,12 @@ export const esBO = {
     recovery: {
       codeTitle: "Revisa tu correo", codeIntro: "Si hay una cuenta con {{email}}, te enviamos un código de 6 dígitos. Vence en 10 minutos.",
       codeLabel: "Código de 6 dígitos", verify: "Verificar código", verifying: "Verificando…", invalid: "El código es incorrecto o venció. Revísalo o pide uno nuevo.",
-      resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Si hay una cuenta con ese correo, te enviamos un código nuevo. El anterior ya no sirve.",
+      resend: "Pedir otro código", resendIn: "Pedir otro código en {{seconds}} s", resent: "Si hay una cuenta con ese correo, te enviamos un código nuevo. Usa el último que te llegue.",
       locked: "Probaste el código demasiadas veces. Pide uno nuevo para seguir.", spam: "¿No te llega? Revisa la carpeta de spam o promociones.", change: "Cambiar el correo",
       newTitle: "Elige una contraseña nueva", newIntro: "Al guardarla entras aquí y cerramos tu sesión en los demás dispositivos.",
       newPassword: "Contraseña nueva", confirm: "Repite la contraseña nueva", submit: "Guardar y entrar", busy: "Guardando…",
-      expired: "Pasó mucho tiempo desde que verificaste el código. Pide uno nuevo para seguir."
+      expired: "Pasó mucho tiempo desde que verificaste el código. Empieza de nuevo y te enviamos otro.", expiredTitle: "El código ya no sirve", startOver: "Empezar de nuevo",
+      passwordRejected: "No pudimos usar esa contraseña. Prueba con otra frase de al menos 12 caracteres."
     },
     consent: { sentence: "Acepto los [terms] y la [privacy].", openTerms: "Abrir los Términos de uso", openPrivacy: "Abrir la Política de privacidad" },
     resend: { soon: "Podrás pedir otro código en {{seconds}} segundos.", ready: "Ya puedes pedir otro código." },

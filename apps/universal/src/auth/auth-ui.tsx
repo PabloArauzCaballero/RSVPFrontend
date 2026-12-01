@@ -1,4 +1,4 @@
-import { useRef, useState, type PropsWithChildren, type ReactNode } from "react";
+import { useRef, useState, type PropsWithChildren, type ReactNode, type Ref } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
 import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
@@ -63,8 +63,8 @@ function createAuthStyles(palette: (typeof colors)[ColorTheme]) {
   banner: { borderRadius: radius.md, padding: spacing[4], backgroundColor: palette.dangerBg, borderWidth: 1, borderColor: palette.danger },
   bannerOk: { backgroundColor: palette.successBg, borderColor: palette.success },
   bannerText: { color: palette.text, fontSize: typography.fontSize.sm, lineHeight: typography.lineHeight.sm, fontFamily: textFamily },
-  languages: { flexDirection: "row", alignItems: "center", borderRadius: radius.button, borderWidth: 1, borderColor: palette.border, padding: 2, gap: 2 },
-  language: { minHeight: MIN_TOUCH - 4, minWidth: MIN_TOUCH, paddingHorizontal: spacing[2], alignItems: "center", justifyContent: "center", borderRadius: radius.button },
+  languages: { flexDirection: "row", alignItems: "center", borderRadius: radius.button, borderWidth: 1, borderColor: palette.border, padding: 1, gap: 2 },
+  language: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: spacing[2], alignItems: "center", justifyContent: "center", borderRadius: radius.button },
   languageActive: { backgroundColor: palette.surfaceMuted },
   languageText: { color: palette.textMuted, fontSize: typography.fontSize.sm, fontWeight: "600", letterSpacing: 0.4, fontFamily: textFamily },
   languageTextActive: { color: palette.text },
@@ -182,13 +182,15 @@ export interface AuthFieldProps extends Pick<TextInputProps, "autoComplete" | "k
   readonly onBlur?: () => void;
   /** A positive note under the field (the two passwords match), shown when there is no error. */
   readonly success?: string;
+  /** The text field itself, so «Siguiente» on the keyboard can move the focus to it. */
+  readonly inputRef?: Ref<TextInput>;
 }
 
 /**
  * Visible label, error tied to the field, and for passwords a reveal toggle: an eye drawn in the icon stroke (E9), a 48 pt square that says
  * «Mostrar contraseña» / «Ocultar contraseña» and its pressed state to a screen reader; never a word button that crowds the field.
  */
-export function AuthField({ label, value, onChange, error, hint, secret = false, editable = true, testID, onBlur, success, ...input }: AuthFieldProps): ReactNode {
+export function AuthField({ label, value, onChange, error, hint, secret = false, editable = true, testID, onBlur, success, inputRef, ...input }: AuthFieldProps): ReactNode {
   const authStyles = useAuthStyles();
   const focusRing = useAuthFocusRing();
   const t = useT();
@@ -200,7 +202,7 @@ export function AuthField({ label, value, onChange, error, hint, secret = false,
       <Text style={authStyles.label}>{label}</Text>
       <View style={authStyles.inputRow}>
         <TextInput
-          accessibilityLabel={label} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} aria-required
+          ref={inputRef} accessibilityLabel={label} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} aria-required
           value={value} onChangeText={onChange} editable={editable} testID={testID} secureTextEntry={secret && !revealed} autoCapitalize="none" autoCorrect={false} {...(onBlur ? { onBlur } : {})}
           style={[authStyles.input, secret && authStyles.inputWithToggle, error ? authStyles.inputError : null, focusRing]} {...input}
         />
@@ -246,12 +248,13 @@ export interface NewPasswordFieldsProps {
 export function NewPasswordFields({ password, confirmation, onPassword, onConfirmation, errors, labels, editable, onSubmit, testID }: NewPasswordFieldsProps): ReactNode {
   const t = useT();
   const [left, setLeft] = useState(false);
+  const confirmRef = useRef<TextInput>(null);
   const state = confirmationState(password, confirmation);
   const liveMismatch = state === "mismatch" || (left && state === "typing") ? t("auth.validation.passwordMismatch") : undefined;
   return (
     <>
-      <AuthField label={labels.password} value={password} onChange={onPassword} error={errors.password} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="next" editable={editable} testID={testID} />
-      <AuthField label={labels.confirmation} value={confirmation} onChange={(value) => { onConfirmation(value); setLeft(false); }} onBlur={() => setLeft(true)}
+      <AuthField label={labels.password} value={password} onChange={onPassword} error={errors.password} hint={t("auth.passwordHint")} secret autoComplete="new-password" textContentType="newPassword" returnKeyType="next" onSubmitEditing={() => confirmRef.current?.focus()} editable={editable} testID={testID} />
+      <AuthField inputRef={confirmRef} label={labels.confirmation} value={confirmation} onChange={(value) => { onConfirmation(value); setLeft(false); }} onBlur={() => setLeft(true)}
         error={state === "match" ? undefined : errors.confirmation ?? liveMismatch} success={state === "match" && password ? t("auth.passwordsMatch") : undefined}
         secret autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={onSubmit} editable={editable} testID={`${testID}-confirm`} />
     </>

@@ -100,6 +100,14 @@ describe("REQ-F05-01 · sign in", () => {
     expect(hide.getAttribute("aria-pressed")).toBe("true");
     expect(hide.querySelector("svg[data-nav-icon='eyeOff']")).toBeTruthy();
   });
+  it("the language segments in the header are 44 pt targets that say the full language name (E9)", () => {
+    setup(<LoginScreen onNavigate={vi.fn()} />);
+    for (const name of ["Español", "English"]) {
+      const segment = screen.getByRole("radio", { name });
+      expect(parseFloat(getComputedStyle(segment).minHeight)).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(getComputedStyle(segment).minWidth)).toBeGreaterThanOrEqual(44);
+    }
+  });
   it("links to recovery and sign-up, carrying returnTo", () => {
     const onNavigate = vi.fn();
     setup(<LoginScreen onNavigate={onNavigate} returnTo="/editor/general?c=c-1" />);

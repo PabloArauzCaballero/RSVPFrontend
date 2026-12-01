@@ -112,6 +112,7 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
   const t = useT();
   const styles = useStyles();
   const auth = useAuth();
+  const me = useMe(useApiClient());
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -131,7 +132,7 @@ export function ProfilePasswordScreen(props: AccountScreenProps): ReactNode {
     if (Object.keys(found).length) return;
     inFlight.current = true; setBusy(true);
     try {
-      await auth.changePassword({ currentPassword: current, newPassword: next });
+      await auth.changePassword({ currentPassword: current, newPassword: next }, me.data?.email);
       setCurrent(""); setNext(""); setRepeat(""); setDone(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === STATUS_INVALID && "currentPassword" in fieldErrorsOf(error)) setErrors({ currentPassword: t("host.profile.password.wrongCurrent") });
@@ -219,6 +220,9 @@ export function ProfileDevicesScreen(props: AccountScreenProps): ReactNode {
   // The list waits for the account (and, on native, for the keychain) only so the first answer can already mark this device; if the account
   // does not load, the list is still asked for without the token.
   const devices = useTrustedDevices(client, { enabled: own.ready || me.isError, deviceToken: own.token });
+  // The token is not part of the cache key (it is a secret): when it changes (a new sign-in rotated it), ask again so «Este dispositivo» stays right.
+  const lastToken = useRef(own.token);
+  useEffect(() => { if (lastToken.current !== own.token) { lastToken.current = own.token; if (devices.isFetched) void devices.refetch(); } }, [own.token, devices]);
   const revoke = useRevokeTrustedDevice(client);
   const [confirmAll, setConfirmAll] = useState(false);
   const [asking, setAsking] = useState<TrustedDevice | null>(null);

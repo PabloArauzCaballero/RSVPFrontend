@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityClient, SessionManager, createMemorySessionStore, type Role } from "@rsvp/auth";
 import { RecoveryScreen } from "../src/auth/screens";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
-import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
+import { resetSecureStore, secureStoreSnapshot, setItemAsync } from "./stubs/expo-secure-store";
 import { fakeClient, HttpFailure, type Handler } from "./support";
 
 /** E1 · «¿Olvidaste tu contraseña?» with a 6-digit code (Identity 2.5.0): address, code, the new password twice, signed in here. */
@@ -52,7 +52,7 @@ describe("E1 · password recovery with a code", () => {
     expect(calls.filter((call) => call.path.endsWith("/code"))).toHaveLength(1);
     await act(async () => { vi.advanceTimersByTime(61_000); });
     fireEvent.click(screen.getByRole("link", { name: "Pedir otro código" }));
-    expect(await screen.findByText("Si hay una cuenta con ese correo, te enviamos un código nuevo. El anterior ya no sirve.")).toBeTruthy();
+    expect(await screen.findByText("Si hay una cuenta con ese correo, te enviamos un código nuevo. Usa el último que te llegue.")).toBeTruthy();
     expect(calls.filter((call) => call.path.endsWith("/code"))).toHaveLength(2);
     expect(window.location.href).not.toContain("@");
   });
@@ -99,16 +99,45 @@ describe("E1 · password recovery with a code", () => {
     expect(navigate).toHaveBeenLastCalledWith("/celebraciones");
   });
 
-  it("an expired token (422 on resetToken) says so and starts over from the address; a 422 on the password is said on the field", async () => {
+  it("a password the server refuses for a rule the app cannot name is never blamed on its length", async () => {
+    setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "rejected" }] }) });
+    await toPasswordStep();
+    type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
+    expect(await screen.findByText("No pudimos usar esa contraseña. Prueba con otra frase de al menos 12 caracteres.")).toBeTruthy();
+    expect(screen.queryByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeNull();
+  });
+
+  it("against an Identity without the code (before 2.5.0, 404) it sends the e-mailed link instead, with the same neutral answer", async () => {
+    const { calls } = setup({ "POST /identity/auth/password-recovery/code": () => new HttpFailure(404, { title: "Not Found", status: 404 }), "POST /identity/auth/password-recovery": () => undefined });
+    type("Correo", EMAIL); press("Enviar código");
+    expect(await screen.findByText("Listo. Si hay una cuenta con ese correo, te enviamos un enlace que vence en 30 minutos. Revisa también la carpeta de spam.")).toBeTruthy();
+    expect(calls.find((call) => call.path === "/identity/auth/password-recovery")?.body).toEqual({ email: EMAIL });
+    expect(screen.queryByText("Algo no salió como esperábamos. Inténtalo de nuevo.")).toBeNull();
+    expect(screen.queryByText("Revisa tu correo")).toBeNull();
+  });
+
+  it("without «remember», the reset forgets this device's old token (Identity revoked it) instead of presenting it next time", async () => {
+    await setItemAsync("rsvp.device-tokens", JSON.stringify({ [EMAIL]: "old-token", "otra@example.com": "keep" }));
+    const { manager } = setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => session() });
+    await toPasswordStep();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Recordar este dispositivo" }));
+    type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
+    await waitFor(() => expect(manager.getState().status).toBe("authenticated"));
+    await waitFor(() => expect(secureStoreSnapshot().get("rsvp.device-tokens")).toBe(JSON.stringify({ "otra@example.com": "keep" })));
+  });
+
+  it("an expired token (422 on resetToken) says so, offers to start over or go back to sign in; a 422 on the password is said on the field", async () => {
     let answer: () => unknown = () => new HttpFailure(422, { errors: [{ field: "newPassword", message: "too short" }] });
     setup({ "POST /identity/auth/password-recovery/code/verify": () => ({ resetToken: RESET_TOKEN, expiresIn: 900 }), "POST /identity/auth/password-recovery/reset": () => answer() });
     await toPasswordStep();
     type("Contraseña nueva", NEW_PASSWORD); type("Repite la contraseña nueva", NEW_PASSWORD); press("Guardar y entrar");
-    expect(await screen.findByText("Usa al menos 12 caracteres. Una frase corta funciona bien.")).toBeTruthy();
+    expect(await screen.findByText("No pudimos usar esa contraseña. Prueba con otra frase de al menos 12 caracteres.")).toBeTruthy();
     answer = () => new HttpFailure(422, { errors: [{ field: "resetToken", message: "this link is invalid, was already used or has expired" }] });
     press("Guardar y entrar");
-    expect(await screen.findByText("Pasó mucho tiempo desde que verificaste el código. Pide uno nuevo para seguir.")).toBeTruthy();
-    press("Pedir otro código");
+    expect(await screen.findByText("El código ya no sirve")).toBeTruthy();
+    expect(screen.getByText("Pasó mucho tiempo desde que verificaste el código. Empieza de nuevo y te enviamos otro.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Volver a entrar" })).toBeTruthy();
+    press("Empezar de nuevo");
     expect(await screen.findByLabelText("Correo")).toBeTruthy();
   });
 });

@@ -19,6 +19,10 @@ const MS = 1000;
 /** Identity allows five attempts per code; after that the code is dead, so the screen says so instead of letting the person keep trying. */
 const MAX_ATTEMPTS = 5;
 const STATUS_INVALID = 422;
+/** Identity before 2.5.0 has no code endpoint: the screen falls back to the e-mailed link, which every version keeps. */
+const STATUS_NOT_FOUND = 404;
+const MAX_PASSWORD_BYTES = 72;
+const MIN_PASSWORD = 12;
 
 type Stage = { readonly kind: "email" } | { readonly kind: "code"; readonly email: string } | { readonly kind: "password"; readonly email: string; readonly resetToken: string };
 
@@ -49,14 +53,22 @@ function RecoveryEmailStep({ email, onEmail, onSent, onNavigate }: { readonly em
     const checked = validate(recoverySchema, { email });
     if (!checked.ok) { setErrors(fieldMessages(t, checked.errors)); setStatus(IDLE); return; }
     setErrors({});
-    await submitState.run(async () => { await auth.requestRecoveryCode(checked.value.email, locale); onSent(checked.value.email); });
+    await submitState.run(async () => {
+      try { await auth.requestRecoveryCode(checked.value.email, locale); }
+      catch (failure) {
+        // An Identity that does not know the code yet (before 2.5.0): send the link instead, with the same neutral answer as before.
+        if (failure instanceof ApiError && failure.status === STATUS_NOT_FOUND) { await auth.requestRecovery({ email: checked.value.email }); return { kind: "sent" }; }
+        throw failure;
+      }
+      onSent(checked.value.email);
+    });
   };
   return (
     <AuthLayout title={t("auth.recoverTitle")} intro={t("auth.recoverIntro")} illustration="verifying">
       <View style={authStyles.form}>
         <AuthField label={t("auth.email")} value={email} onChange={onEmail} error={errors["email"]} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={() => { void submit(); }} editable={!busy} testID="recover-email" />
-        <FormActions summary={<FailureBanner submit={submitState} />}>
-          <SubmitButton label={t("auth.recoverSend")} busyLabel={t("common.loading")} busy={busy} blocked={submitState.waitSeconds > 0} onPress={() => { void submit(); }} testID="recover-submit" />
+        <FormActions summary={<>{submitState.status.kind === "sent" ? <Banner kind="success">{t("auth.recoverSent")}</Banner> : null}<FailureBanner submit={submitState} /></>}>
+          <SubmitButton label={t("auth.recoverSend")} busyLabel={t("common.loading")} busy={busy} blocked={submitState.waitSeconds > 0 || submitState.status.kind === "sent"} onPress={() => { void submit(); }} testID="recover-submit" />
         </FormActions>
       </View>
       <TextLink label={t("auth.backToSignIn")} onPress={() => onNavigate(AUTH_ROUTES.login)} />
@@ -148,18 +160,22 @@ function RecoveryPasswordStep({ email, resetToken, onExpired, onNavigate }: { re
       catch (failure) {
         const fields = fieldErrorsOf(failure);
         if ("resetToken" in fields) { setExpired(true); return IDLE; }
-        // The server's password policy is the authority: show its verdict on the field.
-        if ("newPassword" in fields) { setErrors({ password: t("auth.validation.passwordShort") }); return IDLE; }
+        // The server's password policy is the authority: say the rule we can name, otherwise that the server refused it (never a false reason).
+        if ("newPassword" in fields) {
+          const key = password.length < MIN_PASSWORD ? "auth.validation.passwordShort" : new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES ? "auth.validation.passwordBytes" : "auth.recovery.passwordRejected";
+          setErrors({ password: t(key) }); return IDLE;
+        }
         throw failure;
       }
     });
   };
   if (expired) {
     return (
-      <AuthLayout title={t("auth.reset.linkInvalidTitle")} intro={t("auth.recovery.expired")} illustration="noAccess">
+      <AuthLayout title={t("auth.recovery.expiredTitle")} intro={t("auth.recovery.expired")} illustration="noAccess">
         <View style={authStyles.form}>
-          <SubmitButton label={t("auth.recovery.resend")} busyLabel={t("auth.recovery.resend")} busy={false} onPress={onExpired} testID="recover-start-over" />
+          <SubmitButton label={t("auth.recovery.startOver")} busyLabel={t("auth.recovery.startOver")} busy={false} onPress={onExpired} testID="recover-start-over" />
         </View>
+        <TextLink label={t("auth.backToSignIn")} onPress={() => onNavigate(AUTH_ROUTES.login)} />
       </AuthLayout>
     );
   }
