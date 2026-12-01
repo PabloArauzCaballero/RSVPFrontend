@@ -28,7 +28,8 @@ export function useKeyboardOpen(): boolean {
 }
 
 /**
- * The one navigation bar of the editor: the standard back (chevron and «Atrás»), the title with the saving state under it, and
+ * The one navigation bar of the editor: the app's standard back (the shared `back` glyph and «Atrás», in the ink, size and weight of
+ * the drill-down screens' back), the title with the saving state under it, and
  * whatever the editor puts on the right (undo and redo). It replaces the app's own bars while editing.
  */
 export function EditorHeader({ onBack, status, statusTone = "muted", right }: { readonly onBack: () => void; readonly status?: string; readonly statusTone?: "muted" | "danger"; readonly right?: ReactNode }): ReactNode {
@@ -38,9 +39,9 @@ export function EditorHeader({ onBack, status, statusTone = "muted", right }: { 
   return (
     <View style={{ height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[1], borderBottomWidth: 1, borderBottomColor: palette.border, backgroundColor: palette.canvas }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.native.back")} onPress={onBack} testID="editor-back" hitSlop={4}
-        style={({ pressed }) => ({ minHeight: TOUCH, minWidth: TOUCH, flexDirection: "row", alignItems: "center", paddingRight: spacing[2], opacity: pressed ? 0.6 : 1 })}>
-        <NavIcon name="chevronBack" size={26} color={palette.primary} />
-        <Text style={[styles.body, { color: palette.primary }]}>{t("designEditor.native.back")}</Text>
+        style={({ pressed }) => ({ minHeight: TOUCH, minWidth: TOUCH, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[2], opacity: pressed ? 0.6 : 1 })}>
+        <NavIcon name="back" size={20} color={palette.text} />
+        <Text style={[styles.body, { marginLeft: spacing[2], color: palette.text, fontSize: 16, fontWeight: "500" }]}>{t("designEditor.native.back")}</Text>
       </Pressable>
       <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
         <Text accessibilityRole="header" numberOfLines={1} style={[styles.itemTitle]}>{t("designEditor.native.title")}</Text>

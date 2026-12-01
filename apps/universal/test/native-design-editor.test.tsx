@@ -74,7 +74,7 @@ describe("L4 · editor nativo en el teléfono", () => {
     // The accessible name is the visible word (WCAG 2.5.3: «Toca Atrás» works with Voice Control) and never names a destination it cannot know.
     expect(header.getAttribute("aria-label")).toBe("Atrás");
     expect(header.textContent).toContain("Atrás");
-    expect(header.querySelector("[data-nav-icon]")?.getAttribute("data-nav-icon")).toBe("chevronBack");
+    expect(header.querySelector("[data-nav-icon]")?.getAttribute("data-nav-icon")).toBe("back");
     expect(screen.getAllByTestId("editor-back")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "Tu invitación" })).toBeTruthy();
     expect(screen.getByTestId("save-status").textContent).toBe("Guardado");
