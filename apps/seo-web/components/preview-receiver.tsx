@@ -35,6 +35,17 @@ export function PreviewReceiver({ origins }: { readonly origins: readonly string
     return () => { window.removeEventListener("message", onMessage); if (window[PREVIEW_BRIDGE]) delete window[PREVIEW_BRIDGE]; };
   }, [origins]);
 
+  // L4 · The section the host just changed comes into view, so the change is seen (at once under reduced motion). Only when the
+  // section changes: typing elsewhere afterwards sends the same focus and must not pull the page back.
+  const focus = payload?.focus;
+  useEffect(() => {
+    if (!focus) return;
+    const target = document.getElementById(focus);
+    if (!target || typeof target.scrollIntoView !== "function") return;
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [focus]);
+
   // Inert: a preview that navigated would leave the thing the host is looking at.
   const stop = (event: MouseEvent): void => {
     const anchor = (event.target as HTMLElement).closest("a[href]");

@@ -10,6 +10,7 @@ import { DesignEditorScreen as WebEditor } from "../src/host/design-editor-scree
 import { catalogueStylesheetUrl, fontFileFromCss } from "../src/host/native-editor/catalogue-fonts-model";
 import { baseHandlers, fakeClient, HttpFailure, renderApp, TEMPLATES, type Call, type Handler } from "./support";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
+import { previewSeenBy } from "./preview-frame";
 
 // The stack navigator does not exist in jsdom; the guard is the same one the web view editor had (its intent is tested there).
 vi.mock("../src/host/leave-guard", () => ({ useLeaveGuard: vi.fn() }));
@@ -327,6 +328,29 @@ describe("L4 · editor nativo en el teléfono", () => {
     await openNative();
     tool("texts");
     expect(screen.getByLabelText("Texto del botón de regalos").getAttribute("placeholder")).toBe("Ver regalos");
+  });
+
+  it("Atrás justo después de escribir guarda y sale, sin avisar de cambios que ya se guardaron", async () => {
+    const alert = vi.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const api = fakeClient(handlers());
+    const navigate = vi.fn();
+    renderApp(<NativeEditor celebrationId="c-1" onNavigate={navigate} debounceMs={5000} />, api.client);
+    await screen.findByTestId("tool-templates");
+    tool("texts");
+    fireEvent.change(screen.getByLabelText("Texto del botón de regalos"), { target: { value: "Ver la lista" } });
+    fireEvent.click(screen.getByTestId("editor-back"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/templates?c=c-1"));
+    expect(saved(api.calls)).toHaveLength(1);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("al mover o apagar una sección, la vista previa va a esa sección", async () => {
+    await openNative();
+    tool("sections");
+    fireEvent.click(screen.getByRole("button", { name: "Bajar Lugares" }));
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toBe("venues");
+    fireEvent.click(screen.getByRole("switch", { name: "Galería" }));
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toBe("gallery");
   });
 
   it("en inglés todo el editor habla inglés", async () => {

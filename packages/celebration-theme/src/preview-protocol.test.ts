@@ -19,6 +19,11 @@ describe("P10 · the preview message between the app and the site", () => {
     ["no view", { type: PREVIEW_PAYLOAD, payload: { theme: payload.theme, gallery: [] } }], ["no gallery", { type: PREVIEW_PAYLOAD, payload: { theme: payload.theme, view: VIEW } }],
     ["a view without content", { type: PREVIEW_PAYLOAD, payload: { ...payload, view: { slug: "a", locale: "es-BO" } } }]
   ])("%s is ignored", (_name, data) => expect(parsePreviewMessage(data)).toBeNull());
+  it("L4 · carries the section the host just changed, only as a plain section id", () => {
+    expect(parsePreviewPayload(JSON.parse(JSON.stringify({ ...payload, focus: "story" })))?.focus).toBe("story");
+    for (const focus of ["", "x y", "<img>", "#story", 7, "a".repeat(65)]) expect(parsePreviewPayload({ ...payload, focus })).not.toHaveProperty("focus");
+    expect(parsePreviewPayload(payload)).not.toHaveProperty("focus");
+  });
   it("parsePreviewPayload reads a payload without the envelope (the native bridge)", () => {
     expect(parsePreviewPayload(JSON.parse(JSON.stringify(payload)))).not.toBeNull();
     expect(parsePreviewPayload({})).toBeNull();

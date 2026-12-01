@@ -54,6 +54,29 @@ describe("P10 · /vista-previa draws what the app sends, with the renderer of th
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Título del anfitrión");
   });
 
+  it("L4 · brings the section the host just changed into view, at once under reduced motion", () => {
+    framed();
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    render(<PreviewReceiver origins={[APP]} />);
+    send({ type: PREVIEW_PAYLOAD, payload: payload() }, APP);
+    expect(scroll).not.toHaveBeenCalled();
+    const section = VIEW.enabledSections[0] as string;
+    send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: section } }, APP);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.instances[0]).toBe(document.getElementById(section));
+    expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+    // The same focus again (the host typed elsewhere): the page is not pulled back.
+    send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: section, gallery: [] } }, APP);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+    send({ type: PREVIEW_PAYLOAD, payload: { ...payload(), focus: VIEW.enabledSections[1] as string } }, APP);
+    expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
+    window.matchMedia = original;
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
   it("the preview is inert: a link in it does not navigate, an in-page anchor still works", () => {
     framed();
     render(<PreviewReceiver origins={[APP]} />);

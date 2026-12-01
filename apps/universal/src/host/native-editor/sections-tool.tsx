@@ -12,7 +12,7 @@ import { IconButton, SheetGroup, smallText, TOUCH } from "./parts";
  * «Secciones»: each part of the invitation on or off, and its place, with two 44 pt arrows (the same operations as the web
  * panel's). The section that holds the gifts button has no switch: it is always on the invitation (P22).
  */
-export function SectionsTool({ session }: { readonly session: DesignSession }): ReactNode {
+export function SectionsTool({ session, onFocus }: { readonly session: DesignSession; /** Tells the editor which section changed, so the preview shows it. */ readonly onFocus?: (section: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -22,6 +22,7 @@ export function SectionsTool({ session }: { readonly session: DesignSession }): 
   const name = (section: string): string => t(`celebration.sections.${section}`);
   const move = (section: string, by: -1 | 1, index: number): void => {
     session.edit(moveSection(section, by));
+    onFocus?.(section);
     AccessibilityInfo.announceForAccessibility(t("designEditor.native.sections.moved", { section: name(section), position: index + by + 1, total: rows.length }));
   };
   return (
@@ -40,7 +41,7 @@ export function SectionsTool({ session }: { readonly session: DesignSession }): 
               </View>
             ) : (
               <SwitchRow label={name(row.section)} hint={row.on ? t("designEditor.native.sections.visible") : t("designEditor.native.sections.hidden")} value={row.on}
-                onChange={(on) => session.edit(toggle.current(session.document, row.section, on))} testID={`section-switch-${row.section}`} />
+                onChange={(on) => { session.edit(toggle.current(session.document, row.section, on)); onFocus?.(row.section); }} testID={`section-switch-${row.section}`} />
             )}
           </View>
           <View style={{ flexDirection: "row", minHeight: TOUCH }}>

@@ -23,7 +23,14 @@ export interface PreviewPayload {
   readonly theme: CelebrationTheme;
   readonly view: PublicCelebrationView;
   readonly gallery: readonly GalleryImage[];
+  /**
+   * The section the host just changed (its id in the page, e.g. `story`): the page brings it into view so the change is seen.
+   * Optional and additive: a site that does not know it draws the invitation as before.
+   */
+  readonly focus?: string;
 }
+
+const SECTION_ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 
 export interface PreviewMessage { readonly type: typeof PREVIEW_PAYLOAD; readonly payload: PreviewPayload }
 
@@ -32,11 +39,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** The payload when `value` has the shape of one, otherwise null: a page that is messaged by anything else draws nothing. */
 export function parsePreviewPayload(value: unknown): PreviewPayload | null {
   if (!isRecord(value)) return null;
-  const { theme, view, gallery } = value;
+  const { theme, view, gallery, focus } = value;
   if (!isRecord(theme) || !Array.isArray(theme["sections"]) || !isRecord(theme["palette"])) return null;
   if (!isRecord(view) || typeof view["slug"] !== "string" || typeof view["locale"] !== "string" || !isRecord(view["content"])) return null;
   if (!Array.isArray(gallery)) return null;
-  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[] };
+  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[], ...(typeof focus === "string" && SECTION_ID.test(focus) ? { focus } : {}) };
 }
 
 /** The payload inside a `message` event's data, or null. */
