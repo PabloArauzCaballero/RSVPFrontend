@@ -118,9 +118,8 @@ describe("publicar igual en todas las superficies", () => {
     expect(result.outcome).toEqual({ kind: "published", version: 2 });
     expect(publish).toHaveBeenCalledWith("d1", 4, "");
     expect(saver.status.kind).toBe("dirty");
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(save).toHaveBeenLastCalledWith("d1", 5, typed);
-    expect(saver.status.kind).toBe("saved");
+    // Waits for the condition, not for a fixed time: a loaded machine cannot make it flaky.
+    await vi.waitFor(() => { expect(save).toHaveBeenLastCalledWith("d1", 5, typed); expect(saver.status.kind).toBe("saved"); });
     saver.dispose();
   });
 });
@@ -154,12 +153,10 @@ describe("restaurar una versión igual en todas las superficies", () => {
   });
 
   it("un 409 al restaurar detiene el guardado", async () => {
-    const doc = fixture();
     const saver = createAutosaver({ designId: "d1", draftVersion: 3, gateway: { saveDraft: async () => ({ draftVersion: 4 }) } });
     const result = await restoreDraft({ saver, gateway: restoring(async () => { throw failure(409, { currentVersion: 7 }); }), designId: "d1", version: 1, warned: false });
     expect(result).toEqual({ kind: "refused", refusal: { kind: "conflict", current: 7 } });
     expect(saver.status).toEqual({ kind: "conflict", currentVersion: 7 });
-    void doc;
     saver.dispose();
   });
 });
