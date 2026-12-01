@@ -4,7 +4,7 @@ import type { PublishOutcome, RestoreDraftResult, VersionSummary } from "@rsvp/d
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Input, NavIcon, useColors } from "@rsvp/ui";
 import { useLocale, useT } from "../../platform/providers";
-import { appOrigin } from "../../platform/site-origin";
+import { webAppOrigin } from "../../platform/site-origin";
 import { ActionButton, Notice, useStyles } from "../ui";
 import type { DesignEditorSources } from "../design-editor-data";
 import type { DesignSession } from "./use-design-session";
@@ -105,7 +105,8 @@ export function PublishTool({ session, sources }: { readonly session: DesignSess
       { text: t("designEditor.publish.confirmAction", { version }), style: "destructive", onPress: () => { void restore(version, unsaved); } }
     ]);
   };
-  const openWeb = (): void => { void Linking.openURL(`${appOrigin()}/diseno?c=${encodeURIComponent(sources.celebration.id)}`); };
+  const web = webAppOrigin();
+  const openWeb = (): void => { if (web) void Linking.openURL(`${web}/diseno?c=${encodeURIComponent(sources.celebration.id)}`); };
 
   return (
     <View style={{ gap: spacing[6] }}>
@@ -131,8 +132,9 @@ export function PublishTool({ session, sources }: { readonly session: DesignSess
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.publish.restoreLabel", { version: item.version })} accessibilityState={{ disabled: busy, busy: session.restoring === item.version }} disabled={busy}
               onPress={() => ask(item.version, UNSAVED_KINDS.has(session.status.kind))} testID={`restore-${item.version}`}
-              style={({ pressed }) => ({ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, opacity: busy ? 0.5 : pressed ? 0.7 : 1 })}>
-              <Text style={[styles.body, { fontWeight: "600" }]}>{session.restoring === item.version ? t("designEditor.publish.restoring") : t("designEditor.publish.restore")}</Text>
+              style={({ pressed }) => ({ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: pressed && !busy ? palette.surfaceMuted : "transparent" })}>
+              {/* Busy is a lighter ink, never a faded button: text and border keep their contrast. */}
+              <Text style={[styles.body, { fontWeight: "600", color: busy ? palette.textMuted : palette.text }]}>{session.restoring === item.version ? t("designEditor.publish.restoring") : t("designEditor.publish.restore")}</Text>
             </Pressable>
           </View>
         )) : null}
@@ -142,13 +144,14 @@ export function PublishTool({ session, sources }: { readonly session: DesignSess
         ) : null}
       </SheetGroup>
 
-      <SheetGroup title={t("designEditor.native.web.title")} hint={t("designEditor.native.web.body")}>
+      {/* Only when the build names the web app: never a link that ends in a 404. */}
+      {web ? <SheetGroup title={t("designEditor.native.web.title")} hint={t("designEditor.native.web.body")}>
         <Pressable accessibilityRole="link" accessibilityLabel={t("designEditor.native.web.action")} accessibilityHint={t("designEditor.native.web.hint")} onPress={openWeb} testID="open-web-editor"
           style={({ pressed }) => ({ minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: spacing[2], opacity: pressed ? 0.6 : 1 })}>
           <Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{t("designEditor.native.web.action")}</Text>
           <NavIcon name="arrow" size={18} color={palette.primary} />
         </Pressable>
-      </SheetGroup>
+      </SheetGroup> : null}
     </View>
   );
 }

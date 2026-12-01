@@ -103,6 +103,7 @@ export function useDesignSession({ source, gateway, versions, onReload, now = Da
     redo: useCallback(() => dispatch({ type: "redo" }), []),
     dismissRefusal: useCallback(() => dispatch({ type: "dismissRefusal" }), []),
     retry: useCallback(() => { void saver.current?.retry(); }, []),
+    // Without a saver (before the first effect, or after leaving) nothing can be pending: «saved» is the truth, not a default.
     flush: useCallback(async (): Promise<SaveStatus["kind"]> => { const gate = saver.current; if (!gate) return "saved"; await gate.flush(); return gate.status.kind; }, [])
   };
 }

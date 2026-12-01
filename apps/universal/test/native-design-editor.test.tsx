@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Alert, Linking } from "react-native";
 import { design } from "@rsvp/celebration-theme";
-import { moveSection, setCoverPhoto } from "@rsvp/design-editor/core";
+import { moveSection, setCoverDrawing, setCoverPhoto } from "@rsvp/design-editor/core";
+import { setPageAnimation } from "@rsvp/design-editor";
 import { themeFromTemplate, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { PreviewFrame } from "../src/host/preview-stage";
 import { DesignEditorScreen as NativeEditor } from "../src/host/design-editor-screen.native";
@@ -27,16 +28,20 @@ type Doc = typeof document;
 
 /**
  * A v2 design as the server keeps them, richer than a converted template: the host's own HTML and CSS, a monogram, an element of
- * the story hidden by hand and a block of a type this app does not know yet. The editor must carry all of it untouched.
+ * the story hidden by hand, a block of a type this app does not know yet, and what the phone does not edit: a cover photo, a cover
+ * drawing, an entrance animation and a desktop canvas. The editor must carry all of it untouched.
  */
 const storyPage = document.pages.find((page) => page.section === "story") as design.DesignPage;
 const STORY_ELEMENT = storyPage.canvases.mobile.elements[0]?.id ?? "";
+const withExtras = setPageAnimation(storyPage.id, "aparecer")(setCoverDrawing("rings")(setCoverPhoto("m-cover")(document)));
+const coverPage = withExtras.pages[0] as design.DesignPage;
+const richBase: Doc = { ...withExtras, pages: withExtras.pages.map((page) => (page === coverPage ? { ...page, canvases: { ...page.canvases, desktop: { ...page.canvases.mobile, columns: 12 } } } : page)) };
 const rich: Doc = {
-  ...document,
+  ...richBase,
   custom: { ...document.custom, html: "<p class=\"mio\">Hola</p>", css: ".mio { color: #123456; }" },
   tokens: { ...document.tokens, typography: { ...document.tokens.typography, monogram: { family: "great-vibes", weights: [400] } } },
   blocks: [...document.blocks, { id: "future-1", type: "futureThing", config: { anything: true } } as unknown as Doc["blocks"][number]],
-  pages: document.pages.map((page) => (page !== storyPage ? page : { ...page, canvases: { ...page.canvases, mobile: { ...page.canvases.mobile, elements: [...page.canvases.mobile.elements, { ...(page.canvases.mobile.elements[0] as design.DesignElement), id: "el-story-hidden", block: "future-1", y: 40, visible: false }] } } }))
+  pages: richBase.pages.map((page) => (page.id !== storyPage.id ? page : { ...page, canvases: { ...page.canvases, mobile: { ...page.canvases.mobile, elements: [...page.canvases.mobile.elements, { ...(page.canvases.mobile.elements[0] as design.DesignElement), id: "el-story-hidden", block: "future-1", y: 40, visible: false }] } } }))
 };
 
 function handlers(extra: Record<string, Handler> = {}): Record<string, Handler> {
@@ -297,6 +302,15 @@ describe("L4 · editor nativo en el teléfono", () => {
     vi.unstubAllEnvs();
   });
 
+  it("Publicar: sin EXPO_PUBLIC_APP_URL no ofrece el enlace a la web, que terminaría en un 404 del sitio público", async () => {
+    vi.stubEnv("EXPO_PUBLIC_APP_URL", "");
+    await openNative();
+    tool("publish");
+    expect(await screen.findByText("Versiones publicadas")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir el editor en la web" })).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it("Plantillas: sin conexión, la miniatura es un fondo del color de la plantilla, sin mensajes ni botones muertos", () => {
     const theme = themeFromTemplate(null, ["story"]);
     const view = { celebrationId: "c-1", slug: "ana", locale: "es-BO", availableLocales: ["es-BO"], eventType: { code: "WEDDING", name: "Boda", hostRoles: [] }, enabledSections: ["story"], timeZone: "America/La_Paz", currency: "BOB", templateId: null, content: { title: "Ana y Luis" }, localTimes: {}, rsvpDeadline: null, publishedAt: null, version: 1 } as unknown as PublicCelebrationView;
@@ -348,9 +362,15 @@ describe("L4 · editor nativo en el teléfono", () => {
     await openNative();
     tool("sections");
     fireEvent.click(screen.getByRole("button", { name: "Bajar Lugares" }));
-    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toBe("venues");
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toEqual({ section: "venues", seq: 1 });
+    // The same section again: the counter moves, so the preview follows it again.
+    fireEvent.click(screen.getByRole("button", { name: "Bajar Lugares" }));
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toEqual({ section: "venues", seq: 2 });
     fireEvent.click(screen.getByRole("switch", { name: "Galería" }));
-    expect(JSON.parse(previewSeenBy("preview-frame-mobile")).focus).toBe("gallery");
+    const sent = JSON.parse(previewSeenBy("preview-frame-mobile"));
+    expect(sent.focus).toEqual({ section: "gallery", seq: 3 });
+    // An editor's preview: the site draws the invitation alone.
+    expect(sent.chrome).toBe("bare");
   });
 
   it("en inglés todo el editor habla inglés", async () => {

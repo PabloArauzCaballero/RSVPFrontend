@@ -13,8 +13,8 @@ import type { DesignSession } from "./use-design-session";
 import { chosenStyle, SheetGroup, SheetStatus, smallText, useSourceList } from "./parts";
 
 /** The thumbnail follows the screen: on an iPhone SE the whole card (picture and name) fits the half-height sheet without scrolling. */
-const THUMB_SHARE = 0.21;
-const THUMB_MIN = 130;
+const THUMB_SHARE = 0.18;
+const THUMB_MIN = 120;
 const THUMB_MAX = 232;
 /** A phone's proportions (360 × 560 frame), so the cover reads as in the real invitation. */
 const THUMB_RATIO = 0.64;
