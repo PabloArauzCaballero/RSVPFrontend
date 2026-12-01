@@ -74,7 +74,7 @@ export function PreviewCard({ sheet, providerName, cities, links }: { readonly s
     <View style={{ gap: spacing[3], maxWidth: 360, width: "100%" }}>
       <View role="group" aria-label={t("portal.product.summary.previewLabel")} style={{ width: "100%", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: spacing[4], gap: spacing[3] }} testID="preview-card">
         {cover && cover.url !== failed ? (
-          <Image source={{ uri: cover.url }} accessibilityLabel={cover.alt ?? sheet.title} onError={() => setFailed(cover.url)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: radius.md }} resizeMode="cover" accessibilityIgnoresInvertColors testID="preview-cover" />
+          <Image role="img" source={{ uri: cover.url }} accessibilityLabel={cover.alt ?? sheet.title} onError={() => setFailed(cover.url)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: radius.md }} resizeMode="cover" accessibilityIgnoresInvertColors testID="preview-cover" />
         ) : (
           <View style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: radius.md, backgroundColor: palette.surfaceMuted, alignItems: "center", justifyContent: "center" }}>
             <Text style={styles.muted}>{t("portal.product.summary.noPhoto")}</Text>

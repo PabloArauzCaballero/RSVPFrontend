@@ -7,7 +7,7 @@ import { LoadingContent } from "../platform/loading-content";
 import { PORTAL_LOADING } from "../platform/loading-profiles";
 import { useApiClient, useClaims, useT } from "../platform/providers";
 import { readLocal, writeLocal } from "../platform/local-store";
-import { ActionButton, ErrorNotice, Notice, OverflowMenu, Screen } from "../host/ui";
+import { ActionButton, ErrorNotice, Notice, OverflowMenu, Screen, type ScreenBack } from "../host/ui";
 import { PORTAL_ROUTES, portalActiveRoute, portalNav, type PortalRoute } from "./routes";
 
 export { PORTAL_ROUTES, portalNav, type PortalRoute } from "./routes";
@@ -59,7 +59,7 @@ export function usePortalHeader(primary: HeaderPrimary | undefined, menu?: reado
 }
 
 /** Frame of every portal screen: navigation, loading of the provider, and the "register first" state. Children receive the provider. */
-export function PortalScreen({ title, current, requireProvider = true, children }: { readonly title: string; readonly current: PortalRoute; readonly requireProvider?: boolean; readonly children: (provider: Provider, refetch: () => void) => ReactNode }): ReactNode {
+export function PortalScreen({ title, intro, back, current, requireProvider = true, children }: { readonly title: string; /** The warm line under the title, drawn by the header from the first frame (in the body it appeared only after loading and sat apart from the title). */ readonly intro?: string; /** A drill-down screen (a product sheet): the standard way back above the title. */ readonly back?: ScreenBack; readonly current: PortalRoute; readonly requireProvider?: boolean; readonly children: (provider: Provider, refetch: () => void) => ReactNode }): ReactNode {
   const t = useT();
   const router = useRouter();
   const client = useApiClient();
@@ -71,7 +71,7 @@ export function PortalScreen({ title, current, requireProvider = true, children 
   const [header, setHeader] = useState<HeaderSpec | null>(null);
   const actions = header?.primary ? <ActionButton {...(header.primary.icon ? { icon: header.primary.icon } : {})} label={header.primary.label} onPress={header.primary.onPress} busy={header.primary.busy ?? false} disabled={header.primary.disabled ?? false} {...(header.primary.testID ? { testID: header.primary.testID } : {})} /> : undefined;
   const menu = header?.menu?.length ? <OverflowMenu testID="more-options" items={header.menu} /> : undefined;
-  const frame = (body: ReactNode): ReactNode => <HeaderSlot.Provider value={setHeader}><Screen title={title} nav={nav} current={active} onNavigate={(href) => router.push(href as Href)} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})}>{body}</Screen></HeaderSlot.Provider>;
+  const frame = (body: ReactNode): ReactNode => <HeaderSlot.Provider value={setHeader}><Screen title={title} {...(intro ? { intro } : {})} {...(back ? { back } : {})} nav={nav} current={active} onNavigate={(href) => router.push(href as Href)} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})}>{body}</Screen></HeaderSlot.Provider>;
   const loading = <LoadingContent kind={PORTAL_LOADING[!requireProvider && current === "home" ? "onboarding" : current].kind} />;
   if (providerId === undefined) return frame(loading);
   if (!providerId) return frame(requireProvider ? <View style={{ gap: spacing[3] }}><Notice>{t("portal.errors.noProvider")}</Notice><ActionButton icon="arrow" label={t("portal.errors.goOnboarding")} onPress={() => router.push(PORTAL_ROUTES.onboarding as Href)} testID="go-onboarding" /></View> : children({} as Provider, () => undefined));

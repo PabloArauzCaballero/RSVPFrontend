@@ -3,7 +3,7 @@ export const accountEsBO = {
   partnerRequest: {
     title: "Solicita ser partner",
     intro: "Cuéntanos de tu negocio de eventos. El equipo de DOne revisa cada solicitud y te contacta por el medio que elijas.",
-    backHome: "Volver a mi espacio",
+    home: "Mi espacio", backHome: "Volver a mi espacio",
     loading: "Cargando tu solicitud…",
     loadError: "No pudimos cargar tus solicitudes. Inténtalo de nuevo en unos minutos.",
     loadErrorNetwork: "No pudimos cargar tus solicitudes. Revisa tu conexión e inténtalo de nuevo.",

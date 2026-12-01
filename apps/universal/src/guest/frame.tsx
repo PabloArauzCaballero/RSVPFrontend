@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-n
 import { radius, spacing } from "@rsvp/design-tokens";
 import { ActionDock, ButtonAlignContext, Enter, Logo, fonts, useThemedStyles, type Palette } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
+import { BackRow, type ScreenBack } from "../host/ui";
 
 /**
  * Frame of every guest screen (mode Persuade): the invitation as a sheet of paper. A bone page, the sheet in white with a
@@ -27,12 +28,16 @@ const createFrameStyles = (palette: Palette) => StyleSheet.create({
   heading: { color: palette.text, fontWeight: "500", fontFamily: fonts.display },
   lead: { color: palette.text, fontSize: 18, lineHeight: 28, fontFamily: fonts.sans },
   meta: { color: palette.textMuted, fontSize: 13, lineHeight: 21, fontFamily: fonts.mono },
-  body: { gap: spacing[6] }
+  body: { gap: spacing[6] },
+  head: { gap: spacing[2] }
 });
 
-export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null> }
+/** Where a guest screen goes back to (the answer, the list, the invitation): the same `ScreenBack` as every other screen. */
+export type GuestBack = ScreenBack;
 
-export function GuestFrame({ heading, lead, meta, scrollRef, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
+export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack }
+
+export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
   const s = useThemedStyles(createFrameStyles);
   const { width } = useWindowDimensions();
   const compact = width < COMPACT;
@@ -42,7 +47,10 @@ export function GuestFrame({ heading, lead, meta, scrollRef, children }: PropsWi
     <ActionDock inset={spacing[4]}>
     <ScrollView ref={scrollRef} role="main" tabIndex={0} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={s.inner} testID="guest-column">
-        <View style={s.top}><Logo tone="auto" height={26} /></View>
+        <View style={s.head}>
+          <View style={s.top}><Logo tone="auto" height={26} /></View>
+          {back ? <BackRow back={{ ...back, testID: back.testID ?? "guest-back" }} /> : null}
+        </View>
         <View style={[s.sheet, { padding: pad, gap: spacing[8] }]}>
           {heading ? (
             <Enter from="down">

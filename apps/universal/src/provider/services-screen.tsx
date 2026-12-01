@@ -6,7 +6,7 @@ import { Chip, Enter, Stagger, fonts, useColors } from "@rsvp/ui";
 import { useRouter, type Href } from "expo-router";
 import { newIdempotencyKey, useCreateOwnListing, useDuplicateListing, useListingSheet, useOfferCategories, useOwnListings, usePatchListing, useProviderGeo, usePublishListing, type CreateListingInput, type OwnListing, type Provider, type ProviderGeoCity } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ActionButton, ChoiceGroup, EmptyState, Field, FilterSelect, Illustration, Notice, OverflowMenu, PageIntro, ScreenActions, Section, SuccessNote, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, EmptyState, Field, FilterSelect, Illustration, Notice, OverflowMenu, ScreenActions, Section, SuccessNote, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice, PortalErrorState } from "./errors";
 import { parseMinor } from "../host/gifts/money";
 import { PortalScreen, usePortalHeader, type PortalRoute } from "./frame";
@@ -73,7 +73,7 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
     <View style={{ gap: spacing[3], padding: spacing[6], marginBottom: spacing[4], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg }} testID={`listing-${listing.id}`}>
       <View style={[styles.row, { alignItems: "flex-start", flexWrap: "nowrap" }]}>
         <View style={[styles.row, { flex: 1, minWidth: 0 }]}>
-          <Text accessibilityRole="header" style={[styles.subtitle, { flexGrow: 1, flexShrink: 1, maxWidth: "100%" }]}>{listing.title}</Text>
+          <Text accessibilityRole="header" aria-level={2} style={[styles.subtitle, { flexGrow: 1, flexShrink: 1, maxWidth: "100%" }]}>{listing.title}</Text>
           <View style={[styles.row, { gap: spacing[2], maxWidth: "100%" }]}>
             <View testID={`listing-state-${listing.id}`}><Chip tone={hidden ? "no" : listing.published ? "yes" : "wait"}>{hidden ? t("portal.services.hiddenChip") : listing.published ? t("portal.services.published") : t("portal.services.draft")}</Chip></View>
             {sheet && !hidden ? <View testID={`listing-completeness-${listing.id}`}><CompletenessChip state={listing.completeness ?? null} /></View> : null}
@@ -208,7 +208,7 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
       </View>
       <Field label={t("portal.services.new.price")} value={price} onChange={setPrice} help={t("portal.services.new.priceHelp")} keyboardType="decimal-pad" testID="listing-price" />
       <Field label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={setWhatsapp} help={t("portal.services.new.destinationsHelp")} keyboardType="url" testID="listing-whatsapp" />
-      <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.services.new.fulfillmentTitle")}</Text>
+      <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.services.new.fulfillmentTitle")}</Text>
       <CoveragePicker cities={cities} value={coverage} onChange={setCoverage} label={t("portal.services.new.coverage")} help={t("portal.services.new.coverageHelp")} failed={geo.isError} />
       {geo.isError ? <ErrorNotice error={geo.error} onRetry={() => { void geo.refetch(); }} /> : null}
       <Field label={t("portal.services.new.lead")} value={lead} onChange={setLead} keyboardType="number-pad" testID="listing-lead" />
@@ -269,7 +269,6 @@ function Offers({ provider }: { readonly provider: Provider }): ReactNode {
   usePortalHeader(adding || !listings.data ? undefined : { icon: "plus", label: t("portal.services.add"), onPress: open, testID: "offer-new" });
   return (
     <View style={{ gap: spacing[6] }}>
-      <PageIntro>{t("portal.services.intro")}</PageIntro>
       {created ? <SuccessNote message={t("portal.services.new.created")} /> : null}
       {adding ? <NewOffer providerId={provider.id} onClose={() => setAdding(false)} onCreated={() => { setCreated(true); setAdding(false); }} /> : null}
       {listings.isPending ? <RowsSkeleton count={3} minHeight={110} /> : listings.isError ? <PortalErrorState error={listings.error} onRetry={() => { void listings.refetch(); }} /> : items.length === 0 ? (
@@ -291,7 +290,7 @@ function Offers({ provider }: { readonly provider: Provider }): ReactNode {
 
 const offersScreen = (current: PortalRoute) => function OffersScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t(current === "services" ? "portal.services.title" : `portal.nav.${current}`)} current={current}>{(provider) => <Offers provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t(current === "services" ? "portal.services.title" : `portal.nav.${current}`)} intro={t("portal.services.intro")} current={current}>{(provider) => <Offers provider={provider} />}</PortalScreen>;
 };
 
 /** The three old entries (services, products, delivery) open the same list; the routes stay so shared links keep working. */

@@ -8,7 +8,7 @@ import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, ConfirmDialog, Field, FilterSelect, ScreenActions, useStyles, SuccessNote } from "../ui";
-import { FailureNotice, formErrors, TextAction } from "./parts";
+import { FailureNotice, formErrors, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { rememberGuest } from "./recent-guests";
 
@@ -99,7 +99,6 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
       </View>
       <ScreenActions label={t("common.actions")}>
         <ActionButton label={register.isPending || checking ? t("guests.form.saving") : t("guests.form.save")} busy={register.isPending || checking} onPress={submit} testID="save-guest" />
-        <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
       </ScreenActions>
       <ConfirmDialog visible={duplicate !== null} title={t("guests.form.duplicateTitle")} body={t("guests.form.duplicateBody", { name: duplicate?.name ?? "" })} confirmLabel={t("guests.form.duplicateConfirm")}
         onConfirm={() => { if (duplicate && flight.begin()) send(duplicate.input); }} onCancel={() => setDuplicate(null)} />
@@ -109,5 +108,6 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
 
 export function GuestFormScreen(props: ScreenProps & { readonly groupId?: string }): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="guests" title={t("guests.form.title")} intro={t("guests.form.intro")}>{({ celebration }) => <Form celebrationId={celebration.id} onNavigate={props.onNavigate} groupId={props.groupId} />}</CelebrationScreen>;
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
+  return <CelebrationScreen {...props} back={back} current="guests" title={t("guests.form.title")} intro={t("guests.form.intro")}>{({ celebration }) => <Form celebrationId={celebration.id} onNavigate={props.onNavigate} groupId={props.groupId} />}</CelebrationScreen>;
 }

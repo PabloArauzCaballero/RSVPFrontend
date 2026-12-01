@@ -93,7 +93,7 @@ export function useStyles(): HostStyles {
   return sheets[useTheme().scheme][compact ? "compact" : "wide"];
 }
 
-export { Screen, type NavItem, type NavTab } from "./shell";
+export { BackRow, Screen, type NavItem, type NavTab, type ScreenBack } from "./shell";
 /** Personality primitives (docs/design/primitives.md): screens import them from here next to `Screen`, `Section`, `Notice`. */
 export { ScreenActions } from "./shell";
 export { CheckMark, Celebrate, EmptyState, FILTER_SELECT_THRESHOLD, FilterSelect, Illustration, OverflowMenu, PageIntro, StickyActions, SuccessNote, type FilterOption, type OverflowMenuItem } from "@rsvp/ui";
@@ -101,7 +101,7 @@ export { CheckMark, Celebrate, EmptyState, FILTER_SELECT_THRESHOLD, FilterSelect
 /** A form or settings block. Capped at a readable measure so fields never stretch across a wide screen. */
 export function Section({ title, children }: PropsWithChildren<{ readonly title: string }>): ReactNode {
   const styles = useStyles();
-  return <View style={[styles.card, { maxWidth: SECTION_MAX_WIDTH }]}><Text accessibilityRole="header" style={styles.subtitle}>{title}</Text>{children}</View>;
+  return <View style={[styles.card, { maxWidth: SECTION_MAX_WIDTH }]}><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{title}</Text>{children}</View>;
 }
 
 export interface FieldProps {

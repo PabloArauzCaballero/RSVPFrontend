@@ -6,7 +6,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
   partnerRequest: {
     title: "Become a partner",
     intro: "Tell us about your events business. The DOne team reviews every request and contacts you the way you choose.",
-    backHome: "Back to my space",
+    home: "My space", backHome: "Back to my space",
     loading: "Loading your request…",
     loadError: "We couldn't load your requests. Try again in a few minutes.",
     loadErrorNetwork: "We couldn't load your requests. Check your connection and try again.",
