@@ -127,10 +127,16 @@ describe("model (pure)", () => {
 });
 
 describe("new product (Básico creates the draft)", () => {
-  it("cancels before creating a draft and returns to Offers", async () => {
+  it("leaves before creating a draft by the header's way back to Offers (no second button in the bar)", async () => {
     const { client, calls } = fakeClient(handlers());
     renderApp(<NewProductScreen />, client, HOST);
-    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await screen.findByTestId("product-title");
+    // L6: the sticky bar keeps one primary; the way out is the standard back control above the title, named in full.
+    expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    const back = screen.getByTestId("screen-back");
+    expect(back.getAttribute("aria-label")).toBe("Volver a ofertas");
+    expect(back.textContent).toBe("Ofertas");
+    fireEvent.click(back);
     expect(routerCalls).toContainEqual({ method: "dismissTo", target: "/portal/servicios" });
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
@@ -153,6 +159,23 @@ describe("new product (Básico creates the draft)", () => {
     const post = calls.find((call) => call.method === "POST");
     expect(post?.body).toEqual({ type: "PRODUCT", category: "TABLEWARE", city: "la-paz", titles: { "es-BO": "Juego de 6 copas" }, destinations: { WHATSAPP: "https://wa.me/59170012345" } });
     expect(post?.headers.get("idempotency-key")).toMatch(/.+/);
+  });
+
+  it("L6: while the draft is being created the header's way back waits, so leaving cannot orphan it", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const { client } = fakeClient(handlers({ [`POST /providers/${PID}/listings`]: () => new Promise((resolve) => { finish = resolve; }) }));
+    renderApp(<NewProductScreen />, client, HOST);
+    await screen.findByTestId("product-title");
+    expect(screen.getByTestId("screen-back").getAttribute("aria-disabled")).not.toBe("true");
+    type("Nombre del producto", "Juego de 6 copas");
+    type("Tu WhatsApp para pedidos", "+591 70012345");
+    await waitFor(() => expect((screen.getByTestId("product-category") as HTMLSelectElement).value).toBe("TABLEWARE"));
+    fireEvent.click(screen.getByTestId("step-next"));
+    await waitFor(() => expect(screen.getByTestId("screen-back").getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(screen.getByTestId("screen-back"));
+    expect(routerCalls.some((call) => call.method === "dismissTo")).toBe(false);
+    finish({ ...SHEET, id: "new-1" });
+    await waitFor(() => expect(routerCalls).toContainEqual({ method: "replace", target: "/portal/productos/new-1?paso=ideas" }));
   });
 });
 

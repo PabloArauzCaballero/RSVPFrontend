@@ -6,6 +6,7 @@ import { giftsWizardEnUS } from "./gifts-wizard.js";
 export const giftsEnUS: DeepStrings<typeof giftsEsBO> = {
   meta: { title: "Gifts · {{name}}", description: "Gift list for {{name}}. Products from our partners come first." },
   back: "Back to the celebration",
+  place: { rsvp: "My answer", list: "Gifts", invitation: "Invitation" },
   filters: { label: "Filter gifts", maxPrice: "Maximum price", source: "Source", sourceAll: "All", sourcePartner: "From our partners", sourceOther: "Other stores", onlyAvailable: "Available only", clear: "Clear filters", count_one: "{{count}} gift", count_other: "{{count}} gifts" },
   card: { photo: "Photo of {{title}}", open: "See details of {{title}}", viaWhatsApp: "Order on WhatsApp", viaOther: "See at the store" },
   detail: { title: "{{title}} · Gifts", back: "Back to the list", notFound: "This gift is no longer on the list.", notFoundBody: "The hosts may have removed it. The full list is still open to you.", notFoundBodyClosed: "The hosts may have removed it. You can go back to the list to see the others.", partnerNote: "A DOne partner offers this product. Opening the link takes you out of DOne." },
@@ -93,7 +94,7 @@ export const giftsEnUS: DeepStrings<typeof giftsEsBO> = {
     release: { action: "Release gift", confirmTitle: "Release this gift?", confirmBody: "The reservation of \"{{title}}\" is cancelled and the gift becomes available to your guests again. Whoever reserved it will see their reservation as cancelled.", confirm: "Yes, release it", keep: "No, keep the reservation", done: "You released \"{{title}}\". It is available again.", confirmBodyUnavailable: "The reservation of \"{{title}}\" is cancelled. The gift stays unavailable: your guests do not see it.", doneUnavailable: "You released \"{{title}}\". It is still unavailable: your guests do not see it." },
     inbox: { title: "Reservations to review", intro: "Your guests want these gifts. You decide.", emptyTitle: "There are no pending reservations", emptyBody: "When a guest reserves a gift that needs your approval, you will see it here.", emptyAction: "Back to my list", signedAs: "Signed as: {{name}}", group: "Group: {{group}}", requester: "Requested by: {{name}}", hidden: "Name hidden by your setting", hiddenHelp: "You can show names again in My list, \"More options\".", anonymous: "A guest", approve: "Approve", reject: "Reject", approved: "Reservation approved.", rejected: "Reservation rejected.", stale: "This reservation was no longer pending. We refreshed the list.", gift: "Gift: {{title}}", requestedAt: "Requested on {{date}}" },
     add: {
-      title: "Add a gift", intro: "Choose where the gift comes from.", originLabel: "Where does the gift come from?",
+      back: "Back to my list", title: "Add a gift", intro: "Choose where the gift comes from.", originLabel: "Where does the gift come from?",
       origin: { catalog: "From the catalog", store: "From a store" },
       hint: { catalog: "Products from verified providers.", store: "A link from any store. First we show you partner options." },
       seeList: "See my list"

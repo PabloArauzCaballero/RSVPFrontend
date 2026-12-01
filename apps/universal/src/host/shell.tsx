@@ -95,9 +95,9 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mHeaderSub: { paddingTop: spacing[2] },
   mTitleSub: { fontSize: 28, lineHeight: 32, letterSpacing: -0.7 },
   back: { alignSelf: "flex-start", minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: "center", marginLeft: -spacing[2], paddingHorizontal: spacing[2], borderRadius: radius.md, maxWidth: "100%" },
-  /* React Native does not shrink a Text in a row by default: without these a long parent name runs off an iPhone screen instead of ending in «…». */
+  /* React Native does not shrink a Text in a row by default: without these a long parent name runs off an iPhone screen instead of wrapping. */
   backInner: { flexDirection: "row", alignItems: "center", gap: spacing[2], minWidth: 0, flexShrink: 1 },
-  backText: { color: palette.text, fontSize: 16, fontWeight: "500", fontFamily, flexShrink: 1 },
+  backText: { color: palette.text, fontSize: 16, lineHeight: 20, fontWeight: "500", fontFamily, flexShrink: 1 },
   backDisabled: { opacity: 0.5 },
   stack: { flexGrow: 1, gap: spacing[8] },
   stackWide: { gap: spacing[10] },
@@ -451,20 +451,26 @@ interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (nod
 const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
 
 /**
- * The way back of a drill-down screen (a form, a detail, an account page): `label` names the screen it returns to, `accessibilityLabel`
- * says it in full when the short name alone would not ("Volver a Perfil").
+ * The way back of a drill-down screen (a form, a detail, an account page, a guest page). The ONE shape every surface uses (host, portal,
+ * account, guest): `label` is the short name of the screen it returns to («Quién viene», «Perfil»), `accessibilityLabel` is required and
+ * says it in full for a screen reader («Volver a la lista»), so VoiceOver never announces a bare place name as one more link.
  */
-export interface ScreenBack { readonly label: string; readonly accessibilityLabel?: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string; /** While a request that leaving would orphan is in flight (creating a draft). */ readonly disabled?: boolean }
+export interface ScreenBack { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string; /** While a request that leaving would orphan is in flight (creating a draft). */ readonly disabled?: boolean }
 
-/** The standard back control: a drawn chevron and the parent's name, at the left above the title, 44 pt tall. Never beside the title. */
-function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
+/**
+ * The standard back control: a drawn chevron and the parent's name, at the left above the title. 44 pt tall and at least 44 pt wide,
+ * with the focus ring of the app. A long name wraps to a second line and only then ends in «…» (the row and the text shrink, so on a
+ * phone it never runs off the screen). `Screen` draws it from its `back` prop and `GuestFrame` from its own: never build another one.
+ */
+export function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
   const s = useThemedStyles(createShellStyles);
   const palette = useColors();
+  const disabled = back.disabled ?? false;
   return (
-    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel ?? back.label} aria-disabled={back.disabled ?? false} disabled={back.disabled ?? false} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, back.disabled && s.backDisabled, ring(palette.primary)]}>
+    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, disabled && s.backDisabled, ring(palette.primary)]}>
       <View style={s.backInner}>
         <NavIcon name="back" size={20} color={palette.text} />
-        <Text numberOfLines={1} style={s.backText}>{back.label}</Text>
+        <Text numberOfLines={2} style={s.backText}>{back.label}</Text>
       </View>
     </PressFeedback>
   );
@@ -497,7 +503,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * A form that keeps its own state states its primary action with `ScreenActions` instead of `StickyActions`: it lands in the header from 960 px and in the bar below it.
  * `status` is the one line that says where the work stands (see the prop).
  */
-export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A drill-down screen: the standard way back above the title, and no section tabs (it belongs to its parent, it is not one of its siblings). */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -521,7 +527,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
   const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
-  const tabs = !back && sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
+  const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : [s.mTitle, back && s.mTitleSub]}>{title}</Text>;
   // The intro runs the full width under the title row: beside the menu button it wrapped into a narrow column on a phone.
   const headRow = (

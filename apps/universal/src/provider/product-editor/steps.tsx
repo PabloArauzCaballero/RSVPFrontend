@@ -141,7 +141,7 @@ export function PriceStep({ draft, set, problems, disabled }: StepProps): ReactN
           <View role="list" aria-label={t("portal.product.price.variantsList")} style={{ gap: spacing[3] }}>
             {draft.variants.map((variant, index) => (
               <View key={variant.id ?? `new-${index}`} role="listitem" style={{ gap: spacing[3], padding: spacing[4], borderWidth: 1, borderColor: palette.border, borderRadius: radius.md }} testID={`variant-${index}`}>
-                <Text accessibilityRole="header" style={styles.itemTitle}>{t("portal.product.price.variant", { n: index + 1 })}</Text>
+                <Text accessibilityRole="header" aria-level={2} style={styles.itemTitle}>{t("portal.product.price.variant", { n: index + 1 })}</Text>
                 <Field label={t("portal.product.price.variantLabel")} value={variant.label} onChange={(label) => update(index, { label })} help={t("portal.product.price.variantLabelHelp")} maxLength={60} editable={!disabled} testID={`variant-label-${index}`} />
                 <Field label={t("portal.product.price.price")} value={variant.price} onChange={(price) => update(index, { price })} keyboardType="decimal-pad" editable={!disabled} testID={`variant-price-${index}`} />
                 <StockChoice label={t("portal.product.price.stock")} value={variant.stock} onChange={(stock) => update(index, { stock })} disabled={disabled} />

@@ -4,6 +4,7 @@ import { giftsWizardEsBO } from "./gifts-wizard.js";
 export const giftsEsBO = {
   meta: { title: "Regalos · {{name}}", description: "Lista de regalos para {{name}}. Los productos de nuestros aliados aparecen primero." },
   back: "Volver a la celebración",
+  place: { rsvp: "Mi respuesta", list: "Regalos", invitation: "Invitación" },
   filters: { label: "Filtrar regalos", maxPrice: "Precio máximo", source: "Origen", sourceAll: "Todos", sourcePartner: "De nuestros aliados", sourceOther: "Otras tiendas", onlyAvailable: "Solo disponibles", clear: "Quitar filtros", count_one: "{{count}} regalo", count_other: "{{count}} regalos" },
   card: { photo: "Foto de {{title}}", open: "Ver detalle de {{title}}", viaWhatsApp: "Pedir por WhatsApp", viaOther: "Ver en la tienda" },
   detail: { title: "{{title}} · Regalos", back: "Volver a la lista", notFound: "Este regalo ya no está en la lista.", notFoundBody: "Puede que los anfitriones lo hayan quitado. La lista completa sigue abierta para ti.", notFoundBodyClosed: "Puede que los anfitriones lo hayan quitado. Puedes volver a la lista para ver los demás.", partnerNote: "Este producto lo ofrece un aliado de DOne. Al abrir el enlace saldrás de DOne." },
@@ -91,7 +92,7 @@ export const giftsEsBO = {
     release: { action: "Liberar regalo", confirmTitle: "¿Liberar este regalo?", confirmBody: "Se cancela la reserva de «{{title}}» y el regalo vuelve a estar disponible para tus invitados. Quien lo reservó verá su reserva como cancelada.", confirm: "Sí, liberar", keep: "No, mantener la reserva", done: "Liberaste «{{title}}». Ya está disponible otra vez.", confirmBodyUnavailable: "Se cancela la reserva de «{{title}}». El regalo sigue como no disponible: tus invitados no lo ven.", doneUnavailable: "Liberaste «{{title}}». Sigue como no disponible: tus invitados no lo ven." },
     inbox: { title: "Reservas por revisar", intro: "Tus invitados quieren estos regalos. Tú decides.", emptyTitle: "No hay reservas pendientes", emptyBody: "Cuando un invitado reserve un regalo y necesites aprobarlo, lo verás aquí.", emptyAction: "Volver a mi lista", signedAs: "Se anotó como: {{name}}", group: "Grupo: {{group}}", requester: "Solicitó: {{name}}", hidden: "Nombre oculto por tu ajuste", hiddenHelp: "Puedes volver a mostrar los nombres en Mi lista, «Más opciones».", anonymous: "Un invitado", approve: "Aprobar", reject: "Rechazar", approved: "Reserva aprobada.", rejected: "Reserva rechazada.", stale: "Esta reserva ya no estaba pendiente. Actualizamos la lista.", gift: "Regalo: {{title}}", requestedAt: "Solicitada el {{date}}" },
     add: {
-      title: "Agregar regalo", intro: "Elige de dónde viene el regalo.", originLabel: "¿De dónde viene el regalo?",
+      back: "Volver a mi lista", title: "Agregar regalo", intro: "Elige de dónde viene el regalo.", originLabel: "¿De dónde viene el regalo?",
       origin: { catalog: "Del catálogo", store: "De una tienda" },
       hint: { catalog: "Productos de proveedores verificados.", store: "Un enlace de cualquier tienda. Antes te mostramos opciones de aliados." },
       seeList: "Ver mi lista"

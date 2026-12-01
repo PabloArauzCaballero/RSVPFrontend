@@ -22,7 +22,7 @@ export function AddGiftScreen({ initial, ...props }: ScreenProps & { readonly in
   const styles = useStyles();
   const [origin, setOrigin] = useState<Origin>(initial);
   return (
-    <CelebrationScreen {...props} current="gifts" editable title={t("gifts.host.add.title")} intro={t("gifts.host.add.intro")}>
+    <CelebrationScreen {...props} back={{ label: t("host.tabs.gifts"), accessibilityLabel: t("gifts.host.add.back"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.gifts, props.celebrationId)) }} current="gifts" editable title={t("gifts.host.add.title")} intro={t("gifts.host.add.intro")}>
       {({ celebration, eventType }) => {
         const to = (path: string) => () => props.onNavigate(withCelebration(path, celebration.id));
         return (

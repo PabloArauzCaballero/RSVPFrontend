@@ -280,7 +280,7 @@ export function PartnerRequestScreen({ onNavigate }: { readonly onNavigate: (hre
   const home = homeFor(claims.roles);
   return (
     <Screen title={t("account.partnerRequest.title")} intro={t("account.partnerRequest.intro")}
-      {...(home ? { menu: <ActionButton icon="arrow" variant="secondary" label={t("account.partnerRequest.backHome")} onPress={() => onNavigate(home)} testID="request-home" /> } : {})}>
+      {...(home ? { back: { label: t("account.partnerRequest.home"), accessibilityLabel: t("account.partnerRequest.backHome"), onPress: () => onNavigate(home) } } : {})}>
       <PartnerRequestBody onNavigate={onNavigate} />
     </Screen>
   );

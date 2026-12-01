@@ -90,7 +90,7 @@ export function ProviderTotals({ provider, ns, testID }: { readonly provider: Le
   const model = BILLING_KEYS.includes(provider.billingModel) ? t(`${ns}.billingModel.${provider.billingModel}`) : provider.billingModel;
   return (
     <View style={{ gap: spacing[2], padding: spacing[5], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, ...depth(scheme) }} testID={testID}>
-      {ns === "admin.leadReport" ? <Text accessibilityRole="header" style={styles.subtitle}>{provider.providerName}</Text> : null}
+      {ns === "admin.leadReport" ? <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{provider.providerName}</Text> : null}
       <View style={[styles.row, { gap: spacing[2] }]}>
         <Chip tone="yes">{`${t(rk(ns, "valid"))}: ${formatNumber(provider.validLeads, locale)}`}</Chip>
         <Chip tone="no">{`${t(rk(ns, "invalid"))}: ${formatNumber(provider.invalidLeads, locale)}`}</Chip>

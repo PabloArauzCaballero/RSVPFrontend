@@ -5,9 +5,8 @@ import { radius, spacing } from "@rsvp/design-tokens";
 import { useCreateGuestGroup, useGuestGroups } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
-import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, Field, SuccessNote, useStyles } from "../ui";
-import { FailureNotice, RetryNotice, TextAction, BlockSkeleton } from "./parts";
+import { FailureNotice, RetryNotice, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 
 const MAX_GROUP_NAME = 200;
@@ -17,7 +16,7 @@ const MAX_GROUP_NAME = 200;
  * their own page; the groups here are the ones the backend knows, not a local guess (REQ-F16-04).
  */
 
-function GroupsBody({ celebrationId, onNavigate }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void }): ReactNode {
+function GroupsBody({ celebrationId }: { readonly celebrationId: string }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
   const t = useT();
@@ -65,12 +64,12 @@ function GroupsBody({ celebrationId, onNavigate }: { readonly celebrationId: str
         </View>
       ) : null}
       <Text style={styles.muted}>{t("guests.groups.limit")}</Text>
-      <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
     </View>
   );
 }
 
 export function GroupsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="guests" title={t("guests.groups.title")} intro={t("guests.groups.intro")}>{({ celebration }) => <GroupsBody celebrationId={celebration.id} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
+  return <CelebrationScreen {...props} back={back} current="guests" title={t("guests.groups.title")} intro={t("guests.groups.intro")}>{({ celebration }) => <GroupsBody celebrationId={celebration.id} />}</CelebrationScreen>;
 }

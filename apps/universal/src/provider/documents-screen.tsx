@@ -5,7 +5,7 @@ import { Stagger, useColors } from "@rsvp/ui";
 import { DOCUMENT_KINDS, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, useDeleteDocument, useDocumentDownload, useProviderDocuments, useUploadDocument, type DocumentContentType, type DocumentKind, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
 import { pickDocument, type PickedImage } from "../platform/pick-document";
-import { ActionButton, ConfirmDialog, EmptyState, FilterSelect, Notice, OverflowMenu, PageIntro, useStyles } from "../host/ui";
+import { ActionButton, ConfirmDialog, EmptyState, FilterSelect, Notice, OverflowMenu, useStyles } from "../host/ui";
 import { DocumentDrop } from "../host/media/document-drop";
 import { PortalErrorNotice as ErrorNotice, PortalErrorState } from "./errors";
 import { PortalScreen, usePortalHeader } from "./frame";
@@ -77,7 +77,6 @@ function Documents({ provider }: { readonly provider: Provider }): ReactNode {
   usePortalHeader({ icon: "upload", label: upload.isPending ? t("portal.documents.uploading") : t("portal.documents.upload"), busy: upload.isPending, disabled: upload.isPending, onPress: send, testID: "document-upload" });
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.documents.intro")}</PageIntro>
       <View style={{ gap: spacing[3] }}>
         <View style={{ gap: spacing[1], maxWidth: 360 }}><Text style={styles.label}>{t("portal.documents.kind")}</Text><FilterSelect<DocumentKind> label={t("portal.documents.kind")} value={kind} onChange={setKind} options={KINDS.map((value) => ({ value, label: t(`portal.documents.kinds.${value}`) }))} testID="document-kind" /></View>
         <DocumentDrop onPick={take} disabled={upload.isPending} testID="document-drop">
@@ -114,5 +113,5 @@ function Documents({ provider }: { readonly provider: Provider }): ReactNode {
 
 export function DocumentsScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.documents.title")} current="documents">{(provider) => <Documents provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.documents.title")} intro={t("portal.documents.intro")} current="documents">{(provider) => <Documents provider={provider} />}</PortalScreen>;
 }

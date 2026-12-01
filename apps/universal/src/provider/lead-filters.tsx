@@ -8,6 +8,8 @@ import { monthLabel, recentMonths, useDestinationLabel } from "./lead-report-vie
 
 /** The «all» choice of a filter. Select values cannot be empty, so it has its own token. */
 const ALL = "__all__";
+/** Each filter wants 240 px: one per row on a phone (a 335 px column cut «Todos los productos» in two), two or three side by side from a tablet. */
+const FILTER_BASIS = 240;
 
 /**
  * R6b · month, product and button filters of the lead list and report (D-10 #33, #34). The month is in the provider's time zone; `allMonths`
@@ -39,15 +41,15 @@ export function LeadFilterBar({ provider, value, onChange, allMonths = false, ns
   const buttonKey = ns === "portal.leads" ? "filterDestination" : "destination";
   return (
     <View style={[styles.row, { alignItems: "flex-end", gap: spacing[3] }]} testID="filters-bar">
-      <View style={{ flexGrow: 1, flexBasis: 160, gap: spacing[1] }}>
+      <View style={{ flexGrow: 1, flexBasis: FILTER_BASIS, gap: spacing[1] }}>
         <Text style={styles.label}>{t(`${ns}.${monthKey}`)}</Text>
         <FilterSelect<string> label={t(`${ns}.${monthKey}`)} value={value.month || ALL} onChange={(next) => onChange({ ...value, month: next === ALL ? "" : next })} options={monthOptions} testID="filter-month" />
       </View>
-      <View style={{ flexGrow: 1, flexBasis: 160, gap: spacing[1] }}>
+      <View style={{ flexGrow: 1, flexBasis: FILTER_BASIS, gap: spacing[1] }}>
         <Text style={styles.label}>{t(`${ns}.${productKey}`)}</Text>
         <FilterSelect<string> label={t(`${ns}.${productKey}`)} value={value.listingId || ALL} onChange={(next) => onChange({ ...value, listingId: next === ALL ? "" : next })} options={products} testID="filter-product" />
       </View>
-      <View style={{ flexGrow: 1, flexBasis: 160, gap: spacing[1] }}>
+      <View style={{ flexGrow: 1, flexBasis: FILTER_BASIS, gap: spacing[1] }}>
         <Text style={styles.label}>{t(`${ns}.${buttonKey}`)}</Text>
         <FilterSelect<string> label={t(`${ns}.${buttonKey}`)} value={value.destination || ALL} onChange={(next) => onChange({ ...value, destination: next === ALL ? "" : (next as LeadDestination) })} options={buttons} testID="filter-destination" />
       </View>

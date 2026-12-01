@@ -6,11 +6,18 @@ import { Avatar, Chip, PressFeedback, SkeletonList, fonts, useColors, type ChipT
 import { formatCelebrationDate } from "@rsvp/i18n";
 import type { ProjectionFreshness, RsvpStatus } from "@rsvp/query-hooks";
 import { useLocale, useT } from "../../platform/providers";
-import { ActionButton, ErrorNotice, Notice, useStyles } from "../ui";
+import { HOST_ROUTES, withCelebration } from "../routes";
+import { ActionButton, ErrorNotice, Notice, useStyles, type ScreenBack } from "../ui";
 import { classifyFailure } from "./failure";
 
 const MIN_TOUCH = 44;
 const fontFamily = fonts.sans;
+
+/** The way back from a screen under «Quién viene» (form, import, groups, settings, a guest's detail): the standard control above the title. */
+export function useGuestsBack(celebrationId: string | undefined, onNavigate: (href: string) => void): ScreenBack {
+  const t = useT();
+  return { label: t("host.tabs.guests"), accessibilityLabel: t("guests.form.back"), onPress: () => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId)) };
+}
 
 /** A quiet action: ink text, underlined, 44 px tall. For the third and fourth actions of a screen so the primary one stays alone. */
 export function TextAction({ label, onPress, testID, disabled = false, accessibilityLabel }: { readonly label: string; readonly onPress: () => void; readonly testID?: string; readonly disabled?: boolean; /** The name a screen reader says, when the visible word alone does not say what it acts on. */ readonly accessibilityLabel?: string }): ReactNode {

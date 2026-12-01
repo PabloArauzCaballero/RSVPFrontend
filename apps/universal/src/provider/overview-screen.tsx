@@ -150,7 +150,7 @@ function ReadyHeader({ provider, tone, doneCount, celebrating = false }: { reado
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
         <AvatarMark name={provider.name} size={52} />
         <View style={{ flex: 1, gap: spacing[1] }}>
-          <Text accessibilityRole="header" style={[styles.subtitle, { fontSize: 28, lineHeight: 31, letterSpacing: -0.8 }]}>{t("portal.home.journey.title")}</Text>
+          <Text accessibilityRole="header" aria-level={2} style={[styles.subtitle, { fontSize: 28, lineHeight: 31, letterSpacing: -0.8 }]}>{t("portal.home.journey.title")}</Text>
           <Text numberOfLines={2} style={styles.muted}>{provider.name} · {t("portal.home.plan", { plan: provider.plan })} · {provider.timeZone}</Text>
         </View>
       </View>
@@ -219,7 +219,7 @@ function OnboardingBody({ onDone }: { readonly onDone: () => void }): ReactNode 
         <ErrorNotice error={register.error} onRetry={create} />
       </View>
       <View style={{ gap: spacing[3], maxWidth: 560, paddingTop: spacing[4], borderTopWidth: 1, borderTopColor: palette.border }}>
-        <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.onboarding.existingTitle")}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.onboarding.existingTitle")}</Text>
         <Text style={styles.body}>{t("portal.onboarding.existingBody")}</Text>
         <Field label={t("portal.onboarding.existingId")} value={code} onChange={setCode} testID="provider-code" />
         <ActionButton icon="check" variant="secondary" label={t("portal.onboarding.connect")} busy={connecting} disabled={connecting} onPress={() => { void connect(); }} testID="provider-connect" />

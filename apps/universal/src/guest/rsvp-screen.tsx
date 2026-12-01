@@ -36,6 +36,8 @@ type Saved = "first" | "edit" | null;
 function issueMessages(issues: readonly { path: (string | number)[]; message: string }[], t: Translate): Errors {
   return Object.fromEntries(Object.entries(rsvpIssueKeys(issues)).map(([field, key]) => [field, t(key)])) as Errors;
 }
+/** The privacy link is one line of body text (26 pt): 9 pt above and below make a 44 pt target, and the same negative margin keeps the column rhythm. */
+const PRIVACY_PAD = 9;
 const initialDraft = (state: RsvpState): Draft => ({ status: state.status === "PENDING" ? "" : state.status, requestedCompanions: String(state.requestedCompanions), dietaryNotes: state.dietaryNotes ?? "", message: state.message ?? "" });
 
 function hostList(hosts: readonly string[], locale: string): string { return joinList(hosts, locale); }
@@ -383,7 +385,7 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
         <CompanionsStepper value={draft.requestedCompanions} onChange={(requestedCompanions) => change({ requestedCompanions })} allowed={undefined} error={errors.requestedCompanions} />
         <ExtrasFields dietaryNotes={draft.dietaryNotes} message={draft.message} onChange={change} errors={errors} />
         <Checkbox label={t("rsvp.invite.open.consent")} value={draft.consent} onChange={(consent) => change({ consent })} />
-        <Text testID="rsvp-privacy-link" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => router.push("/privacidad")}>{t("legal.links.privacy")}</Text>
+        <Text testID="rsvp-privacy-link" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline", alignSelf: "flex-start", paddingVertical: PRIVACY_PAD, marginVertical: -PRIVACY_PAD }]} onPress={() => router.push("/privacidad")}>{t("legal.links.privacy")}</Text>
         {errors.consent ? <Text accessibilityRole="alert" style={[styles.muted, { color: palette.danger }]}>{errors.consent}</Text> : null}
         {Object.keys(errors).length ? <Text accessibilityRole="alert" style={[styles.muted, { color: palette.danger }]}>{t("rsvp.invite.errors.summary")}</Text> : null}
         <StickyActions label={t("common.actions")} summary={failure ? <FailureNotice failure={failure} busy={busy} onRetry={() => { void submit(); }} /> : undefined}>

@@ -5,7 +5,7 @@ import { Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate, formatMinor } from "@rsvp/i18n";
 import { useInfiniteProviderQuotes, useProviderQuote, zoneName, type Provider, type ProviderQuoteSummary } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ActionButton, EmptyState, PageIntro, useStyles } from "../host/ui";
+import { ActionButton, EmptyState, useStyles } from "../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "./errors";
 import { PortalScreen } from "./frame";
 import { RowsSkeleton } from "./parts";
@@ -24,7 +24,7 @@ function QuoteContact({ providerId, quoteId }: { readonly providerId: string; re
   const { contact, message } = detail.data;
   return (
     <View style={{ gap: spacing[2] }} testID={`quote-contact-${quoteId}`}>
-      <Text style={styles.label} accessibilityRole="header">{t("portal.quotes.contactTitle", { name: contact.name })}</Text>
+      <Text style={styles.label} accessibilityRole="header" aria-level={2}>{t("portal.quotes.contactTitle", { name: contact.name })}</Text>
       <Text style={styles.body}>{`${t("portal.quotes.email")}: ${contact.email}`}</Text>
       <Text style={styles.body}>{contact.phone ? `${t("portal.quotes.phone")}: ${contact.phone}` : t("portal.quotes.noPhone")}</Text>
       {message ? <View style={{ gap: spacing[1] }}><Text style={styles.label}>{t("portal.quotes.message")}</Text><Text style={styles.body} testID={`quote-message-${quoteId}`}>{message}</Text></View> : null}
@@ -67,12 +67,11 @@ function Quotes({ provider }: { readonly provider: Provider }): ReactNode {
   const client = useApiClient();
   const styles = useStyles();
   const quotes = useInfiniteProviderQuotes(client, provider.id);
-  if (quotes.isPending) return <View style={{ gap: spacing[4] }}><PageIntro>{t("portal.quotes.intro")}</PageIntro><RowsSkeleton count={3} minHeight={160} /></View>;
+  if (quotes.isPending) return <View style={{ gap: spacing[4] }}><RowsSkeleton count={3} minHeight={160} /></View>;
   if (quotes.isError && !quotes.data) return <PortalErrorState error={quotes.error} onRetry={() => { void quotes.refetch(); }} />;
   const items = quotes.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <View style={{ gap: spacing[4] }}>
-      <PageIntro>{t("portal.quotes.intro")}</PageIntro>
       {items.length === 0
         ? <EmptyState illustration="emptySearch" title={t("portal.quotes.emptyTitle")} body={t("portal.quotes.empty")} />
         : <Stagger>{items.map((quote) => <QuoteRow key={quote.id} quote={quote} provider={provider} />)}</Stagger>}
@@ -85,5 +84,5 @@ function Quotes({ provider }: { readonly provider: Provider }): ReactNode {
 
 export function QuotesScreen(): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.quotes.title")} current="quotes">{(provider) => <Quotes provider={provider} />}</PortalScreen>;
+  return <PortalScreen title={t("portal.quotes.title")} intro={t("portal.quotes.intro")} current="quotes">{(provider) => <Quotes provider={provider} />}</PortalScreen>;
 }
