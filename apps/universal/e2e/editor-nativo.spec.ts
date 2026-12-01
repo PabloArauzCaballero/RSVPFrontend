@@ -142,6 +142,9 @@ test("la vista previa va a la sección que se movió, también cuando se mueve l
   const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
   const top = async (id: string): Promise<number> => frame.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top);
   await expect(frame.locator("#story")).toHaveCount(1, { timeout: 30_000 });
+  // The editor's preview asks for the bare page (`chrome: "bare"`): the site's header and footer are in the DOM but not drawn.
+  await expect(frame.locator("[data-bare-chrome]")).toHaveCount(1);
+  for (const chrome of [".site-header", ".site-footer"]) for (const node of await frame.locator(chrome).all()) await expect(node).toBeHidden();
   const viewport = await frame.locator("body").evaluate(() => window.innerHeight);
   for (const step of [1, 2]) {
     await page.getByTestId("section-down-story").click();
