@@ -1,5 +1,7 @@
 # Proveedores para mi evento (marketplace del invitado): frontend
 
+> **Retirado el 2026-12-01 (P3).** Decisión del dueño: los proveedores son para el anfitrión y el invitado ya no tiene marketplace. Ver `p3-sin-marketplace-invitado.md`. Este registro queda como historia.
+
 Rama `feat/req-proveedores-evento-fe`, base `chore/deploy-contabo-coolify` en `b04345d2`. Sesión «requisitos nuevos», nube 4, 2026-11-28. Contraparte: `docs/progress/marketplace-invitado-be.md` de RSVPBackend (rama `feat/req-proveedores-evento-be`).
 
 ## Qué hay

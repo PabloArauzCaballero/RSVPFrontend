@@ -1,6 +1,5 @@
 import { CelebrationRenderer, fontStylesheet, hasOwnMusic, themeFromTemplate, type SectionId } from "@rsvp/celebration-theme";
 import { createTranslator, isGuestLocale } from "@rsvp/i18n/server";
-import { marketplacePath } from "@rsvp/query-hooks";
 import type { PublicPage } from "../lib/celebration";
 import { visualTestNow } from "../lib/dev-surfaces";
 import { eventJsonLd, jsonLdScript } from "../lib/json-ld";
@@ -15,7 +14,7 @@ import { RsvpCredentialIsland } from "./rsvp-credential-island";
 const mapConfigUrl = (): string => `${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`;
 
 /** The public celebration (A1) or one of its sections (A2–A8), server-rendered with its theme. */
-export function PublicCelebration({ page, only, providersEntry = false }: { readonly page: PublicPage; readonly only?: SectionId; /** The deployment offers the guest marketplace and the catalogue has providers (lib/marketplace `showMarketplaceEntry`): the section bar gets the «Proveedores para mi evento» tab. */ readonly providersEntry?: boolean }) {
+export function PublicCelebration({ page, only }: { readonly page: PublicPage; readonly only?: SectionId }) {
   const { view, template, gallery } = page;
   const locale = uiLocale(view.locale);
   const t = createTranslator(locale);
@@ -49,7 +48,7 @@ export function PublicCelebration({ page, only, providersEntry = false }: { read
           personal». `RsvpCredentialIsland` flips it to «Confirmar asistencia» when this tab holds the guest's credential; the
           token is never put in the markup. The guest arriving by the personal link goes to `/c/{slug}/rsvp/{token}` directly.
           The gifts button needs nothing: it is always `/c/{slug}/regalos`. */}
-      <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} only={only} basePath={basePath} {...(providersEntry ? { providersHref: `${marketplacePath(view.slug)}?lang=${locale}` } : {})} rsvpHelpHref={celebrationPath(view.slug, "rsvp")} rsvpAdaptive mapConfigUrl={mapConfigUrl()} now={visualTestNow()} />
+      <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} only={only} basePath={basePath} rsvpHelpHref={celebrationPath(view.slug, "rsvp")} rsvpAdaptive mapConfigUrl={mapConfigUrl()} now={visualTestNow()} />
       <RsvpCredentialIsland slug={view.slug} />
       {/* F7: anyone may report the page, and the own music apart (only when this page plays one that is not already hidden). */}
       <ReportInvitation slug={view.slug} locale={locale} hasOwnMusic={hasOwnMusic(view, gallery)} />
