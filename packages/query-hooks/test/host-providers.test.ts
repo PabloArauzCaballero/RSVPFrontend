@@ -13,7 +13,7 @@ const wrapper = () => {
   return ({ children }: { readonly children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children);
 };
 
-describe("P2 · host marketplace query building (provider-catalog 3.16.0)", () => {
+describe("P2 · host marketplace query building (provider-catalog 3.17.0)", () => {
   it("asks view=host, never the guest view the GUEST_MARKETPLACE switch turns off", () => {
     expect(hostCategoriesPath({})).toBe("/providers/categories?view=host");
     expect(hostCategoriesPath({ eventType: "WEDDING", city: "la-paz", locale: "en-US" })).toBe("/providers/categories?view=host&eventType=WEDDING&city=la-paz&locale=en-US");

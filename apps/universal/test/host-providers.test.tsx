@@ -17,7 +17,7 @@ import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, renderApp, ty
 
 /**
  * P2 · «Proveedores para tu evento» in the host's app: the Inicio row, the full screen with filters, the provider's sheet, «Pedir cotización» with the event's data
- * filled in and «Mis cotizaciones». Against the fake client in the shape of Provider Catalog 3.16.0 (`view=host`, GET /providers/me/quotes); the live walk
+ * filled in and «Mis cotizaciones». Against the fake client in the shape of Provider Catalog 3.17.0 (`view=host`, GET /providers/me/quotes); the live walk
  * against the real backend is in e2e (see the lane's evidence).
  */
 
@@ -263,6 +263,18 @@ describe("P2 · «Pedir cotización» with the event's data filled in", () => {
     renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, fakeClient(catalogue()).client, { ...HOST, userId: "u-otra" });
     await screen.findByTestId("host-quote-form");
     expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("");
+  });
+
+  it("PF-1 in use: a person without a user id writes in the form and nothing is kept (the screen goes through shouldKeepQuoteDraft)", async () => {
+    resetQuoteDrafts();
+    // An empty subject still opens the host screens (canUseHostWorkspace only refuses null), so the form is on screen with no one to keep the draft for.
+    renderApp(<HostQuoteScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, fakeClient(catalogue()).client, { ...HOST, userId: "" });
+    await screen.findByTestId("host-quote-form");
+    fireEvent.click(screen.getByText(/Cobertura completa/));
+    fireEvent.change(screen.getByTestId("host-quote-message"), { target: { value: "Boda en Tiquipaya" } });
+    expect((screen.getByTestId("host-quote-message") as HTMLInputElement).value).toBe("Boda en Tiquipaya");
+    await act(async () => { await Promise.resolve(); });
+    expect(quoteDraftKeys()).toEqual([]);
   });
 
   it("a sent request forgets the draft; «future» is the celebration's calendar, not the provider's", async () => {

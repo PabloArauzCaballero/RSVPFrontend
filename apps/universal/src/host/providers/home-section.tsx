@@ -12,7 +12,7 @@ import { CategoryTile, celebrationCity, cityName, MIN_TOUCH } from "./parts";
 
 /**
  * P2 · «Proveedores para tu evento» on the host's Inicio: a row of the categories that matter for this kind of event, with how many providers each has in the
- * celebration's city (Provider Catalog 3.16.0, `view=host`: not switched off with the guest tab). A category opens the full screen already filtered. With nothing in
+ * celebration's city (Provider Catalog 3.17.0, `view=host`: not switched off with the guest tab). A category opens the full screen already filtered. With nothing in
  * the city it offers the whole country; a failure says so with a retry and never hides the rest of Inicio. This replaces «Ver proveedores como mis invitados», which
  * left the app for the public site.
  */

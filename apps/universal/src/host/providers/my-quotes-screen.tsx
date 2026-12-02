@@ -11,7 +11,7 @@ import { ActionButton, useCompact, useStyles } from "../ui";
 import { cityName, dayLabel, Placeholder, StateBlock } from "./parts";
 
 /**
- * P2 · «Mis cotizaciones»: what the host asked providers for, newest first (GET /providers/me/quotes, Provider Catalog 3.16.0: only the caller's own requests).
+ * P2 · «Mis cotizaciones»: what the host asked providers for, newest first (GET /providers/me/quotes, Provider Catalog 3.17.0: only the caller's own requests).
  * Each row says to whom, which offers, for which day and how many guests, and its state in words (never colour alone). A state this build does not know yet reads as
  * sent. The day of the event is the celebration's own calendar day; the day it was asked is said in the celebration's zone.
  */

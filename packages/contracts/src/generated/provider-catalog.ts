@@ -1800,6 +1800,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/providers/me/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quote requests sent by the caller («Mis cotizaciones»)
+         * @description 3.17.0. Keyset page ordered by creation time, newest first; follow nextCursor until it is null. Only the caller's own requests (row-level scope of the requester). Any other query parameter is 422 INVALID_QUERY, also next to locale. A service token is 403 USER_REQUIRED. Answered with Cache-Control: private, no-store.
+         */
+        get: operations["listMyQuotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/providers/mine": {
         parameters: {
             query?: never;
@@ -5032,6 +5052,40 @@ export interface components {
              */
             timeZone: string;
         };
+        RequesterQuote: {
+            budget: null | {
+                amountMinor: number;
+                currency: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** @description City slug, when the request named one. */
+            eventCity: string | null;
+            /** Format: date */
+            eventDate: string;
+            guestCount: number;
+            /** Format: uuid */
+            id: string;
+            listings: {
+                /** Format: uuid */
+                listingId: string;
+                /** @description In the asked language, then es-BO, then any; null when the offer has no title left. */
+                title: string | null;
+            }[];
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+            providerSlug: string;
+            /**
+             * @description REQUESTED: sent and delivered to the provider, who answers by the contact given. Other states may be added in a later minor version: show an unknown one as sent.
+             * @enum {string}
+             */
+            status: "REQUESTED";
+        };
+        RequesterQuotePage: {
+            items: components["schemas"]["RequesterQuote"][];
+            nextCursor: string | null;
+        };
         /** @enum {string} */
         Stock: "AVAILABLE" | "OUT_OF_STOCK" | "MADE_TO_ORDER";
         UpdateProvider: {
@@ -7017,8 +7071,8 @@ export interface operations {
                 type?: "SERVICE" | "PRODUCT";
                 /** @description Accepted for compatibility; every result is verified. */
                 verified?: boolean;
-                /** @description Guest marketplace rules (see 3.15.0 in info.description). Another value is 422 INVALID_QUERY. */
-                view?: "marketplace";
+                /** @description Guest marketplace rules (see 3.15.0 in info.description); host applies the same rules for the host app and is served whatever GUEST_MARKETPLACE says (3.17.0). Another value is 422 INVALID_QUERY. */
+                view?: "marketplace" | "host";
             };
             header?: never;
             path?: never;
@@ -10162,8 +10216,8 @@ export interface operations {
                 locale?: "es-BO" | "en-US";
                 /** @description Keeps the categories that accept this listing type: listingType equal to it or null (null accepts both). Another value is 422 INVALID_QUERY. */
                 type?: "PRODUCT" | "SERVICE";
-                /** @description Categories of the guest marketplace with order and count; cannot be combined with type. */
-                view?: "marketplace";
+                /** @description Categories of the guest marketplace (marketplace) or of the host app (host, 3.17.0, not switched off by GUEST_MARKETPLACE) with order and count; cannot be combined with type. */
+                view?: "marketplace" | "host";
             };
             header?: never;
             path?: never;
@@ -10397,6 +10451,44 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Validation"];
+        };
+    };
+    listMyQuotes: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page. Opaque: build it only from a response. */
+                cursor?: string;
+                /** @description Requests per page. */
+                limit?: number;
+                /** @description Overrides Accept-Language for the offer titles. */
+                locale?: "es-BO" | "en-US";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quote requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequesterQuotePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description USER_REQUIRED: the bearer is not a person (a service token). Only a signed-in user has requests of its own. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["Validation"];
         };
     };

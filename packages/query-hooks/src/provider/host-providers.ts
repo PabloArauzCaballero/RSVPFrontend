@@ -1,14 +1,17 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
+import type { ProviderCatalogComponents, ProviderCatalogOperations } from "@rsvp/contracts";
 import { retryTransient } from "../policy.js";
 
 /**
  * P2 · «Proveedores para tu evento»: the host's own marketplace, inside the host's app (Inicio section, full screen, provider sheet, «Pedir
- * cotización», «Mis cotizaciones»). It reads the catalogue with `view=host` (Provider Catalog 3.16.0): the same selection and ordering as the guest
+ * cotización», «Mis cotizaciones»). It reads the catalogue with `view=host` (Provider Catalog 3.17.0, BE #213): the same selection and ordering as the guest
  * marketplace, but it is not the guest tab, so the deployment's GUEST_MARKETPLACE switch does not turn it off. The reads are public and carry nothing
  * of the host; only «Mis cotizaciones» (GET /providers/me/quotes) is signed in, and it answers the caller's own requests only.
  *
- * Consumer contract: provider-catalog 3.16.0 (RSVPBackend `feat/p2-proveedores-anfitrion`). Hand-written until the frontend contract lock moves to it.
+ * Consumer contract: provider-catalog **3.17.0** (BE #213, merged as f2922e75; 3.16.0 is P1's and has neither `view=host` nor `/providers/me/quotes`).
+ * The lock (`packages/contracts/backend.lock.json`) is pinned to that commit, and `HostProviderContractChecks` below makes `tsc` fail if the
+ * contract drops or renames a field these screens read.
  */
 
 /** A category of the host's marketplace (GET /providers/categories?view=host): only categories with providers, in the order of the event type. */
@@ -178,3 +181,21 @@ export function hostQuoteDefaults(input: { readonly eventDate?: unknown; readonl
   const guestCount = approximateGuestCount(input.guests);
   return { ...(eventDate ? { eventDate } : {}), ...(input.city && SLUG.test(input.city) ? { eventCity: input.city } : {}), ...(guestCount ? { guestCount } : {}) };
 }
+
+/* ---- Compile-time conformance with the vendored contract (provider-catalog 3.17.0). Nothing here runs. ---- */
+type P = ProviderCatalogComponents["schemas"];
+type Equal<A, B> = (<X>() => X extends A ? 1 : 2) extends (<X>() => X extends B ? 1 : 2) ? true : false;
+type Expect<V extends true> = V;
+type FieldsExist<Hand, Contract> = Exclude<keyof Hand, keyof Contract> extends never ? true : Exclude<keyof Hand, keyof Contract>;
+type QueryOf<Op extends keyof ProviderCatalogOperations> = NonNullable<ProviderCatalogOperations[Op]["parameters"]["query"]>;
+type LocaleParam = NonNullable<QueryOf<"listMyQuotes">["locale"]>;
+export type HostProviderContractChecks = [
+  Expect<FieldsExist<MyQuote, P["RequesterQuote"]>>,
+  Expect<FieldsExist<MyQuotePage, P["RequesterQuotePage"]>>,
+  Expect<FieldsExist<MyQuote["listings"][number], P["RequesterQuote"]["listings"][number]>>,
+  // «Mis cotizaciones» asks for the titles in the app's language: the contract must accept both.
+  Expect<Equal<LocaleParam, "es-BO" | "en-US">>,
+  // `view=host` must be a value the contract accepts on both reads (it is not in 3.16.0: there this line fails).
+  Expect<"host" extends NonNullable<QueryOf<"searchProviders">["view"]> ? true : false>,
+  Expect<"host" extends NonNullable<QueryOf<"listCategories">["view"]> ? true : false>
+];

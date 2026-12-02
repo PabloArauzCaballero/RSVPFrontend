@@ -1,6 +1,6 @@
 # P2 · «Proveedores para tu evento» en la app del anfitrión (FE)
 
-Rama `feat/p2-proveedores-anfitrion` (base `chore/deploy-contabo-coolify` `71752868`). Contrato consumido: Provider Catalog **3.16.0** (RSVPBackend, misma rama).
+Rama `feat/p2-proveedores-anfitrion` (base `chore/deploy-contabo-coolify` `71752868`). Contrato consumido: Provider Catalog **3.17.0** (RSVPBackend, misma rama).
 Fecha de la evidencia: 2026-12-01.
 
 ## Qué cambia
@@ -15,7 +15,7 @@ Fecha de la evidencia: 2026-12-01.
 | `/evento/proveedores/{slug}/cotizar` (nueva) | — | Formulario con fecha, ciudad e invitados ya llenos, y nombre, correo y teléfono de la cuenta. La fecha sale en la zona de la celebración, igual que la validación de «fecha futura», y los invitados incluyen acompañantes (guest-rsvp). `POST /providers/{id}/quotes` va con la sesión del anfitrión y `origin {APP, celebrationId, eventType}`. Muestra un error propio para `OUT_OF_COVERAGE` y los límites. Lo escrito se conserva tras cualquier error, **incluso si la sesión termina** (`quote-draft.ts`): queda en memoria por usuario, celebración y proveedor, y vuelve al formulario después de iniciar sesión. |
 | `/evento/cotizaciones` (nueva) | — | «Mis cotizaciones»: proveedor, ofertas, día, invitados, presupuesto y ciudad. El estado se dice con palabras y uno desconocido se lee como «Enviada». Paginación por cursor, vacío con «Buscar proveedores» y error con reintento. |
 
-Decisión de diseño: la app lee el catálogo con `view=host` (BE 3.16.0) y no con `view=marketplace`. El interruptor `GUEST_MARKETPLACE` del carril P3 apaga la pestaña del invitado, no la herramienta del anfitrión.
+Decisión de diseño: la app lee el catálogo con `view=host` (BE 3.17.0) y no con `view=marketplace`. El interruptor `GUEST_MARKETPLACE` del carril P3 apaga la pestaña del invitado, no la herramienta del anfitrión.
 
 Movimiento (`rsvp-motion-design`): **no se agregó animación**. Es una superficie de tipo Operate. La fila y la galería solo se desplazan con el dedo, sin autoplay ni bucles. Las pantallas heredan la entrada del marco existente, sin cambios.
 
@@ -78,10 +78,16 @@ Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada ·
 - **Borrador sin sesión (PF-1):** solo se guarda con un `userId`. La prueba comprueba que no existe ninguna clave `anonymous|…`.
 - **Flechas distintas en los selectores:** vienen de dos componentes de `packages/ui`. Es el issue #285: no se cambia dentro de P2 porque afecta a todos los selectores y a las baselines.
 
+## Ronda 4: lock fijado tras fusionar BE #213 (2026-12-02)
+
+- `packages/contracts/backend.lock.json` está fijado en RSVPBackend `f2922e75`, que es BE #213 fusionado. Se generó con `RSVP_BACKEND_REPO=… yarn workspace @rsvp/contracts generate --ref f2922e75…`. Solo cambia provider-catalog, de 3.16.0 (P1) a **3.17.0**. Los otros siete contratos ya estaban así en la base (identity 2.7.0, celebration 1.15.1, …).
+- `HostProviderContractChecks` (`host-providers.ts`): `tsc` falla si `RequesterQuote` o `RequesterQuotePage` pierden un campo que usa la app, si `locale` deja de admitir es-BO/en-US o si `view` deja de aceptar `host` en `searchProviders` o `listCategories`. Con el lock anterior (3.16.0), `tsc` da 7 errores: comprobado.
+- PF-1 en uso: con `userId` vacío el formulario sigue en pantalla, pero no se guarda ningún borrador. La prueba falla si la pantalla guarda sin pasar por `shouldKeepQuoteDraft`.
+
 ## Lo que NO se probó (Verificación pendiente del integrador)
 
 1. **iOS nativo (no WebView).** Desde la nube no hay simulador ni dispositivo. Pasos:
-   1. Despliega primero el BE de esta rama en TEST (provider-catalog 3.16.0).
+   1. Despliega primero el BE de esta rama en TEST (provider-catalog 3.17.0, BE #213 fusionado como `f2922e75`).
    2. `cd apps/universal && npx expo run:ios` (o build de desarrollo EAS) con `EXPO_PUBLIC_API_URL=https://api-dev.doneapp.events`.
    3. Inicia sesión como anfitrión con una celebración que tenga el lugar marcado en el mapa en una ciudad con proveedores.
    4. En Inicio comprueba que la fila de categorías se desplaza con el dedo y que cada tarjeta mide al menos 44 pt.
@@ -96,4 +102,4 @@ Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada ·
 
 ## Reversión
 
-Revertir el commit del FE: vuelve el botón de la vista previa y desaparecen la sección y las rutas. El BE 3.16.0 es aditivo y puede quedarse.
+Revertir el commit del FE: vuelve el botón de la vista previa y desaparecen la sección y las rutas. El BE 3.17.0 es aditivo y puede quedarse.
