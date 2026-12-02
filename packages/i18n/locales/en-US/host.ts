@@ -67,7 +67,51 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   nav: { label: "Dashboard sections" },
   dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
-  tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", profile: "Profile", label: "Section tabs" },
+  tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", profile: "Profile", providers: "Providers", providerQuotes: "Quotes", label: "Section tabs" },
+  providers: {
+    home: {
+      title: "Providers for your event", inCity: "Providers in {{city}}", nationwide: "Providers across Bolivia", categoriesLabel: "Provider categories for your event",
+      count_one: "{{count}} provider", count_other: "{{count}} providers", openCategory: "{{name}}: {{count}}",
+      seeAll: "See all providers", myQuotes: "My quotes", loading: "Loading providers…",
+      emptyCityTitle: "No providers in {{city}} yet", emptyCityBody: "See the ones across the country: many travel to work events.", widen: "See the whole country",
+      emptyTitle: "Providers will show up here soon", emptyBody: "There are no verified providers for this kind of event yet. Check again in a few days.",
+      error: "We could not load the providers. Check your connection and try again.", retry: "Try again", onlyCity: "Only {{city}}"
+    },
+    list: {
+      title: "Providers for your event", intro: "Verified providers. Ask for a quote and we fill in your event details for you.",
+      filtersLabel: "Filter providers", category: "Category", allCategories: "All categories", city: "City", allBolivia: "All of Bolivia",
+      maxPrice: "Maximum price (Bs.)", maxPriceHelp: "Shows offers that start at this amount or less.", apply: "Apply price", clear: "Clear filters", priceToggle: "Filter by price", priceToggleApplied: "Price up to {{price}}",
+      resultCount_one: "{{count}} provider", resultCount_other: "{{count}} providers",
+      priceFrom: "From {{price}}", verified: "Verified", sponsored: "Featured", view: "See details", viewLabel: "See the details of {{name}}", loadMore: "See more providers",
+      emptyTitle: "No provider matches these filters", emptyBody: "Try another category or remove the maximum price.",
+      emptyCityTitle: "No providers in {{city}} yet", emptyCityBody: "See the ones across the country: many travel to work events.", widen: "See the whole country",
+      errorTitle: "We could not load the providers", errorBody: "Check your connection and try again.", retry: "Try again", loading: "Loading providers…"
+    },
+    sheet: {
+      back: "Providers", backLabel: "Back to the providers", quote: "Ask for a quote", verified: "Verified provider", priceFrom: "From {{price}}",
+      notFoundTitle: "This provider is no longer available", notFoundBody: "They may have paused their profile. See other providers for your event.",
+      errorTitle: "We could not open the details", errorBody: "Check your connection and try again.", retry: "Try again", loading: "Loading the provider's details…",
+      photo: "Photo {{index}} of {{total}} from {{name}}", photosLabel: "Photos from {{name}}"
+    },
+    quote: {
+      title: "Ask for a quote", intro: "We filled in your event details. Check them and send: {{name}} will answer by your e-mail or phone.",
+      back: "{{name}}", backLabel: "Back to the details of {{name}}", eventSection: "Your event", contactSection: "How they answer you",
+      prefilled: "We took the date, the city and the guests from your celebration. You can change them.", guestsHelp: "Your list adds up to {{count}} with companions.",
+      sentTitle: "Request sent", sentBody: "{{name}} got your request and will answer at {{email}}.", sentList: "You will find it in “My quotes.”",
+      seeMyQuotes: "See my quotes", keepLooking: "Keep looking at providers",
+      outOfCoverage: "This provider does not work in the city you picked. Pick another one, or leave the city empty and say where it is in the message."
+    },
+    quotes: {
+      title: "My quotes", intro: "What you asked providers for, newest first. Each provider answers through the contact you left.",
+      status: { REQUESTED: "Sent" }, statusUnknown: "Sent",
+      statusHelp: { REQUESTED: "The provider already got it and will answer by e-mail or phone." }, statusHelpUnknown: "The provider already got it.",
+      event: "For {{date}}", guests_one: "{{count}} guest", guests_other: "{{count}} guests", budget: "Budget: {{amount}}", sentOn: "Asked on {{date}}",
+      offerUnnamed: "Unnamed offer", viewProvider: "See provider", viewProviderLabel: "See the details of {{name}}",
+      emptyTitle: "You have not asked for quotes yet", emptyBody: "Pick a provider and ask for a quote: we fill in your event details for you.", browse: "Find providers",
+      errorTitle: "We could not load your quotes", errorBody: "Check your connection and try again.", retry: "Try again", loadMore: "See more", loading: "Loading your quotes…",
+      allCelebrations: "Includes what you asked for all your celebrations."
+    }
+  },
   organizer: {
     portal: { title: "Your provider portal", body: "This is where you run your clients' events. Your profile, offers and quote requests are in your portal.", action: "Go to my portal" },
     enroll: { title: "Appear in the marketplace as an event planner", body: "Event planners are now providers too: you create your profile in “Wedding & event planners”, we verify it and you get quote requests. Your clients' events stay here.", action: "Create my provider profile", busy: "Preparing your profile…", failed: "We could not turn on your provider profile. Check your connection and try again.", refused: "Your account cannot turn on a provider profile. If you think this is a mistake, write to us:", contact: "Write to support" }
@@ -329,8 +373,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   preview: {
     title: "Preview", intro: "This is how your invitation looks on each screen.", devices: { mobile: "Phone", tablet: "Tablet", desktop: "Desktop" }, device: "Size", frame: "Preview of your invitation",
-    openPublic: "Open my published invitation", templateFallback: "Meanwhile we use the basic design, not the style you picked.", notPublished: "It isn't published yet: this is how it will look when you publish.", changeStyle: "Change style", language: "Preview language", designUnpublished: "Your design has unpublished changes: you see the new version here, but your guests still see the previous one.", designNeverPublished: "Your design is not published yet: your guests see the template's basic style.", publishDesign: "Publish my design",
-    guestProviders: { title: "Providers for your guests", body: "This is how your guests see «Providers for my event». It opens on the public site, without your sign-in details.", open: "See providers as my guests" }
+    openPublic: "Open my published invitation", templateFallback: "Meanwhile we use the basic design, not the style you picked.", notPublished: "It isn't published yet: this is how it will look when you publish.", changeStyle: "Change style", language: "Preview language", designUnpublished: "Your design has unpublished changes: you see the new version here, but your guests still see the previous one.", designNeverPublished: "Your design is not published yet: your guests see the template's basic style.", publishDesign: "Publish my design"
   },
   publish: {
     title: "Publish", intro: "Complete what is missing, publish and share the link.", ready: "Your celebration is ready to publish.", readyBody: "Everything needed is complete. Publish whenever you like.", missing: "Before publishing, complete:", pending: "Items left: {{count}}",

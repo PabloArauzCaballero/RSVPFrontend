@@ -23,6 +23,8 @@ export const HOST_LOADING = {
   settings: { kind: "form", title: "host.settings.title", intro: "host.settings.intro" },
   modes: { kind: "modes", title: "host.modes.title", intro: "host.modes.intro" },
   summary: { kind: "summary", title: "guests.summary.title", intro: "guests.summary.intro" },
+  providers: { kind: "list", title: "host.providers.list.title", intro: "host.providers.list.intro" },
+  providerQuotes: { kind: "list", title: "host.providers.quotes.title", intro: "host.providers.quotes.intro" },
   guests: { kind: "people", title: "guests.list.title", intro: "guests.list.intro" },
   guestNew: { kind: "form", title: "guests.form.title", intro: "guests.form.intro", current: "guests" },
   guestImport: { kind: "form", title: "guests.import.title", intro: "guests.import.intro", current: "guests" },
@@ -108,6 +110,7 @@ export function loadingProfile(pathname: string): LoadingRoute | undefined {
   if (/^\/invitados\/[^/]+$/.test(path)) return GUEST_DETAIL;
   if (/^\/portal\/productos\/[^/]+$/.test(path)) return PRODUCT_SHEET;
   if (/^\/editor\/[^/]+$/.test(path)) return profiles.get(HOST_ROUTES.editor);
+  if (/^\/evento\/proveedores\/[^/]+(\/cotizar)?$/.test(path)) return profiles.get(HOST_ROUTES.providers);
   if (/^\/onboarding\/[^/]+$/.test(path)) return profiles.get(HOST_ROUTES.onboarding);
   return undefined;
 }

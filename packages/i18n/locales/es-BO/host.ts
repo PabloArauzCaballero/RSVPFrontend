@@ -64,7 +64,51 @@ export const hostEsBO = {
   },
   nav: { label: "Secciones del panel" },
   dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
-  tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", label: "Pestañas de la sección" },
+  tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", providers: "Proveedores", providerQuotes: "Cotizaciones", label: "Pestañas de la sección" },
+  providers: {
+    home: {
+      title: "Proveedores para tu evento", inCity: "Proveedores en {{city}}", nationwide: "Proveedores de toda Bolivia", categoriesLabel: "Categorías de proveedores para tu evento",
+      count_one: "{{count}} proveedor", count_other: "{{count}} proveedores", openCategory: "{{name}}: {{count}}",
+      seeAll: "Ver todos los proveedores", myQuotes: "Mis cotizaciones", loading: "Cargando proveedores…",
+      emptyCityTitle: "Todavía no hay proveedores en {{city}}", emptyCityBody: "Mira los de todo el país: muchos viajan para atender eventos.", widen: "Ver en todo el país",
+      emptyTitle: "Pronto habrá proveedores aquí", emptyBody: "Aún no hay proveedores verificados para este tipo de evento. Vuelve a mirar en unos días.",
+      error: "No pudimos cargar los proveedores. Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar", onlyCity: "Ver solo {{city}}"
+    },
+    list: {
+      title: "Proveedores para tu evento", intro: "Proveedores verificados. Pide cotización y llenamos por ti los datos de tu evento.",
+      filtersLabel: "Filtrar proveedores", category: "Categoría", allCategories: "Todas las categorías", city: "Ciudad", allBolivia: "Toda Bolivia",
+      maxPrice: "Precio máximo (Bs.)", maxPriceHelp: "Muestra ofertas que empiezan en este monto o menos.", apply: "Aplicar precio", clear: "Quitar filtros", priceToggle: "Filtrar por precio", priceToggleApplied: "Precio hasta {{price}}",
+      resultCount_one: "{{count}} proveedor", resultCount_other: "{{count}} proveedores",
+      priceFrom: "Desde {{price}}", verified: "Verificado", sponsored: "Destacado", view: "Ver ficha", viewLabel: "Ver la ficha de {{name}}", loadMore: "Ver más proveedores",
+      emptyTitle: "Ningún proveedor coincide con estos filtros", emptyBody: "Prueba con otra categoría o quita el precio máximo.",
+      emptyCityTitle: "Todavía no hay proveedores en {{city}}", emptyCityBody: "Mira los de todo el país: muchos viajan para atender eventos.", widen: "Ver en todo el país",
+      errorTitle: "No pudimos cargar los proveedores", errorBody: "Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar", loading: "Cargando proveedores…"
+    },
+    sheet: {
+      back: "Proveedores", backLabel: "Volver a los proveedores", quote: "Pedir cotización", verified: "Proveedor verificado", priceFrom: "Desde {{price}}",
+      notFoundTitle: "Este proveedor ya no está disponible", notFoundBody: "Puede que haya pausado su perfil. Mira otros proveedores para tu evento.",
+      errorTitle: "No pudimos abrir la ficha", errorBody: "Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar", loading: "Cargando la ficha del proveedor…",
+      photo: "Foto {{index}} de {{total}} de {{name}}", photosLabel: "Fotos de {{name}}"
+    },
+    quote: {
+      title: "Pedir cotización", intro: "Llenamos los datos de tu evento. Revísalos y envía: {{name}} te responderá por tu correo o teléfono.",
+      back: "{{name}}", backLabel: "Volver a la ficha de {{name}}", eventSection: "Tu evento", contactSection: "Cómo te responde",
+      prefilled: "Tomamos la fecha, la ciudad y los invitados de tu celebración. Puedes cambiarlos.", guestsHelp: "Tu lista suma {{count}} con acompañantes.",
+      sentTitle: "Solicitud enviada", sentBody: "{{name}} recibió tu pedido y te responderá a {{email}}.", sentList: "La verás en «Mis cotizaciones».",
+      seeMyQuotes: "Ver mis cotizaciones", keepLooking: "Seguir viendo proveedores",
+      outOfCoverage: "Este proveedor no atiende en la ciudad que elegiste. Elige otra o deja la ciudad vacía y cuéntale dónde es en el mensaje."
+    },
+    quotes: {
+      title: "Mis cotizaciones", intro: "Lo que pediste a proveedores, de la más reciente a la más antigua. Cada proveedor te responde por el contacto que dejaste.",
+      status: { REQUESTED: "Enviada" }, statusUnknown: "Enviada",
+      statusHelp: { REQUESTED: "El proveedor ya la recibió y te responderá por correo o teléfono." }, statusHelpUnknown: "El proveedor ya la recibió.",
+      event: "Para el {{date}}", guests_one: "{{count}} invitado", guests_other: "{{count}} invitados", budget: "Presupuesto: {{amount}}", sentOn: "Pedida el {{date}}",
+      offerUnnamed: "Oferta sin nombre", viewProvider: "Ver proveedor", viewProviderLabel: "Ver la ficha de {{name}}",
+      emptyTitle: "Todavía no pediste cotizaciones", emptyBody: "Elige un proveedor y pide cotización: llenamos por ti los datos de tu evento.", browse: "Buscar proveedores",
+      errorTitle: "No pudimos cargar tus cotizaciones", errorBody: "Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar", loadMore: "Ver más", loading: "Cargando tus cotizaciones…",
+      allCelebrations: "Incluye lo que pediste para todas tus celebraciones."
+    }
+  },
   organizer: {
     portal: { title: "Tu portal de proveedor", body: "Aquí llevas los eventos de tus clientes. Tu ficha, tus ofertas y tus cotizaciones están en tu portal.", action: "Ir a mi portal" },
     enroll: { title: "Aparece en el marketplace como organizador", body: "Ahora quien organiza eventos también es proveedor: creas tu ficha en «Organizadores de eventos», la verificamos y recibes cotizaciones. Los eventos de tus clientes siguen aquí.", action: "Crear mi ficha de proveedor", busy: "Preparando tu ficha…", failed: "No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo.", refused: "Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos:", contact: "Escribir a soporte" }
@@ -326,8 +370,7 @@ export const hostEsBO = {
   },
   preview: {
     title: "Vista previa", intro: "Así ven tu invitación en cada pantalla.", devices: { mobile: "Móvil", tablet: "Tableta", desktop: "Escritorio" }, device: "Tamaño", frame: "Vista previa de tu invitación",
-    openPublic: "Abrir mi invitación publicada", templateFallback: "Mientras tanto usamos el diseño básico, no el estilo que elegiste.", notPublished: "Aún no está publicada: así la verán cuando la publiques.", changeStyle: "Cambiar estilo", language: "Idioma de la vista previa", designUnpublished: "Tu diseño tiene cambios sin publicar: aquí ves la versión nueva, pero tus invitados todavía ven la anterior.", designNeverPublished: "Tu diseño todavía no está publicado: tus invitados ven el estilo básico de la plantilla.", publishDesign: "Publicar mi diseño",
-    guestProviders: { title: "Proveedores para tus invitados", body: "Así ven tus invitados «Proveedores para mi evento». Se abre en el sitio público, sin tus datos de acceso.", open: "Ver proveedores como mis invitados" }
+    openPublic: "Abrir mi invitación publicada", templateFallback: "Mientras tanto usamos el diseño básico, no el estilo que elegiste.", notPublished: "Aún no está publicada: así la verán cuando la publiques.", changeStyle: "Cambiar estilo", language: "Idioma de la vista previa", designUnpublished: "Tu diseño tiene cambios sin publicar: aquí ves la versión nueva, pero tus invitados todavía ven la anterior.", designNeverPublished: "Tu diseño todavía no está publicado: tus invitados ven el estilo básico de la plantilla.", publishDesign: "Publicar mi diseño"
   },
   publish: {
     title: "Publicar", intro: "Completa lo que falta, publica y comparte el enlace.", ready: "Tu celebración está lista para publicar.", readyBody: "Todo lo necesario está completo. Publícala cuando quieras.", missing: "Antes de publicar, completa:", pending: "Datos pendientes: {{count}}",

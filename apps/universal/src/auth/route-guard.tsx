@@ -77,10 +77,18 @@ export function RouteGuard({ group, children }: PropsWithChildren<{ readonly gro
   const { state } = useAuth();
   const pathname = usePathname();
   const params = useGlobalSearchParams();
+  // The page to come back to, frozen at the first render that sends the person to sign in. A session that ends while a screen is open renders
+  // this guard again while the redirect navigates, and the router then reports a transitional location ("/" and no params): without the freeze
+  // that second render won and sign-in brought the person to their home instead of the screen they were on (bugs/catalogo, P2 review of FE #282).
+  const returnTo = useRef<string | null>(null);
   if (state.status === "loading") return <Checking />;
   if (state.status === "unavailable") return <SessionUnavailable />;
   const decision = decideRoute(state.session ? state.session.roles : null, group);
-  if (decision.type === "login") return <Redirect href={loginHref(currentLocation(pathname, params)) as Href} />;
+  if (decision.type === "login") {
+    returnTo.current ??= currentLocation(pathname, params);
+    return <Redirect href={loginHref(returnTo.current) as Href} />;
+  }
+  returnTo.current = null;
   if (decision.type === "forbidden") return <Forbidden home={state.session ? homeFor(state.session.roles) : null} group={group} />;
   return <>{children}</>;
 }

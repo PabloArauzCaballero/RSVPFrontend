@@ -18,7 +18,10 @@ describe("two-level navigation", () => {
     const keys = tabKeys(nav);
     expect(new Set(keys).size).toBe(keys.length);
     const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "design", "preview", "publish", "settings", "modes", "celebrations", "organizations", "profile"];
-    expect([...keys].sort()).toEqual([...formerEntries].sort());
+    // P2 «Proveedores para tu evento»: two new screens, tabs of Inicio (not former menu entries).
+    const p2: HostRoute[] = ["providers", "providerQuotes"];
+    expect([...keys].sort()).toEqual([...formerEntries, ...p2].sort());
+    expect(nav.find((item) => item.key === "home")?.tabs?.map((tab) => tab.key)).toEqual(["summary", "providers", "providerQuotes"]);
     expect(Object.keys(HOST_ROUTES).length).toBeGreaterThan(keys.length); // sub-routes (import, groups…) report their parent tab
   });
 
@@ -111,9 +114,10 @@ describe("Screen shows the section tabs of the active destination", () => {
     expect(getComputedStyle(stack).rowGap || getComputedStyle(stack).gap).not.toBe("");
   });
 
+  // Inicio has three tabs since P2 (Resumen, Proveedores, Cotizaciones); Perfil is still a one-screen destination.
   it("shows no tab bar for a one-screen destination", () => {
     const { client } = fakeClient({ ...baseHandlers() });
-    renderApp(<Screen title="Inicio" nav={hostNav(t, "c-1")} current="summary" onNavigate={() => undefined}><span>cuerpo</span></Screen>, client);
+    renderApp(<Screen title="Perfil" nav={hostNav(t, "c-1")} current="profile" onNavigate={() => undefined}><span>cuerpo</span></Screen>, client);
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 

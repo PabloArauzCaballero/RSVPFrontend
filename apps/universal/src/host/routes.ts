@@ -15,6 +15,9 @@ export const HOST_ROUTES = {
   settings: "/configuracion",
   modes: "/modos",
   summary: "/inicio",
+  // P2 «Proveedores para tu evento». Not /proveedores: that address is the public directory (app/(guest)/proveedores).
+  providers: "/evento/proveedores",
+  providerQuotes: "/evento/cotizaciones",
   guests: "/invitados",
   guestNew: "/invitados/nuevo",
   guestImport: "/invitados/importar",
@@ -61,6 +64,20 @@ export function withCelebration(path: string, celebrationId: string | undefined)
 
 export const editorPath = (section: EditorSection): string => `${HOST_ROUTES.editor}/${section}`;
 
+/** P2 · the provider's sheet and its quote form, inside the host's app (the slug is the provider's public slug). */
+export const hostProviderPath = (slug: string): string => `${HOST_ROUTES.providers}/${encodeURIComponent(slug)}`;
+export const hostProviderQuotePath = (slug: string): string => `${hostProviderPath(slug)}/cotizar`;
+
+/** The providers list with its filters in the address, so a category of the Inicio row opens filtered and a reload keeps it. */
+export function hostProvidersListPath(celebrationId: string | undefined, filters: { readonly category?: string; readonly city?: string } = {}): string {
+  const params = new URLSearchParams();
+  if (celebrationId) params.set("c", celebrationId);
+  if (filters.category) params.set("categoria", filters.category);
+  if (filters.city !== undefined) params.set("ciudad", filters.city || "bolivia");
+  const query = params.toString();
+  return query ? `${HOST_ROUTES.providers}?${query}` : HOST_ROUTES.providers;
+}
+
 export const guestDetailPath = (guestId: string): string => `${HOST_ROUTES.guests}/${encodeURIComponent(guestId)}`;
 
 /**
@@ -75,7 +92,7 @@ type HostDestination = "home" | "guests" | "gifts" | "invitation" | "alerts" | "
  * lights while one of its screens is open. `account`: the Profile destination itself (the last slot of the bottom bar).
  */
 const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: readonly HostRoute[]; readonly account?: true; readonly viaAccount?: true }[] = [
-  { key: "home", tabs: ["summary"] },
+  { key: "home", tabs: ["summary", "providers", "providerQuotes"] },
   { key: "guests", tabs: ["guests", "report", "requests"] },
   { key: "gifts", tabs: ["gifts", "giftInbox"] },
   { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "design", "preview"] },

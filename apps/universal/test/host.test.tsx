@@ -606,45 +606,20 @@ describe("C17–C18 · settings and switches", () => {
   });
 });
 
-describe("Ver proveedores como mis invitados", () => {
+describe("P2 · the preview no longer sends the host to the browser for providers", () => {
   const published = { ...CELEBRATION, status: "PUBLISHED" as const, publishedAt: "2026-10-18T00:00:00Z" };
-  const handlers = (celebration = published, categories: () => unknown = () => ({ items: [{ code: "CATERING", slug: "catering", name: "Catering" }] })) => ({ ...baseHandlers(celebration), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /providers/categories": categories });
-  const open = vi.fn();
-  beforeEach(() => { open.mockReset(); open.mockResolvedValue(undefined); vi.spyOn(Linking, "openURL").mockImplementation(open); vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", "on"); vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://sitio.test"); });
+  beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", "on"); vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://sitio.test"); });
   afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-  it("a published celebration with providers offers the guests' page, with only its public address", async () => {
-    const { client, calls } = fakeClient(handlers());
-    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    const button = await screen.findByTestId("open-guest-providers");
-    expect(button.textContent).toContain("Ver proveedores como mis invitados");
-    fireEvent.click(button);
-    expect(open).toHaveBeenCalledWith("https://sitio.test/c/ana-y-luis/proveedores");
-    const asked = calls.find((call) => call.path === "/providers/categories");
-    expect(asked?.headers.get("authorization")).toBeNull();
-  });
-
-  it.each([
-    ["the switch is off", { env: "off", celebration: published }],
-    ["the celebration is still a draft", { env: "on", celebration: CELEBRATION }]
-  ])("shows nothing when %s", async (_name, { env, celebration }) => {
-    vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", env);
-    const { client, calls } = fakeClient(handlers(celebration));
+  it("a published celebration with the guest switch on shows no «Ver proveedores como mis invitados» and asks the catalogue nothing", async () => {
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const { client, calls } = fakeClient({ ...baseHandlers(published), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /providers/categories": () => ({ items: [{ code: "CATERING", slug: "catering", name: "Catering" }] }) });
     renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByTestId("preview-mobile");
     await act(async () => { await Promise.resolve(); });
     expect(screen.queryByTestId("open-guest-providers")).toBeNull();
-    expect(calls.some((call) => call.path === "/providers/categories")).toBe(false);
-  });
-
-  it.each([
-    ["the catalogue has no providers", () => ({ items: [] })],
-    ["the catalogue fails", () => { throw new HttpFailure(503); }]
-  ])("shows nothing when %s", async (_name, categories) => {
-    const { client, calls } = fakeClient(handlers(published, categories));
-    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await screen.findByTestId("preview-mobile");
-    await waitFor(() => expect(calls.some((call) => call.path === "/providers/categories")).toBe(true));
-    expect(screen.queryByTestId("open-guest-providers")).toBeNull();
+    expect(screen.queryByText(/Ver proveedores como mis invitados/)).toBeNull();
+    expect(calls.some((call) => call.path.startsWith("/providers"))).toBe(false);
+    expect(open).not.toHaveBeenCalledWith(expect.stringContaining("/proveedores"));
   });
 });
