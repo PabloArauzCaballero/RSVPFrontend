@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { decideRoute, type SessionClaims } from "@rsvp/auth";
 import { createTranslator } from "@rsvp/i18n";
 import type { Me } from "@rsvp/query-hooks";
+import { ADMIN_ROUTES, adminActiveRoute, adminNav } from "../src/admin/routes";
+import { AdminAccountDeleteScreen, AdminProfileScreen } from "../src/admin/account-screen";
 import { accountBar } from "../src/host/shell";
 import { PORTAL_ROUTES, portalActiveRoute, portalNav } from "../src/provider/routes";
 import { ProviderAccountDetailsScreen, ProviderAccountDevicesScreen, ProviderProfileScreen } from "../src/provider/account-screen";
-import { fakeClient, renderApp } from "./support";
+import { ADMIN, HttpFailure, fakeClient, renderApp } from "./support";
 import { resetRouter, routerCalls } from "./stubs/expo-router";
 
 /**
@@ -167,6 +169,72 @@ describe("organizer (PLANNER + PROVIDER): the provider's Profile plus its client
     await screen.findByTestId("profile-name");
     expect(groupTitles()).toContain(en("portal.account.organizer"));
     expect(screen.getByTestId("row-client-events").textContent).toContain(en("portal.dest.clientEvents"));
+  });
+});
+
+describe("administrator: the phone bar and the Profile", () => {
+  const adminMe: Me = { ...ME, id: "u-admin", email: "root@example.test", roles: ["ADMIN"] };
+  const adminHandlers = { ...handlers, "GET /identity/users/me": () => adminMe };
+
+  it("the bar is Revisión, Catálogo, Personas, Operación and Perfil; the account screens light Perfil", () => {
+    const nav = adminNav(es);
+    expect(accountBar(nav, "users")?.tabs.map((item) => item.label)).toEqual(["Revisión", "Catálogo", "Personas", "Operación"]);
+    expect(accountBar(nav, "users")?.account).toMatchObject({ label: "Perfil", href: "/admin/cuenta" });
+    for (const key of ["account", "accountDetails", "accountPassword", "accountDevices", "accountDelete"] as const) {
+      expect(adminActiveRoute(key)).toBe("account");
+      expect(accountBar(nav, adminActiveRoute(key))?.accountActive).toBe(true);
+      expect(existsSync(routeFile("admin", ADMIN_ROUTES[key])), ADMIN_ROUTES[key]).toBe(true);
+    }
+    expect(accountBar(nav, "operations")?.accountActive).toBe(false);
+  });
+
+  it("the Profile is the shared one plus «Administración»; nothing of the host or the provider", async () => {
+    renderApp(<AdminProfileScreen onNavigate={() => undefined} />, fakeClient(adminHandlers).client, ADMIN);
+    expect((await screen.findByTestId("profile-email")).textContent).toBe("root@example.test");
+    expect(groupTitles()).toEqual([es("host.profile.sections.account"), es("host.profile.sections.preferences"), es("admin.account.group"), es("host.profile.sections.help")]);
+    for (const id of ["profile-celebrations", "profile-inbox", "profile-business", "profile-organizer"]) expect(screen.queryByTestId(id)).toBeNull();
+    // The role line informs; it is not a dead button.
+    expect(screen.getByTestId("row-admin-role").getAttribute("role")).toBeNull();
+    expect(within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent)).toEqual(["Revisión", "Catálogo", "Personas", "Operación", "Perfil"]);
+    expect(screen.getByTestId("tab-account").getAttribute("aria-current")).toBe("page");
+  });
+
+  it.each([
+    ["row-details", "/admin/cuenta/datos"], ["row-password", "/admin/cuenta/contrasena"], ["row-devices", "/admin/cuenta/dispositivos"], ["row-delete-account", "/admin/cuenta/eliminar-cuenta"],
+    ["row-operations", "/admin/operacion"], ["row-terms", "/terminos"], ["row-privacy", "/privacidad"]
+  ])("%s opens %s", async (row, href) => {
+    const go: string[] = [];
+    renderApp(<AdminProfileScreen onNavigate={(target) => go.push(target)} />, fakeClient(adminHandlers).client, ADMIN);
+    await screen.findByTestId("profile-name");
+    fireEvent.click(screen.getByTestId(row));
+    expect(go).toEqual([href]);
+  });
+
+  it("a non-administrator who reaches the screen gets the refusal and no account request", () => {
+    const { client, calls } = fakeClient(adminHandlers);
+    renderApp(<AdminProfileScreen onNavigate={() => undefined} />, client, PROVIDER);
+    expect(screen.getByText(es("admin.denied"))).toBeTruthy();
+    expect(screen.queryByTestId("profile-account")).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("deleting the last administrator says why it cannot (409), inside the back office frame", async () => {
+    const { client, calls } = fakeClient({ ...adminHandlers, "DELETE /identity/users/me": () => new HttpFailure(409) });
+    renderApp(<AdminAccountDeleteScreen onNavigate={() => undefined} />, client, ADMIN);
+    expect(await screen.findByTestId("profile-back")).toBeTruthy();
+    expect(screen.getByTestId("tab-account").getAttribute("aria-current")).toBe("page");
+    fireEvent.change(screen.getByTestId("delete-password"), { target: { value: "una-clave" } });
+    fireEvent.click(screen.getByTestId("delete-account"));
+    fireEvent.click(await screen.findByTestId("delete-account-confirm"));
+    expect(await screen.findByText(es("host.profile.deleteAccount.lastAdmin"))).toBeTruthy();
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("reads in English", async () => {
+    renderApp(<AdminProfileScreen onNavigate={() => undefined} />, fakeClient(adminHandlers).client, ADMIN, "en-US");
+    await screen.findByTestId("profile-name");
+    expect(groupTitles()).toContain(en("admin.account.group"));
+    expect(within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent)).toEqual(["Review", "Catalog", "People", "Operations", "Profile"]);
   });
 });
 

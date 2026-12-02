@@ -1,4 +1,4 @@
-import { ADMIN_ROUTES, type AdminRoute } from "../admin/routes";
+import { ADMIN_ROUTES, adminActiveRoute, type AdminRoute } from "../admin/routes";
 import { HOST_ROUTES, type HostRoute } from "../host/routes";
 import { PORTAL_ROUTES, portalActiveRoute, type PortalRoute } from "../provider/routes";
 import type { LoadingKind } from "./loading-content";
@@ -61,7 +61,12 @@ const ADMIN_LOADING = {
   organizations: { kind: "form", title: "admin.organizations.title" },
   partners: { kind: "list", title: "admin.partners.title" },
   metrics: { kind: "summary", title: "admin.metrics.title" },
-  operations: { kind: "summary", title: "admin.operations.title" }
+  operations: { kind: "summary", title: "admin.operations.title" },
+  account: { kind: "list", title: "host.profile.title", intro: "host.profile.intro" },
+  accountDetails: { kind: "form", title: "host.profile.details.title", intro: "host.profile.details.intro" },
+  accountPassword: { kind: "form", title: "host.profile.password.title", intro: "host.profile.password.intro" },
+  accountDevices: { kind: "list", title: "host.profile.devices.title", intro: "host.profile.devices.intro" },
+  accountDelete: { kind: "form", title: "host.profile.deleteAccount.title", intro: "host.profile.deleteAccount.intro" }
 } as const satisfies Record<AdminRoute, Profile>;
 
 export const PORTAL_LOADING = {
@@ -96,7 +101,7 @@ for (const key of Object.keys(HOST_ROUTES) as HostRoute[]) {
   profiles.set(HOST_ROUTES[key], { ...profile, area: key === "onboarding" ? "focused" : "host", current: profile.current ?? key });
 }
 for (const key of Object.keys(ADMIN_ROUTES) as AdminRoute[]) {
-  profiles.set(ADMIN_ROUTES[key], { ...ADMIN_LOADING[key], area: "admin", current: key });
+  profiles.set(ADMIN_ROUTES[key], { ...ADMIN_LOADING[key], area: "admin", current: adminActiveRoute(key) });
 }
 for (const key of Object.keys(PORTAL_ROUTES) as PortalRoute[]) {
   profiles.set(PORTAL_ROUTES[key], { ...PORTAL_LOADING[key], area: "portal", current: portalActiveRoute(key) });

@@ -51,8 +51,9 @@ describe("two-level navigation", () => {
     expect(accountBar(organizer, "home")?.tabs.map((item) => item.key)).toEqual(accountBar(portal, "home")?.tabs.map((item) => item.key));
     expect(portalNav(t, { organizer: false }).map((item) => item.key)).toEqual(portal.map((item) => item.key));
     const admin = adminNav(t);
-    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
-    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).sort());
+    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation", "profile"]);
+    // The account sub-screens (U1) light the Profile tab, like the host's.
+    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).filter((key) => !["accountDetails", "accountPassword", "accountDevices", "accountDelete"].includes(key)).sort());
     // A24: Partners is a tab of "people", after users and organizations, so the destination still opens on users.
     const people = admin.find((item) => item.key === "people");
     expect(people?.tabs?.map((tab) => [tab.key, tab.href])).toEqual([["users", "/admin/usuarios"], ["organizations", "/admin/organizaciones"], ["partners", "/admin/partners"]]);
@@ -80,9 +81,9 @@ describe("two-level navigation", () => {
     expect(bar?.account.key).toBe("profile");
     expect(bar?.accountActive).toBe(false);
     for (const current of ["profile", "notifications", "preferences", "settings", "publish", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
-    // U1: the portal has the same bar (the admin follows in its own commit).
+    // U1: the portal and the back office have the same bar: four destinations plus Profile, no «Más».
     expect(accountBar(portalNav(t), "home")?.account.key).toBe("profile");
-    expect(accountBar(adminNav(t), "users")).toBeNull();
+    expect(accountBar(adminNav(t), "users")?.tabs.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
   });
 });
 
