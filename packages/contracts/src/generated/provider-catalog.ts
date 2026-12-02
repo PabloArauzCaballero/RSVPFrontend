@@ -5019,6 +5019,8 @@ export interface components {
             }[];
         };
         RegisterProvider: {
+            /** @description Since 3.16.0 (optional; P1 «organizador = proveedor»): the main category of the business, by exact code (WEDDING_PLANNER, «Organizadores de eventos», for an event organizer). It must be an active category that accepts SERVICE offers: an unknown code is 422 INVALID_CATEGORY and a PRODUCT-only category 422 CATEGORY_TYPE_MISMATCH, creating nothing. It does not publish anything: the provider is DRAFT and needs verification like any other. */
+            categoryCode?: string;
             /** @default BOB */
             currency: string;
             name: string;

@@ -106,3 +106,9 @@ No verificado: TEST real con el interruptor cerrado ni el simulador de iOS.
 - **iOS sin Mail:** el correo se muestra como texto seleccionable debajo de cada aviso (bloqueo y revisión).
 - **Fronteras:** `CONTACT_EMAIL` vive en `platform/contact.ts`. `profile-screen.tsx` lo importa y lo reexporta.
 - Recorrido en Chromium: 89 PASS, 0 FAIL (`despues/organizador-en-revision-*.png`).
+
+## Lock de contratos re-fijado (H2 / PF-6), 2026-12-02
+
+BE #211 se fusionó en `ff4eeec9`. `packages/contracts` se re-fijó ahí con `generate --ref ff4eeec9` (identity **2.7.0**, provider-catalog **3.16.0**, celebration 1.15.1). El tripwire `NotInContractYet` de `query-hooks/src/celebration/contract-conformance.ts` se sustituyó por las comprobaciones reales que él mismo describía (`TranslationStatus`, `AutoTranslatedLocale` y `CelebrationAutoTranslations` coinciden con el contrato). Resultados:
+- `contracts check:generated` 8/8 y vitest de contracts 6/6;
+- eslint en verde, `turbo run typecheck lint test` 69/71: los 2 restantes son la prueba de design-editor, que falló por timeouts bajo carga en paralelo y pasa 535/535 aislada (con y sin este cambio).
