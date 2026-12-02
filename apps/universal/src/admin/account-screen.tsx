@@ -17,7 +17,7 @@ interface AdminAccountProps { readonly onNavigate: (href: string) => void }
 
 function useAdminArea(): AccountArea {
   const t = useT();
-  return { nav: adminNav(t), current: "account", routes: accountRoutes(ADMIN_ROUTES.account) };
+  return { nav: adminNav(t), current: "account", routes: accountRoutes(ADMIN_ROUTES.account), copy: { detailsIntro: "admin.account.detailsIntro", deleteIntro: "admin.account.deleteIntro" } };
 }
 
 export const AdminProfileScreen = adminOnly(function AdminProfileScreen({ onNavigate }: AdminAccountProps): ReactNode {

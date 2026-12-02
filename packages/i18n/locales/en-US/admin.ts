@@ -8,7 +8,7 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
   nav: { label: "Administration modules", dashboard: "Overview", templates: "Templates", eventTypes: "Event types", categories: "Categories", geography: "Geography", reports: "Reports", verification: "Verification", moderation: "Moderation", products: "Products", users: "Users", organizations: "Organizations", partners: "Partners", metrics: "Metrics", operations: "Operations", account: "Profile" },
   dest: { review: "Review", catalog: "Catalog", people: "People", operation: "Operations", profile: "Profile" },
   account: {
-    group: "Administration", operationsHint: "If something stops answering, you see it here first."
+    group: "Administration", operationsHint: "If something stops answering, you see it here first.", detailsIntro: "Your name, mobile number and city. Your e-mail can't be changed here.", deleteIntro: "We delete your account and your data in all our services. If you are the last administrator, name another one first. This can't be undone."
   },
   unavailable: "This module uses the {{service}} API, which is not available yet. Its data will show here once it is published.",
   sample: { title: "Ana & Luis", story: "We met in La Paz and today we celebrate with the people we love.", venue: "Hacienda El Prado", dressCode: "Formal", question: "Is there parking?", answer: "Yes, at the venue.", ceremony: "Ceremony", party: "Party" },

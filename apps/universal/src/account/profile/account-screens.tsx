@@ -104,7 +104,7 @@ export function AccountDetailsScreen(props: AccountScreenProps): ReactNode {
   const t = useT();
   const me = useMe(useApiClient());
   return (
-    <AccountFrame {...props} title={t("host.profile.details.title")} intro={t("host.profile.details.intro")}>
+    <AccountFrame {...props} title={t("host.profile.details.title")} intro={t(props.area.copy?.detailsIntro ?? "host.profile.details.intro")}>
       {me.isPending ? <Loading kind="form" /> : null}
       {me.isError ? <><ErrorNotice error={me.error} /><View style={{ alignSelf: "flex-start" }}><ActionButton icon="refresh" variant="secondary" label={t("common.retry")} onPress={() => { void me.refetch(); }} testID="details-retry" /></View></> : null}
       {me.data ? <DetailsForm key={me.data.updatedAt} me={me.data} /> : null}
@@ -295,7 +295,7 @@ export function AccountDeleteScreen(props: AccountScreenProps): ReactNode {
   };
   const handled = remove.error instanceof ApiError && [STATUS_INVALID, STATUS_CONFLICT].includes(remove.error.status);
   return (
-    <AccountFrame {...props} title={t("host.profile.deleteAccount.title")} intro={t("host.profile.deleteAccount.intro")}>
+    <AccountFrame {...props} title={t("host.profile.deleteAccount.title")} intro={t(props.area.copy?.deleteIntro ?? "host.profile.deleteAccount.intro")}>
       <Section title={t("host.profile.deleteAccount.title")}>
         <AuthField label={t("host.profile.deleteAccount.password")} value={password} onChange={(value) => { setPassword(value); setError(null); }} error={error ?? undefined} secret autoComplete="current-password" textContentType="password" editable={!remove.isPending} testID="delete-password" />
         {remove.isError && !handled ? <ErrorNotice error={remove.error} /> : null}

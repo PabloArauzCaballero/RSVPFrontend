@@ -9,7 +9,8 @@ import { ADMIN_ROUTES, adminActiveRoute, adminNav } from "../src/admin/routes";
 import { AdminAccountDeleteScreen, AdminProfileScreen } from "../src/admin/account-screen";
 import { accountBar } from "../src/host/shell";
 import { PORTAL_ROUTES, portalActiveRoute, portalNav } from "../src/provider/routes";
-import { ProviderAccountDetailsScreen, ProviderAccountDevicesScreen, ProviderProfileScreen } from "../src/provider/account-screen";
+import { ProviderAccountDeleteScreen, ProviderAccountDetailsScreen, ProviderAccountDevicesScreen, ProviderProfileScreen } from "../src/provider/account-screen";
+import { ProfileScreen as HostProfileScreen } from "../src/host/profile/profile-screen";
 import { ADMIN, HttpFailure, fakeClient, renderApp } from "./support";
 import { resetRouter, routerCalls } from "./stubs/expo-router";
 
@@ -67,7 +68,20 @@ describe("provider: the phone bar and the Profile", () => {
     expect(PORTAL_ROUTES.microsite).toBe("/portal/perfil");
   });
 
-  it("the Profile is the host's (same groups, same order) plus «Mi ficha de proveedor»; no host-only group", async () => {
+  it("the common part is the host's own Profile, row for row and in the same order (rendered side by side, not a copied list)", async () => {
+    const COMMON = new Set(["profile-identity", "profile-account", "row-details", "row-password", "row-devices", "row-delete-account", "profile-preferences", "profile-theme", "profile-language", "profile-help", "row-terms", "row-privacy", "row-contact", "profile-exit", "profile-sign-out"]);
+    const order = (): string[] => [...document.querySelectorAll("[data-testid]")].map((node) => node.getAttribute("data-testid") ?? "").filter((id) => COMMON.has(id));
+    const host = renderApp(<HostProfileScreen celebrationId="c-1" onNavigate={() => undefined} />, fakeClient(handlers).client);
+    await screen.findByTestId("profile-name");
+    const hostOrder = order();
+    host.unmount();
+    renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, PROVIDER);
+    await screen.findByTestId("profile-name");
+    expect(order()).toEqual(hostOrder);
+    expect(hostOrder).toHaveLength(COMMON.size);
+  });
+
+  it("the Profile is the shared one plus «Mi ficha de proveedor»; no host-only group", async () => {
     renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, PROVIDER);
     expect((await screen.findByTestId("profile-name")).textContent).toBe("Luz Mamani");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(es("host.profile.title"));
@@ -114,6 +128,19 @@ describe("provider: the phone bar and the Profile", () => {
     expect(screen.getByTestId("tab-account").getAttribute("aria-current")).toBe("page");
   });
 
+  it("the account texts speak to a provider: what deleting removes is its business, not celebrations and guests", async () => {
+    renderApp(<ProviderAccountDeleteScreen />, fakeClient(handlers).client, PROVIDER);
+    expect(await screen.findByText(es("portal.account.deleteIntro"))).toBeTruthy();
+    expect(screen.queryByText(es("host.profile.deleteAccount.intro"))).toBeNull();
+    resetRouter();
+  });
+
+  it("the details screen does not tell a provider that providers see it", async () => {
+    renderApp(<ProviderAccountDetailsScreen />, fakeClient(handlers).client, PROVIDER);
+    expect(await screen.findByText(es("portal.account.detailsIntro"))).toBeTruthy();
+    expect(screen.queryByText(es("host.profile.details.intro"))).toBeNull();
+  });
+
   it("trusted devices: the empty state says how a device gets there", async () => {
     renderApp(<ProviderAccountDevicesScreen />, fakeClient(handlers).client, PROVIDER);
     expect(await screen.findByTestId("devices-empty")).toBeTruthy();
@@ -149,12 +176,17 @@ describe("organizer (PLANNER + PROVIDER): the provider's Profile plus its client
     expect(within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent)).toEqual(["Resumen", "Ofertas", "Agenda", "Clientes", "Perfil"]);
   });
 
-  it.each([["row-client-events", "/celebraciones?lista=1"], ["row-organizations", "/organizaciones"], ["row-invitations", "/invitaciones"]])("%s opens %s (host screens an organizer keeps through PLANNER)", async (row, href) => {
+  it.each([["row-client-events", "/celebraciones"], ["row-organizations", "/organizaciones"], ["row-invitations", "/invitaciones"]])("%s opens %s (host screens an organizer keeps through PLANNER)", async (row, href) => {
     renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, ORGANIZER);
     await screen.findByTestId("profile-name");
     fireEvent.click(screen.getByTestId(row));
     expect(routerCalls).toEqual([{ method: "push", target: href }]);
     expect(decideRoute(ORGANIZER.roles, "host").type).toBe("allow");
+  });
+
+  it("an organizer is told its celebrations go too when it deletes the account", async () => {
+    renderApp(<ProviderAccountDeleteScreen />, fakeClient(handlers).client, ORGANIZER);
+    expect(await screen.findByText(es("portal.account.deleteIntroOrganizer"))).toBeTruthy();
   });
 
   it("a provider without PLANNER never gets the organizer group (and the host guard would refuse it anyway)", async () => {
@@ -225,6 +257,7 @@ describe("administrator: the phone bar and the Profile", () => {
     fireEvent.click(screen.getByTestId("delete-account"));
     fireEvent.click(await screen.findByTestId("delete-account-confirm"));
     expect(await screen.findByText(es("host.profile.deleteAccount.lastAdmin"))).toBeTruthy();
+    expect(screen.getByText(es("admin.account.deleteIntro"))).toBeTruthy();
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 

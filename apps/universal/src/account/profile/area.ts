@@ -19,6 +19,11 @@ export interface AccountArea {
   /** The route key every account screen reports: the account destination's own key, so its tab lights. */
   readonly current: string;
   readonly routes: AccountRoutes;
+  /**
+   * i18n keys of the texts that depend on the role. The host's say what deleting removes for a host (celebrations, guests, gifts); a
+   * provider must read what happens to its business instead. Absent: the host's texts.
+   */
+  readonly copy?: { readonly detailsIntro?: string; readonly deleteIntro?: string };
 }
 
 /** The account screens of a route group, from the address of its Profile: `/perfil`, `/portal/cuenta`, `/admin/cuenta`. */
