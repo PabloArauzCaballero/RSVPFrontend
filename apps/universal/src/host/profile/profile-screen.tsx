@@ -21,7 +21,8 @@ import { SettingsBlock, SettingsGroup, SettingsRow } from "./rows";
  * link to them, and the celebration rows carry `?c=` like the rest of the workspace.
  */
 
-export const CONTACT_EMAIL = "contacto@doneapp.events";
+export { CONTACT_EMAIL } from "../../platform/contact";
+import { CONTACT_EMAIL } from "../../platform/contact";
 
 const AVATAR = 56;
 

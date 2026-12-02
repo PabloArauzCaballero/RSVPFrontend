@@ -202,7 +202,7 @@ describe("MV-D2 · steps 2 and 3", () => {
     expect(screen.getByRole("radio", { name: /Ayudo a organizar.*Ofrezco organización de eventos como servicio profesional: aparezco en el marketplace/ })).toBeTruthy();
     expect(screen.queryByTestId("register-planner-notice")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ }));
-    expect(screen.getByTestId("register-planner-notice").textContent).toBe("Tu cuenta será de proveedor en «Organizadores de eventos». Cuando verifiquemos tu ficha, apareces en el marketplace y recibes cotizaciones.");
+    expect(screen.getByTestId("register-planner-notice").textContent).toBe("Tu ficha en «Organizadores de eventos» pasa por la revisión del equipo de DOne antes de aparecer en el marketplace y recibir cotizaciones.");
     fireEvent.click(screen.getByRole("radio", { name: /Organizo una celebración/ }));
     expect(screen.queryByTestId("register-planner-notice")).toBeNull();
   });

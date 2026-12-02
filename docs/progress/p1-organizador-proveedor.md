@@ -95,3 +95,14 @@ la interfaz, no la integración con el servidor real. La integración del servid
 - **401 final y cuenta suspendida**: llegan a «Entra a DOne» con `returnTo=/celebraciones`, y el historial queda con 2 entradas (no se apila otro `/login`).
 
 No verificado: TEST real con el interruptor cerrado ni el simulador de iOS.
+
+## Reseña, ronda 5 (FE #281)
+
+- **Textos verdaderos con el interruptor en las dos posiciones (ALTA): corregido.** En TEST y producción el valor por defecto del interruptor es `false`.
+  - Registro: «Tu ficha en «Organizadores de eventos» pasa por la revisión del equipo de DOne antes de aparecer en el marketplace…». Ya no promete una cuenta de proveedor.
+  - «En revisión»: «Por ahora el equipo de DOne habilita las fichas de organización de eventos. Escríbenos y te avisamos cuando la tuya esté lista:». No inventa una solicitud y trae el correo y «Escribir a soporte».
+  - Se recuerda **en memoria durante la sesión de la app**: la oferta no vuelve en cada visita. Al abrir la app de nuevo se le vuelve a preguntar a Identity.
+- **Género:** los textos nuevos son neutros («fichas de organización de eventos»).
+- **iOS sin Mail:** el correo se muestra como texto seleccionable debajo de cada aviso (bloqueo y revisión).
+- **Fronteras:** `CONTACT_EMAIL` vive en `platform/contact.ts`. `profile-screen.tsx` lo importa y lo reexporta.
+- Recorrido en Chromium: 89 PASS, 0 FAIL (`despues/organizador-en-revision-*.png`).
