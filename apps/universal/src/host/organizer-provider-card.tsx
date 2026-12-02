@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@rsvp/api-client";
-import { Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import { isOrganizer, mayBecomeOrganizerProvider } from "@rsvp/auth";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useColors } from "@rsvp/ui";
@@ -8,6 +9,7 @@ import { useAuth } from "../auth/auth-context";
 import { ORGANIZER_FIRST_STEP, loginHref } from "../auth/routes";
 import { readLocal, writeLocal } from "../platform/local-store";
 import { useClaims, useT } from "../platform/providers";
+import { CONTACT_EMAIL } from "./profile/profile-screen";
 import { ActionButton, Notice, useStyles } from "./ui";
 
 /** Where an organizer's business lives (the provider portal). */
@@ -44,7 +46,9 @@ const isSessionOver = (error: unknown): boolean => error instanceof ApiError
  *    review. The card says so without the button, for this visit only: nothing is stored, so once the switch opens or an
  *    administrator approves, the next visit offers the button again (or, with PROVIDER granted, the way to the portal).
  *  - Identity's 403 `account-suspended`, or a 401 after the session was renewed: the session is over. It is closed here (otherwise the
- *    sign-in page sends a signed-in person straight back) and the person goes to sign in, coming back to this list.
+ *    sign-in page sends a signed-in person straight back) and the person goes to sign in, coming back to this list. That last step
+ *    REPLACES the page: closing the session already makes the host guard redirect to the sign-in page, and a push on top of it left two
+ *    sign-in pages in the history, so «Back» opened the second one (P1 FE review, round 4).
  *  - Anything else, including a 403 that is not Identity's (a gateway rule): nothing is remembered; it can be retried.
  */
 export function OrganizerProviderCard({ onNavigate }: { readonly onNavigate: (href: string) => void }): ReactNode {
@@ -80,7 +84,9 @@ function PortalLink({ onNavigate }: { readonly onNavigate: (href: string) => voi
 function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const auth = useAuth();
+  const styles = useStyles();
   const { userId } = useClaims();
+  const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | "failed" | "refused" | "review">("idle");
   useEffect(() => {
     if (!userId) return undefined;
@@ -103,14 +109,26 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
         if (userId) await writeLocal(refusedKey(userId), "1").catch(() => undefined);
       } else if (isSessionOver(error)) {
         await auth.signOut();
-        onNavigate(loginHref(CARD_HOME));
+        router.replace(loginHref(CARD_HOME) as Href);
       } else {
         setState("failed");
       }
     }
   };
   // Blocked: one compact notice, without the offer it cannot keep (title and body would promise what the button no longer gives).
-  if (state === "refused") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused"><Notice>{t("host.organizer.enroll.refused")}</Notice></View>;
+  // It says where to write and offers the way to do it (a 44 pt button), so the notice is not a dead end.
+  if (state === "refused") {
+    return (
+      <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused">
+        <Notice>
+          <Text style={styles.body}>{t("host.organizer.enroll.refused", { email: CONTACT_EMAIL })}</Text>
+          <View style={{ alignItems: "flex-start" }}>
+            <ActionButton variant="secondary" icon="invitation" label={t("host.organizer.enroll.contact")} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => undefined); }} testID="organizer-enroll-contact" />
+          </View>
+        </Notice>
+      </View>
+    );
+  }
   if (state === "review") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-review"><Notice>{t("auth.organizerProviderReview")}</Notice></View>;
   return (
     <Card testID="organizer-enroll-card" title={t("host.organizer.enroll.title")} body={t("host.organizer.enroll.body")}>

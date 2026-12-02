@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
+import { Linking } from "react-native";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens, type Role } from "@rsvp/auth";
 import { OrganizerProviderCard } from "../src/host/organizer-provider-card";
@@ -108,7 +109,10 @@ describe("P1 · the organizer on its clients' events", () => {
     expect(await screen.findByText("redirect:/celebraciones")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
     // The session is over: it is closed, so the guard now shows the sign-in form, and the person comes back to this list afterwards.
-    await waitFor(() => expect(refused.navigate).toHaveBeenCalledWith("/login?returnTo=%2Fcelebraciones"));
+    // Replaced, never pushed: the host guard already redirects once the session closes, and a push left two sign-in pages behind «Back».
+    await waitFor(() => expect(routerCalls).toContainEqual({ method: "replace", target: "/login?returnTo=%2Fcelebraciones" }));
+    expect(routerCalls.filter((call) => call.method === "push")).toHaveLength(0);
+    expect(refused.navigate).not.toHaveBeenCalled();
     expect(await screen.findByText("formulario de inicio de sesión")).toBeTruthy();
     expect(refused.manager.getState().session).toBeNull();
     expect(refused.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(2);
@@ -118,7 +122,12 @@ describe("P1 · the organizer on its clients' events", () => {
   it("a 403 (an administrator blocked the provider role) says so, hides the button and is remembered on this device", async () => {
     const blocked = signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, FORBIDDEN) });
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
-    expect(await screen.findByText("Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos a soporte.")).toBeTruthy();
+    expect(await screen.findByText("Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos a contacto@doneapp.events.")).toBeTruthy();
+    // Not a dead end: the notice says where to write and opens the e-mail to support.
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Escribir a soporte" }));
+    expect(open).toHaveBeenCalledWith("mailto:contacto@doneapp.events");
+    open.mockRestore();
     expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
     expect(screen.queryByText(/Revisa tu conexión/)).toBeNull();
     // Compact: the offer it cannot keep is gone with the button.
@@ -165,7 +174,8 @@ describe("P1 · the organizer on its clients' events", () => {
   it("a suspended account (Identity's 403 account-suspended) is signed out and sent to sign in; nothing is remembered on the device", async () => {
     const suspended = signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, SUSPENDED) }, 900, true);
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
-    await waitFor(() => expect(suspended.navigate).toHaveBeenCalledWith("/login?returnTo=%2Fcelebraciones"));
+    await waitFor(() => expect(routerCalls).toContainEqual({ method: "replace", target: "/login?returnTo=%2Fcelebraciones" }));
+    expect(suspended.navigate).not.toHaveBeenCalled();
     expect(await screen.findByText("formulario de inicio de sesión")).toBeTruthy();
     expect(screen.queryByTestId("organizer-enroll-refused")).toBeNull();
     expect(Object.keys(localStorage).filter((key) => key.includes("enroll-refused"))).toHaveLength(0);
