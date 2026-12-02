@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { View } from "react-native";
 import { usePathname } from "expo-router";
+import { isOrganizer } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { adminNav } from "../admin/routes";
 import { hostNav } from "../host/routes";
@@ -8,7 +9,7 @@ import { Screen } from "../host/shell";
 import { portalNav } from "../provider/routes";
 import { LoadingContent } from "./loading-content";
 import { loadingProfile } from "./loading-profiles";
-import { useT } from "./providers";
+import { useClaims, useT } from "./providers";
 import { useHostRoute } from "./route";
 import { ScreenFocusGate } from "./screen-focus";
 
@@ -37,10 +38,12 @@ function ScreenLoading(): ReactNode {
   const t = useT();
   const profile = loadingProfile(usePathname());
   const { celebrationId, onNavigate } = useHostRoute();
+  const { roles } = useClaims();
   if (!profile) return <View style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
   const nav = profile.area === "host" ? hostNav(t, celebrationId)
     : profile.area === "admin" ? adminNav(t)
-    : profile.area === "portal" ? portalNav(t) : [];
+    // The same menu the screen will publish (an organizer's has «Eventos de mis clientes»), so the frame does not redraw when it lands.
+    : profile.area === "portal" ? portalNav(t, { organizer: isOrganizer(roles) }) : [];
   return (
     <View style={{ flex: 1 }} testID="screen-loading">
       <Screen title={t(profile.title)} {...(profile.intro ? { intro: t(profile.intro) } : {})} nav={nav} current={profile.current} onNavigate={onNavigate} animate={false}>

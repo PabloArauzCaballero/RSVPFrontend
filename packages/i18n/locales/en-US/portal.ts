@@ -4,8 +4,11 @@ import type { portalEsBO } from "../es-BO/portal.js";
 /** Provider portal (F28). */
 export const portalEnUS: DeepStrings<typeof portalEsBO> = {
   label: "Provider portal",
-  nav: { label: "Portal sections", home: "Overview", services: "Offers", products: "Products", delivery: "Delivery", microsite: "Public profile", documents: "Documents", destinations: "Contact", agenda: "Schedule", quotes: "Quotes", leads: "Requests", metrics: "Results" },
-  dest: { overview: "Overview", offers: "Offers", agenda: "Schedule", clients: "Clients", profile: "Profile", clientEvents: "My clients' events" },
+  nav: { label: "Portal sections", home: "Overview", services: "Offers", products: "Products", delivery: "Delivery", microsite: "Public profile", documents: "Documents", destinations: "Contact", agenda: "Schedule", quotes: "Quotes", leads: "Requests", metrics: "Results", account: "Profile" },
+  dest: { overview: "Overview", offers: "Offers", agenda: "Schedule", clients: "Clients", business: "My business", profile: "Profile", clientEvents: "My clients' events" },
+  account: {
+    business: "My business page", micrositeHint: "Your public page: description, photos, hours and address.", documentsHint: "What backs your business for the verification team.", destinationsHint: "Where your clients' requests reach you.", organizer: "Event organizer", clientEventsHint: "The celebrations you run for your clients.", detailsIntro: "Your name, mobile number and city. Your e-mail can't be changed here.", deleteIntro: "We delete your account and take your business out of the directory: your offers are unpublished and your public profile, photos and documents are erased. This can't be undone.", deleteIntroOrganizer: "We delete your account and take your business out of the directory: your offers are unpublished and your public profile, photos, documents and the celebrations you created, with their guests, are erased. This can't be undone."
+  },
   microsite: {
     photos: {
       title: "Photos and logo", intro: "Upload files from your device: JPG, PNG or WebP up to 5 MB (iPhone HEIC photos are not accepted: export them as JPG). They show on your page once you save the profile and the team approves it.",

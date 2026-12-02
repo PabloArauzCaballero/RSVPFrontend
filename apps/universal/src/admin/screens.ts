@@ -11,3 +11,4 @@ export { TemplatesAdminScreen } from "./templates";
 export { EventTypesScreen } from "./event-types";
 export { ProductsScreen } from "./products/products-screen";
 export { PartnersScreen } from "./partners/partners-screen";
+export { AdminAccountDeleteScreen, AdminAccountDetailsScreen, AdminAccountDevicesScreen, AdminAccountPasswordScreen, AdminProfileScreen } from "./account-screen";

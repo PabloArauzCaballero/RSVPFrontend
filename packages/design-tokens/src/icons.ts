@@ -68,12 +68,14 @@ const chevronUp: readonly NavShape[] = [{ t: 'path', d: 'M6 15 L12 9 L18 15' }];
 const chevronDown: readonly NavShape[] = [{ t: 'path', d: 'M6 9 L12 15 L18 9' }];
 /** P1 · «Eventos de mis clientes»: the organizer's work for others (not the envelope of «Mi invitación»). */
 const briefcase: readonly NavShape[] = [{ t: 'rect', x: 3.5, y: 7.5, w: 17, h: 12, rx: 2 }, { t: 'path', d: 'M9 7.5 V5.5 A1 1 0 0 1 10 4.5 H14 A1 1 0 0 1 15 5.5 V7.5 M3.5 12.5 H20.5' }];
+/** U1 · «Mi ficha»: the provider's business page (a shop front: awning and door), apart from the person of «Perfil». */
+const store: readonly NavShape[] = [{ t: 'path', d: 'M4 9.5 V19.5 H20 V9.5 M3.5 9.5 L5 4.5 H19 L20.5 9.5 Z' }, { t: 'path', d: 'M10 19.5 V14.5 H14 V19.5' }];
 const lock: readonly NavShape[] = [{ t: 'rect', x: 5.5, y: 10.5, w: 13, h: 9.5, rx: 2 }, { t: 'path', d: 'M8.5 10.5 V8 A3.5 3.5 0 0 1 15.5 8 V10.5' }];
 
 export const NAV_ICONS: Readonly<Record<string, readonly NavShape[]>> = {
   home, guests: people, gifts: gift, invitation: envelope, alerts: bell, settings: sliders,
   laptop, eye, eyeOff,
-  overview: home, offers: tag, agenda: calendar, clients: people, profile: user, clientEvents: briefcase,
+  overview: home, offers: tag, agenda: calendar, clients: people, profile: user, clientEvents: briefcase, business: store,
   text, rows, undo, redo, chevronUp, chevronDown, lock,
   review: shield, catalog: grid, people, operation: sliders, more,
   plus, check, close, trash, arrow, back, refresh, copy, archive, brush, logout, moon, search, share, upload, pin, clock, source, key, device

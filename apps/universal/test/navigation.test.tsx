@@ -41,20 +41,22 @@ describe("two-level navigation", () => {
     expect(settings[0]?.key).toBe("settings");
   });
 
-  it("provider: five destinations covering all ten portal routes; admin: four groups covering all modules", () => {
+  it("provider: six destinations (U1 added Profile) covering all portal routes; admin: four groups covering all modules", () => {
     const portal = portalNav(t);
-    expect(portal.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "profile"]);
+    expect(portal.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "business", "profile"]);
     // Services, products and delivery terms are one list of offers: the two extra routes stay for shared links and light the "services" tab.
-    expect(tabKeys(portal).sort()).toEqual((Object.keys(PORTAL_ROUTES) as string[]).filter((key) => !["onboarding", "products", "delivery"].includes(key)).sort());
-    // P1: an organizer also gets «Eventos de mis clientes», last (the phone bar keeps its four destinations), opening its clients' celebrations.
+    // The account sub-screens (U1) light the Profile tab, like the host's.
+    expect(tabKeys(portal).sort()).toEqual((Object.keys(PORTAL_ROUTES) as string[]).filter((key) => !["onboarding", "products", "delivery", "accountDetails", "accountPassword", "accountDevices", "accountDelete"].includes(key)).sort());
+    // P1: an organizer also gets «Eventos de mis clientes», before the Profile; on a phone it is a row of the Profile (U1), so the bar keeps its five slots.
     const organizer = portalNav(t, { organizer: true });
-    expect(organizer.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "profile", "clientEvents"]);
-    expect(organizer[5]).toMatchObject({ label: "portal.dest.clientEvents", href: "/celebraciones" });
-    expect(barSplit(organizer.length, true)).toBe(barSplit(portal.length, true));
+    expect(organizer.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "business", "clientEvents", "profile"]);
+    expect(organizer[5]).toMatchObject({ label: "portal.dest.clientEvents", href: "/celebraciones", viaAccount: true });
+    expect(accountBar(organizer, "home")?.tabs.map((item) => item.key)).toEqual(accountBar(portal, "home")?.tabs.map((item) => item.key));
     expect(portalNav(t, { organizer: false }).map((item) => item.key)).toEqual(portal.map((item) => item.key));
     const admin = adminNav(t);
-    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
-    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).sort());
+    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation", "profile"]);
+    // The account sub-screens (U1) light the Profile tab, like the host's.
+    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).filter((key) => !["accountDetails", "accountPassword", "accountDevices", "accountDelete"].includes(key)).sort());
     // A24: Partners is a tab of "people", after users and organizations, so the destination still opens on users.
     const people = admin.find((item) => item.key === "people");
     expect(people?.tabs?.map((tab) => [tab.key, tab.href])).toEqual([["users", "/admin/usuarios"], ["organizations", "/admin/organizaciones"], ["partners", "/admin/partners"]]);
@@ -82,9 +84,9 @@ describe("two-level navigation", () => {
     expect(bar?.account.key).toBe("profile");
     expect(bar?.accountActive).toBe(false);
     for (const current of ["profile", "notifications", "preferences", "settings", "publish", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
-    // Admin and provider areas have no account destination: they keep their «Más» sheet.
-    expect(accountBar(adminNav(t), "users")).toBeNull();
-    expect(accountBar(portalNav(t), "home")).toBeNull();
+    // U1: the portal and the back office have the same bar: four destinations plus Profile, no «Más».
+    expect(accountBar(portalNav(t), "home")?.account.key).toBe("profile");
+    expect(accountBar(adminNav(t), "users")?.tabs.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
   });
 });
 

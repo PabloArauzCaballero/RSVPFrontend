@@ -1,8 +1,11 @@
 /** Portal del proveedor (F28): alta, verificación, ofertas, destinos, agenda, leads y métricas. */
 export const portalEsBO = {
   label: "Portal del proveedor",
-  nav: { label: "Secciones del portal", home: "Resumen", services: "Ofertas", products: "Productos", delivery: "Entrega", microsite: "Perfil público", documents: "Documentos", destinations: "Contacto", agenda: "Agenda", quotes: "Cotizaciones", leads: "Solicitudes", metrics: "Resultados" },
-  dest: { overview: "Resumen", offers: "Ofertas", agenda: "Agenda", clients: "Clientes", profile: "Perfil", clientEvents: "Eventos de mis clientes" },
+  nav: { label: "Secciones del portal", home: "Resumen", services: "Ofertas", products: "Productos", delivery: "Entrega", microsite: "Perfil público", documents: "Documentos", destinations: "Contacto", agenda: "Agenda", quotes: "Cotizaciones", leads: "Solicitudes", metrics: "Resultados", account: "Perfil" },
+  dest: { overview: "Resumen", offers: "Ofertas", agenda: "Agenda", clients: "Clientes", business: "Mi ficha", profile: "Perfil", clientEvents: "Eventos de mis clientes" },
+  account: {
+    business: "Mi ficha de proveedor", micrositeHint: "Tu página pública: descripción, fotos, horario y dirección.", documentsHint: "Lo que respalda tu negocio ante el equipo de verificación.", destinationsHint: "Dónde te llegan las solicitudes de tus clientes.", organizer: "Organizador de eventos", clientEventsHint: "Las celebraciones que organizas para tus clientes.", detailsIntro: "Tu nombre, celular y ciudad. Tu correo no se cambia desde aquí.", deleteIntro: "Borramos tu cuenta y retiramos tu negocio del directorio: se despublican tus ofertas y se eliminan tu perfil público, tus fotos y tus documentos. No se puede deshacer.", deleteIntroOrganizer: "Borramos tu cuenta y retiramos tu negocio del directorio: se despublican tus ofertas y se eliminan tu perfil público, tus fotos, tus documentos y las celebraciones que creaste, con sus invitados. No se puede deshacer."
+  },
   microsite: {
     photos: {
       title: "Fotos y logo", intro: "Sube los archivos desde tu dispositivo: JPG, PNG o WebP de hasta 5 MB (las fotos HEIC del iPhone no se aceptan: expórtalas como JPG). Se muestran en tu página cuando guardas el perfil y el equipo lo aprueba.",
