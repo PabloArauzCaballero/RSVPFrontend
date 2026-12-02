@@ -13,3 +13,4 @@ export { MicrositeScreen } from "./microsite-screen";
 export { ProductsScreen, ServicesScreen } from "./services-screen";
 export { QuotesScreen } from "./quotes-screen";
 export { NewProductScreen, ProductEditorScreen } from "./product-editor/product-editor-screen";
+export { ProviderAccountDeleteScreen, ProviderAccountDetailsScreen, ProviderAccountDevicesScreen, ProviderAccountPasswordScreen, ProviderProfileScreen } from "./account-screen";

@@ -76,7 +76,12 @@ export const PORTAL_LOADING = {
   leads: { kind: "list", title: "portal.leads.title" },
   metrics: { kind: "summary", title: "portal.metrics.title" },
   microsite: { kind: "form", title: "portal.microsite.title" },
-  documents: { kind: "list", title: "portal.documents.title" }
+  documents: { kind: "list", title: "portal.documents.title" },
+  account: { kind: "list", title: "host.profile.title", intro: "host.profile.intro" },
+  accountDetails: { kind: "form", title: "host.profile.details.title", intro: "host.profile.details.intro" },
+  accountPassword: { kind: "form", title: "host.profile.password.title", intro: "host.profile.password.intro" },
+  accountDevices: { kind: "list", title: "host.profile.devices.title", intro: "host.profile.devices.intro" },
+  accountDelete: { kind: "form", title: "host.profile.deleteAccount.title", intro: "host.profile.deleteAccount.intro" }
 } as const satisfies Record<PortalRoute, Profile>;
 
 interface LoadingRoute extends Profile {
