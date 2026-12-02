@@ -82,12 +82,14 @@ la interfaz, no la integración con el servidor real. La integración del servid
 ## A24 / DPA-1, opción (b) del dueño (BE #211, Identity 2.7.0)
 
 - Con `PROVIDER_SELF_SERVICE_SIGNUP` cerrado, Identity registra al organizador solo con `PLANNER` y el enrollment responde 403 `…/problems/provider-enrollment-closed` (`code: PROVIDER_ENROLLMENT_CLOSED`).
-- La tarjeta lo reconoce por el tipo o por el `code` y muestra «Tu solicitud como organizador está en revisión…» (es-BO, en-US y pt-BR en `auth.organizerProviderReview`), sin el botón.
+- La tarjeta lo reconoce por el tipo o por el `code` y muestra el aviso de `auth.organizerProviderReview` (es-BO, en-US y pt-BR), sin el botón. Texto vigente desde `8ea120e5`: «Por ahora el equipo de DOne habilita las fichas de organización de eventos. Escríbenos y te avisamos cuando la tuya esté lista:», con el correo seleccionable y «Escribir a soporte». El aviso se recuerda en memoria durante la sesión de la app (ronda 5).
 - **No se guarda en el dispositivo:** se termina cuando se abre el interruptor o un ADMIN aprueba. En la visita siguiente vuelve el botón. Solo el `…/forbidden` del ADMIN se sigue recordando.
 - Pruebas: 2 nuevas en `apps/universal/test/organizer-provider.test.tsx`; las 2 fallan con la tarjeta anterior.
 - Sin verificar: el recorrido en Chromium y en el simulador de iOS de este estado, y contra TEST con el interruptor cerrado.
 
-## Recorrido en Chromium sobre `013ba8aa` (2026-12-02)
+## Recorrido en Chromium sobre `013ba8aa` (2026-12-02) · histórico
+
+> **Histórico.** Describe el estado de `013ba8aa`, con el texto anterior de «en revisión». El estado vigente es el de `8ea120e5` y posteriores: las capturas de `despues/` se regeneraron ahí y la ronda 6 de la revisora lo recorrió de nuevo.
 
 `expo export` web con el `SessionManager`, las guardas y el `api-client` reales; la API la responden rutas de Playwright (`walk.cjs.txt`). Resultado: **89 PASS, 0 FAIL** (`despues/walk-after.log`), sin desborde horizontal, sin hallazgos críticos ni serios de axe y sin controles de menos de 44 px. Cubre:
 - **Interruptor cerrado** (403 `provider-enrollment-closed`, Identity 2.7.0): aviso «Tu solicitud como organizador está en revisión…», sin botón (`despues/organizador-en-revision-*.png`, a 390 y 375, claro y oscuro).
@@ -112,3 +114,10 @@ No verificado: TEST real con el interruptor cerrado ni el simulador de iOS.
 BE #211 se fusionó en `ff4eeec9`. `packages/contracts` se re-fijó ahí con `generate --ref ff4eeec9` (identity **2.7.0**, provider-catalog **3.16.0**, celebration 1.15.1). El tripwire `NotInContractYet` de `query-hooks/src/celebration/contract-conformance.ts` se sustituyó por las comprobaciones reales que él mismo describía (`TranslationStatus`, `AutoTranslatedLocale` y `CelebrationAutoTranslations` coinciden con el contrato). Resultados:
 - `contracts check:generated` 8/8 y vitest de contracts 6/6;
 - eslint en verde, `turbo run typecheck lint test` 69/71: los 2 restantes son la prueba de design-editor, que falló por timeouts bajo carga en paralelo y pasa 535/535 aislada (con y sin este cambio).
+
+## Reseña, ronda 6 (FE #281, head `5a911520`): LISTO PARA FUSIONAR
+
+- Hallazgo 1 (BAJA): se borra la reexportación muerta de `CONTACT_EMAIL` en `host/profile/profile-screen.tsx`. La constante solo vive en `platform/contact.ts`.
+- Hallazgo 4 (NOTA): la sección del recorrido sobre `013ba8aa` queda marcada como histórica.
+- Hallazgo 2 (BAJA), decisión del dueño: si `PROVIDER_SELF_SERVICE_SIGNUP` queda en `false` en producción, el cuerpo de la oferta (`host.organizer.enroll.body`) debería avisar de la revisión, igual que el registro. No se cambia sin esa decisión.
+- Hallazgo 3 (NOTA), verificación pendiente del integrador: en iOS, «en revisión» dura lo que vive el proceso. Si se abre el interruptor, la oferta vuelve solo después de cerrar la app del todo. Si se concede `PROVIDER`, el portal aparece al renovar el token.
