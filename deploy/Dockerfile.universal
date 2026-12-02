@@ -36,6 +36,8 @@ COPY deploy/nginx-spa.conf /tmp/nginx-spa.conf.template
 COPY deploy/nginx-api-proxy.conf /tmp/nginx-api-proxy.conf.template
 COPY deploy/render-nginx-spa.sh /tmp/render-nginx-spa.sh
 COPY deploy/nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf
+# M30 · Trusted proxies (private + Cloudflare), generated from deploy/cloudflare-ips.txt by deploy/trusted-proxies.mjs.
+COPY deploy/nginx-real-ip.conf /etc/nginx/snippets/real-ip.conf
 # Keep the upstream paired with the exported app. L19 · The script substitutes only the upstream's origin and base path,
 # never nginx's own variables; nginx resolves the host per request (see nginx-spa.conf). L20 · The /api/ proxy is a snippet
 # shared by its two locations, rendered with the same upstream.

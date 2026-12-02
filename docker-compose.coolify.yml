@@ -58,9 +58,11 @@ services:
       # Server-side calls (/r) go to the gateway. RSVP_API_INTERNAL_URL (optional) points them at Kong over a shared Docker
       # network instead of the public domain, so no second Traefik hop can drop the visitor address (B1).
       RSVP_API_URL: ${RSVP_API_INTERNAL_URL:-${NEXT_PUBLIC_API_URL}}
-      # Proxies in front of seo-web whose X-Forwarded-For entry is trusted (Traefik = 1). The visitor address is forwarded to Kong.
       # U10 · Server-side catalogue base (optional; without it the gateway URL is used, apps/seo-web/lib/catalog.ts).
       RSVP_CATALOG_URL: ${RSVP_CATALOG_URL:-}
+      # Our own proxies in front of seo-web (Traefik = 1; 0 = none, nothing forwarded). From that entry of X-Forwarded-For
+      # leftwards, private and Cloudflare addresses (deploy/cloudflare-ips.txt, M30) are skipped: the first other one is the
+      # visitor, forwarded to Kong. Cloudflare hops are never counted here.
       SEO_WEB_TRUSTED_PROXY_HOPS: ${SEO_WEB_TRUSTED_PROXY_HOPS:-1}
       # Universal links / App Links (/.well-known/apple-app-site-association y assetlinks.json). Runtime, no build: sin las
       # tres, las dos rutas responden 404 a proposito (packages/auth/src/deep-links/verification.ts). Coolify solo entrega
