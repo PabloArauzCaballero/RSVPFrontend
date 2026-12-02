@@ -3,10 +3,12 @@ import { IdentityClient, isExpired, type SessionManager, type AuthState, type De
 
 /** E1 step 3 as a screen sees it: the address (to keep the device token under it), the verified token, the new password and «remember». */
 export interface RecoveryResetInput { readonly email: string; readonly resetToken: string; readonly newPassword: string; readonly rememberDevice: boolean }
-import type { ApiClient } from "@rsvp/api-client";
+import { ApiError, type ApiClient } from "@rsvp/api-client";
 import { claimsOf, type SessionClaims } from "../platform/session";
 import { deviceTokens } from "../platform/device-tokens";
 import { trustedDeviceName } from "../platform/device-name";
+
+const STATUS_UNAUTHORIZED = 401;
 
 /** What a screen can do with the session. `state.status` is "loading" until the stored session is read. */
 export interface AuthApi {
@@ -49,6 +51,11 @@ export interface AuthApi {
   /** A valid access token for handing the session to the app's own web view (renewed first when stale); null when signed out. Never log it. */
   freshAccessToken(): Promise<string | null>;
   retrySession(): Promise<void>;
+  /**
+   * P1: an organizer created before Identity 2.6.0 (PLANNER without PROVIDER) adds PROVIDER to its own account, then the session is
+   * renewed so its token carries the role (the portal opens at once). Rejects with the ApiError of Identity (403 without PLANNER).
+   */
+  enrollAsProvider(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -131,7 +138,20 @@ export function AuthProvider({ manager, identityClient, children }: PropsWithChi
         if (isExpired(session.accessToken)) { try { await manager.refresh(); } catch { return null; } }
         return manager.tokenStore.getAccessToken();
       },
-      retrySession: async () => { await manager.restore(); }
+      retrySession: async () => { await manager.restore(); },
+      enrollAsProvider: async () => {
+        // The page may have been open longer than the access token lives (15 min): renew a stale token first, and once more if
+        // Identity still answers 401 (a token revoked or expired in flight). A second 401 means the session is gone.
+        const current = await accessToken();
+        if (isExpired(current)) await manager.refresh();
+        try { await identity.enrollAsProvider(await accessToken()); }
+        catch (error) {
+          if (!(error instanceof ApiError) || error.status !== STATUS_UNAUTHORIZED) throw error;
+          await manager.refresh();
+          await identity.enrollAsProvider(await accessToken());
+        }
+        await manager.refresh();
+      }
     };
   }, [manager, identityClient, state]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -160,7 +180,8 @@ export function StaticAuthProvider({ claims, children }: PropsWithChildren<{ rea
     resendVerification: async () => undefined,
     signOut: async () => undefined,
     freshAccessToken: async () => null,
-    retrySession: async () => undefined
+    retrySession: async () => undefined,
+    enrollAsProvider: async () => { throw new Error("Static session"); }
   }), [claims]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

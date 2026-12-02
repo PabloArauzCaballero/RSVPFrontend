@@ -74,6 +74,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/auto-translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Machine translations of the celebration (L3) */
+        get: operations["getAutoTranslations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/collaborators/{userId}": {
         parameters: {
             query?: never;
@@ -695,6 +712,20 @@ export interface components {
             /** Format: uuid */
             id?: string;
         };
+        AutoTranslatedLocale: {
+            /** @description Machine translation of the published design's blocks; empty without a published design. */
+            blocks: components["schemas"]["DesignBlockTranslations"];
+            /** @description Top-level keys of content whose texts the machine translated, each with its whole translated value (the shape translations[locale] takes). Keys without translatable prose are absent. */
+            content: {
+                [key: string]: unknown;
+            };
+            locale: string;
+            /** @description Keys of translations[locale] the host wrote by hand; they win over the machine and are never overwritten. */
+            manualKeys: string[];
+            status: components["schemas"]["TranslationStatus"];
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
         Celebration: {
             /**
              * @description What the asking actor may do
@@ -746,7 +777,7 @@ export interface components {
             templateId?: string | null;
             timeZone: string;
             translations: {
-                [key: string]: Record<string, never>;
+                [key: string]: components["schemas"]["CelebrationTranslation"];
             };
             /** Format: date-time */
             updatedAt?: string;
@@ -759,6 +790,15 @@ export interface components {
             celebrationId: string;
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+        };
+        CelebrationAutoTranslations: {
+            /** Format: uuid */
+            celebrationId: string;
+            defaultLocale: string;
+            /** @description False when the server has no translation engine: nothing is translated automatically. */
+            enabled: boolean;
+            /** @description One entry per chosen language other than the default one that the engine writes. */
+            locales: components["schemas"]["AutoTranslatedLocale"][];
         };
         CelebrationSettings: {
             /** Format: date-time */
@@ -776,6 +816,12 @@ export interface components {
             /** @enum {string} */
             unregisteredRsvpMode: "AUTO_ACCEPT" | "RESTRICTED";
         };
+        /** @description Overrides of the content in one language other than the default one (same keys as content; dates, times, hostContact and locations are not translated). 1.13.0: `blocks` translates the design. */
+        CelebrationTranslation: {
+            blocks?: components["schemas"]["DesignBlockTranslations"];
+        } & {
+            [key: string]: unknown;
+        };
         Collaborator: {
             /** @enum {string} */
             role: "CO_HOST" | "VIEWER";
@@ -789,18 +835,33 @@ export interface components {
             };
             /** @default BOB */
             currency: string;
-            /** @default es-BO */
+            /**
+             * @description One of es-BO, en-US, pt-BR when it adds a language (1.15.0).
+             * @default es-BO
+             */
             defaultLocale: string;
             eventTypeCode: string;
             /** Format: uuid */
             organizationId?: string | null;
             slug: string;
+            /** @description 1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid. */
             supportedLocales?: string[];
             /** @default America/La_Paz */
             timeZone: string;
             translations?: {
-                [key: string]: Record<string, never>;
+                [key: string]: components["schemas"]["CelebrationTranslation"];
             };
+        };
+        /** @description The text of one block of the design in this language. A block without an entry shows the design's own text. */
+        DesignBlockTranslation: {
+            /** @description Replaces config.label of a button, rsvpCta or giftsCta block. Not blank. 60 is the largest label of any block; the client applies the block type's own limit (button 60, rsvpCta and giftsCta 40). */
+            label?: string;
+            /** @description Replaces config.text of a heading, text or quote block. Not blank. 5000 is the largest text of any block; the client applies the block type's own limit (heading 200, quote 1000, text 5000). */
+            text?: string;
+        };
+        /** @description 1.13.0 (M7): the texts of the design blocks in this language, keyed by block id (DesignId of Template/Media). Ids the design no longer has are kept and ignored. 422 INVALID_BLOCK_TRANSLATION when malformed, also for null (omit the key to remove every design text of the locale). 1.14.0: moderation addresses an entry only as path:blocks.<blockId>[.text|.label]; the public view never serves an entry without text and label. */
+        DesignBlockTranslations: {
+            [key: string]: components["schemas"]["DesignBlockTranslation"];
         };
         DesignReference: {
             /** Format: uuid */
@@ -827,15 +888,17 @@ export interface components {
                 [key: string]: unknown;
             };
             currency?: string;
+            /** @description One of es-BO, en-US, pt-BR when it adds a language (1.15.0). */
             defaultLocale?: string;
             /** @description D-1: let search engines index the public page (true) or keep it noindex and out of the sitemap (false). */
             searchIndexing?: boolean;
             /** @description Immutable once published (409 SLUG_IMMUTABLE) */
             slug?: string;
+            /** @description 1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid. */
             supportedLocales?: string[];
             timeZone?: string;
             translations?: {
-                [key: string]: Record<string, never> | null;
+                [key: string]: components["schemas"]["CelebrationTranslation"] | null;
             };
         };
         ElementRef: {
@@ -955,6 +1018,9 @@ export interface components {
             celebrationId?: string;
             /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0). */
             content?: {
+                /** @description 1.13.0 (M7): present only when the language served has a translation of the design; the client prefers it over the design's text, block by block. */
+                blocks?: components["schemas"]["DesignBlockTranslations"];
+            } & {
                 [key: string]: unknown;
             };
             currency?: string;
@@ -972,6 +1038,7 @@ export interface components {
             hiddenElements?: components["schemas"]["ElementRef"][];
             /** @description D-1: true only when the host allowed indexing; otherwise clients must send noindex. */
             indexable?: boolean;
+            /** @description Language served: `lang`, else the best Accept-Language match among availableLocales, else the default language. */
             locale?: string;
             localTimes?: {
                 [key: string]: components["schemas"]["LocalDateTime"];
@@ -981,6 +1048,8 @@ export interface components {
             slug?: string;
             templateId?: string | null;
             timeZone?: string;
+            /** @description 1.15.0 (L3): state of the machine translation of `locale`. */
+            translationStatus?: components["schemas"]["TranslationStatus"];
             version?: number;
         };
         PublicPageStatus: {
@@ -1138,6 +1207,11 @@ export interface components {
             name?: string;
             requiredFieldsForPublish?: string[];
         };
+        /**
+         * @description 1.15.0 (L3): state of the automatic translation of a language. ORIGINAL: the language the host wrote in. TRANSLATING: queued or running; texts not translated yet are in the original language. READY: every text `content` has now has its machine or hand-written translation (1.15.1: a text saved a moment ago, whose job is not queued yet, is TRANSLATING). UNAVAILABLE: no engine on the server, the job kept failing, or a language the engine does not write; texts without a hand-written translation are in the original language.
+         * @enum {string}
+         */
+        TranslationStatus: "ORIGINAL" | "TRANSLATING" | "READY" | "UNAVAILABLE";
     };
     responses: never;
     parameters: {
@@ -1555,6 +1629,48 @@ export interface operations {
                 };
             };
             /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAutoTranslations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the engine wrote, per language */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CelebrationAutoTranslations"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The celebration is not yours (never 403) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3458,7 +3574,10 @@ export interface operations {
     };
     getPublicCelebration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 1.15.0 (L3): language to serve (es-BO, en-US, pt-BR). Wins over Accept-Language; a language the celebration does not have falls back to its default language. Longer than 35 characters is 400. */
+                lang?: string;
+            };
             header?: {
                 /** @description Best supported match wins; unsupported falls back to the default locale. */
                 "Accept-Language"?: string;
@@ -3473,13 +3592,24 @@ export interface operations {
             /** @description The whole public page in one read (read model) */
             200: {
                 headers: {
+                    /** @description public, max-age=60, stale-while-revalidate=300; public, max-age=5 while translationStatus is TRANSLATING */
+                    "Cache-Control"?: string;
                     "Content-Language"?: string;
-                    /** @description Aggregate version, to send back in If-Match */
+                    /** @description Weak tag of this representation, W/"<version>-<digest>" (1.15.1): changes with the language, the machine translation and moderation, not only with the projection version. For cache revalidation only; never an If-Match value */
                     ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PublicCelebration"];
+                };
+            };
+            /** @description `lang` longer than 35 characters (BAD_REQUEST) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Not published (reveals nothing) */

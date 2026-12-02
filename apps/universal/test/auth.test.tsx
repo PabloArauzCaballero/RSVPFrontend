@@ -228,6 +228,15 @@ describe("REQ-F05-01 · sign up and recovery", () => {
     setup(<RedirectIfSignedIn returnTo={null} newAccount><p>formulario</p></RedirectIfSignedIn>, {}, returning);
     await waitFor(() => expect(screen.getByText("redirect:/celebraciones")).toBeTruthy());
   });
+  it("P1: a new organizer lands on the sign-up of its provider profile, not on the host's first step", async () => {
+    const created = setup(<RedirectIfSignedIn returnTo={null} newAccount><p>formulario</p></RedirectIfSignedIn>, { "POST /identity/auth/register": () => ({ id: "u", email: "o@x.co", roles: ["PLANNER", "PROVIDER"], ...tokenResponse(["PLANNER", "PROVIDER"]) }) });
+    expect(await screen.findByText("formulario")).toBeTruthy();
+    await created.manager.register({ email: "o@x.co", password: "correct-horse-battery", role: "PLANNER" });
+    await waitFor(() => expect(screen.getByText("redirect:/portal/alta")).toBeTruthy());
+    cleanup();
+    setup(<RedirectIfSignedIn returnTo={null} newAccount><p>formulario</p></RedirectIfSignedIn>, {}, createMemorySessionStore(sessionFromTokens(tokenResponse(["PLANNER", "PROVIDER"]))));
+    await waitFor(() => expect(screen.getByText("redirect:/portal")).toBeTruthy());
+  });
   it("409: the e-mail already exists, with a way out", async () => {
     setup(<RegisterScreen onNavigate={vi.fn()} />, { "POST /identity/auth/register": () => new HttpFailure(409, { title: "Conflict" }) });
     fillSignUp(); press("Crear mi cuenta");
@@ -327,6 +336,9 @@ describe("REQ-F05-03 · route guards", () => {
     expect(destinationAfterSignIn(["HOST"], "/login")).toBe("/celebraciones");
     expect(destinationAfterSignIn([], null)).toBe("/invitacion");
     expect(firstStepFor(["HOST"])).toBe("/onboarding/1"); expect(firstStepFor(["PLANNER"])).toBe("/onboarding/1"); expect(firstStepFor(["PROVIDER"])).toBe("/portal"); expect(firstStepFor([])).toBeNull();
+    // P1: a new organizer (Identity 2.6.0) creates its provider profile first; its usual home is the portal, and it may still go back to its clients' events.
+    expect(firstStepFor(["PLANNER", "PROVIDER"])).toBe("/portal/alta"); expect(homeFor(["PLANNER", "PROVIDER"])).toBe("/portal");
+    expect(destinationAfterSignIn(["PLANNER", "PROVIDER"], null)).toBe("/portal"); expect(destinationAfterSignIn(["PLANNER", "PROVIDER"], "/celebraciones")).toBe("/celebraciones");
     expect(loginHref("/preview?c=1")).toBe("/login?returnTo=%2Fpreview%3Fc%3D1"); expect(loginHref("//evil")).toBe("/login"); expect(loginHref(null)).toBe("/login");
     expect(currentLocation("/preview", { c: ["a", "b"], returnTo: "/x", empty: undefined })).toBe("/preview?c=a");
     expect(currentLocation("/editor/general", { section: "general", c: "abc-123" })).toBe("/editor/general?c=abc-123");

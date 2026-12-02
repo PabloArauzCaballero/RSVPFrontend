@@ -15,10 +15,20 @@ const NAV: readonly { readonly key: string; readonly tabs: readonly PortalRoute[
   { key: "profile", tabs: ["microsite", "documents", "destinations"] }
 ];
 
-export const portalNav = (t: Translate): NavItem[] => NAV.map((destination) => {
-  const tabs = destination.tabs.map((key) => ({ key, label: t(`portal.nav.${key}`), href: PORTAL_ROUTES[key] }));
-  return { key: destination.key, label: t(`portal.dest.${destination.key}`), href: tabs[0]?.href ?? PORTAL_ROUTES.home, tabs };
-});
+/** P1: «Eventos de mis clientes», the celebrations an organizer runs for its clients (the host screens it keeps through PLANNER). */
+export const CLIENT_EVENTS_ROUTE = "/celebraciones";
+
+/** The portal's destinations. An organizer (PLANNER + PROVIDER, P1) also gets «Eventos de mis clientes» (last), which opens the host screens. */
+export const portalNav = (t: Translate, options: { readonly organizer?: boolean } = {}): NavItem[] => {
+  const items: NavItem[] = NAV.map((destination) => {
+    const tabs = destination.tabs.map((key) => ({ key, label: t(`portal.nav.${key}`), href: PORTAL_ROUTES[key] }));
+    return { key: destination.key, label: t(`portal.dest.${destination.key}`), href: tabs[0]?.href ?? PORTAL_ROUTES.home, tabs };
+  });
+  if (!options.organizer) return items;
+  const label = t("portal.dest.clientEvents");
+  // Last, so the phone's bottom bar keeps its four destinations and the organizer finds it under «Más» (and on the portal home).
+  return [...items, { key: "clientEvents", label, href: CLIENT_EVENTS_ROUTE, tabs: [{ key: "clientEvents", label, href: CLIENT_EVENTS_ROUTE }] }];
+};
 
 /** The three legacy offer links highlight the same tab. */
 export function portalActiveRoute(current: PortalRoute): PortalRoute {

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { spacing } from "@rsvp/design-tokens";
 import { useMyProviders, useProviderProfile, type Provider } from "@rsvp/query-hooks";
+import { isOrganizer } from "@rsvp/auth";
 import { LoadingContent } from "../platform/loading-content";
 import { PORTAL_LOADING } from "../platform/loading-profiles";
 import { useApiClient, useClaims, useT } from "../platform/providers";
@@ -65,7 +66,8 @@ export function PortalScreen({ title, intro, back, current, requireProvider = tr
   const client = useApiClient();
   const { providerId } = useProviderId();
   const profile = useProviderProfile(client, providerId ?? undefined);
-  const nav = portalNav(t);
+  const { roles } = useClaims();
+  const nav = portalNav(t, { organizer: isOrganizer(roles) });
   // Services, products and delivery terms are one list of offers: the three routes stay (shared links) and light the one tab.
   const active = portalActiveRoute(current);
   const [header, setHeader] = useState<HeaderSpec | null>(null);

@@ -101,6 +101,7 @@ export function LegacyRegisterScreen({ onNavigate, returnTo = null }: AuthScreen
               <ChoiceRow key={option.role} testID={`register-role-${option.role}`} title={t(option.title)} hint={t(option.hint)} selected={draft.role === option.role} disabled={busy} onSelect={() => set("role")(option.role)} />
             ))}
           </View>
+          {draft.role === "PLANNER" ? <Text style={authStyles.hint} accessibilityLiveRegion="polite" testID="register-planner-notice">{t("auth.rolePlannerNotice")}</Text> : null}
           {draft.role === "PLANNER" ? (
             <AuthField label={t("auth.organizationPlanner")} hint={t("auth.organizationPlannerHint")} autoCapitalize="words" autoComplete="organization" textContentType="organizationName" {...next} {...field("organizationName")} />
           ) : null}
