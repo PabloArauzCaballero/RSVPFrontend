@@ -5,7 +5,6 @@ import { hasSectionContent, readContent, sectionForPath, themeFromTemplate, type
 import { createTranslator, defaultLocale } from "@rsvp/i18n/server";
 import { PublicCelebration } from "../../../../components/public-celebration";
 import { loadPublicPage, type PublicPage } from "../../../../lib/celebration";
-import { showMarketplaceEntry } from "../../../../lib/marketplace";
 import { requestedLanguage, uiLocale } from "../../../../lib/locale";
 import { celebrationMetadata } from "../../../../lib/metadata";
 
@@ -39,5 +38,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CelebrationSectionPage(props: Props) {
   const found = await load(props);
   if (!found) notFound();
-  return <PublicCelebration page={found.page} only={found.section} providersEntry={await showMarketplaceEntry()} />;
+  return <PublicCelebration page={found.page} only={found.section} />;
 }
