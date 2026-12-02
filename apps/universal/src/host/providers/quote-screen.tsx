@@ -15,7 +15,7 @@ import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, hostProviderPath, hostProvidersListPath, withCelebration } from "../routes";
 import { ActionButton, Field, Notice, useStyles } from "../ui";
 import { celebrationCity, Placeholder, StateBlock } from "./parts";
-import { clearQuoteDraft, quoteDraftKey, readQuoteDraft, saveQuoteDraft } from "./quote-draft";
+import { clearQuoteDraft, quoteDraftKey, readQuoteDraft, saveQuoteDraft, shouldKeepQuoteDraft } from "./quote-draft";
 
 /**
  * P2 · «Pedir cotización» from the host's app: POST /providers/{id}/quotes with the host's own session. The event's date (in the celebration's zone), city and an
@@ -58,7 +58,7 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
   const [selected, setSelected] = useState<readonly string[]>(() => kept?.selected ?? (partner.listings.length === 1 && partner.listings[0] ? [partner.listings[0].listingId] : []));
   // Every change is kept for this app session, so signing in again (session ended) brings the host back to what they wrote.
   // Only for a signed-in person: when the session ends with the form open, the key would turn anonymous and the contact would be copied there.
-  useEffect(() => { if (userId && (Object.keys(draft).length || selected.length)) saveQuoteDraft(draftKey, { fields: draft, selected }); }, [userId, draftKey, draft, selected]);
+  useEffect(() => { const next = { fields: draft as Readonly<Record<string, string>>, selected }; if (shouldKeepQuoteDraft(userId, next)) saveQuoteDraft(draftKey, next); }, [userId, draftKey, draft, selected]);
   const [errors, setErrors] = useState<Partial<Record<QuoteField, string>>>({});
   const [receipt, setReceipt] = useState<{ readonly receipt: QuoteReceipt; readonly email: string } | null>(null);
   const err = (field: QuoteField): string | undefined => (errors[field] ? t(`quote.errors.${errors[field]}`) : undefined);

@@ -16,6 +16,13 @@ const drafts = new Map<string, QuoteDraft>();
 export const quoteDraftKey = (userId: string | null, celebrationId: string, slug: string): string => `${userId ?? "anonymous"}|${celebrationId}|${slug}`;
 /** Tests: how many drafts are kept (none may be anonymous). */
 export const quoteDraftKeys = (): readonly string[] => [...drafts.keys()];
+/**
+ * PF-1 (review of FE #282): only a signed-in person's draft is kept, and only once something was typed or picked. Without a session nothing is
+ * saved, so no `anonymous|…` copy of a contact can outlive the session. In the app the form is replaced by «sin acceso» when the session ends;
+ * this rule is the defence in depth, kept pure so a test fails if it is removed.
+ */
+export const shouldKeepQuoteDraft = (userId: string | null | undefined, draft: QuoteDraft): boolean =>
+  Boolean(userId) && (Object.keys(draft.fields).length > 0 || draft.selected.length > 0);
 export const readQuoteDraft = (key: string): QuoteDraft | undefined => drafts.get(key);
 export const saveQuoteDraft = (key: string, draft: QuoteDraft): void => { drafts.set(key, draft); };
 export const clearQuoteDraft = (key: string): void => { drafts.delete(key); };
