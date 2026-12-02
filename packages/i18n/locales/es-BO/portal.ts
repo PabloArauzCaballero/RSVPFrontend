@@ -4,7 +4,7 @@ export const portalEsBO = {
   nav: { label: "Secciones del portal", home: "Resumen", services: "Ofertas", products: "Productos", delivery: "Entrega", microsite: "Perfil público", documents: "Documentos", destinations: "Contacto", agenda: "Agenda", quotes: "Cotizaciones", leads: "Solicitudes", metrics: "Resultados", account: "Perfil" },
   dest: { overview: "Resumen", offers: "Ofertas", agenda: "Agenda", clients: "Clientes", business: "Mi ficha", profile: "Perfil", clientEvents: "Eventos de mis clientes" },
   account: {
-    business: "Mi ficha de proveedor", micrositeHint: "Tu página pública: descripción, fotos, horario y dirección.", documentsHint: "Lo que respalda tu negocio ante el equipo de verificación.", destinationsHint: "Dónde te llegan las solicitudes de tus clientes."
+    business: "Mi ficha de proveedor", micrositeHint: "Tu página pública: descripción, fotos, horario y dirección.", documentsHint: "Lo que respalda tu negocio ante el equipo de verificación.", destinationsHint: "Dónde te llegan las solicitudes de tus clientes.", organizer: "Organizador de eventos", clientEventsHint: "Las celebraciones que organizas para tus clientes."
   },
   microsite: {
     photos: {

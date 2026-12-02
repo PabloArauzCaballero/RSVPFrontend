@@ -5,12 +5,15 @@ import { AccountDeleteScreen, AccountDetailsScreen, AccountDevicesScreen, Accoun
 import { accountRoutes, type AccountArea } from "../account/profile/area";
 import { AccountProfileScreen } from "../account/profile/profile-screen";
 import { SettingsGroup, SettingsRow } from "../account/profile/rows";
+import { CELEBRATION_LIST, HOST_ROUTES } from "../host/routes";
 import { useClaims, useT } from "../platform/providers";
 import { PORTAL_ROUTES, portalNav } from "./routes";
 
 /**
  * U1 · The Profile of the provider portal: the host's Profile (the shared one: account, security, language, theme, help, sign-out) plus
- * «Mi ficha de proveedor» (public profile, documents, contact).
+ * «Mi ficha de proveedor» (public profile, documents, contact). An organizer (PLANNER + PROVIDER, P1) also gets «Organizador»: the events
+ * of its clients and its teams, the host screens it keeps through PLANNER. A provider without PLANNER never sees that group, and the
+ * host's route guard refuses those addresses to it anyway.
  */
 
 function useProviderArea(): { readonly area: AccountArea; readonly organizer: boolean; readonly go: (href: string) => void } {
@@ -23,7 +26,7 @@ function useProviderArea(): { readonly area: AccountArea; readonly organizer: bo
 
 export function ProviderProfileScreen(): ReactNode {
   const t = useT();
-  const { area, go } = useProviderArea();
+  const { area, organizer, go } = useProviderArea();
   return (
     <AccountProfileScreen area={area} onNavigate={go} slots={{
       roleGroups: [
@@ -31,7 +34,14 @@ export function ProviderProfileScreen(): ReactNode {
           <SettingsRow icon="business" label={t("portal.nav.microsite")} hint={t("portal.account.micrositeHint")} onPress={() => go(PORTAL_ROUTES.microsite)} testID="row-microsite" />
           <SettingsRow icon="upload" label={t("portal.nav.documents")} hint={t("portal.account.documentsHint")} onPress={() => go(PORTAL_ROUTES.documents)} testID="row-documents" />
           <SettingsRow icon="share" label={t("portal.nav.destinations")} hint={t("portal.account.destinationsHint")} onPress={() => go(PORTAL_ROUTES.destinations)} testID="row-destinations" />
-        </SettingsGroup>
+        </SettingsGroup>,
+        organizer ? (
+          <SettingsGroup key="organizer" title={t("portal.account.organizer")} testID="profile-organizer">
+            <SettingsRow icon="clientEvents" label={t("portal.dest.clientEvents")} hint={t("portal.account.clientEventsHint")} onPress={() => go(CELEBRATION_LIST)} testID="row-client-events" />
+            <SettingsRow icon="people" label={t("host.profile.rows.organizations")} onPress={() => go(HOST_ROUTES.organizations)} testID="row-organizations" />
+            <SettingsRow icon="invitation" label={t("host.profile.rows.invitations")} onPress={() => go(HOST_ROUTES.invitations)} testID="row-invitations" />
+          </SettingsGroup>
+        ) : null
       ]
     }} />
   );

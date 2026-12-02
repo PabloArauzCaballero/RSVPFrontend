@@ -125,6 +125,51 @@ describe("provider: the phone bar and the Profile", () => {
   });
 });
 
+describe("organizer (PLANNER + PROVIDER): the provider's Profile plus its clients' events", () => {
+  const ORGANIZER: SessionClaims = { userId: "u-org", roles: ["PLANNER", "PROVIDER"], organizationIds: ["o-1"] };
+
+  it("the bar is the provider's (five slots); «Eventos de mis clientes» is in the sidebar and, on a phone, in the Profile", () => {
+    const nav = portalNav(es, { organizer: true });
+    expect(accountBar(nav, "home")?.tabs.map((item) => item.label)).toEqual(["Resumen", "Ofertas", "Agenda", "Clientes"]);
+    expect(accountBar(nav, "home")?.account.label).toBe("Perfil");
+    expect(nav.map((item) => item.label)).toEqual(["Resumen", "Ofertas", "Agenda", "Clientes", "Mi ficha", "Eventos de mis clientes", "Perfil"]);
+  });
+
+  it("the Profile adds «Organizador de eventos» after «Mi ficha de proveedor», with its clients' events and its teams", async () => {
+    renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, ORGANIZER);
+    await screen.findByTestId("profile-name");
+    expect(groupTitles()).toEqual([es("host.profile.sections.account"), es("host.profile.sections.preferences"), es("portal.account.business"), es("portal.account.organizer"), es("host.profile.sections.help")]);
+    const group = within(screen.getByTestId("profile-organizer"));
+    expect(group.getByTestId("row-client-events").textContent).toContain(es("portal.dest.clientEvents"));
+    // The host's own groups still do not leak in.
+    expect(screen.queryByTestId("profile-celebrations")).toBeNull();
+    expect(screen.queryByTestId("profile-inbox")).toBeNull();
+    expect(within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent)).toEqual(["Resumen", "Ofertas", "Agenda", "Clientes", "Perfil"]);
+  });
+
+  it.each([["row-client-events", "/celebraciones?lista=1"], ["row-organizations", "/organizaciones"], ["row-invitations", "/invitaciones"]])("%s opens %s (host screens an organizer keeps through PLANNER)", async (row, href) => {
+    renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, ORGANIZER);
+    await screen.findByTestId("profile-name");
+    fireEvent.click(screen.getByTestId(row));
+    expect(routerCalls).toEqual([{ method: "push", target: href }]);
+    expect(decideRoute(ORGANIZER.roles, "host").type).toBe("allow");
+  });
+
+  it("a provider without PLANNER never gets the organizer group (and the host guard would refuse it anyway)", async () => {
+    renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, PROVIDER);
+    await screen.findByTestId("profile-name");
+    expect(screen.queryByTestId("profile-organizer")).toBeNull();
+    expect(decideRoute(PROVIDER.roles, "host").type).toBe("forbidden");
+  });
+
+  it("reads in English", async () => {
+    renderApp(<ProviderProfileScreen />, fakeClient(handlers).client, ORGANIZER, "en-US");
+    await screen.findByTestId("profile-name");
+    expect(groupTitles()).toContain(en("portal.account.organizer"));
+    expect(screen.getByTestId("row-client-events").textContent).toContain(en("portal.dest.clientEvents"));
+  });
+});
+
 describe("route guards do not move", () => {
   it.each([
     [["PROVIDER"], "provider", "allow"], [["PROVIDER"], "admin", "forbidden"], [["PROVIDER"], "host", "forbidden"],
