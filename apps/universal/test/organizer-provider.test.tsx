@@ -3,7 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { Linking } from "react-native";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens, type Role } from "@rsvp/auth";
-import { OrganizerProviderCard } from "../src/host/organizer-provider-card";
+import { OrganizerProviderCard, forgetOrganizerReviews } from "../src/host/organizer-provider-card";
 import { OnboardingScreen, OverviewScreen } from "../src/provider/overview-screen";
 import { resetRouter, routerCalls } from "./stubs/expo-router";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
@@ -23,7 +23,7 @@ const FORBIDDEN = { type: "https://rsvp.local/problems/forbidden", title: "Forbi
 const SUSPENDED = { type: "https://rsvp.local/problems/account-suspended", title: "This account is suspended", status: 403 };
 /** Identity 2.7.0 (A24 / DPA-1, option b): PROVIDER_SELF_SERVICE_SIGNUP is closed and an administrator reviews the organizer's PROVIDER. */
 const UNDER_REVIEW = { type: "https://rsvp.local/problems/provider-enrollment-closed", title: "Provider self-service enrollment is closed: an administrator reviews it", status: 403, code: "PROVIDER_ENROLLMENT_CLOSED" };
-const REVIEW_ES = "Tu solicitud como organizador está en revisión. Cuando el equipo de DOne la apruebe, podrás crear tu ficha de proveedor desde aquí.";
+const REVIEW_ES = "Por ahora el equipo de DOne habilita las fichas de organización de eventos. Escríbenos y te avisamos cuando la tuya esté lista:";
 
 /**
  * The card inside the real provider stack. With `withSignIn`, the sign-in page's real guard (RedirectIfSignedIn) is mounted beside it:
@@ -41,7 +41,7 @@ function signedIn(roles: Role[], handlers: Record<string, Handler> = {}, lifetim
   return { manager, calls, navigate };
 }
 
-beforeEach(() => { resetSecureStore(); localStorage.clear(); resetRouter(); });
+beforeEach(() => { resetSecureStore(); localStorage.clear(); resetRouter(); forgetOrganizerReviews(); });
 
 describe("P1 · the organizer on its clients' events", () => {
   it("an organizer (PLANNER + PROVIDER) gets the way back to its provider portal and no offer", async () => {
@@ -122,7 +122,9 @@ describe("P1 · the organizer on its clients' events", () => {
   it("a 403 (an administrator blocked the provider role) says so, hides the button and is remembered on this device", async () => {
     const blocked = signedIn(["PLANNER"], { "POST /identity/users/me/provider-enrollment": () => new HttpFailure(403, FORBIDDEN) });
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
-    expect(await screen.findByText("Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos a contacto@doneapp.events.")).toBeTruthy();
+    expect(await screen.findByText("Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos:")).toBeTruthy();
+    // The address is visible and selectable, for a phone where mailto: opens nothing.
+    expect(screen.getByTestId("organizer-enroll-refused-email").textContent).toBe("contacto@doneapp.events");
     // Not a dead end: the notice says where to write and opens the e-mail to support.
     const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Escribir a soporte" }));
@@ -146,6 +148,12 @@ describe("P1 · the organizer on its clients' events", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Crear mi ficha de proveedor" }));
     expect(await screen.findByText(REVIEW_ES)).toBeTruthy();
     expect(screen.getByTestId("organizer-enroll-review")).toBeTruthy();
+    // It invents no request: it says how to reach the team, with the address and the same 44 pt way to write.
+    expect(screen.getByTestId("organizer-enroll-review-email").textContent).toBe("contacto@doneapp.events");
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Escribir a soporte" }));
+    expect(open).toHaveBeenCalledWith("mailto:contacto@doneapp.events");
+    open.mockRestore();
     expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
     // Neither the administrator's block nor a connection failure.
     expect(screen.queryByTestId("organizer-enroll-refused")).toBeNull();
@@ -154,7 +162,14 @@ describe("P1 · the organizer on its clients' events", () => {
     expect(closed.manager.getState().session?.roles).toEqual(["PLANNER"]);
     expect(Object.keys(localStorage).filter((key) => key.includes("enroll-refused"))).toHaveLength(0);
     cleanup();
-    // Next visit, once an administrator approved or the switch opened: the button is back and the enrollment goes through.
+    // Back on the list in the same app session: still the notice, not the offer again, and Identity is not asked on every visit.
+    const sameSession = signedIn(["PLANNER"]);
+    expect(await screen.findByTestId("organizer-enroll-review")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Crear mi ficha de proveedor" })).toBeNull();
+    expect(sameSession.calls.filter((call) => call.path === "/identity/users/me/provider-enrollment")).toHaveLength(0);
+    cleanup();
+    // A fresh app start, once an administrator approved or the switch opened: the button is back and the enrollment goes through.
+    forgetOrganizerReviews();
     const reopened = signedIn(["PLANNER"], {
       "POST /identity/users/me/provider-enrollment": () => ({ roles: ["PLANNER", "PROVIDER"] }),
       "POST /identity/auth/refresh": () => tokens(["PLANNER", "PROVIDER"], "n".repeat(40))

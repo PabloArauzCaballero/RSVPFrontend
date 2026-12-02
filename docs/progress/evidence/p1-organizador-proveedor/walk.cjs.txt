@@ -21,7 +21,7 @@ async function context(browser, { width, height, scheme, roles, hasProvider = fa
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
     if (p === '/identity/auth/logout') { currentRoles = null; return route.fulfill({ status: 204, body: '' }); }
     if (p === '/identity/auth/refresh') return currentRoles ? json(200, { accessToken: jwt(currentRoles), tokenType: 'Bearer', expiresIn: 3600 }) : json(401, { title: 'Unauthorized', status: 401 });
-    if (p === '/identity/users/me/provider-enrollment' && m === 'POST' && enrollFailure) return json(enrollFailure.status, { type: enrollFailure.type, title: 'Refused', status: enrollFailure.status });
+    if (p === '/identity/users/me/provider-enrollment' && m === 'POST' && enrollFailure) return json(enrollFailure.status, { type: enrollFailure.type, title: 'Refused', status: enrollFailure.status, ...(enrollFailure.code ? { code: enrollFailure.code } : {}) });
     if (p === '/identity/users/me/provider-enrollment' && m === 'POST') { currentRoles = enrolled ?? currentRoles; return json(200, { roles: currentRoles, accessToken: jwt(currentRoles), tokenType: 'Bearer', expiresIn: 900 }); }
     if (p === '/identity/auth/registration/email-code' && m === 'POST') return route.fulfill({ status: 202, body: '' });
     if (p === '/identity/auth/registration/email-code/verify') return json(200, { proof: 'p'.repeat(43), expiresAt: new Date(Date.now() + 1800000).toISOString() });
@@ -67,7 +67,7 @@ async function registro(browser, size, scheme) {
   const text = await page.locator('body').innerText();
   if (variant === 'after') {
     check(text.includes('Ofrezco organización de eventos como servicio profesional: aparezco en el marketplace'), `${name}: la opción dice que es un servicio profesional del marketplace`);
-    check(text.includes('Tu cuenta será de proveedor en «Organizadores de eventos»'), `${name}: aviso visible al elegir «Ayudo a organizar»`);
+    check(text.includes('Tu ficha en «Organizadores de eventos» pasa por la revisión del equipo de DOne'), `${name}: aviso visible al elegir «Ayudo a organizar»`);
   }
   await overflow(page, name); await smallTargets(page, name); await axe(page, name);
   await ctx.close();
@@ -102,7 +102,8 @@ async function shot(browser, size, scheme, opts, path, name, wait) {
       await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/portal', 'portal-menu-mas', async (p) => { await p.getByRole('button', { name: 'Más' }).click({ timeout: 30000 }); await p.getByText('Eventos de mis clientes').last().waitFor(); });
       await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'] }, '/portal/alta', 'alta-ficha-organizador', (p) => p.getByText('Categoría: Organizadores de eventos').first().waitFor({ timeout: 30000 }));
       await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/celebraciones', 'eventos-de-mis-clientes', (p) => p.getByText('Tu portal de proveedor').first().waitFor({ timeout: 30000 }));
-      await shot(browser, size, scheme, { roles: ['PLANNER'], enrollFailure: { status: 403, type: 'https://rsvp.local/problems/forbidden' } }, '/celebraciones', 'organizador-bloqueado-por-admin', async (p) => { await p.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click({ timeout: 30000 }); await p.getByTestId('organizer-enroll-refused').waitFor({ timeout: 30000 }); });
+      await shot(browser, size, scheme, { roles: ['PLANNER'], enrollFailure: { status: 403, type: 'https://rsvp.local/problems/forbidden' } }, '/celebraciones', 'organizador-bloqueado-por-admin', async (p) => { await p.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click({ timeout: 30000 }); await p.getByTestId('organizer-enroll-refused').waitFor({ timeout: 30000 }); await p.getByRole('button', { name: 'Escribir a soporte' }).waitFor({ timeout: 30000 }); });
+      await shot(browser, size, scheme, { roles: ['PLANNER'], enrollFailure: { status: 403, type: 'https://rsvp.local/problems/provider-enrollment-closed', code: 'PROVIDER_ENROLLMENT_CLOSED' } }, '/celebraciones', 'organizador-en-revision', async (p) => { await p.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click({ timeout: 30000 }); await p.getByTestId('organizer-enroll-review').waitFor({ timeout: 30000 }); });
       await shot(browser, size, scheme, { roles: ['PLANNER'], enrolled: ['PLANNER', 'PROVIDER'] }, '/celebraciones', 'organizador-antiguo-oferta', (p) => p.getByText('Aparece en el marketplace como organizador').first().waitFor({ timeout: 30000 }));
     }
   }
@@ -122,6 +123,8 @@ async function shot(browser, size, scheme, opts, path, name, wait) {
       await ended.page.waitForURL(/\/login/, { timeout: 30000 }); await ended.page.getByRole('button', { name: 'Entrar', exact: true }).waitFor({ timeout: 30000 });
       const url = new URL(ended.page.url());
       check(url.pathname === '/login' && url.searchParams.get('returnTo') === '/celebraciones', `${label}: llega a ${url.pathname}${url.search} con el formulario de inicio de sesión («Entra a DOne»)`);
+      const history = await ended.page.evaluate(() => window.history.length);
+      check(history <= 2, `${label}: el historial no apila otro /login (length=${history})`);
       await ended.page.waitForTimeout(900);
       await ended.page.screenshot({ path: `${out}/sesion-terminada-${label.replace(/ /g, '-')}-375x667-light.png` });
       await ended.ctx.close();

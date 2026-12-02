@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Celebration API",
-    "version": "1.12.0",
-    "description": "Celebration Site Service (lanes 10-15). Behind Kong at /celebrations. Errors are RFC 9457 problems. 1.1.0: optional public host contact in content.hostContact ({email?, phone? E.164, consentPublic: true}); refused without consent (422 HOST_CONTACT_CONSENT_REQUIRED) or channel (INVALID_HOST_CONTACT), null removes it, never translatable. It is public once published (GET /public/{slug}) so guests past the RSVP deadline know whom to write to. 1.2.0 (additive): GET /celebrations/admin/summary, ADMIN only, celebrations per status for the platform dashboard. 1.3.0 (additive, A18): GET /celebrations/{celebrationId}/public-page tells whether the public page agrees with the publication decision (LIVE, PUBLISHING, UNPUBLISHING, OFFLINE); clients show the celebration as published only when LIVE. 1.4.0 (additive, M10 / D-1): Celebration.searchIndexing (default false), changed with PATCH /celebrations/{celebrationId} {searchIndexing}; PublicCelebration.indexable; GET /celebrations/public lists only indexable celebrations. Clients send noindex unless indexable is true. 1.5.0 (additive, F1 de plantillas, Q5): GET /celebrations/{celebrationId}/design-reference returns the reference of the published version of the celebration's invitation design (DesignReference). The design itself lives in Template/Media; this service only stores the reference it learns from template.design.published.v1, and never goes back to an older version. 1.6.0 (additive, F7 / PL-F7): content reports and moderation. POST /celebrations/public/{slug}/reports (anonymous; closed list of reasons ReportReason, optional plain-text comment up to 1000 characters, optional element {kind,id}; 404 when the page is not live; 422 for a reason outside the list; 429 with Retry-After: 5 per IP and hour, and 200 per celebration and day). ADMIN queue: GET /celebrations/admin/reports, GET /celebrations/admin/reports/{reportId}, POST /celebrations/admin/reports/{reportId}/resolution (DISMISS, HIDE_ELEMENT, HIDE_PAGE), GET /celebrations/admin/appeals and POST /celebrations/admin/takedowns/{takedownId}/appeal-decision (ACCEPT restores, REJECT keeps it hidden). Host: GET /celebrations/{celebrationId}/moderation and POST /celebrations/{celebrationId}/takedowns/{takedownId}/appeal (one appeal per decision, the second is 409 APPEAL_ALREADY_USED). A hidden page answers 404 on GET /public/{slug} and leaves GET /public; a hidden element is removed from PublicCelebration.content and enabledSections and listed in PublicCelebration.hiddenElements. Events: celebration.moderation.content-hidden.v1 and celebration.moderation.appeal-decided.v1 (AsyncAPI 1.24.0). Review round 1 of 1.6.0 (still additive): a BLOCK or IMAGE element is addressed by the `id` or `key` of an item of a content list or by a content path `path:<a.b.0>` (path:title, path:venueName, path:venues.0, path:faq.2); a SECTION by its code. Reporting or hiding an element the published page does not have is 422 ELEMENT_NOT_FOUND. Report comments are stored literally and are plain text, never HTML: clients must escape them (422 INVALID_TEXT_CHARACTER for control or direction characters). GET /celebrations/{celebrationId}/public-page adds state HIDDEN and `moderation` (reason, guidance) while moderation hides the page. The ADMIN queues answer 400 for a limit outside 1-100 or a negative offset. IPv6 clients are limited per /64 and each celebration accepts at most 200 reports per day from anyone (429). Review round 2 (still 1.6.0, owner decisions of 2026-11-24): limits are 5 reports per IP per hour and 200 per celebration per day (they replace the round 1 limits of 3 per client and celebration, 20 per IP and 50 per celebration per hour). POST /celebrations/admin/takedowns/{takedownId}/restoration lifts a hiding directly, with or without an appeal (audited CONTENT_RESTORED, event celebration.moderation.content-restored.v1); one appeal per decision is unchanged (the second is 409 APPEAL_ALREADY_USED, also after a rejection). Deciding an appeal twice at once gives 200 and 409 NO_PENDING_APPEAL. A list item is hidden by its id/key or by `hash:<sha256>` of its value, never by position (see ElementRef). The moderation audit of a deleted celebration is kept for one year without actor, reason or details, and then purged (no contract change). 1.7.0 (documentation only, no behaviour change of this contract; after F7's 1.6.0): `GET /celebrations/{celebrationId}/design-reference` is 404 also when the published design was withdrawn (template.design.unpublished.v1, AsyncAPI 1.30.0): the invitation then uses the base template. Another design replaces the stored one only when its publication instant is later; versions order publications of the same design. 1.8.0 (additive, F7 / PL-142-R4, decision of Pablo of 2026-11-26): the own music (MP3) of the invitation is reported and hidden on its own through the reserved SECTION `music` (see ElementRef); the page and its photos stay visible. 1.9.0 (additive, MAP-04 mapas OpenStreetMap; numbered after 1.7.0/1.8.0 of the open plantillas PRs): optional content.locations, a top-level content key (so clients that do not know it keep it when they save other sections) mapping `main` (the venueName place) or the `key` of an entry of content.venues to a point {lat -90..90, lng -180..180, address? up to 200, reference? up to 200, forName? up to 120, source pin|search|device|legacy-link, osm? {type node|way|relation, id}}. At most 21 points, lowercase keys [a-z0-9_-] up to 40, unknown fields and links are refused (422 INVALID_LOCATIONS); `null` removes it; it is never translatable (422 INVALID_TRANSLATION). The public view serves only well-formed points, and moderation that hides venueName, venueMapUrl, a venue (by key, path:venues.N or hash) or the venues section also drops its point. 1.10.0: a new or rescheduled activity with content.schedule[].startsAt must start strictly after the current server time, read in the celebration time zone when the client sends a wall clock. Existing activity starts may be kept. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. 1.11.0 (additive, host event table; decisión 12): (1) POST /celebrations/{celebrationId}/archive stops being terminal and becomes idempotent: a DRAFT or PUBLISHED celebration is archived reversibly (nothing is deleted), archiving an ARCHIVED one answers 200 with it unchanged whatever If-Match says; a published page goes offline exactly as with unpublish (the public projection drops it) and its slug stays reserved. (2) New POST /celebrations/{celebrationId}/unarchive restores the state it was archived from (DRAFT or PUBLISHED; a restored publication reaches the public page again at the same address) and is idempotent too. (3) The Celebration object gains archivedAt and archivedFromStatus (both set while status is ARCHIVED, both null otherwise). (4) GET /celebrations excludes archived celebrations by default and takes archived=true to list only them. (5) New POST /celebrations/{celebrationId}/duplicate (body {title, eventDate}, optional Idempotency-Key) creates a DRAFT copy: content, venues, programme (each activity keeps its hour and its distance in days from the event), translations (without the old translated title) and template are copied; guests, RSVPs, gift reservations, slug, publication, collaborators and settings are not. (6) New GET /celebrations/access?ids=… tells, for up to 50 ids, what the caller may do with each (Guest/RSVP and Gift List use it to authorize their batch summaries with one call). 1.11.1 (documentation of 1.11.0, no wire change): a replay of POST …/duplicate with the same Idempotency-Key returns the first copy and ignores the new body; keys are remembered for 30 days; a copy made by someone other than the source's owner does not carry content.hostContact (the consent was the owner's); instants of the old event outside the programme (keys ending in At) are not copied."
+    "version": "1.15.1",
+    "description": "Celebration Site Service (lanes 10-15). Behind Kong at /celebrations. Errors are RFC 9457 problems. 1.1.0: optional public host contact in content.hostContact ({email?, phone? E.164, consentPublic: true}); refused without consent (422 HOST_CONTACT_CONSENT_REQUIRED) or channel (INVALID_HOST_CONTACT), null removes it, never translatable. It is public once published (GET /public/{slug}) so guests past the RSVP deadline know whom to write to. 1.2.0 (additive): GET /celebrations/admin/summary, ADMIN only, celebrations per status for the platform dashboard. 1.3.0 (additive, A18): GET /celebrations/{celebrationId}/public-page tells whether the public page agrees with the publication decision (LIVE, PUBLISHING, UNPUBLISHING, OFFLINE); clients show the celebration as published only when LIVE. 1.4.0 (additive, M10 / D-1): Celebration.searchIndexing (default false), changed with PATCH /celebrations/{celebrationId} {searchIndexing}; PublicCelebration.indexable; GET /celebrations/public lists only indexable celebrations. Clients send noindex unless indexable is true. 1.5.0 (additive, F1 de plantillas, Q5): GET /celebrations/{celebrationId}/design-reference returns the reference of the published version of the celebration's invitation design (DesignReference). The design itself lives in Template/Media; this service only stores the reference it learns from template.design.published.v1, and never goes back to an older version. 1.6.0 (additive, F7 / PL-F7): content reports and moderation. POST /celebrations/public/{slug}/reports (anonymous; closed list of reasons ReportReason, optional plain-text comment up to 1000 characters, optional element {kind,id}; 404 when the page is not live; 422 for a reason outside the list; 429 with Retry-After: 5 per IP and hour, and 200 per celebration and day). ADMIN queue: GET /celebrations/admin/reports, GET /celebrations/admin/reports/{reportId}, POST /celebrations/admin/reports/{reportId}/resolution (DISMISS, HIDE_ELEMENT, HIDE_PAGE), GET /celebrations/admin/appeals and POST /celebrations/admin/takedowns/{takedownId}/appeal-decision (ACCEPT restores, REJECT keeps it hidden). Host: GET /celebrations/{celebrationId}/moderation and POST /celebrations/{celebrationId}/takedowns/{takedownId}/appeal (one appeal per decision, the second is 409 APPEAL_ALREADY_USED). A hidden page answers 404 on GET /public/{slug} and leaves GET /public; a hidden element is removed from PublicCelebration.content and enabledSections and listed in PublicCelebration.hiddenElements. Events: celebration.moderation.content-hidden.v1 and celebration.moderation.appeal-decided.v1 (AsyncAPI 1.24.0). Review round 1 of 1.6.0 (still additive): a BLOCK or IMAGE element is addressed by the `id` or `key` of an item of a content list or by a content path `path:<a.b.0>` (path:title, path:venueName, path:venues.0, path:faq.2); a SECTION by its code. Reporting or hiding an element the published page does not have is 422 ELEMENT_NOT_FOUND. Report comments are stored literally and are plain text, never HTML: clients must escape them (422 INVALID_TEXT_CHARACTER for control or direction characters). GET /celebrations/{celebrationId}/public-page adds state HIDDEN and `moderation` (reason, guidance) while moderation hides the page. The ADMIN queues answer 400 for a limit outside 1-100 or a negative offset. IPv6 clients are limited per /64 and each celebration accepts at most 200 reports per day from anyone (429). Review round 2 (still 1.6.0, owner decisions of 2026-11-24): limits are 5 reports per IP per hour and 200 per celebration per day (they replace the round 1 limits of 3 per client and celebration, 20 per IP and 50 per celebration per hour). POST /celebrations/admin/takedowns/{takedownId}/restoration lifts a hiding directly, with or without an appeal (audited CONTENT_RESTORED, event celebration.moderation.content-restored.v1); one appeal per decision is unchanged (the second is 409 APPEAL_ALREADY_USED, also after a rejection). Deciding an appeal twice at once gives 200 and 409 NO_PENDING_APPEAL. A list item is hidden by its id/key or by `hash:<sha256>` of its value, never by position (see ElementRef). The moderation audit of a deleted celebration is kept for one year without actor, reason or details, and then purged (no contract change). 1.7.0 (documentation only, no behaviour change of this contract; after F7's 1.6.0): `GET /celebrations/{celebrationId}/design-reference` is 404 also when the published design was withdrawn (template.design.unpublished.v1, AsyncAPI 1.30.0): the invitation then uses the base template. Another design replaces the stored one only when its publication instant is later; versions order publications of the same design. 1.8.0 (additive, F7 / PL-142-R4, decision of Pablo of 2026-11-26): the own music (MP3) of the invitation is reported and hidden on its own through the reserved SECTION `music` (see ElementRef); the page and its photos stay visible. 1.9.0 (additive, MAP-04 mapas OpenStreetMap; numbered after 1.7.0/1.8.0 of the open plantillas PRs): optional content.locations, a top-level content key (so clients that do not know it keep it when they save other sections) mapping `main` (the venueName place) or the `key` of an entry of content.venues to a point {lat -90..90, lng -180..180, address? up to 200, reference? up to 200, forName? up to 120, source pin|search|device|legacy-link, osm? {type node|way|relation, id}}. At most 21 points, lowercase keys [a-z0-9_-] up to 40, unknown fields and links are refused (422 INVALID_LOCATIONS); `null` removes it; it is never translatable (422 INVALID_TRANSLATION). The public view serves only well-formed points, and moderation that hides venueName, venueMapUrl, a venue (by key, path:venues.N or hash) or the venues section also drops its point. 1.10.0: a new or rescheduled activity with content.schedule[].startsAt must start strictly after the current server time, read in the celebration time zone when the client sends a wall clock. Existing activity starts may be kept. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. 1.11.0 (additive, host event table; decisión 12): (1) POST /celebrations/{celebrationId}/archive stops being terminal and becomes idempotent: a DRAFT or PUBLISHED celebration is archived reversibly (nothing is deleted), archiving an ARCHIVED one answers 200 with it unchanged whatever If-Match says; a published page goes offline exactly as with unpublish (the public projection drops it) and its slug stays reserved. (2) New POST /celebrations/{celebrationId}/unarchive restores the state it was archived from (DRAFT or PUBLISHED; a restored publication reaches the public page again at the same address) and is idempotent too. (3) The Celebration object gains archivedAt and archivedFromStatus (both set while status is ARCHIVED, both null otherwise). (4) GET /celebrations excludes archived celebrations by default and takes archived=true to list only them. (5) New POST /celebrations/{celebrationId}/duplicate (body {title, eventDate}, optional Idempotency-Key) creates a DRAFT copy: content, venues, programme (each activity keeps its hour and its distance in days from the event), translations (without the old translated title) and template are copied; guests, RSVPs, gift reservations, slug, publication, collaborators and settings are not. (6) New GET /celebrations/access?ids=… tells, for up to 50 ids, what the caller may do with each (Guest/RSVP and Gift List use it to authorize their batch summaries with one call). 1.11.1 (documentation of 1.11.0, no wire change): a replay of POST …/duplicate with the same Idempotency-Key returns the first copy and ignores the new body; keys are remembered for 30 days; a copy made by someone other than the source's owner does not carry content.hostContact (the consent was the owner's); instants of the old event outside the programme (keys ending in At) are not copied. 1.12.0 (additive, event timing): Celebration and PublicCelebration carry eventTiming {startsAt, endsAt, phase} (EventTiming): UTC instants derived from content.eventDate and the optional content.eventEndsAt (a wall clock in the celebration zone or an instant with offset, at or after the start; 422 INVALID_EVENT_END with field content.eventEndsAt; null clears it), and phase UNSCHEDULED, UPCOMING, IN_PROGRESS or FINISHED computed at response time (endsAt defaults to startsAt without a valid explicit end). 1.13.0 (additive, M7: translation of the invitation design): a translation may carry `blocks`, the text of the blocks of the celebration's design (DesignDocumentV2 of Template/Media) in that language, keyed by block id: translations[locale].blocks[blockId] = {text?, label?} (CelebrationTranslation, DesignBlockTranslations). `text` replaces the text of a heading, text or quote block and `label` the label of a button, rsvpCta or giftsCta block; at least one of them, nothing else, at most 300 blocks, ids shaped like DesignId. A malformed entry is 422 INVALID_BLOCK_TRANSLATION with the exact field (translations.<locale>.blocks.<blockId>.<text|label>). The ids are not checked against the design, which lives in Template/Media and changes on its own: an id the design no longer has is kept and ignored by clients. `blocks` is only a translation: the original text is the design's, so content.blocks is refused with the same 422. The public view overlays the translation of its language as with every other key, so PublicCelebration.content.blocks carries the overrides of the language served and is absent in the default language; a client draws the design's own text for any block without an override. As before, PATCH replaces the translation of a locale as a whole (send every key of it, null removes it). Clients that do not know `blocks` keep working: it is one more key of the free translation object. 1.13.1 (same lane M7, before 1.13.0 reached any environment; no change to valid requests): (1) Limits, said precisely: this service does not know the type of a block (the design lives in Template/Media), so it enforces the LARGEST limit of any block of the design, `text` 1 to 5000 characters and `label` 1 to 60. The limit of the block's own type in the Template/Media contract is lower for some types (heading text 200, quote text 1000, rsvpCta and giftsCta label 40; text block 5000, button label 60) and clients MUST apply it before saving; a value between the type's limit and these maxima is stored and served as sent. (2) `translations[locale].blocks: null` is 422 INVALID_BLOCK_TRANSLATION: a PATCH replaces the translation of a locale as a whole, so a client removes the design texts by sending the translation without `blocks` (or the locale as null). (3) Moderation (F7): an element is reported or hidden when it exists in the published page in ANY of its languages, so a translated block text, which exists only in the view of its language, is addressed as BLOCK with the block id (`b-hero`) or with a path (`path:blocks.b-hero.text`). Hiding it removes that translation from PublicCelebration.content.blocks in every language and guests see the design's original text; before 1.13.1 such a report was 422 ELEMENT_NOT_FOUND. 1.14.0 (lane M7, review round 2; 1.13.0 and 1.13.1 were never deployed to any environment, so 1.14.0 is the first version of M7 a client meets): a translated block text is addressed by moderation ONLY by path, `path:blocks.<blockId>` (the whole translation of the block) or `path:blocks.<blockId>.text|label`, never by the bare id: a bare id stays the `id` or `key` of an item of a content list, and design block ids and venue keys share their shape, so the bare id of 1.13.1 could hide a venue nobody reported (and hiding the venue removed the block's translation). A bare BLOCK <blockId> that is not a list item is again 422 ELEMENT_NOT_FOUND. PublicCelebration.content.blocks never serves an empty entry: an entry left without text or label by moderation is removed, and `blocks` too when no entry is left. 1.15.0 (additive, L3: automatic translation; owner decision of 2026-11-30, the host never translates by hand): (1) The languages a host can choose are es-BO, en-US and pt-BR (OFFERED). A language ADDED to supportedLocales or defaultLocale (create, PATCH, duplicate) outside them is 422 UNSUPPORTED_LOCALE with field supportedLocales and `supported`; a language the celebration already had keeps working, so a client that sends back the list it read never fails. pt-BR is also a language of missingFieldMessages. (2) When the server has its translation engine (our own LibreTranslate, internal), every save or publication queues the celebration and a background job translates, from defaultLocale into each other chosen language, the prose of content (title, subtitle, story, dressCode, message; schedule[].title|description, faq[].question|answer, recommendations[].description) and, once the celebration is published, the text and label of the blocks of its published design. Names (hosts, venues, venueName), addresses, links, ids and instants are never translated. The machine translation is stored apart from Celebration.translations, which the job never writes: the view of a language is the default content, overlaid with the machine translation of each text, overlaid with the host's own translations[locale] (whole keys as before; `blocks` block by block and field by field). So a text the host corrected by hand stays as they wrote it however often the source changes. A machine translation is looked up by its source text: a text the host changed is served in the original language until its new translation is ready, never with a stale one. (3) GET /celebrations/public/{slug} takes `lang` (query, wins over Accept-Language; a language the celebration does not have falls back to its default one, as an unsupported Accept-Language does; longer than 35 characters is 400) and returns translationStatus (ORIGINAL in the default language; TRANSLATING while a translation is queued or running, with Cache-Control max-age=5; READY; UNAVAILABLE when the server has no engine or it kept failing, and texts without a hand-written translation are in the original language). (4) New GET /celebrations/{celebrationId}/auto-translations (read access, 404 otherwise, no-store): per target language its status, the content keys and blocks the machine translated and the keys the host translated by hand (manualKeys), so the editor can show the machine text and let the host correct it with the existing PATCH of translations[locale]. Nothing else changes for current clients: without the engine every response is as in 1.14.0 plus translationStatus. 1.15.1 (L3 review, before any deployment of 1.15.0; no field, path or status code changes): (1) translationStatus READY means the stored machine translation covers every text `content` has NOW: right after a save, before its job is queued, a changed text answers TRANSLATING (it used to answer READY with that text in the original language). (2) GET /celebrations/public/{slug} answers a weak ETag of the representation, W/\"<version>-<digest>\": the same projection version gives another tag when a machine translation arrives, moderation hides something or the language differs, so a cache revalidating with If-None-Match never keeps the untranslated body. It is not an If-Match value (the page is read-only); the editor keeps using `version` of GET /celebrations/{celebrationId}. (3) Moderation: what the machine wrote is part of the page a guest reads, so a report or HIDE_ELEMENT of `path:blocks.<id>[.text|label]` (or of any path) is accepted when the text exists only in a machine translation (it was 422 ELEMENT_NOT_FOUND), and what is hidden stays hidden in every language, machine translations that arrive later included."
   },
   "servers": [
     {
@@ -386,6 +386,16 @@
               "type": "string"
             },
             "description": "Best supported match wins; unsupported falls back to the default locale."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 35
+            },
+            "description": "1.15.0 (L3): language to serve (es-BO, en-US, pt-BR). Wins over Accept-Language; a language the celebration does not have falls back to its default language. Longer than 35 characters is 400."
           }
         ],
         "responses": {
@@ -405,7 +415,13 @@
                 }
               },
               "ETag": {
-                "description": "Aggregate version, to send back in If-Match",
+                "description": "Weak tag of this representation, W/\"<version>-<digest>\" (1.15.1): changes with the language, the machine translation and moderation, not only with the projection version. For cache revalidation only; never an If-Match value",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "public, max-age=60, stale-while-revalidate=300; public, max-age=5 while translationStatus is TRANSLATING",
                 "schema": {
                   "type": "string"
                 }
@@ -414,6 +430,16 @@
           },
           "404": {
             "description": "Not published (reveals nothing)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`lang` longer than 35 characters (BAD_REQUEST)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2071,6 +2097,57 @@
         }
       }
     },
+    "/celebrations/{celebrationId}/auto-translations": {
+      "get": {
+        "operationId": "getAutoTranslations",
+        "summary": "Machine translations of the celebration (L3)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the engine wrote, per language",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationAutoTranslations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid RS256 bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The celebration is not yours (never 403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/celebrations/public/{slug}/reports": {
       "post": {
         "operationId": "submitPublicReport",
@@ -3448,7 +3525,7 @@
           "translations": {
             "type": "object",
             "additionalProperties": {
-              "type": "object"
+              "$ref": "#/components/schemas/CelebrationTranslation"
             }
           },
           "settings": {
@@ -3550,13 +3627,15 @@
           },
           "defaultLocale": {
             "type": "string",
-            "default": "es-BO"
+            "default": "es-BO",
+            "description": "One of es-BO, en-US, pt-BR when it adds a language (1.15.0)."
           },
           "supportedLocales": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid."
           },
           "timeZone": {
             "type": "string",
@@ -3574,7 +3653,7 @@
           "translations": {
             "type": "object",
             "additionalProperties": {
-              "type": "object"
+              "$ref": "#/components/schemas/CelebrationTranslation"
             }
           }
         }
@@ -3589,13 +3668,15 @@
             "description": "Immutable once published (409 SLUG_IMMUTABLE)"
           },
           "defaultLocale": {
-            "type": "string"
+            "type": "string",
+            "description": "One of es-BO, en-US, pt-BR when it adds a language (1.15.0)."
           },
           "supportedLocales": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid."
           },
           "timeZone": {
             "type": "string"
@@ -3611,10 +3692,15 @@
           "translations": {
             "type": "object",
             "additionalProperties": {
-              "type": [
-                "object",
-                "null"
-              ]
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CelebrationTranslation"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The whole translation of that locale (it replaces the stored one); null removes it."
             }
           },
           "searchIndexing": {
@@ -4021,7 +4107,8 @@
             "type": "string"
           },
           "locale": {
-            "type": "string"
+            "type": "string",
+            "description": "Language served: `lang`, else the best Accept-Language match among availableLocales, else the default language."
           },
           "availableLocales": {
             "type": "array",
@@ -4075,7 +4162,13 @@
           "content": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0)."
+            "description": "Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0).",
+            "properties": {
+              "blocks": {
+                "$ref": "#/components/schemas/DesignBlockTranslations",
+                "description": "1.13.0 (M7): present only when the language served has a translation of the design; the client prefers it over the design's text, block by block."
+              }
+            }
           },
           "localTimes": {
             "type": "object",
@@ -4111,6 +4204,10 @@
               "$ref": "#/components/schemas/ElementRef"
             },
             "description": "F7: elements moderation hid. They are already removed from content and enabledSections; empty almost always."
+          },
+          "translationStatus": {
+            "$ref": "#/components/schemas/TranslationStatus",
+            "description": "1.15.0 (L3): state of the machine translation of `locale`."
           }
         }
       },
@@ -4846,6 +4943,131 @@
               "PUBLISHED",
               "ARCHIVED"
             ]
+          }
+        }
+      },
+      "CelebrationTranslation": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Overrides of the content in one language other than the default one (same keys as content; dates, times, hostContact and locations are not translated). 1.13.0: `blocks` translates the design.",
+        "properties": {
+          "blocks": {
+            "$ref": "#/components/schemas/DesignBlockTranslations"
+          }
+        }
+      },
+      "DesignBlockTranslations": {
+        "type": "object",
+        "maxProperties": 300,
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/DesignBlockTranslation"
+        },
+        "description": "1.13.0 (M7): the texts of the design blocks in this language, keyed by block id (DesignId of Template/Media). Ids the design no longer has are kept and ignored. 422 INVALID_BLOCK_TRANSLATION when malformed, also for null (omit the key to remove every design text of the locale). 1.14.0: moderation addresses an entry only as path:blocks.<blockId>[.text|.label]; the public view never serves an entry without text and label."
+      },
+      "DesignBlockTranslation": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "The text of one block of the design in this language. A block without an entry shows the design's own text.",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000,
+            "description": "Replaces config.text of a heading, text or quote block. Not blank. 5000 is the largest text of any block; the client applies the block type's own limit (heading 200, quote 1000, text 5000)."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Replaces config.label of a button, rsvpCta or giftsCta block. Not blank. 60 is the largest label of any block; the client applies the block type's own limit (button 60, rsvpCta and giftsCta 40)."
+          }
+        }
+      },
+      "TranslationStatus": {
+        "type": "string",
+        "enum": [
+          "ORIGINAL",
+          "TRANSLATING",
+          "READY",
+          "UNAVAILABLE"
+        ],
+        "description": "1.15.0 (L3): state of the automatic translation of a language. ORIGINAL: the language the host wrote in. TRANSLATING: queued or running; texts not translated yet are in the original language. READY: every text `content` has now has its machine or hand-written translation (1.15.1: a text saved a moment ago, whose job is not queued yet, is TRANSLATING). UNAVAILABLE: no engine on the server, the job kept failing, or a language the engine does not write; texts without a hand-written translation are in the original language."
+      },
+      "AutoTranslatedLocale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locale",
+          "status",
+          "content",
+          "blocks",
+          "manualKeys",
+          "updatedAt"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TranslationStatus"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Top-level keys of content whose texts the machine translated, each with its whole translated value (the shape translations[locale] takes). Keys without translatable prose are absent."
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/DesignBlockTranslations",
+            "description": "Machine translation of the published design's blocks; empty without a published design."
+          },
+          "manualKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys of translations[locale] the host wrote by hand; they win over the machine and are never overwritten."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CelebrationAutoTranslations": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "celebrationId",
+          "defaultLocale",
+          "enabled",
+          "locales"
+        ],
+        "properties": {
+          "celebrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "defaultLocale": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "False when the server has no translation engine: nothing is translated automatically."
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoTranslatedLocale"
+            },
+            "description": "One entry per chosen language other than the default one that the engine writes."
           }
         }
       }

@@ -9,7 +9,7 @@ import { useAuth } from "../auth/auth-context";
 import { ORGANIZER_FIRST_STEP, loginHref } from "../auth/routes";
 import { readLocal, writeLocal } from "../platform/local-store";
 import { useClaims, useT } from "../platform/providers";
-import { CONTACT_EMAIL } from "./profile/profile-screen";
+import { CONTACT_EMAIL } from "../platform/contact";
 import { ActionButton, Notice, useStyles } from "./ui";
 
 /** Where an organizer's business lives (the provider portal). */
@@ -19,6 +19,13 @@ const CARD_HOME = "/celebraciones";
 const STATUS_UNAUTHORIZED = 401;
 const STATUS_FORBIDDEN = 403;
 const refusedKey = (userId: string): string => `rsvp.organizer.${userId}.enroll-refused`;
+/**
+ * Accounts that got «provider-enrollment-closed» in this app session. In memory only: the offer does not come back on every visit, and
+ * the next app start asks Identity again (the switch may have opened, or an administrator may have granted PROVIDER).
+ */
+const underReviewThisSession = new Set<string>();
+/** Forgets the in-memory «under review» of this app session (what a fresh app start does). */
+export function forgetOrganizerReviews(): void { underReviewThisSession.clear(); }
 const problemType = (error: ApiError): string => (typeof error.problem?.type === "string" ? error.problem.type : "");
 /** Identity's own 403 for this account (the administrator's block), not a gateway's or a suspension. */
 const isAdministratorBlock = (error: unknown): boolean => error instanceof ApiError && error.status === STATUS_FORBIDDEN && problemType(error).endsWith("/forbidden");
@@ -84,10 +91,9 @@ function PortalLink({ onNavigate }: { readonly onNavigate: (href: string) => voi
 function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const auth = useAuth();
-  const styles = useStyles();
   const { userId } = useClaims();
   const router = useRouter();
-  const [state, setState] = useState<"idle" | "busy" | "failed" | "refused" | "review">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "failed" | "refused" | "review">(() => (userId && underReviewThisSession.has(userId) ? "review" : "idle"));
   useEffect(() => {
     if (!userId) return undefined;
     let alive = true;
@@ -102,7 +108,8 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
       onNavigate(ORGANIZER_FIRST_STEP);
     } catch (error) {
       if (isUnderReview(error)) {
-        // Not remembered on purpose: unlike the administrator's block, it ends without anything changing on this device.
+        // Not stored on the device: unlike the administrator's block, it ends without anything changing here. Kept for this app session.
+        if (userId) underReviewThisSession.add(userId);
         setState("review");
       } else if (isAdministratorBlock(error)) {
         setState("refused");
@@ -115,21 +122,10 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
       }
     }
   };
-  // Blocked: one compact notice, without the offer it cannot keep (title and body would promise what the button no longer gives).
-  // It says where to write and offers the way to do it (a 44 pt button), so the notice is not a dead end.
-  if (state === "refused") {
-    return (
-      <View accessibilityLiveRegion="polite" testID="organizer-enroll-refused">
-        <Notice>
-          <Text style={styles.body}>{t("host.organizer.enroll.refused", { email: CONTACT_EMAIL })}</Text>
-          <View style={{ alignItems: "flex-start" }}>
-            <ActionButton variant="secondary" icon="invitation" label={t("host.organizer.enroll.contact")} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => undefined); }} testID="organizer-enroll-contact" />
-          </View>
-        </Notice>
-      </View>
-    );
-  }
-  if (state === "review") return <View accessibilityLiveRegion="polite" testID="organizer-enroll-review"><Notice>{t("auth.organizerProviderReview")}</Notice></View>;
+  // Blocked or under review: one compact notice, without the offer it cannot keep. It says where to write and offers the way to do it
+  // (a 44 pt button); the address is also shown as selectable text, for a phone where mailto: opens nothing (no Mail app set up).
+  if (state === "refused") return <SupportNotice text={t("host.organizer.enroll.refused")} testID="organizer-enroll-refused" />;
+  if (state === "review") return <SupportNotice text={t("auth.organizerProviderReview")} testID="organizer-enroll-review" />;
   return (
     <Card testID="organizer-enroll-card" title={t("host.organizer.enroll.title")} body={t("host.organizer.enroll.body")}>
       {state === "failed" ? <View accessibilityLiveRegion="polite"><Notice kind="error">{t("host.organizer.enroll.failed")}</Notice></View> : null}
@@ -137,5 +133,21 @@ function EnrollOffer({ onNavigate }: { readonly onNavigate: (href: string) => vo
         <ActionButton icon="plus" label={state === "busy" ? t("host.organizer.enroll.busy") : t("host.organizer.enroll.action")} busy={state === "busy"} disabled={state === "busy"} onPress={() => { void enroll(); }} testID="organizer-enroll" />
       </View>
     </Card>
+  );
+}
+
+function SupportNotice({ text, testID }: { readonly text: string; readonly testID: string }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  return (
+    <View accessibilityLiveRegion="polite" testID={testID}>
+      <Notice>
+        <Text style={styles.body}>{text}</Text>
+        <Text selectable style={[styles.body, { fontWeight: "600" }]} testID={`${testID}-email`}>{CONTACT_EMAIL}</Text>
+        <View style={{ alignItems: "flex-start" }}>
+          <ActionButton variant="secondary" icon="invitation" label={t("host.organizer.enroll.contact")} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => undefined); }} testID={`${testID}-contact`} />
+        </View>
+      </Notice>
+    </View>
   );
 }
