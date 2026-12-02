@@ -116,7 +116,7 @@ describe("P2 · the full screen", () => {
     expect(within(card).getByTestId("host-sponsored-foto-andina").textContent).toBe("Destacado");
     expect(screen.getByTestId("host-providers-count").textContent).toBe("1 proveedor");
     const searches = () => calls.filter((call) => call.path === "/providers" && query(call).get("view") === "host").map((call) => Object.fromEntries(query(call)));
-    expect(searches()[0]).toEqual({ view: "host", groupBy: "provider", category: "fotografia", city: "cochabamba", eventType: "WEDDING", page: "1", pageSize: "12" });
+    expect(searches()[0]).toEqual({ view: "host", groupBy: "provider", category: "fotografia", city: "cochabamba", eventType: "WEDDING", locale: "es-BO", page: "1", pageSize: "12" });
     expect(screen.queryByTestId("host-providers-price")).toBeNull();
     fireEvent.click(screen.getByTestId("host-providers-price-toggle"));
     fireEvent.change(screen.getByTestId("host-providers-price"), { target: { value: "2.500x" } });
@@ -317,7 +317,7 @@ describe("P2 · «Mis cotizaciones»", () => {
     // Asked at 03:30 UTC on the 1st: still the 30th of November in La Paz.
     expect(within(row).getByText(/Pedida el 30 nov/)).toBeTruthy();
     expect(within(row).getByTestId("my-quote-status-q-1").textContent).toBe("Enviada");
-    expect(calls.find((call) => call.path === "/providers/me/quotes")?.url).toBe("/providers/me/quotes?limit=20");
+    expect(calls.find((call) => call.path === "/providers/me/quotes")?.url).toBe("/providers/me/quotes?limit=20&locale=es-BO");
     fireEvent.click(screen.getByTestId("my-quotes-more"));
     const next = await screen.findByTestId("my-quote-q-2");
     // A state this build does not know yet reads as sent, never as an error or a raw code.
@@ -340,6 +340,18 @@ describe("P2 · «Mis cotizaciones»", () => {
     fail = false;
     await act(async () => { fireEvent.click(screen.getByTestId("my-quotes-retry")); });
     expect(await screen.findByTestId("my-quote-q-1")).toBeTruthy();
+  });
+
+  it("in en-US the offer titles and the provider cards are asked in English (the native app sends no Accept-Language)", async () => {
+    const { client, calls } = fakeClient(catalogue({ "GET /providers/me/quotes": () => ({ items: [{ ...QUOTE, listings: [{ listingId: LISTING, title: "Full coverage" }] }], nextCursor: null }) }));
+    const quotes = renderApp(<MyQuotesScreen celebrationId="c-1" onNavigate={navigate} />, client, HOST, "en-US");
+    expect(within(await screen.findByTestId("my-quote-q-1")).getByText("Full coverage")).toBeTruthy();
+    expect(query(calls.find((call) => call.path === "/providers/me/quotes")!).get("locale")).toBe("en-US");
+    quotes.unmount();
+    renderApp(<HostProvidersScreen celebrationId="c-1" onNavigate={navigate} />, client, HOST, "en-US");
+    await screen.findByTestId("host-provider-foto-andina");
+    const search = calls.find((call) => call.path === "/providers" && query(call).get("view") === "host");
+    expect(query(search!).get("locale")).toBe("en-US");
   });
 });
 

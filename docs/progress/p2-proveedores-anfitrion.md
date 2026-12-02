@@ -84,6 +84,13 @@ Capturas (izquierda a derecha: Inicio · lista · ficha · cotizar · enviada ·
 - `HostProviderContractChecks` (`host-providers.ts`): `tsc` falla si `RequesterQuote` o `RequesterQuotePage` pierden un campo que usa la app, si `locale` deja de admitir es-BO/en-US o si `view` deja de aceptar `host` en `searchProviders` o `listCategories`. Con el lock anterior (3.16.0), `tsc` da 7 errores: comprobado.
 - PF-1 en uso: con `userId` vacío el formulario sigue en pantalla, pero no se guarda ningún borrador. La prueba falla si la pantalla guarda sin pasar por `shouldKeepQuoteDraft`.
 
+## Cierre: idioma de las ofertas (2026-12-02)
+
+- Revisión del cierre: la búsqueda (`GET /providers?view=host`) y «Mis cotizaciones» (`GET /providers/me/quotes`) no enviaban `locale`. Las categorías sí lo enviaban. El catálogo elige el idioma de los títulos con `locale` o, si falta, con `Accept-Language`, y la app nativa no envía `Accept-Language`. Por eso, quien usa la app en en-US veía las ofertas y sus títulos en es-BO. Se comprobó en `server.ts` del BE `f2922e75` (`requesterQuoteView(q, c.locale)` y `searchProviders(..., locale: c.locale)`).
+- Corrección: `hostProvidersPath` y `myQuotesPath` envían `locale` (solo `es-BO` o `en-US`, que es el enum del contrato; cualquier otro valor se descarta). La clave de caché de «Mis cotizaciones» incluye el idioma, debajo de `MY_QUOTES_KEY`, para que enviar una cotización invalide las dos copias. `HostProviderContractChecks` también exige que `searchProviders` acepte `locale`.
+- Pruebas: `host-providers.test.ts` (rutas con y sin `locale`) y `host-providers.test.tsx` (en-US pide `locale=en-US` en las dos lecturas). Sin la corrección fallan 4 (comprobado).
+- Lock: `generate --ref f2922e75` desde el repositorio del BE no cambia nada en `packages/contracts`, y `check:source` y `check:generated` verifican los 8 contratos.
+
 ## Lo que NO se probó (Verificación pendiente del integrador)
 
 1. **iOS nativo (no WebView).** Desde la nube no hay simulador ni dispositivo. Pasos:

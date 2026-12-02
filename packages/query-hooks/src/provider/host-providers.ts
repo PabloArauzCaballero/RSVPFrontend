@@ -65,6 +65,8 @@ export const MY_QUOTES_PAGE_SIZE = 20;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const CODE_OR_SLUG = /^[A-Za-z0-9]+([_-][A-Za-z0-9]+)*$/;
+/** The two languages the catalogue names offers in (the contract's `locale` enum on these reads). */
+const isHostLocale = (locale: string | undefined): locale is "es-BO" | "en-US" => locale === "es-BO" || locale === "en-US";
 
 export interface HostProviderQuery {
   /** Category code or slug; absent = every category. */
@@ -75,6 +77,8 @@ export interface HostProviderQuery {
   readonly eventType?: string;
   /** Price ceiling in minor units: offers whose «desde» price is at or under it. */
   readonly maxPriceMinor?: number;
+  /** The app's language (es-BO | en-US): the catalogue names the offers in it. Native clients send no Accept-Language, so it is always sent. */
+  readonly locale?: string;
   readonly page?: number;
 }
 
@@ -83,7 +87,7 @@ export function hostCategoriesPath(query: Pick<HostProviderQuery, "city" | "even
   const params = new URLSearchParams({ view: "host" });
   if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
   if (query.city && SLUG.test(query.city)) params.set("city", query.city);
-  if (query.locale === "es-BO" || query.locale === "en-US") params.set("locale", query.locale);
+  if (isHostLocale(query.locale)) params.set("locale", query.locale);
   return `/providers/categories?${params.toString()}`;
 }
 
@@ -94,15 +98,20 @@ export function hostProvidersPath(query: HostProviderQuery): string {
   if (query.city && SLUG.test(query.city)) params.set("city", query.city);
   if (query.eventType && EVENT_TYPE.test(query.eventType)) params.set("eventType", query.eventType);
   if (query.maxPriceMinor !== undefined && Number.isSafeInteger(query.maxPriceMinor) && query.maxPriceMinor >= 0) params.set("maxPriceMinor", String(query.maxPriceMinor));
+  if (isHostLocale(query.locale)) params.set("locale", query.locale);
   params.set("page", String(Math.max(1, Math.trunc(query.page ?? 1))));
   params.set("pageSize", String(HOST_PROVIDERS_PAGE_SIZE));
   return `/providers?${params.toString()}`;
 }
 
-/** GET /providers/me/quotes, newest first. A cursor is opaque: it is only ever the previous page's `nextCursor`. */
-export function myQuotesPath(cursor?: string, limit = MY_QUOTES_PAGE_SIZE): string {
+/**
+ * GET /providers/me/quotes, newest first. A cursor is opaque: it is only ever the previous page's `nextCursor`. `locale` names the offer titles in
+ * the app's language (the contract's override of Accept-Language); any other value is dropped, never sent.
+ */
+export function myQuotesPath(cursor?: string, limit = MY_QUOTES_PAGE_SIZE, locale?: string): string {
   const params = new URLSearchParams({ limit: String(limit) });
   if (cursor && /^[A-Za-z0-9_-]{1,200}$/.test(cursor)) params.set("cursor", cursor);
+  if (isHostLocale(locale)) params.set("locale", locale);
   return `/providers/me/quotes?${params.toString()}`;
 }
 
@@ -134,12 +143,13 @@ export function useHostProviderSearch(client: ApiClient, query: Omit<HostProvide
 
 export const MY_QUOTES_KEY = ["providers", "me", "quotes"] as const;
 
-/** «Mis cotizaciones»: signed in; the catalogue answers the caller's own requests only. */
-export function useMyQuotes(client: ApiClient, enabled = true) {
+/** «Mis cotizaciones»: signed in; the catalogue answers the caller's own requests only, with the offer titles in `locale`. */
+export function useMyQuotes(client: ApiClient, locale?: string, enabled = true) {
   return useInfiniteQuery({
-    queryKey: MY_QUOTES_KEY,
+    // Under MY_QUOTES_KEY, so a sent request invalidates every language's copy.
+    queryKey: [...MY_QUOTES_KEY, isHostLocale(locale) ? locale : ""] as const,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) => client.request<MyQuotePage>(myQuotesPath(pageParam), { signal }),
+    queryFn: ({ pageParam, signal }) => client.request<MyQuotePage>(myQuotesPath(pageParam, MY_QUOTES_PAGE_SIZE, locale), { signal }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 15_000, retry: retryTransient, enabled
   });
@@ -189,12 +199,15 @@ type Expect<V extends true> = V;
 type FieldsExist<Hand, Contract> = Exclude<keyof Hand, keyof Contract> extends never ? true : Exclude<keyof Hand, keyof Contract>;
 type QueryOf<Op extends keyof ProviderCatalogOperations> = NonNullable<ProviderCatalogOperations[Op]["parameters"]["query"]>;
 type LocaleParam = NonNullable<QueryOf<"listMyQuotes">["locale"]>;
+type SearchLocaleParam = NonNullable<QueryOf<"searchProviders">["locale"]>;
 export type HostProviderContractChecks = [
   Expect<FieldsExist<MyQuote, P["RequesterQuote"]>>,
   Expect<FieldsExist<MyQuotePage, P["RequesterQuotePage"]>>,
   Expect<FieldsExist<MyQuote["listings"][number], P["RequesterQuote"]["listings"][number]>>,
   // «Mis cotizaciones» asks for the titles in the app's language: the contract must accept both.
   Expect<Equal<LocaleParam, "es-BO" | "en-US">>,
+  // The search names the offers in the app's language too.
+  Expect<Equal<SearchLocaleParam, "es-BO" | "en-US">>,
   // `view=host` must be a value the contract accepts on both reads (it is not in 3.16.0: there this line fails).
   Expect<"host" extends NonNullable<QueryOf<"searchProviders">["view"]> ? true : false>,
   Expect<"host" extends NonNullable<QueryOf<"listCategories">["view"]> ? true : false>

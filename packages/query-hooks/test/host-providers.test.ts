@@ -35,6 +35,14 @@ describe("P2 · host marketplace query building (provider-catalog 3.17.0)", () =
     expect(myQuotesPath("bad cursor&limit=1")).toBe("/providers/me/quotes?limit=20");
   });
 
+  it("names the offers in the app's language: locale goes on the search and on «Mis cotizaciones», never a value outside the contract", () => {
+    expect(hostProvidersPath({ city: "la-paz", locale: "en-US" })).toBe("/providers?view=host&groupBy=provider&city=la-paz&locale=en-US&page=1&pageSize=12");
+    expect(hostProvidersPath({ locale: "pt-BR" })).toBe("/providers?view=host&groupBy=provider&page=1&pageSize=12");
+    expect(myQuotesPath(undefined, 20, "en-US")).toBe("/providers/me/quotes?limit=20&locale=en-US");
+    expect(myQuotesPath("abc", 20, "es-BO")).toBe("/providers/me/quotes?limit=20&cursor=abc&locale=es-BO");
+    expect(myQuotesPath(undefined, 20, "pt-BR&x=1")).toBe("/providers/me/quotes?limit=20");
+  });
+
   it("keeps the catalogue's order, never by name or count", () => {
     expect(sortHostCategories([{ order: 3, code: "C" }, { order: 1, code: "A" }, { order: 1, code: "B" }]).map((c) => c.code)).toEqual(["A", "B", "C"]);
   });

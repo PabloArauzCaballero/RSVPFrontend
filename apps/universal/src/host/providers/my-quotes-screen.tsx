@@ -52,8 +52,9 @@ function QuoteRow({ quote, celebration, onNavigate }: { readonly quote: MyQuote;
 function MyQuotesBody({ celebration, onNavigate }: { readonly celebration: Celebration; readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
+  const locale = useLocale();
   const client = useApiClient();
-  const quotes = useMyQuotes(client);
+  const quotes = useMyQuotes(client, locale);
   const items = useMemo(() => quotes.data?.pages.flatMap((page) => page.items) ?? [], [quotes.data]);
   const browse = { icon: "search", label: t("host.providers.quotes.browse"), onPress: () => onNavigate(hostProvidersListPath(celebration.id)), testID: "my-quotes-browse" };
   if (quotes.isPending) return <Placeholder label={t("host.providers.quotes.loading")} heights={[150, 150]} testID="my-quotes-loading" />;

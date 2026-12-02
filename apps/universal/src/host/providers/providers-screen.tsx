@@ -64,7 +64,7 @@ function ProvidersBody({ celebration, initialCategory, initialCity, onNavigate }
   const maxPriceMinor = price ? Number(price) * MINOR_PER_UNIT : undefined;
 
   const categories = useHostProviderCategories(client, { eventType, ...(city ? { city } : {}), locale });
-  const search = useHostProviderSearch(client, { eventType, ...(category ? { category } : {}), ...(city ? { city } : {}), ...(maxPriceMinor !== undefined ? { maxPriceMinor } : {}) });
+  const search = useHostProviderSearch(client, { eventType, ...(category ? { category } : {}), ...(city ? { city } : {}), ...(maxPriceMinor !== undefined ? { maxPriceMinor } : {}), locale });
   const cards = useMemo(() => search.data?.pages.flatMap((page) => page.items) ?? [], [search.data]);
   const total = search.data?.pages[0]?.total ?? 0;
   const names = useMemo(() => Object.fromEntries((categories.data ?? []).flatMap((item) => [[item.code, item.name], [item.slug, item.name]])), [categories.data]);
