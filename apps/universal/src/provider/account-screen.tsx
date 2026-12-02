@@ -33,7 +33,7 @@ export function ProviderProfileScreen(): ReactNode {
         <SettingsGroup key="business" title={t("portal.account.business")} testID="profile-business">
           <SettingsRow icon="business" label={t("portal.nav.microsite")} hint={t("portal.account.micrositeHint")} onPress={() => go(PORTAL_ROUTES.microsite)} testID="row-microsite" />
           <SettingsRow icon="upload" label={t("portal.nav.documents")} hint={t("portal.account.documentsHint")} onPress={() => go(PORTAL_ROUTES.documents)} testID="row-documents" />
-          <SettingsRow icon="share" label={t("portal.nav.destinations")} hint={t("portal.account.destinationsHint")} onPress={() => go(PORTAL_ROUTES.destinations)} testID="row-destinations" />
+          <SettingsRow icon="archive" label={t("portal.nav.destinations")} hint={t("portal.account.destinationsHint")} onPress={() => go(PORTAL_ROUTES.destinations)} testID="row-destinations" />
         </SettingsGroup>,
         organizer ? (
           <SettingsGroup key="organizer" title={t("portal.account.organizer")} testID="profile-organizer">

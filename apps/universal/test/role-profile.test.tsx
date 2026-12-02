@@ -193,8 +193,6 @@ describe("administrator: the phone bar and the Profile", () => {
     expect((await screen.findByTestId("profile-email")).textContent).toBe("root@example.test");
     expect(groupTitles()).toEqual([es("host.profile.sections.account"), es("host.profile.sections.preferences"), es("admin.account.group"), es("host.profile.sections.help")]);
     for (const id of ["profile-celebrations", "profile-inbox", "profile-business", "profile-organizer"]) expect(screen.queryByTestId(id)).toBeNull();
-    // The role line informs; it is not a dead button.
-    expect(screen.getByTestId("row-admin-role").getAttribute("role")).toBeNull();
     expect(within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent)).toEqual(["Revisión", "Catálogo", "Personas", "Operación", "Perfil"]);
     expect(screen.getByTestId("tab-account").getAttribute("aria-current")).toBe("page");
   });

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { View } from "react-native";
 import { usePathname } from "expo-router";
+import { isOrganizer } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { adminNav } from "../admin/routes";
 import { hostNav } from "../host/routes";
@@ -8,7 +9,6 @@ import { Screen } from "../host/shell";
 import { portalNav } from "../provider/routes";
 import { LoadingContent } from "./loading-content";
 import { loadingProfile } from "./loading-profiles";
-import { isOrganizer } from "@rsvp/auth";
 import { useClaims, useT } from "./providers";
 import { useHostRoute } from "./route";
 import { ScreenFocusGate } from "./screen-focus";

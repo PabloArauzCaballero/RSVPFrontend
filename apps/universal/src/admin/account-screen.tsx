@@ -9,7 +9,7 @@ import { ADMIN_ROUTES, adminNav } from "./routes";
 
 /**
  * U1 · The administrator's Profile: the host's Profile (the shared one: account, security, language, theme, help, sign-out) plus
- * «Administración»: what this account can do and the way to the operational status. Like every admin screen, only ADMIN renders it
+ * «Administración»: the way to the operational status (the four destinations already sit in the bar). Like every admin screen, only ADMIN renders it
  * (`adminOnly`), so nobody else ever triggers its requests, besides the (admin) route guard.
  */
 
@@ -26,7 +26,6 @@ export const AdminProfileScreen = adminOnly(function AdminProfileScreen({ onNavi
     <AccountProfileScreen area={useAdminArea()} onNavigate={onNavigate} slots={{
       roleGroups: (
         <SettingsGroup title={t("admin.account.group")} testID="profile-admin">
-          <SettingsRow icon="review" label={t("admin.account.role")} hint={t("admin.account.roleHint")} testID="row-admin-role" />
           <SettingsRow icon="operation" label={t("admin.operations.title")} hint={t("admin.account.operationsHint")} onPress={() => onNavigate(ADMIN_ROUTES.operations)} testID="row-operations" />
         </SettingsGroup>
       )

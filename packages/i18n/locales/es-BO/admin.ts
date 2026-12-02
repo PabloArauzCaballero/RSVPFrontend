@@ -5,7 +5,7 @@ export const adminEsBO = {
   nav: { label: "Módulos de administración", dashboard: "Resumen", templates: "Plantillas", eventTypes: "Tipos de evento", categories: "Categorías", geography: "Geografía", reports: "Denuncias", verification: "Verificación", moderation: "Moderación", products: "Productos", users: "Usuarios", organizations: "Organizaciones", partners: "Partners", metrics: "Métricas", operations: "Operación", account: "Perfil" },
   dest: { review: "Revisión", catalog: "Catálogo", people: "Personas", operation: "Operación", profile: "Perfil" },
   account: {
-    group: "Administración", role: "Administras la plataforma", roleHint: "Revisión, catálogo, personas y operación de DOne.", operationsHint: "Si algo no responde, lo ves aquí primero."
+    group: "Administración", operationsHint: "Si algo no responde, lo ves aquí primero."
   },
   unavailable: "Este módulo usa la API de {{service}}, que todavía no está disponible. Cuando se publique, verás aquí sus datos.",
   sample: { title: "Ana y Luis", story: "Nos conocimos en La Paz y hoy celebramos con quienes queremos.", venue: "Hacienda El Prado", dressCode: "Formal", question: "¿Hay estacionamiento?", answer: "Sí, en el mismo lugar.", ceremony: "Ceremonia", party: "Fiesta" },
