@@ -304,6 +304,15 @@ describe("B1 · /r forwards the visitor address so Kong rate-limits each visitor
     expect(headers.get("x-real-ip")).toBe("203.0.113.7");
   });
 
+  it("M30 · behind Cloudflare (orange host) the gateway gets the visitor, not the Cloudflare edge or a forged entry", async () => {
+    const fetchFn = gateway(upstream302());
+    const headers = { "x-forwarded-for": "203.0.113.99, 198.51.100.3, 104.22.10.152", "cf-connecting-ip": "203.0.113.10" };
+    await GET(new Request(`http://site.test/r/${LISTING}`, { headers }), ctx);
+    expect(sentHeaders(fetchFn).get("x-forwarded-for")).toBe("198.51.100.3");
+    expect(sentHeaders(fetchFn).get("x-real-ip")).toBe("198.51.100.3");
+    expect(sentHeaders(fetchFn).get("cf-connecting-ip")).toBeNull();
+  });
+
   it("a forged left-most entry or a non-address is never forwarded", async () => {
     const fetchFn = gateway(upstream302());
     await GET(new Request(`http://site.test/r/${LISTING}`, { headers: { "x-forwarded-for": "203.0.113.7, not-an-ip" } }), ctx);
@@ -320,9 +329,9 @@ describe("B1 · /r forwards the visitor address so Kong rate-limits each visitor
 
 describe("B1 · clientAddressOf / trustedProxyHops", async () => {
   const { clientAddressOf, trustedProxyHops } = await import("../lib/client-address");
-  it("reads the entry written by the N-th trusted proxy from the right, IPv4 or IPv6", () => {
-    const headers = new Headers({ "x-forwarded-for": "198.51.100.9, 2001:db8::1, 10.0.0.5" });
-    expect(clientAddressOf(headers, 1)).toBe("10.0.0.5");
+  it("anchors on the entry written by the N-th trusted proxy from the right, IPv4 or IPv6", () => {
+    const headers = new Headers({ "x-forwarded-for": "198.51.100.9, 2001:db8::1, 203.0.113.5" });
+    expect(clientAddressOf(headers, 1)).toBe("203.0.113.5");
     expect(clientAddressOf(headers, 2)).toBe("2001:db8::1");
     expect(clientAddressOf(headers, 4)).toBeNull();
     expect(clientAddressOf(headers, 0)).toBeNull();

@@ -3,6 +3,8 @@
 # each kind of path must carry. L19 · Also the /api/ proxy through Docker's DNS (prefix, query, Host, visitor address,
 # cookie path) and an upstream that does not resolve: nginx must start, serve the SPA and answer 502 on /api/. L20 · With
 # the upstream down, guest credential paths under /api/ leave nothing in the container output; other /api/ paths do.
+# M30 · The trusted proxy ranges (real-ip.conf) match deploy/cloudflare-ips.txt, and the visitor behind Cloudflare + Traefik
+# is the address the gateway gets; a forged entry or CF-Connecting-IP never is.
 # Own container and network names, loopback ports; removes everything. Used by CI (job deploy-config).
 #   sh deploy/nginx-check.sh
 set -eu
@@ -20,6 +22,15 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
+# M30 · Generated ranges in sync with the pinned Cloudflare list (no network).
+node deploy/trusted-proxies.mjs --check
+# ...and the generator refuses a catch-all, a range wider than /8 or anything that is not a CIDR range.
+node --input-type=module -e "
+import { parseRanges } from './deploy/trusted-proxies.mjs';
+for (const bad of ['0.0.0.0/0', '::/0', '104.0.0.0/7', '2000::/3', '104.16.0.0', '104.16.0.0/13/1', 'example.com/24', '104.16.0.0/33', '']) {
+  let refused = false; try { parseRanges(bad); } catch { refused = true; }
+  if (!refused) { console.error('FAIL trusted-proxies.mjs accepted ' + JSON.stringify(bad)); process.exit(1); }
+}"
 mkdir -p "$WORK/html/_expo"
 printf '<!doctype html><title>app</title>%02000d' 0 > "$WORK/html/index.html"
 start() { # container port upstream-url [docker run options]
@@ -29,6 +40,7 @@ start() { # container port upstream-url [docker run options]
   docker run -d --name "$name" "$@" -p "127.0.0.1:$port:80" \
     -v "$WORK/$name.conf:/etc/nginx/conf.d/default.conf:ro" \
     -v "$PWD/deploy/nginx-security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro" \
+    -v "$PWD/deploy/nginx-real-ip.conf:/etc/nginx/snippets/real-ip.conf:ro" \
     -v "$WORK/$name-api-proxy.conf:/etc/nginx/snippets/api-proxy.conf:ro" \
     -v "$WORK/html:/usr/share/nginx/html:ro" "$IMAGE" >/dev/null
   i=0; until curl -fs "http://127.0.0.1:$port/health" >/dev/null; do
@@ -92,7 +104,7 @@ server {
   listen 8080;
   location / {
     add_header Set-Cookie "rsvp_refresh=x; Path=/identity/auth; HttpOnly" always;
-    return 200 "uri=$request_uri host=$http_host xff=$http_x_forwarded_for\n";
+    return 200 "uri=$request_uri host=$http_host xff=$http_x_forwarded_for xri=$http_x_real_ip cf=$http_cf_connecting_ip\n";
   }
 }
 STUB
@@ -101,10 +113,29 @@ start "$NAME-dns" "$DNS_PORT" "http://$NAME-api:8080/base" --network "$NET"
 # curl reaches nginx from a private Docker address, trusted like Traefik (B1): the right-most entry is the visitor and the
 # gateway gets that single value, never the client's own list.
 RESP=$(curl -s -D - -H 'X-Forwarded-For: 198.51.100.7, 203.0.113.9' "http://127.0.0.1:$DNS_PORT/api/identity/auth/login?next=%2Fx&a=1" | tr -d '\r')
-printf %s "$RESP" | grep -Fxq "uri=/base/identity/auth/login?next=%2Fx&a=1 host=$NAME-api:8080 xff=203.0.113.9" \
+printf %s "$RESP" | grep -Fxq "uri=/base/identity/auth/login?next=%2Fx&a=1 host=$NAME-api:8080 xff=203.0.113.9 xri=203.0.113.9 cf=" \
   || { echo "FAIL /api/ proxy: prefix, base path, query, Host or visitor address changed: $RESP" >&2; fail=1; }
 printf %s "$RESP" | grep -Eiq '^set-cookie: rsvp_refresh=x; Path=/api/identity/auth;' \
   || { echo "FAIL /api/ proxy: auth cookie not first-party" >&2; fail=1; }
+# M30 · Who the gateway is told the visitor is, for the X-Forwarded-For that Traefik hands nginx (curl comes from a private
+# Docker address, like Traefik). Orange hosts: Traefik keeps Cloudflare's list and appends the edge; grey hosts: Traefik
+# replaces the list with the client. Cloudflare edges (IPv4 and IPv6) and private hops are skipped, nothing else is.
+visitor() { # expected-visitor curl-options...
+  want=$1; shift
+  got=$(curl -s "$@" "http://127.0.0.1:$DNS_PORT/api/m30" | tr -d '\r')
+  printf %s "$got" | grep -Fxq "uri=/base/m30 host=$NAME-api:8080 xff=$want xri=$want cf=" \
+    || { echo "FAIL /api/ proxy visitor: expected $want for [$*], gateway got: $got" >&2; fail=1; }
+}
+visitor 198.51.100.7 -H 'X-Forwarded-For: 198.51.100.7, 172.70.247.242'
+visitor 198.51.100.7 -H 'X-Forwarded-For: 203.0.113.66, 198.51.100.7, 104.22.10.152'
+visitor 198.51.100.8 -H 'X-Forwarded-For: 198.51.100.8, 2a06:98c0:3600::103'
+visitor 2001:db8::7 -H 'X-Forwarded-For: 2001:db8::7, 172.69.39.156'
+visitor 198.51.100.9 -H 'X-Forwarded-For: 198.51.100.9' -H 'CF-Connecting-IP: 203.0.113.10'
+visitor 198.51.100.9 -H 'X-Forwarded-For: 203.0.113.66, 198.51.100.9, 10.0.1.1'
+# Neighbours of the Cloudflare ranges are not Cloudflare: the right-most of them is the visitor.
+visitor 104.15.255.255 -H 'X-Forwarded-For: 198.51.100.7, 104.15.255.255'
+visitor 2a06:98c8::1 -H 'X-Forwarded-For: 198.51.100.7, 2a06:98c8::1'
+visitor 8.8.8.8 -H 'X-Forwarded-For: 198.51.100.7, 8.8.8.8'
 # L19 · An upstream that does not resolve (the incident in TEST: one DNS failure at boot killed the container).
 start "$NAME-nodns" "$NODNS_PORT" https://rsvp-api.l19-check.invalid --network "$NET"
 [ "$(docker inspect -f '{{.State.Running}}' "$NAME-nodns")" = true ] || { echo "FAIL nginx died on an unresolvable upstream" >&2; fail=1; }
@@ -131,5 +162,5 @@ done
 for bad in /api 'https://api.example.com/a?b=1' 'https://api.example.com/a b' 'https://api.example.com/a;b' 'https://api.exa{mple}.com'; do
   if sh deploy/render-nginx-spa.sh "$bad" deploy/nginx-spa.conf >/dev/null 2>&1; then echo "FAIL render accepted $bad" >&2; fail=1; fi
 done
-[ "$fail" -eq 0 ] && echo "nginx-check: config valid, headers, gzip, redacted access log, /api/ proxy, DNS failure and guest-free error log as expected"
+[ "$fail" -eq 0 ] && echo "nginx-check: config valid, headers, gzip, redacted access log, /api/ proxy, visitor address behind Cloudflare, DNS failure and guest-free error log as expected"
 exit "$fail"
