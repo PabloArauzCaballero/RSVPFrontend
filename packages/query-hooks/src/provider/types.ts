@@ -56,7 +56,11 @@ export interface OfferCategory { readonly code: string; readonly name: string; r
 /** PATCH /providers/{id}: the owner renames; the plan is admin-only and not offered here. */
 export interface UpdateProviderInput { readonly name: string }
 export const MAX_PROVIDER_NAME = 120;
-export interface RegisterProviderInput { readonly name: string; readonly slug?: string; readonly currency?: string; readonly timeZone?: string }
+export interface RegisterProviderInput {
+  readonly name: string; readonly slug?: string; readonly currency?: string; readonly timeZone?: string;
+  /** P1 (provider-catalog 3.16.0): main category of the business, by code. An organizer sends WEDDING_PLANNER («Organizadores de eventos»). Older servers ignore it. */
+  readonly categoryCode?: string;
+}
 
 /** Provider Catalog 2.1.0: microsite and verification documents. */
 export interface BusinessHours { readonly weekly: readonly { readonly weekdays: readonly number[]; readonly opens: string; readonly closes: string }[]; readonly note?: string }

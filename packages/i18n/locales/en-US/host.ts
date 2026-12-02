@@ -112,6 +112,10 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       allCelebrations: "Includes what you asked for all your celebrations."
     }
   },
+  organizer: {
+    portal: { title: "Your provider portal", body: "This is where you run your clients' events. Your profile, offers and quote requests are in your portal.", action: "Go to my portal" },
+    enroll: { title: "Appear in the marketplace as an event planner", body: "Event planners are now providers too: you create your profile in “Wedding & event planners”, we verify it and you get quote requests. Your clients' events stay here.", action: "Create my provider profile", busy: "Preparing your profile…", failed: "We could not turn on your provider profile. Check your connection and try again.", refused: "Your account cannot turn on a provider profile. If you think this is a mistake, write to us at {{email}}.", contact: "Write to support" }
+  },
   picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived", FINISHED: "Finished" },
     createAnother: "Create another celebration", tableLabel: "Your celebrations", unknownType: "Other",
     columns: { name: "Name", type: "Event type", date: "Date", status: "Status", confirmed: "Confirmed", gifts: "Gifts", actions: "Actions" },

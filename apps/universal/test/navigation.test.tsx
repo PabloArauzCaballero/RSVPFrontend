@@ -46,6 +46,12 @@ describe("two-level navigation", () => {
     expect(portal.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "profile"]);
     // Services, products and delivery terms are one list of offers: the two extra routes stay for shared links and light the "services" tab.
     expect(tabKeys(portal).sort()).toEqual((Object.keys(PORTAL_ROUTES) as string[]).filter((key) => !["onboarding", "products", "delivery"].includes(key)).sort());
+    // P1: an organizer also gets «Eventos de mis clientes», last (the phone bar keeps its four destinations), opening its clients' celebrations.
+    const organizer = portalNav(t, { organizer: true });
+    expect(organizer.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "profile", "clientEvents"]);
+    expect(organizer[5]).toMatchObject({ label: "portal.dest.clientEvents", href: "/celebraciones" });
+    expect(barSplit(organizer.length, true)).toBe(barSplit(portal.length, true));
+    expect(portalNav(t, { organizer: false }).map((item) => item.key)).toEqual(portal.map((item) => item.key));
     const admin = adminNav(t);
     expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
     expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).sort());

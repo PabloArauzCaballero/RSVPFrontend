@@ -13,6 +13,7 @@ import { ApiError } from "@rsvp/api-client";
 import { eventDateErrorKey, scheduleStartError } from "./celebration-errors";
 import { LIMITS, overLimit } from "./limits";
 import { HOST_ROUTES, hostNav, withCelebration } from "./routes";
+import { OrganizerProviderCard } from "./organizer-provider-card";
 import { EventsSkeleton, EventsTable, type EventRow, type RowActionKind, type RowOperation } from "./celebration-table";
 import { ActionButton, ConfirmDialog, DateInput, EmptyState, errorMessage, Field, Notice, Screen, ToggleChip, useStyles } from "./ui";
 
@@ -153,6 +154,8 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   const empty = query.isSuccess && !celebrations.length;
   return (
     <Screen title={t("host.picker.title")} intro={t("host.picker.intro")} nav={hostNav(t, undefined)} current="celebrations" onNavigate={onNavigate} animate={false}>
+      {/* P1: first, so an organizer sees it without scrolling on a 375 x 667 phone. */}
+      <OrganizerProviderCard onNavigate={onNavigate} />
       <View style={{ gap: spacing[3] }}>
         {create}
         <View role="group" aria-label={t("host.picker.view.label")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>

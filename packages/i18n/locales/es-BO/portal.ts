@@ -2,7 +2,7 @@
 export const portalEsBO = {
   label: "Portal del proveedor",
   nav: { label: "Secciones del portal", home: "Resumen", services: "Ofertas", products: "Productos", delivery: "Entrega", microsite: "Perfil público", documents: "Documentos", destinations: "Contacto", agenda: "Agenda", quotes: "Cotizaciones", leads: "Solicitudes", metrics: "Resultados" },
-  dest: { overview: "Resumen", offers: "Ofertas", agenda: "Agenda", clients: "Clientes", profile: "Perfil" },
+  dest: { overview: "Resumen", offers: "Ofertas", agenda: "Agenda", clients: "Clientes", profile: "Perfil", clientEvents: "Eventos de mis clientes" },
   microsite: {
     photos: {
       title: "Fotos y logo", intro: "Sube los archivos desde tu dispositivo: JPG, PNG o WebP de hasta 5 MB (las fotos HEIC del iPhone no se aceptan: expórtalas como JPG). Se muestran en tu página cuando guardas el perfil y el equipo lo aprueba.",
@@ -27,6 +27,7 @@ export const portalEsBO = {
   onboarding: {
     title: "Registra tu negocio", intro: "Crea tu ficha en un minuto. Después subes tu primera oferta y la envías a verificación.",
     name: "Nombre del negocio", nameHelp: "Es el nombre que verán las parejas.", submit: "Crear mi ficha", creating: "Creando…", required: "Escribe el nombre de tu negocio.", tooLong: "El nombre admite hasta 120 caracteres.",
+    organizerTitle: "Tu ficha de organizador de eventos", organizerIntro: "Apareces en el marketplace en «Organizadores de eventos» cuando verifiquemos tu ficha. Primero ponle nombre; después subes tu primera oferta y la envías a verificación.", organizerCategory: "Categoría: Organizadores de eventos", organizerNameHelp: "Es el nombre que verán quienes buscan quién les organice el evento.",
     existingTitle: "¿Ya tienes una ficha?", existingBody: "Conéctala con su código de proveedor.", existingId: "Código de proveedor", connect: "Conectar ficha", invalidId: "El código debe ser un identificador válido.", notFound: "No encontramos un proveedor con ese código.", notOwner: "Esa ficha pertenece a otra cuenta."
   },
   status: {
@@ -53,7 +54,7 @@ export const portalEsBO = {
       offer: { title: "Ya tienes tu primera oferta", body: "Falta un paso: enviar tu ficha a verificación." },
       PENDING_VERIFICATION: { title: "Ficha enviada", body: "El equipo la está revisando. Aquí verás el resultado." },
       VERIFIED: { title: "Tu ficha ya es pública", body: "Las ofertas que publiques aparecen en el directorio." }
-    }, plan: "Plan {{plan}}", zone: "Zona horaria: {{zone}}", last30Summary: "Últimos 30 días: {{valid}} solicitudes válidas y {{views}} veces que te vieron.", last30Title: "Últimos 30 días", offersCount: "Ofertas", last30Link: "Ver resultados" },
+    }, clientEvents: { title: "Eventos de mis clientes", body: "Las celebraciones que llevas para tus clientes: su invitación, sus invitados y sus regalos.", action: "Ver eventos de mis clientes" }, plan: "Plan {{plan}}", zone: "Zona horaria: {{zone}}", last30Summary: "Últimos 30 días: {{valid}} solicitudes válidas y {{views}} veces que te vieron.", last30Title: "Últimos 30 días", offersCount: "Ofertas", last30Link: "Ver resultados" },
   services: {
     photos: { show: "Fotos del servicio", hide: "Ocultar fotos", intro: "De 1 a 5 fotos de tu servicio: JPG, PNG o WebP de hasta 5 MB (las fotos HEIC del iPhone no se aceptan: expórtalas como JPG). La primera lista es la portada que ven las parejas en el directorio.", zone: "Subir foto del servicio" },
     title: "Ofertas", intro: "Tus servicios y productos, con su precio y cómo los entregas. Publica los que quieras mostrar.", publishedNote: "Tu oferta ya está publicada", publishedDetail: "Las parejas la ven en el directorio y en tu página.", emptyTitle: "Aquí viven tus ofertas", empty: "Crea la primera con su precio y sus condiciones de entrega. La publicas cuando quieras.", add: "Nueva oferta", rowMenu: "Más opciones de {{title}}", type: { SERVICE: "Servicio", PRODUCT: "Producto" }, published: "Publicado", draft: "Borrador", publish: "Publicar", publishing: "Publicando…", hiddenChip: "Oculto", hidden: { CATEGORY_TYPE_MISMATCH: "Oculto: el tipo no coincide con la categoría. No se muestra a los clientes ni se puede publicar. Vuelve a crear la oferta en una categoría de su mismo tipo." }, needsTerms: "Para publicarla, primero declara sus condiciones de entrega.", published_ok: "Oferta publicada.",
