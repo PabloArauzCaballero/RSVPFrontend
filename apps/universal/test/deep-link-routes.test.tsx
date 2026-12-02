@@ -60,9 +60,9 @@ describe("public pages open the same screen in the app (no NotFound)", () => {
   });
 });
 
-describe("/c/{slug}/proveedores loads the public site's tab, not a 404", () => {
-  it("builds the canonical URL on the single origin, with the slug encoded and the language", () => {
-    expect(invitationUrl("https://publico.test", "ana y luis", "proveedores", "es-BO")).toBe("https://publico.test/c/ana%20y%20luis/proveedores?lang=es-BO");
+describe("the invitation's web view loads the site's own pages", () => {
+  it("builds the canonical URL on the single origin, with the slug encoded and the language (the cover or a section, never a providers tab)", () => {
+    expect(invitationUrl("https://publico.test", "ana y luis", null, "es-BO")).toBe("https://publico.test/c/ana%20y%20luis?lang=es-BO");
     expect(invitationUrl("https://publico.test", "ana", "story", "en-US")).toBe("https://publico.test/c/ana/historia?lang=en-US");
   });
 });

@@ -46,6 +46,7 @@ const nextConfig = {
   htmlLimitedBots: /.*/,
   // Personal RSVP links carry a credential in the path: never cached, never leaked through the Referer header.
   async headers() {
+    // `/c/:slug/proveedores` is now only a redirect to the invitation (lib/old-marketplace-redirect.ts); it keeps these headers so the redirect is never cached or indexed.
     const privateHeaders = [{ key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
     // Order matters: for the same key the later rule wins, so credential paths keep `no-referrer`.
     // P10 · `/vista-previa` is the one page the app may frame: it leaves the global rule (X-Frame-Options: DENY would block it) and
@@ -70,7 +71,8 @@ const nextConfig = {
       { key: 'Content-Security-Policy', value: `frame-ancestors 'self' ${appOrigin === "'none'" ? '' : appOrigin}`.trim() },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
     ];
-    // The tab's art is versioned by folder (/marketplace/v1): the files never change, so they are cached for a year.
+    // The category art is versioned by folder (/marketplace/v1): the files never change, so they are cached for a year. The guest's tab is gone
+    // (P3); the files stay as the source of the app's copies (apps/universal/assets/marketplace/v1) for the host's providers screen.
     const immutable = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
     return [{ source: '/marketplace/v1/:file', headers: immutable }, { source: '/((?!vista-previa$|mapa/incrustado$).*)', headers: securityHeaders }, { source: '/vista-previa', headers: previewHeaders }, { source: '/mapa/incrustado', headers: mapHeaders }, { source: '/c/:slug/rsvp/:path*', headers: privateHeaders }, { source: '/c/:slug/proveedores', headers: privateHeaders }, { source: '/c/:slug/rsvp', headers: privateHeaders }, { source: '/rsvp/:path*', headers: privateHeaders }];
   },

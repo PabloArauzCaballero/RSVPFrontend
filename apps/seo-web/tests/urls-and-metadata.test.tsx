@@ -13,7 +13,6 @@ import sitemap from "../app/sitemap";
 import { indexableCategoryCities } from "../lib/directory-sitemap";
 import { generateMetadata as catalogMetadata } from "../app/p/[slug]/catalogo/page";
 import { generateMetadata as offerMetadata } from "../app/p/[slug]/catalogo/[sku]/page";
-import { generateMetadata as guestProvidersMetadata } from "../app/c/[slug]/proveedores/page";
 import { generateMetadata as rsvpEntryMetadata } from "../app/c/[slug]/rsvp/page";
 import { generateMetadata as rsvpTokenMetadata } from "../app/c/[slug]/rsvp/[token]/page";
 import { generateMetadata as legacyRsvpMetadata } from "../app/rsvp/[token]/page";
@@ -124,23 +123,6 @@ describe("metadata", () => {
       expect((await generate({ params, searchParams: searchParams("es-BO") } as never)).title).toBe("Tu respuesta");
       expect((await generate({ params, searchParams: searchParams("en-US") } as never)).title).toBe("Your response");
     }
-  });
-
-  it("/c/{slug}/proveedores names the celebration, not the raw slug (the slug only when it cannot be read)", async () => {
-    vi.stubEnv("GUEST_MARKETPLACE", "on");
-    vi.stubGlobal("fetch", vi.fn(async () => json({ celebrationId: "c-1", slug: "ana-y-luis", content: { title: "Boda de Ana y Luis" } })));
-    const params = Promise.resolve({ slug: "ana-y-luis" });
-    expect((await guestProvidersMetadata({ params, searchParams: Promise.resolve({ lang: "es-BO" }) })).title).toBe("Proveedores para mi evento · Boda de Ana y Luis");
-    vi.stubGlobal("fetch", vi.fn(async () => json({}, 503)));
-    expect((await guestProvidersMetadata({ params, searchParams: Promise.resolve({ lang: "en-US" }) })).title).toBe("Vendors for my event · ana-y-luis");
-  });
-
-  it("/c/{slug}/proveedores makes no request while GUEST_MARKETPLACE is off", async () => {
-    vi.stubEnv("GUEST_MARKETPLACE", "");
-    const fetchSpy = vi.fn(async () => json({}));
-    vi.stubGlobal("fetch", fetchSpy);
-    await guestProvidersMetadata({ params: Promise.resolve({ slug: "ana-y-luis" }), searchParams: Promise.resolve({ lang: "es-BO" }) });
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 
