@@ -86,3 +86,12 @@ la interfaz, no la integración con el servidor real. La integración del servid
 - **No se guarda en el dispositivo:** se termina cuando se abre el interruptor o un ADMIN aprueba. En la visita siguiente vuelve el botón. Solo el `…/forbidden` del ADMIN se sigue recordando.
 - Pruebas: 2 nuevas en `apps/universal/test/organizer-provider.test.tsx`; las 2 fallan con la tarjeta anterior.
 - Sin verificar: el recorrido en Chromium y en el simulador de iOS de este estado, y contra TEST con el interruptor cerrado.
+
+## Recorrido en Chromium sobre `013ba8aa` (2026-12-02)
+
+`expo export` web con el `SessionManager`, las guardas y el `api-client` reales; la API la responden rutas de Playwright (`walk.cjs.txt`). Resultado: **89 PASS, 0 FAIL** (`despues/walk-after.log`), sin desborde horizontal, sin hallazgos críticos ni serios de axe y sin controles de menos de 44 px. Cubre:
+- **Interruptor cerrado** (403 `provider-enrollment-closed`, Identity 2.7.0): aviso «Tu solicitud como organizador está en revisión…», sin botón (`despues/organizador-en-revision-*.png`, a 390 y 375, claro y oscuro).
+- **Bloqueo del ADMIN**: aviso con `contacto@doneapp.events` y el botón «Escribir a soporte» (`despues/organizador-bloqueado-por-admin-*.png`).
+- **401 final y cuenta suspendida**: llegan a «Entra a DOne» con `returnTo=/celebraciones`, y el historial queda con 2 entradas (no se apila otro `/login`).
+
+No verificado: TEST real con el interruptor cerrado ni el simulador de iOS.
