@@ -34,6 +34,35 @@ enlaza a rutas del grupo host, que el guard ya le abre por PLANNER y le cierra a
 - **iOS/Android:** sin ejecución en dispositivo ni simulador (no hay macOS ni emulador en el entorno). Evidencia solo web (Chromium).
 - **Backend real:** sin daemon de Docker en el entorno; el recorrido usa el mock de contratos + stubs declarados.
 
-## Evidencia
+## Evidencia (2026-12-02, Linux, Node 22.23.5, Chromium de `/opt/pw-browsers`)
 
-Ver el cuerpo del PR y `docs/progress/evidence/u1-perfil-movil-roles/`.
+Nivel: `TESTED` en web (Expo web en desarrollo). `WRITTEN` para iOS y Android. Sin backend real.
+
+```
+apps/universal: tsc --noEmit (sin .expo/types)            -> exit 0
+eslint (src, test, app, i18n, design-tokens) --max-warnings 0 -> exit 0
+apps/universal: vitest run                                  -> 126 archivos, 1727 pasan, 1 skip (ya existía en la base)
+packages/i18n: tsc + vitest                                 -> 63 pasan
+node scripts/validate-harness.mjs                           -> exit 0
+gitleaks 8.30.1 git 8e5bdaf6..HEAD                          -> no leaks found
+playwright authed + authed-dark -g "portal-|admin-"         -> 94 pasan (axe sin críticos/serios), líneas base regeneradas
+playwright authed host-resumen/avisos/configuracion (sin actualizar) -> 11 pasan; host-configuracion 390 falla
+    con 5333 px de diferencia (chip «Português» de idiomas del sitio), IGUAL en la base 8e5bdaf6: preexistente, ajeno a U1
+```
+
+Barrido por rol (`apps/universal/scripts/evidence/u1-role-screens.mjs`, resumen en `evidence/u1-perfil-movil-roles/barrido.json`):
+proveedor 14 pantallas, organizador 2, administrador 19, a 390x844 y 375x667, claro y oscuro (140 capturas «después», 96 «antes»).
+Resultado: 0 px de desborde horizontal y 0 objetivos táctiles visibles bajo 44x44 en todas; la barra es
+`Resumen|Ofertas|Agenda|Clientes|Perfil` (proveedor y organizador) y `Revisión|Catálogo|Personas|Operación|Perfil` (admin) con la pestaña
+correcta encendida; antes terminaba en «Más». Las pantallas que muestran «Esta parte no se pudo mostrar» (`/portal/metricas`,
+`/admin/metricas`, `/admin/productos`) fallan igual antes y después: la respuesta genérica `{ items: [] }` de los stubs no tiene la forma
+de esos contratos (artefacto del mock, no de U1). Los «cortes» que marca el heurístico son el carrusel de pestañas de sección con su
+chevron, igual antes y después.
+
+## Revisión independiente (otra instancia, solo con el diff)
+
+- MAYOR, corregido: los textos de borrar cuenta y datos personales hablaban de celebraciones e invitados a un proveedor.
+- MENOR, corregido: «Eventos de mis clientes» usaba dos direcciones distintas.
+- MENOR, decidido por paridad: sin «atrás» en «Mi ficha» (igual que Avisos/Ajustes del anfitrión).
+- NIT, abiertos: scripts `scripts/live/*` del anfitrión que aún buscan «Más» (rotos desde M3, no por U1); los barridos responsive
+  no incluyen `/portal/cuenta*` ni `/admin/cuenta*`; «Contacto» comparte ícono con la bandeja del anfitrión.
