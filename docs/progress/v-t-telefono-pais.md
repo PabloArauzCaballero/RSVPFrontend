@@ -18,7 +18,8 @@ Rama `feat/v-t-telefono-pais`, sale de `chore/deploy-contabo-coolify` (`a022252e
 | V4 `toE164`, `parsePhone`, `isValidPhone`, lista de países | `packages/forms/src/phone.test.ts` (21 pruebas) | PASS |
 | Esquemas (invitado, cotización, solicitud, partner) | `packages/forms` 94 pruebas | PASS |
 | `SearchableSelect` con bandera, palabras de búsqueda y texto corto | `packages/ui` 418 pruebas | PASS |
-| Componente `PhoneField` | `apps/universal/test/phone-field.test.tsx` (6) | PASS |
+| Componente `PhoneField` (incluye bloqueo del país al enviar y error unido con `aria-describedby`) | `apps/universal/test/phone-field.test.tsx` (8) | PASS |
+| Hoja del selector: margen de la zona segura (V37) y `disabled` | `packages/ui/src/searchable-select.native.test.tsx` (6, con `Platform.OS = "ios"`) | PASS |
 | Pantallas (invitado, registro, perfil, solicitud, producto) | `apps/universal` suite completa | PASS (ver abajo) |
 | `PhoneInput` de seo-web | `apps/seo-web/tests/phone-input.test.tsx` (5) | PASS |
 | Formulario de invitado en Chromium real, 390×844, claro y oscuro | `apps/universal/scripts/evidence/v-t-phone-field.mjs` contra la web exportada (`EXPO_PUBLIC_API_URL=/api expo export`) y el mock de contratos | PASS: botón «Código de país: Bolivia (+591)», hoja con Bolivia primero, `+54` → Argentina, sin error mientras se escribe `7737723`, error al salir, POST con `phone: "+59177377232"` |
@@ -44,5 +45,25 @@ raíz             node scripts/validate-harness.mjs -> exit 0
 - **Letra grande:** en la web de la app los tamaños son en px; la letra grande de iOS (Dynamic Type) solo se ve en el teléfono.
 - **Backend real:** sin Docker en este entorno (y las suites con Docker están prohibidas para este carril). El recorrido usa el mock de contratos; el cuerpo del POST se comparó con la regla del Guest service leída en el código.
 - **Líneas base visuales de la app** (`apps/universal/e2e/__screenshots__`, tomadas en macOS): cambian `portal-producto-nuevo`, `portal-producto-contacto`, `portal-servicios` y, si muestran el WhatsApp, `portal-perfil`. Hay que regenerarlas en macOS (`yarn workspace @rsvp/universal test:visual --update-snapshots`) y mirarlas.
-- **gitleaks** no está instalado en este entorno; corre en la CI del PR.
 - **Los números viejos guardados sin `+`** se muestran como bolivianos y no se reescriben al abrir y guardar el perfil; los esquemas que copian la regla del backend siguen aceptándolos.
+
+## Ronda de corrección tras el veredicto `f6d199e` (2026-12-04)
+
+Evidencia nueva con `apps/universal/scripts/evidence/v-t-phone-field-more.mjs` (Chromium real, web exportada de la app + mock de contratos; seo-web en `next dev` con `scripts/fixture-api.mjs` y las dos lecturas de proveedor que la cotización necesita). Resultado en `evidence/v-t-telefono-pais/resultado-mas.json`:
+
+| Qué | Resultado |
+|---|---|
+| 360×800 y 1280×800, claro y oscuro (`7-formulario-*`, `8-select-abierto-*`) | Sin desborde horizontal. En 1280 la hoja es un panel centrado (`compactOnDesktop`), no una hoja de lado a lado |
+| en-US a 390×844 (`9-…`, `10-…`, `11-…`) | «Country code: Bolivia (+591)», lista en inglés, error «Check the number: digits are missing or there are too many.» |
+| axe 4.14 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`), formulario, hoja abierta y error, claro y oscuro | Campo de teléfono: 0 críticos/serios. Queda 1 serio **previo**, ajeno al PR: `label-content-name-mismatch` en el enlace «Volver» (`host/shell.tsx:476`), registrado en BE #221 para P1 |
+| Error unido al número | `aria-describedby` del número apunta al texto «Revisa el número: faltan o sobran dígitos.» |
+| Lista al final (`12-lista-al-final-*`) | Zimbabue entera; margen inferior 24 px en Chromium (sin zona segura) |
+| seo-web, cotización a 390×844 (`13-…`, `14-…`, `15-…`) | Botón «Código de país: Bolivia, +591»; `7737723` → error al salir; `77377232` → `+59177377232`; axe 0 críticos/serios (antes: `label-content-name-mismatch` serio en el botón de país, corregido) |
+
+**gitleaks 8.24.3** sobre los commits del PR: «no leaks found», exit 0 (salida en el PR). No hay gitleaks en `.github/workflows/`: lo que decía «corre en la CI» era falso y se quitó.
+
+### Pendiente para Claude en el Mac (no se puede desde la nube)
+
+1. **iPhone (TestFlight o simulador iOS):** abrir Invitados › Agregar invitado, tocar el botón de país, desplazar hasta Zimbabue con el teclado abierto y con él cerrado: la última fila debe quedar entera por encima de la raya de inicio. Mirar que las banderas se dibujen y repetir con Ajustes › Accesibilidad › Texto más grande al máximo. Guardar `docs/progress/evidence/v-t-telefono-pais/iphone-*.png`.
+2. **Backend real en TEST** (desde esta sesión `dev.doneapp.events` responde 403 del proxy): con Chrome real y una cuenta de prueba ya existente, crear un invitado con `77377232`, guardar el teléfono en Perfil › Datos personales, pedir una cotización desde una ficha y crear una oferta con WhatsApp `77377232`. Pegar en el PR el estado HTTP y el `phone`/`whatsapp` de cada respuesta (esperado `+59177377232`). No tocar datos ajenos ni la configuración de TEST.
+3. **Líneas base visuales en macOS:** `yarn workspace @rsvp/universal test:visual --update-snapshots` y mirar una por una `portal-producto-nuevo`, `portal-producto-contacto`, `portal-servicios` y `portal-perfil` (claro y oscuro). Subir solo esas, en este PR.

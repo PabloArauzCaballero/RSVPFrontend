@@ -39,6 +39,8 @@ export interface SearchableSelectProps<T extends string = string> extends Filter
   triggerStyle?: StyleProp<ViewStyle>;
   /** The closed button is drawn as invalid (red border), like the field next to it. */
   invalid?: boolean;
+  /** The closed button cannot be opened (the form is saving): the value cannot change under a request on its way. */
+  disabled?: boolean;
 }
 
 /** Up to this many options a row of chips reads better; above it, use `FilterSelect`. */

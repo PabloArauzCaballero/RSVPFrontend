@@ -1,0 +1,180 @@
+{
+  "app": [
+    {
+      "size": "360x800",
+      "theme": "light",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-light-360x800.png",
+        "8-select-abierto-light-360x800.png"
+      ]
+    },
+    {
+      "size": "360x800",
+      "theme": "dark",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-dark-360x800.png",
+        "8-select-abierto-dark-360x800.png"
+      ]
+    },
+    {
+      "size": "1280x800",
+      "theme": "light",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-light-1280x800.png",
+        "8-select-abierto-light-1280x800.png"
+      ]
+    },
+    {
+      "size": "1280x800",
+      "theme": "dark",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-dark-1280x800.png",
+        "8-select-abierto-dark-1280x800.png"
+      ]
+    }
+  ],
+  "english": {
+    "countryButton": "Country code: Bolivia (+591)",
+    "firstOptions": [
+      "Bolivia (+591)",
+      "Afghanistan (+93)",
+      "Åland Islands (+358)",
+      "Albania (+355)"
+    ],
+    "errorAfterLeaving": [
+      "Check the number: digits are missing or there are too many."
+    ]
+  },
+  "axe": [
+    {
+      "theme": "light",
+      "size": "390x844",
+      "closedForm": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "errorState": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "openSheet": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "numberDescribedBy": "Revisa el número: faltan o sobran dígitos."
+    },
+    {
+      "theme": "dark",
+      "size": "390x844",
+      "closedForm": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "errorState": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "openSheet": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": [
+            ".r-k200y"
+          ]
+        }
+      ],
+      "numberDescribedBy": "Revisa el número: faltan o sobran dígitos."
+    }
+  ],
+  "lastRow": [
+    {
+      "theme": "light",
+      "panelBottom": 844,
+      "lastRowBottom": 819,
+      "lastRowHeight": 44,
+      "paddingBottom": "24px",
+      "viewport": 844,
+      "shot": "12-lista-al-final-light-390x844.png"
+    },
+    {
+      "theme": "dark",
+      "panelBottom": 844,
+      "lastRowBottom": 819,
+      "lastRowHeight": 44,
+      "paddingBottom": "24px",
+      "viewport": 844,
+      "shot": "12-lista-al-final-dark-390x844.png"
+    }
+  ],
+  "seo": [
+    {
+      "theme": "light",
+      "countryButton": "Código de país: Bolivia, +591",
+      "errorAfterLeaving": [
+        "Revisa el número: faltan o sobran dígitos.",
+        ""
+      ],
+      "hiddenWhileIncomplete": "+5917737723",
+      "hiddenAfter77377232": "+59177377232",
+      "axe": {
+        "closed": [],
+        "open": [],
+        "withError": []
+      },
+      "shots": [
+        "13-seo-cotizar-light-390x844.png",
+        "14-seo-cotizar-select-light-390x844.png",
+        "15-seo-cotizar-error-light-390x844.png"
+      ]
+    },
+    {
+      "theme": "dark",
+      "countryButton": "Código de país: Bolivia, +591",
+      "errorAfterLeaving": [
+        "Revisa el número: faltan o sobran dígitos.",
+        ""
+      ],
+      "hiddenWhileIncomplete": "+5917737723",
+      "hiddenAfter77377232": "+59177377232",
+      "axe": {
+        "closed": [],
+        "open": [],
+        "withError": []
+      },
+      "shots": [
+        "13-seo-cotizar-dark-390x844.png",
+        "14-seo-cotizar-select-dark-390x844.png",
+        "15-seo-cotizar-error-dark-390x844.png"
+      ]
+    }
+  ]
+}

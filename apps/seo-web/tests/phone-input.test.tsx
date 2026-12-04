@@ -16,7 +16,8 @@ const draw = (error?: string) => {
 describe("V1 · PhoneInput (seo-web)", () => {
   it("starts on Bolivia; V4: 77377232 goes to the form as +59177377232; empty sends empty", () => {
     const { sent, number } = draw();
-    expect(screen.getByTestId("phone-country").getAttribute("aria-label")).toBe("Código de país: Bolivia (+591)");
+    // WCAG 2.5.3 (axe label-content-name-mismatch, serious): the button's name holds the word it draws, «+591», not «(+591)».
+    expect(screen.getByTestId("phone-country").getAttribute("aria-label")).toBe("Código de país: Bolivia, +591");
     expect(sent()).toBe("");
     fireEvent.change(number, { target: { value: "7737 7232" } });
     expect(sent()).toBe("+59177377232");

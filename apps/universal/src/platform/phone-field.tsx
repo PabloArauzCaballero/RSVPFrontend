@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Text, TextInput, View, type StyleProp, type TextStyle } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { SearchableSelect, StateHint, useTheme, type FilterOption } from "@rsvp/ui";
+import { SearchableSelect, useTheme, type FilterOption } from "@rsvp/ui";
 import { dialCountry, flagOf, parsePhone, phoneCountries, phoneNameLocale, toE164, type PhoneParts } from "@rsvp/forms";
 import { useStyles } from "../host/ui";
 import { useLocale, useT } from "./providers";
@@ -34,6 +34,7 @@ export interface PhoneFieldProps {
   readonly help?: string;
   readonly error?: string | undefined;
   readonly testID?: string;
+  /** false while the form is being sent: neither the number nor the country can change under the request. */
   readonly editable?: boolean;
   /** The person's own number (sign-up, profile, partner request): the phone may offer to fill it. Off for someone else's number (a guest's). */
   readonly own?: boolean;
@@ -88,12 +89,14 @@ export function PhoneField({ label, value, onChange, onBlur, help, error, testID
   };
   const dial = dialCountry(parts.country)?.dial;
   const invalid = Boolean(error);
+  // The error is tied to the number (`aria-describedby` on the web), not only announced once as an alert.
+  const errorId = `${useId()}-error`;
 
   return (
     <View style={{ gap: spacing[1] }}>
       <Text style={appearance?.label ?? styles.label}>{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing[2] }}>
-        <SearchableSelect label={t("phoneField.country")} options={options} value={parts.country} sheetTitle testID={`${testID}-country`} invalid={invalid}
+        <SearchableSelect label={t("phoneField.country")} options={options} value={parts.country} sheetTitle compactOnDesktop testID={`${testID}-country`} invalid={invalid} disabled={!editable}
           triggerText={() => (dial ? `+${dial}` : parts.country)} triggerStyle={{ minHeight: 48, flexShrink: 0 }}
           onChange={(country) => change({ ...parts, country })} />
         <TextInput
@@ -101,6 +104,7 @@ export function PhoneField({ label, value, onChange, onBlur, help, error, testID
           accessibilityLabel={label}
           {...(help ? { accessibilityHint: help } : {})}
           aria-invalid={invalid || undefined}
+          {...(invalid ? { "aria-describedby": errorId } : {})}
           value={parts.local}
           onChangeText={(local) => change({ ...parts, local })}
           onBlur={blur}
@@ -119,7 +123,7 @@ export function PhoneField({ label, value, onChange, onBlur, help, error, testID
           style={[appearance?.input ?? styles.input, { flex: 1, minWidth: 0 }, invalid ? (appearance?.inputError ?? styles.inputError) : null]}
         />
       </View>
-      {error ? (appearance?.error ? <Text accessibilityRole="alert" style={appearance.error}>{error}</Text> : <StateHint error={error} />) : null}
+      {error ? <Text id={errorId} nativeID={errorId} accessibilityRole="alert" style={appearance?.error ?? styles.help}>{error}</Text> : null}
       {help ? <Text style={appearance?.help ?? formStyles.muted}>{help}</Text> : null}
     </View>
   );

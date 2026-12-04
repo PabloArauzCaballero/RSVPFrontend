@@ -1,5 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { filterBySearch } from './search-text';
@@ -9,6 +10,16 @@ import type { FilterOption, SearchableSelectProps } from './filter-select';
 const TOUCH = 44;
 const DESKTOP_MIN_WIDTH = 960;
 const DESKTOP_PANEL_SIZE = 480;
+/**
+ * Room under the sheet's last row. The phone's home indicator (iPhone) or gesture bar must not sit on the last option (V37):
+ * native reads the device's safe area from the app's SafeAreaProvider; the web asks the browser (`env(safe-area-inset-bottom)`).
+ * Never less than the old fixed margin.
+ */
+function useSheetBottom(): number {
+  const insets = useContext(SafeAreaInsetsContext);
+  if (Platform.OS === 'web') return `max(${spacing[6]}px, env(safe-area-inset-bottom))` as unknown as number;
+  return Math.max(spacing[6], (insets?.bottom ?? 0) + spacing[2]);
+}
 /** Visible height: on a phone's browser the keyboard shrinks `visualViewport`, not the window, so the sheet follows it. */
 function useVisibleHeight(active: boolean, height: number): number {
   const [visible, setVisible] = useState<number | null>(null);
@@ -35,12 +46,13 @@ const drawn = (option: FilterOption, body: string): string => (option.leading ? 
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
  */
-export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false, triggerText, triggerStyle, invalid = false }: SearchableSelectProps<T>) {
+export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false, triggerText, triggerStyle, invalid = false, disabled = false }: SearchableSelectProps<T>) {
   const { palette, strings, styles } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const window = useWindowDimensions();
   const height = useVisibleHeight(open, window.height);
+  const sheetBottom = useSheetBottom();
   const desktop = compactOnDesktop && Platform.OS === 'web' && window.width >= DESKTOP_MIN_WIDTH;
   const input = useRef<TextInput>(null);
   const trigger = useRef<View>(null);
@@ -58,7 +70,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
 
   return (
     <View>
-      <Pressable ref={trigger} role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} aria-controls={listId} testID={testID} onPress={() => setOpen(true)} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }, triggerStyle, invalid && { borderColor: styles.inputError.borderColor }]}>
+      <Pressable ref={trigger} role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} aria-controls={listId} aria-disabled={disabled || undefined} accessibilityState={{ disabled, expanded: open }} disabled={disabled} testID={testID} onPress={() => { if (!disabled) setOpen(true); }} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }, triggerStyle, invalid && { borderColor: styles.inputError.borderColor }, disabled && styles.buttonDisabled]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
           <Text numberOfLines={triggerText ? 1 : undefined} style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{drawn(current, triggerText ? triggerText(current) : text(current))}</Text>
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
@@ -74,7 +86,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                 { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: spacing[3], gap: spacing[2] },
                 desktop
                   ? { width: '100%', maxWidth: DESKTOP_PANEL_SIZE, maxHeight: Math.min(DESKTOP_PANEL_SIZE, height * 0.8), borderRadius: radius.lg }
-                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing[6], maxHeight: Math.max(240, height * 0.8) }
+                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: sheetBottom, maxHeight: Math.max(240, height * 0.8) }
               ]}
             >
               {/* With `sheetTitle`, the sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}

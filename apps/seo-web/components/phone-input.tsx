@@ -64,7 +64,7 @@ export function PhoneInput({ id, name, label, locale, error, invalidMessage }: P
       <label htmlFor={id}>{label}</label>
       <div className="phone-input__row">
         <button ref={trigger} type="button" className="phone-input__country" aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} aria-invalid={shown ? true : undefined} data-testid={`${id}-country`}
-          aria-label={`${countryLabel}: ${chosen ? `${chosen.names[lang]} (+${chosen.dial})` : country}`} onClick={() => setOpen((current) => !current)}>
+          aria-label={`${countryLabel}: ${chosen ? `${chosen.names[lang]}, +${chosen.dial}` : country}`} onClick={() => setOpen((current) => !current)}>
           <span aria-hidden="true">{flagOf(country)}</span> +{chosen?.dial}
         </button>
         <input id={id} type="tel" inputMode="tel" autoComplete="tel" value={local} placeholder={country === 'BO' ? '71234567' : undefined} maxLength={24}

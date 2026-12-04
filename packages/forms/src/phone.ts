@@ -40,7 +40,11 @@ export const dialCountry = (iso: string): DialCountry | undefined => BY_ISO.get(
 
 export const phoneNameLocale = (locale: string): PhoneNameLocale => (locale.toLowerCase().startsWith('en') ? 'en' : locale.toLowerCase().startsWith('pt') ? 'pt' : 'es');
 
-/** The country's flag as an emoji (two regional indicator letters); every platform draws it, no image is shipped. */
+/**
+ * The country's flag as an emoji (two regional indicator letters), no image is shipped. iOS, Android and macOS draw
+ * it; Windows does not and shows the two letters («BO»). The name and the code are always written next to it, and
+ * the flag is hidden from screen readers, so nothing depends on seeing it.
+ */
 export const flagOf = (iso: string): string => String.fromCodePoint(...[...iso.toUpperCase()].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
 
 /** The picker's order: Bolivia first, then every other country alphabetically in the reader's language. */

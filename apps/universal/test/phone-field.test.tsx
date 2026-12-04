@@ -65,4 +65,26 @@ describe("V1 · PhoneField", () => {
     expect(number.value).toBe("");
     expect(country()).toBe("Código de país: España (+34)");
   });
+
+  it("while the form is being sent (editable=false) neither the number nor the country can change", () => {
+    const onChange = vi.fn();
+    renderApp(<PhoneField label="Teléfono" value="+59177377232" onChange={onChange} editable={false} testID="phone" />, fakeClient({}).client);
+    const country = screen.getByTestId("phone-country");
+    expect(country.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(country);
+    expect(screen.queryByTestId("phone-country-search")).toBeNull();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(country.getAttribute("aria-label")).toBe("Código de país: Bolivia (+591)");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("the error is tied to the number with aria-describedby and announced as an alert", () => {
+    renderApp(<PhoneField label="Teléfono" value="+5917737723" onChange={() => undefined} error="Revisa el número" testID="phone" />, fakeClient({}).client);
+    const number = screen.getByTestId("phone");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("Revisa el número");
+    expect(number.getAttribute("aria-invalid")).toBe("true");
+    expect(number.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(alert.id).not.toBe("");
+  });
 });
