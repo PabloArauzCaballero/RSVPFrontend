@@ -68,6 +68,13 @@ Cómo se hicieron (rondas 2 y 3): `expo start --web` de `apps/universal` con `EX
 - **Nombres accesibles = texto visible (WCAG 2.5.3):** las tarjetas de categoría y de destacados, y `SettingsRow` (filas «Ver todos» y «Mis cotizaciones», y las de Perfil que usan el mismo componente) ya no llevan `aria-label`/`accessibilityLabel`: el nombre es su propio texto. axe concatena el texto visible de las vistas de react-native-web sin espacios («eventos4 proveedores»), así que cualquier etiqueta escrita aparte chocaba con `label-content-name-mismatch`. Se retiraron las claves `home.openCategory` y `home.openProvider`.
 - **Pista solo si la fila se desliza** (arriba) y **tarjetas al ancho máximo cuando todas caben** (`peekCardWidth` con `count` y `fit`): a 1280 las categorías miden 140 y ya no cortan el nombre.
 
+## Prueba de axe reproducible (2026-12-04, sobre `2d0c2d9f`)
+
+`apps/universal/scripts/evidence/v-p-home-axe.mjs` inyecta el axe-core de `node_modules/axe-core` (4.14.0; falla si la página corre otra versión) en `/inicio`, con la sección a la vista, y comprueba en cada ancho, tema e idioma: 0 hallazgos críticos o serios (wcag2a/aa, 21a/aa), ninguna tarjeta con `aria-label`, y que la pista «Desliza para ver más» / «Swipe to see more» la tengan todas las tarjetas de una fila que de verdad se desliza (`scrollWidth > clientWidth`) y ninguna de una fila que cabe. Sale con código 1 ante cualquier fallo. Sirve contra el backend real (`APP`, `CELEBRATION`, `EMAIL`, `PASSWORD`) y contra el mock (`STUB=1`, catálogo fijo: 5 categorías y 2 destacados).
+
+- Mock + `expo start --web` (sin Docker), Chromium de Playwright: `STUB=1 OUT=docs/progress/ux/v-p-proveedores-inicio/axe-4.14-inicio.json node apps/universal/scripts/evidence/v-p-home-axe.mjs` → **8 páginas (390 y 1280 × claro y oscuro × es-BO y en-US), 0 críticos o serios; a 390 las dos filas se deslizan y todas las tarjetas llevan la pista; a 1280 caben y ninguna la lleva.** Exit 0. Resultado en `ux/v-p-proveedores-inicio/axe-4.14-inicio.json`.
+- Casos negativos (cambio temporal, revertido): con un `aria-label` «Foto Andina, Fotografía. Ver la ficha» en las tarjetas de destacados, el script sale con 1 (axe `label-content-name-mismatch` serio y la comprobación de nombre); con `rowSlides` siempre verdadero, sale con 1 a 1280 («description «Desliza para ver más», expected «» (row fits)»).
+
 ## Lo que no se probó
 
 - **Backend real (TEST) con Playwright y Chrome:** no hay acceso a TEST desde esta sesión. Pasos exactos en el cuerpo de FE #292, para Claude en el Mac, después de desplegar BE #223 en TEST.
