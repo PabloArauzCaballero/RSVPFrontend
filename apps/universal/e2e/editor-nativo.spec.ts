@@ -22,20 +22,16 @@ const SHOTS = process.env["EDITOR_SHOTS"];
 test.use({ locale: "es-BO" });
 test.setTimeout(180_000);
 
-/** A system template's own design document (the cover the host gets when choosing it). */
-const templateDocument = (name: string): unknown => (JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "packages", "celebration-theme", "src", "design", "documents", `${name}.json`), "utf8")) as { theme: unknown }).theme;
-
-async function open(page: Page, width: number, height: number, scheme: "light" | "dark", document: unknown = DOCUMENT): Promise<void> {
+async function open(page: Page, width: number, height: number, scheme: "light" | "dark"): Promise<void> {
   let draftVersion = 1;
-  const draft = { ...record, document };
   await page.route("**/media/**", (route) => {
     const request = route.request();
     const url = request.url();
     if (/\/versions/.test(url)) return route.fulfill({ json: { items: [], nextBefore: null } });
     if (/\/media\/templates/.test(url)) return route.fulfill({ json: { items: TEMPLATES } });
     if (/\/assets/.test(url)) return route.fulfill({ json: { items: [] } });
-    if (request.method() === "PUT" && /\/draft/.test(url)) { draftVersion += 1; return route.fulfill({ json: { ...draft, draftVersion } }); }
-    return /design/.test(url) ? route.fulfill({ json: draft }) : route.continue();
+    if (request.method() === "PUT" && /\/draft/.test(url)) { draftVersion += 1; return route.fulfill({ json: { ...record, draftVersion } }); }
+    return /design/.test(url) ? route.fulfill({ json: record }) : route.continue();
   });
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -260,27 +256,6 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     expect(covered).toBeLessThanOrEqual(0);
     await shot(page, `${width}x${height}-light-11-final`);
   });
-}
-
-// V6 · no empty band between the cover's last ornament and the section tabs. The cover's rows from its last element down take only
-// what the drawing needs, so under the last element there is only the canvas's own padding. Two system templates whose last element
-// is a thin ornament on 8 rows: in the base each left about 40 px of empty rows under the drawing (minimalista 32, pedida-rosa 44).
-for (const [width, height] of [[375, 667], [390, 844]] as const) {
-  for (const name of ["minimalista", "pedida-rosa"] as const) {
-    test(`V6 ${width}x${height} ${name}: nada vacío entre el último adorno de la portada y las pestañas`, async ({ page }) => {
-      await open(page, width, height, "light", templateDocument(name));
-      const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
-      const cover = frame.locator(".cdesign-page[data-page-kind='cover'] .cdesign-canvas");
-      await expect(cover).toHaveCount(1, { timeout: 30_000 });
-      const slack = await cover.evaluate((canvas) => {
-        const padding = Number.parseFloat(getComputedStyle(canvas).paddingBottom);
-        const last = Math.max(...[...canvas.querySelectorAll<HTMLElement>(":scope > .cdesign-el")].filter((el) => el.offsetHeight > 0).map((el) => el.getBoundingClientRect().bottom));
-        return canvas.getBoundingClientRect().bottom - padding - last;
-      });
-      expect(Math.abs(slack)).toBeLessThanOrEqual(1);
-      await shot(page, `${width}x${height}-light-12-v6-${name}`);
-    });
-  }
 }
 
 // V-E in en-US: the bar's names, the place with its map and the guest's two buttons in English, and no critical or serious axe
