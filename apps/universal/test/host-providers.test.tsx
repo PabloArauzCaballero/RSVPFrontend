@@ -12,6 +12,7 @@ import { HostProvidersScreen } from "../src/host/providers/providers-screen";
 import { HostQuoteScreen } from "../src/host/providers/quote-screen";
 import { quoteDraftKeys, resetQuoteDrafts } from "../src/host/providers/quote-draft";
 import { resolveCity } from "../src/host/providers/parts";
+import { peekCardWidth } from "../src/host/providers/home-section";
 import { hostNav, hostProvidersListPath } from "../src/host/routes";
 import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, renderApp, type Call } from "./support";
 
@@ -70,22 +71,90 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     expect(navigate).toHaveBeenCalledWith("/evento/proveedores?c=c-1&categoria=fotografia&ciudad=cochabamba");
   });
 
-  it("with no provider in the city it offers the whole country, and «Mis cotizaciones» is one tap away", async () => {
+  it("V21 · with no provider in the city it falls back to the whole country by itself and says so; «Ver todos» keeps the country", async () => {
     const { client, calls } = fakeClient(catalogue({ "GET /providers/categories": (call: Call) => (query(call).get("city") ? { items: [] } : CATEGORIES) }));
     renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    expect((await screen.findByTestId("home-providers-empty-city")).textContent).toContain("Todavía no hay proveedores en Cochabamba");
-    // No subtitle that contradicts the empty sentence («Proveedores en Cochabamba» above «Todavía no hay proveedores en Cochabamba»).
-    expect(screen.queryByTestId("home-providers-where")).toBeNull();
-    fireEvent.click(screen.getByTestId("home-providers-widen"));
     expect(await screen.findByTestId("home-providers-row")).toBeTruthy();
-    expect(screen.getByTestId("home-providers-where").textContent).toBe("Proveedores de toda Bolivia");
+    // One honest sentence instead of «Proveedores en Cochabamba» above providers that are not in Cochabamba.
+    expect(screen.getByTestId("home-providers-where").textContent).toBe("Aún no hay proveedores en Cochabamba. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.");
     expect(calls.filter((call) => call.path === "/providers/categories").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
+    // The recommended providers follow the same scope: the whole country.
+    await screen.findByTestId("home-featured-row");
+    expect(calls.filter((call) => call.path === "/providers" && query(call).get("pageSize") === "12" && query(call).get("page") === "1").every((call) => query(call).get("city") === null)).toBe(true);
     fireEvent.click(screen.getByTestId("home-providers-see-all"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores?c=c-1&ciudad=bolivia");
-    fireEvent.click(screen.getByTestId("home-providers-only-city"));
-    expect(await screen.findByTestId("home-providers-empty-city")).toBeTruthy();
     fireEvent.click(screen.getByTestId("home-providers-my-quotes"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/cotizaciones?c=c-1");
+  });
+
+  it("V21 · a celebration without a known city reads «de toda Bolivia» and asks once, without a city", async () => {
+    const { client, calls } = fakeClient(catalogue({ ...baseHandlers({ ...CELEBRATION, status: "PUBLISHED" as const, publishedAt: "2026-10-18T00:00:00Z" }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect(await screen.findByTestId("home-providers-row")).toBeTruthy();
+    expect(screen.getByTestId("home-providers-where").textContent).toBe("Proveedores de toda Bolivia");
+    expect(calls.filter((call) => call.path === "/providers/categories").map((call) => query(call).get("city"))).toEqual([null]);
+  });
+
+  it("nothing anywhere: one empty sentence, no contradicting subtitle, no «Ver todos», and «Mis cotizaciones» still there", async () => {
+    const { client } = fakeClient(catalogue({ "GET /providers/categories": () => ({ items: [] }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect((await screen.findByTestId("home-providers-empty")).textContent).toContain("Pronto habrá proveedores aquí");
+    expect(screen.queryByTestId("home-providers-where")).toBeNull();
+    expect(screen.queryByTestId("home-providers-see-all")).toBeNull();
+    expect(screen.queryByTestId("home-featured")).toBeNull();
+    expect(screen.getByTestId("home-providers-my-quotes")).toBeTruthy();
+  });
+
+  it("V20 · a category that arrives with no providers is not drawn", async () => {
+    const { client } = fakeClient(catalogue({ "GET /providers/categories": () => ({ items: [...CATEGORIES.items, { code: "HOTEL", slug: "hospedaje", name: "Hospedaje", order: 4, count: 0 }] }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const row = await screen.findByTestId("home-providers-row");
+    expect(within(row).queryByText("Hospedaje")).toBeNull();
+    expect(within(row).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("V19 · recommended providers with a photo, name, category and city, in the catalogue's order; one without a photo is left out; a tap opens the sheet", async () => {
+    const NO_PHOTO = { ...CARD, listingId: LISTING_2, providerSlug: "sin-foto", providerName: "Sin Foto", sponsored: false, imageUrl: undefined, logoUrl: "https://media.test/logo.webp" };
+    const SECOND = { ...CARD, listingId: "44444444-4444-4444-8444-444444444444", providerSlug: "salon-real", providerName: "Salón Real", category: "VENUE", sponsored: false, imageUrl: "https://media.test/salon.webp" };
+    const { client, calls } = fakeClient(catalogue({ "GET /providers": () => ({ items: [CARD, NO_PHOTO, SECOND], total: 3, page: 1, pageSize: 12 }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const row = await screen.findByTestId("home-featured-row");
+    expect(within(screen.getByTestId("home-featured")).getByText("Recomendados para tu evento")).toBeTruthy();
+    const cards = within(row).getAllByRole("listitem");
+    expect(cards.map((card) => card.textContent)).toEqual(["Foto AndinaFotografíaCochabambaDestacado", "Salón RealSalonesCochabamba"]);
+    expect(within(row).queryByText("Sin Foto")).toBeNull();
+    const asked = calls.find((call) => call.path === "/providers");
+    expect(Object.fromEntries(query(asked!))).toEqual({ view: "host", groupBy: "provider", city: "cochabamba", eventType: "WEDDING", locale: "es-BO", page: "1", pageSize: "12" });
+    expect(asked?.headers.get("authorization")).toBeNull();
+    expect(screen.getByTestId("home-featured-foto-andina").getAttribute("aria-label")).toBe("Foto Andina, Fotografía, Cochabamba. Ver la ficha");
+    fireEvent.click(screen.getByTestId("home-featured-salon-real"));
+    expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores/salon-real?c=c-1");
+  });
+
+  it("V18 · «Ver todos» and «Mis cotizaciones» are full rows, not underlined words", async () => {
+    const { client } = fakeClient(catalogue());
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("home-providers-row");
+    const actions = screen.getByTestId("home-providers-actions");
+    expect(within(actions).getByRole("link", { name: "Ver todos los proveedores. Filtra por categoría, ciudad y precio" })).toBeTruthy();
+    expect(within(actions).getByRole("link", { name: "Mis cotizaciones. Lo que pediste y en qué quedó" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("home-providers-see-all"));
+    expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores?c=c-1&ciudad=cochabamba");
+  });
+
+  it("V16 · V17 · equal cards sized so the next one always shows a slice", () => {
+    // A 390 pt phone: 318 pt inside the card plus the 20 pt it bleeds to the right edge.
+    const space = 318 + 20;
+    const category = peekCardWidth(space, 12, 112, 140);
+    expect(category).toBe(130);
+    const fit = Math.floor((space + 12) / (category + 12));
+    const slice = space - fit * (category + 12);
+    expect(slice).toBeGreaterThan(category * 0.25);
+    expect(slice).toBeLessThan(category * 0.75);
+    expect(peekCardWidth(space, 12, 220, 280)).toBe(232);
+    // Wide screens keep the card at its largest; nothing measured yet gives the smallest.
+    expect(peekCardWidth(2000, 12, 112, 140)).toBe(140);
+    expect(peekCardWidth(0, 12, 112, 140)).toBe(112);
   });
 
   it("a failing catalogue says so with a retry and never takes Inicio down", async () => {

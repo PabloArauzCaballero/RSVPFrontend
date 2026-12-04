@@ -47,7 +47,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     steps: {
       published: "Invitation published", publishedDone: "Your guests can open it now", publishedTodo: "It is still a draft",
       guests: "Guests on your list", guestsNone: "Nobody yet", guestsSome: "You can give them their link now",
-      answers: "Replies", answersNone: "Once you add guests you will see who replies here", answersSome: "{{answered}} of {{total}} have replied"
+      answers: "Replies", answersEmptyTitle: "You have no guests yet", answersEmptyBody: "Once you add them and share their link, you will see here who is coming, who cannot make it and who has not replied.", answersEmptyAction: "Add guests", answersSome: "{{answered}} of {{total}} have replied"
     },
     next: {
       publish: { title: "Publish your invitation", body: "Until it is published, your guests cannot open it or reply.", action: "Publish" },

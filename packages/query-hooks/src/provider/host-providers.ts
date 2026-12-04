@@ -62,6 +62,12 @@ export interface MyQuotePage { readonly items: readonly MyQuote[]; readonly next
 
 export const HOST_PROVIDERS_PAGE_SIZE = 12;
 export const MY_QUOTES_PAGE_SIZE = 20;
+/** The contract's ceiling for `pageSize` on GET /providers. */
+const MAX_PAGE_SIZE = 50;
+/** How many cards the Inicio row asks for: enough to fill it after dropping the ones without a photo. */
+export const FEATURED_PROVIDERS_ASKED = 12;
+/** How many recommended providers the Inicio row shows at most. */
+export const FEATURED_PROVIDERS_SHOWN = 6;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const CODE_OR_SLUG = /^[A-Za-z0-9]+([_-][A-Za-z0-9]+)*$/;
@@ -80,6 +86,8 @@ export interface HostProviderQuery {
   /** The app's language (es-BO | en-US): the catalogue names the offers in it. Native clients send no Accept-Language, so it is always sent. */
   readonly locale?: string;
   readonly page?: number;
+  /** Cards per page (the contract allows 1 to 50); absent = HOST_PROVIDERS_PAGE_SIZE. */
+  readonly pageSize?: number;
 }
 
 /** GET /providers/categories?view=host. A malformed filter is dropped, never sent. */
@@ -100,7 +108,8 @@ export function hostProvidersPath(query: HostProviderQuery): string {
   if (query.maxPriceMinor !== undefined && Number.isSafeInteger(query.maxPriceMinor) && query.maxPriceMinor >= 0) params.set("maxPriceMinor", String(query.maxPriceMinor));
   if (isHostLocale(query.locale)) params.set("locale", query.locale);
   params.set("page", String(Math.max(1, Math.trunc(query.page ?? 1))));
-  params.set("pageSize", String(HOST_PROVIDERS_PAGE_SIZE));
+  const pageSize = query.pageSize !== undefined && Number.isSafeInteger(query.pageSize) ? Math.min(MAX_PAGE_SIZE, Math.max(1, query.pageSize)) : HOST_PROVIDERS_PAGE_SIZE;
+  params.set("pageSize", String(pageSize));
   return `/providers?${params.toString()}`;
 }
 
@@ -138,6 +147,32 @@ export function useHostProviderSearch(client: ApiClient, query: Omit<HostProvide
     queryFn: ({ pageParam, signal }) => client.request<HostProviderPage>(hostProvidersPath({ ...query, page: pageParam }), { auth: false, signal }),
     getNextPageParam: (last) => (last.page * (last.pageSize || 1) < last.total && last.items.length > 0 ? last.page + 1 : undefined),
     placeholderData: keepPreviousData, staleTime: 60_000, retry: retryTransient, enabled
+  });
+}
+
+/**
+ * V19 · the recommended providers of Inicio: the first cards of the catalogue's own ranking (a FEATURED or PREMIUM plan first, then the score), only the ones with a
+ * photo of their work (a logo alone does not show what they do), at most FEATURED_PROVIDERS_SHOWN. The order is never changed here.
+ */
+export function featuredWithPhoto<T extends Pick<HostProviderCard, "imageUrl" | "providerSlug">>(cards: readonly T[], limit = FEATURED_PROVIDERS_SHOWN): readonly T[] {
+  const seen = new Set<string>();
+  const shown: T[] = [];
+  for (const card of cards) {
+    if (shown.length >= limit) break;
+    if (!card.imageUrl?.trim() || seen.has(card.providerSlug)) continue;
+    seen.add(card.providerSlug);
+    shown.push(card);
+  }
+  return shown;
+}
+
+/** One page of the host's catalogue in its ranking, for the Inicio row (same read as the full screen, smaller page). Public: carries nothing of the host. */
+export function useHostFeaturedProviders(client: ApiClient, query: Pick<HostProviderQuery, "city" | "eventType" | "locale">, enabled = true) {
+  const path = hostProvidersPath({ ...query, page: 1, pageSize: FEATURED_PROVIDERS_ASKED });
+  return useQuery({
+    queryKey: ["providers", "host", "featured", path] as const,
+    queryFn: async ({ signal }) => featuredWithPhoto((await client.request<HostProviderPage>(path, { auth: false, signal })).items ?? []),
+    staleTime: 60_000, retry: retryTransient, enabled
   });
 }
 

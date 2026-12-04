@@ -374,12 +374,19 @@ describe("REQ-F17-01/04/06 · C6 summary shows the backend numbers and how fresh
   it("empty celebration explains itself; error offers retry", async () => {
     const empty = world();
     const view = renderApp(<SummaryScreen celebrationId={empty.id} onNavigate={navigate} />, empty.client);
-    expect(await screen.findByText("Cuando agregues invitados verás aquí quién responde")).toBeTruthy();
+    // V22 · no guests: a plain sentence, what will show up here and «Agregar invitados»; nothing about processed data and no «Actualizar».
+    const answers = await screen.findByTestId("answers-empty");
+    expect(answers.textContent).toContain("Todavía no tienes invitados");
+    expect(answers.textContent).toContain("quién confirma, quién no puede ir y quién falta responder");
+    expect(screen.queryByText("Aún no hay datos procesados.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
+    fireEvent.click(screen.getByTestId("answers-empty-add"));
+    expect(navigate).toHaveBeenLastCalledWith(`/invitados/nuevo?c=${empty.id}`);
     view.unmount();
     const broken = world((m) => { m.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } }); });
     renderApp(<SummaryScreen celebrationId={broken.id} onNavigate={navigate} />, broken.client);
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("Cuando agregues invitados verás aquí quién responde")).toBeTruthy();
+    expect(await screen.findByTestId("answers-empty")).toBeTruthy();
   });
 
   it("the guest who confirms through the public link shows up in the host's count after a refresh (slice: confirm → count, no duplicates)", async () => {

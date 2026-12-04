@@ -44,7 +44,7 @@ export const guestsEsBO = {
     steps: {
       published: "Invitación publicada", publishedDone: "Tus invitados ya pueden abrirla", publishedTodo: "Todavía es un borrador",
       guests: "Invitados en tu lista", guestsNone: "Aún no hay nadie", guestsSome: "Ya puedes darles su enlace",
-      answers: "Respuestas", answersNone: "Cuando agregues invitados verás aquí quién responde", answersSome: "{{answered}} de {{total}} ya respondieron"
+      answers: "Respuestas", answersEmptyTitle: "Todavía no tienes invitados", answersEmptyBody: "Cuando los agregues y les compartas su enlace, aquí verás quién confirma, quién no puede ir y quién falta responder.", answersEmptyAction: "Agregar invitados", answersSome: "{{answered}} de {{total}} ya respondieron"
     },
     next: {
       publish: { title: "Publica tu invitación", body: "Sin publicar, tus invitados no pueden abrirla ni responder.", action: "Publicar" },

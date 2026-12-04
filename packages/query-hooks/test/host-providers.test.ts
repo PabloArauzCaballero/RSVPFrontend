@@ -4,8 +4,8 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@rsvp/api-client";
 import {
-  approximateGuestCount, eventDayOf, hostCategoriesPath, hostProvidersPath, hostQuoteDefaults, myQuotesPath, sortHostCategories,
-  useHostProviderCategories, useHostProviderSearch, useMyQuotes
+  approximateGuestCount, eventDayOf, featuredWithPhoto, hostCategoriesPath, hostProvidersPath, hostQuoteDefaults, myQuotesPath, sortHostCategories,
+  useHostFeaturedProviders, useHostProviderCategories, useHostProviderSearch, useMyQuotes
 } from "../src/index.js";
 
 const wrapper = () => {
@@ -98,5 +98,39 @@ describe("P2 · hooks", () => {
     await waitFor(() => expect(result.current.data?.pages.flatMap((page) => page.items.map((item) => item.id))).toEqual(["q1", "q2"]));
     expect(result.current.hasNextPage).toBe(false);
     expect(request.mock.calls[1]?.[0]).toBe("/providers/me/quotes?limit=20&cursor=abc");
+  });
+});
+
+describe("V19 · recommended providers for Inicio", () => {
+  const card = (slug: string, imageUrl?: string) => ({ providerSlug: slug, ...(imageUrl === undefined ? {} : { imageUrl }) });
+
+  it("keeps the catalogue's order, drops cards without a photo (or a blank one) and repeats, and stops at the limit", () => {
+    const cards = [card("a", "https://m/a.webp"), card("b"), card("c", "  "), card("a", "https://m/a2.webp"), card("d", "https://m/d.webp"), card("e", "https://m/e.webp")];
+    expect(featuredWithPhoto(cards).map((item) => item.providerSlug)).toEqual(["a", "d", "e"]);
+    expect(featuredWithPhoto(cards, 2).map((item) => item.providerSlug)).toEqual(["a", "d"]);
+    expect(featuredWithPhoto([])).toEqual([]);
+  });
+
+  it("the page size is the caller's within the contract's 1..50; anything else is the default", () => {
+    expect(new URLSearchParams(hostProvidersPath({ pageSize: 8 }).split("?")[1]).get("pageSize")).toBe("8");
+    expect(new URLSearchParams(hostProvidersPath({ pageSize: 500 }).split("?")[1]).get("pageSize")).toBe("50");
+    expect(new URLSearchParams(hostProvidersPath({ pageSize: 0 }).split("?")[1]).get("pageSize")).toBe("1");
+    expect(new URLSearchParams(hostProvidersPath({ pageSize: 2.5 }).split("?")[1]).get("pageSize")).toBe("12");
+    expect(new URLSearchParams(hostProvidersPath({}).split("?")[1]).get("pageSize")).toBe("12");
+  });
+
+  it("asks one public page in the city and gives back only the cards with a photo", async () => {
+    const request = vi.fn().mockResolvedValue({ items: [card("a", "https://m/a.webp"), card("b")], total: 2, page: 1, pageSize: 12 });
+    const client = { request } as unknown as ApiClient;
+    const { result } = renderHook(() => useHostFeaturedProviders(client, { city: "cochabamba", eventType: "WEDDING", locale: "es-BO" }), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.data?.map((item) => item.providerSlug)).toEqual(["a"]));
+    expect(request.mock.calls[0]?.[0]).toBe("/providers?view=host&groupBy=provider&city=cochabamba&eventType=WEDDING&locale=es-BO&page=1&pageSize=12");
+    expect(request.mock.calls[0]?.[1]).toMatchObject({ auth: false });
+  });
+
+  it("asks nothing while disabled (the row waits for the categories to know its scope)", () => {
+    const request = vi.fn();
+    renderHook(() => useHostFeaturedProviders({ request } as unknown as ApiClient, {}, false), { wrapper: wrapper() });
+    expect(request).not.toHaveBeenCalled();
   });
 });
