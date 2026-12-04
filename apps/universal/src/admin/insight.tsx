@@ -155,12 +155,13 @@ function OrganizationCard({ organization }: { readonly organization: Organizatio
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
-  const emailOf = (userId: string): string => organization.members.find((member) => member.userId === userId)?.email || t("admin.organizations.noEmail");
+  // The owner is always a member by contract; if the list ever lacks them, say the data is missing rather than blame the account's e-mail.
+  const ownerLine = (userId: string): string => { const owner = organization.members.find((member) => member.userId === userId); return owner ? t("admin.organizations.owner", { email: owner.email || t("admin.organizations.noEmail") }) : t("admin.organizations.ownerMissing"); };
   const roleOf = (role: string | undefined): string => (role && ORGANIZATION_ROLES.includes(role) ? t(`admin.organizations.memberRoles.${role}`) : role ?? "");
   return (
     <View style={{ gap: spacing[2], paddingVertical: spacing[6], borderTopWidth: 1, borderTopColor: palette.border }} accessibilityLabel={organization.name} testID={`organization-${organization.id}`}>
       <Text accessibilityRole="header" style={styles.subtitle}>{organization.name}</Text>
-      <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{`${t("admin.organizations.owner", { email: emailOf(organization.ownerUserId) })} · ${t("admin.organizations.members", { count: organization.members.length })}`}</Text>
+      <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{`${ownerLine(organization.ownerUserId)} · ${t("admin.organizations.members", { count: organization.members.length })}`}</Text>
       {organization.members.map((member) => {
         const email = member.email || t("admin.organizations.noEmail");
         return <Text key={member.userId} style={[styles.body, { overflowWrap: "anywhere" } as object]}>{member.role ? t("admin.organizations.member", { email, role: roleOf(member.role) }) : email}</Text>;

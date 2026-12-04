@@ -105,16 +105,27 @@ describe("E2, E3, E7, E12", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Cumpleaños · Cumpleaños de adulto" }));
     expect(screen.queryByText(/wedding|anniversary/)).toBeNull();
     type("Acento", "#86");
-    expect(screen.getByText("Escribe un código de color de 6 cifras, por ejemplo #865E36.")).toBeTruthy();
+    expect(screen.getByText("Escribe un código de color de 3 o 6 cifras, por ejemplo #865E36.")).toBeTruthy();
+    // «Guardar» is never silent: it says which colour to fix and takes the focus there; nothing is sent.
     fireEvent.click(screen.getByTestId("save-template"));
+    expect(screen.getByTestId("template-colours-invalid").textContent).toBe("Revisa el código de estos colores antes de guardar: Acento.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Acento"));
     expect(calls.some((call) => call.path === "/media/templates" && call.method === "POST")).toBe(false);
-    type("Acento", "865e36");
+    // The contract accepts #RGB as well as #RRGGBB.
+    type("Fondo", "#fff");
+    expect(screen.queryByText(/Revisa el código de estos colores.*Fondo/)).toBeNull();
+    // On any device the sample opens named colours to tap; the web adds the system picker.
+    fireEvent.click(screen.getByRole("button", { name: "Elegir el color: Acento" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Dorado" }));
     expect((screen.getByLabelText("Acento") as HTMLInputElement).value).toBe("#865E36");
-    expect((screen.getByLabelText("Elegir el color: Acento") as HTMLInputElement).value).toBe("#865e36");
+    expect(screen.queryByTestId("template-colours-invalid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Elegir el color: Fondo" }));
+    expect((screen.getByLabelText("Otro color para Fondo") as HTMLInputElement).value).toBe("#ffffff");
+    expect(screen.getByRole("radio", { name: "Blanco" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByLabelText("Tipografía de títulos") as HTMLSelectElement).value).toBe("Georgia, serif");
     fireEvent.change(screen.getByLabelText("Tipografía de títulos"), { target: { value: "Verdana, sans-serif" } });
     fireEvent.click(screen.getByTestId("save-template"));
-    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic", theme: { palette: { accent: "#865E36" }, typography: { heading: "Verdana, sans-serif" } } }));
+    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic", theme: { palette: { canvas: "#FFF", accent: "#865E36" }, typography: { heading: "Verdana, sans-serif" } } }));
     fireEvent.change(screen.getByRole("combobox", { name: "Plantillas de invitación" }), { target: { value: "t-new" } });
     fireEvent.click(await screen.findByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Publicar" }));

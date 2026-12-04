@@ -1,5 +1,5 @@
-import { createElement, useState, type ReactNode } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { createElement, useRef, useState, type ReactNode, type Ref } from "react";
+import { Platform, Pressable, Text, View, type TextInput } from "react-native";
 import { design, themeFromTemplate, type PublicCelebrationView, type TemplateDocument } from "@rsvp/celebration-theme/model";
 import { useAdminEventTypes, useAdminTemplates, useSaveTemplate, useTemplateTransition, type LayoutId, type SectionId, type Template, type TemplateInput, type TemplateTheme } from "@rsvp/query-hooks";
 import type { Translate } from "@rsvp/i18n";
@@ -20,7 +20,16 @@ const LAYOUTS: readonly LayoutId[] = ["classic", "minimal", "editorial", "festiv
 const STYLES: readonly TemplateTheme["sectionStyle"][] = ["plain", "cards", "bands"];
 const PALETTE_KEYS = ["canvas", "surface", "text", "accent", "muted"] as const;
 const PREVIEW_HEIGHT = 480;
-const HEX = /^#[0-9a-fA-F]{6}$/;
+/** The colour codes template-media accepts in `Theme.palette`: `#RGB` or `#RRGGBB`. */
+export const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+/** `#RGB` → `#RRGGBB`, the only form the system colour picker reads. */
+export const sixDigits = (hex: string): string => (hex.length === 4 ? `#${hex.slice(1).split("").map((digit) => digit + digit).join("")}` : hex);
+
+/** V88 · colours to tap on any device (the web adds the system picker). Named, so a screen reader says «Terracota», not a code. */
+const SWATCHES = [
+  { key: "ivory", hex: "#FFFBF4" }, { key: "white", hex: "#FFFFFF" }, { key: "charcoal", hex: "#302C28" }, { key: "cocoa", hex: "#6F665D" }, { key: "terracotta", hex: "#B5643C" },
+  { key: "gold", hex: "#865E36" }, { key: "sage", hex: "#7D8F69" }, { key: "navy", hex: "#1F2A44" }, { key: "blush", hex: "#D8A7A0" }, { key: "burgundy", hex: "#6E1F2F" }
+] as const;
 
 /**
  * V88 · the v1 theme writes the font stack as CSS: the choice is among stacks every browser and phone already has, so the invitation never
@@ -46,21 +55,43 @@ function FontSelect({ label, value, onChange, testID }: { readonly label: string
   );
 }
 
-/** V88 · one colour of the palette: what it looks like, the system's colour picker on the web, and its code for whoever has one at hand. */
-function ColourField({ name, value, onChange, testID }: { readonly name: string; readonly value: string; readonly onChange: (hex: string) => void; readonly testID: string }): ReactNode {
+/**
+ * V88 · one colour of the palette. Its sample is a button that opens a set of named colours to tap (iPhone, Android and web); the web adds the
+ * system colour picker, and the code stays for whoever has one at hand.
+ */
+function ColourField({ name, value, onChange, testID, inputRef }: { readonly name: string; readonly value: string; readonly onChange: (hex: string) => void; readonly testID: string; readonly inputRef?: Ref<TextInput> }): ReactNode {
   const t = useT();
+  const styles = useStyles();
   const palette = useColors();
+  const [open, setOpen] = useState(false);
   const valid = HEX.test(value);
+  const current = valid ? sixDigits(value).toUpperCase() : "";
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing[3] }}>
-      {Platform.OS === "web"
-        ? createElement("input", { type: "color", value: valid ? value.toLowerCase() : "#000000", "aria-label": t("admin.templates.colorPick", { name }), "data-testid": `${testID}-picker`, onChange: (event: { readonly target: { readonly value: string } }) => onChange(event.target.value.toUpperCase()),
-          style: { width: 44, height: 44, marginTop: 22, padding: 0, borderRadius: 8, border: `1px solid ${palette.fieldBorder}`, background: "transparent", cursor: "pointer", flexShrink: 0 } })
-        : <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 44, height: 44, marginTop: 22, borderRadius: 8, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: valid ? value : "transparent" }} />}
-      <View style={{ flex: 1 }}>
-        <Field label={name} help={t("admin.templates.colorHelp")} value={value} maxLength={7} mono testID={testID} onChange={(text) => onChange(text.startsWith("#") || text === "" ? text.toUpperCase() : `#${text.toUpperCase()}`)}
-          {...(valid ? {} : { error: t("admin.templates.colorInvalid") })} />
+    <View style={{ gap: spacing[2] }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("admin.templates.colorPick", { name })} aria-expanded={open} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} testID={`${testID}-swatch`}
+          style={{ width: 44, height: 44, marginTop: 22, borderRadius: 8, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: valid ? value : "transparent", flexShrink: 0 }} />
+        <View style={{ flex: 1 }}>
+          <Field inputRef={inputRef} label={name} help={t("admin.templates.colorHelp")} value={value} maxLength={7} mono testID={testID} onChange={(text) => onChange(text.startsWith("#") || text === "" ? text.toUpperCase() : `#${text.toUpperCase()}`)}
+            {...(valid ? {} : { error: t("admin.templates.colorInvalid") })} />
+        </View>
       </View>
+      {open ? (
+        <View role="radiogroup" aria-label={t("admin.templates.colorPick", { name })} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }} testID={`${testID}-swatches`}>
+          {SWATCHES.map((swatch) => {
+            const chosen = current === swatch.hex;
+            return (
+              <Pressable key={swatch.key} accessibilityRole="radio" aria-checked={chosen} accessibilityState={{ checked: chosen }} accessibilityLabel={t(`admin.templates.swatches.${swatch.key}`)} onPress={() => { onChange(swatch.hex); setOpen(false); }}
+                style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: swatch.hex, borderWidth: chosen ? 3 : 1, borderColor: chosen ? palette.text : palette.fieldBorder }} testID={`${testID}-swatch-${swatch.key}`} />
+            );
+          })}
+          {Platform.OS === "web"
+            ? createElement("input", { type: "color", value: valid ? sixDigits(value).toLowerCase() : "#000000", "aria-label": t("admin.templates.colorOther", { name }), "data-testid": `${testID}-picker`, onChange: (event: { readonly target: { readonly value: string } }) => onChange(event.target.value.toUpperCase()),
+              style: { width: 44, height: 44, padding: 0, borderRadius: 8, border: `1px solid ${palette.fieldBorder}`, background: "transparent", cursor: "pointer" } })
+            : null}
+        </View>
+      ) : null}
+      {open ? <Text style={styles.muted}>{t("admin.templates.swatchesHelp")}</Text> : null}
     </View>
   );
 }
@@ -136,11 +167,25 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
   const setTheme = (theme: Partial<TemplateTheme>): void => setForm((current) => ({ ...current, theme: { ...current.theme, ...theme } }));
   const toggle = (section: SectionId): void => setForm((current) => ({ ...current, sectionOrder: current.sectionOrder.includes(section) ? current.sectionOrder.filter((item) => item !== section) : [...current.sectionOrder, section] }));
   const input = form;
-  const coloursValid = PALETTE_KEYS.every((key) => HEX.test(form.theme.palette[key]));
+  const invalidColours = PALETTE_KEYS.filter((key) => !HEX.test(form.theme.palette[key]));
+  const colourRefs = useRef<Partial<Record<(typeof PALETTE_KEYS)[number], TextInput | null>>>({});
+  const [blocked, setBlocked] = useState(false);
   // The form holds exactly the TemplateDocument fields the theme engine reads.
   const preview = themeFromTemplate({ id: template?.id ?? "draft", ...input } as unknown as TemplateDocument, SECTION_IDS);
-  // A colour code being typed is not saved half-way: the field already says what is missing.
-  const doSave = (): void => { if (coloursValid) saveOnce({ target: template, input }, { onSuccess: onSaved }); };
+  // A colour code being typed is not saved half-way. «Guardar» never stays silent: it says why beside the result and moves the focus to the first wrong colour.
+  const doSave = (): void => {
+    const first = invalidColours[0];
+    if (first) {
+      setBlocked(true);
+      const field = colourRefs.current[first];
+      field?.focus();
+      // On the web a field just above the fixed «Guardar» bar counts as visible and the browser does not scroll: centre it explicitly.
+      (field as unknown as { scrollIntoView?: (options: ScrollIntoViewOptions) => void } | null | undefined)?.scrollIntoView?.({ block: "center" });
+      return;
+    }
+    setBlocked(false);
+    saveOnce({ target: template, input }, { onSuccess: onSaved });
+  };
   useHeaderSlot({
     primary: { label: t("host.common.save"), onPress: doSave, testID: "save-template", busy: save.isPending },
     items: [
@@ -157,7 +202,7 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
       <FilterSelect label={t("admin.templates.layout")} value={form.layout} onChange={(layout) => setForm((current) => ({ ...current, layout }))} options={LAYOUTS.map((value) => ({ value, label: t(`admin.templates.layouts.${value}`) }))} />
       <Text style={styles.label}>{t("admin.templates.palette")}</Text>
       {PALETTE_KEYS.map((key) => (
-        <ColourField key={key} name={t(`admin.templates.colors.${key}`)} value={form.theme.palette[key]} onChange={(value) => setTheme({ palette: { ...form.theme.palette, [key]: value } })} testID={`template-colour-${key}`} />
+        <ColourField key={key} name={t(`admin.templates.colors.${key}`)} value={form.theme.palette[key]} onChange={(value) => setTheme({ palette: { ...form.theme.palette, [key]: value } })} testID={`template-colour-${key}`} inputRef={(input) => { colourRefs.current[key] = input; }} />
       ))}
       <FontSelect label={t("admin.templates.headingFont")} value={form.theme.typography.heading} onChange={(heading) => setTheme({ typography: { ...form.theme.typography, heading } })} testID="template-heading-font" />
       <FontSelect label={t("admin.templates.bodyFont")} value={form.theme.typography.body} onChange={(body) => setTheme({ typography: { ...form.theme.typography, body } })} testID="template-body-font" />
@@ -172,6 +217,7 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
       </View>
       <Text style={styles.label}>{t("admin.templates.preview")}</Text>
       <View style={[styles.card, { height: PREVIEW_HEIGHT, overflow: "hidden", padding: 0 }]}><InvitationPreview theme={preview} view={sampleView(t, locale)} title={t("admin.templates.preview")} testID="admin-preview" /></View>
+      {blocked && invalidColours.length ? <Notice kind="error"><Text role="alert" style={styles.body} testID="template-colours-invalid">{t("admin.templates.coloursInvalid", { names: invalidColours.map((key) => t(`admin.templates.colors.${key}`)).join(", ") })}</Text></Notice> : null}
       <AdminErrorNotice error={save.error ?? transition.error} onRetry={doSave} />
       {save.isSuccess || transition.isSuccess ? <Notice kind="success">{t("admin.saved")}</Notice> : null}
       <ConfirmDialog visible={confirmArchive} danger title={t("admin.templates.archive")} body={t("admin.templates.archiveConfirm")} confirmLabel={t("admin.templates.archive")}

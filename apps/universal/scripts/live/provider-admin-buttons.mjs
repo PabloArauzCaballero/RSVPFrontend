@@ -930,7 +930,7 @@ async function admin() {
       await openGrantMenu(page, `grant-PLANNER-${target.id}`); await id(page, `grant-PLANNER-${target.id}`).waitFor();
       const puts = counter(page, "PUT", /roles\//);
       await click(page, `grant-PLANNER-${target.id}`);
-      await dialogButton(page, `¿Dar el rol PLANNER a ${target.email}?`, "Cancelar").click(); await sleep(300);
+      await dialogButton(page, `¿Dar el rol de Organizador a ${target.email}?`, "Cancelar").click(); await sleep(300);
       assert.equal(puts.length, 0);
       await click(page, `grant-PLANNER-${target.id}`);
       await dialogButton(page, `¿Dar el rol de Organizador a ${target.email}?`, "Dar el rol de Organizador").last().click();
@@ -1134,7 +1134,9 @@ async function admin() {
       return "aviso + reintento; HOST -> 403";
     });
     await step("Operacion", "(salud)", "ERROR template-media caido se reporta como 'no disponible', no rompe la pantalla", async () => {
-      await text(page, /template-media-service: .*(no responde|caído|no disponible|Sin respuesta)/i).waitFor().catch(async () => { assert.match(await page.locator("body").innerText(), /template-media-service/); });
+      // V91 · the service is named by what it serves, never by its container name.
+      await text(page, /Plantillas, fotos y música: No responde/).waitFor();
+      assert.doesNotMatch(await page.locator("body").innerText(), /-service/);
       return "estado del servicio visible";
     });
   }

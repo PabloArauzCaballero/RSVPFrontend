@@ -46,3 +46,18 @@ Antes de regenerar, comprobé que las referencias del admin que este cambio no t
 
 - `GET /identity/admin/organizations` no admite buscar ni paginar. Hoy se listan todas; con muchas organizaciones hará falta `?q=` y paginación en Identity.
 - `AdminReport` y `ReportDetail` no traen el título de la celebración. Por eso la denuncia se titula con lo denunciado y el motivo, y la dirección `/c/{slug}` queda como contexto. Para mostrar el nombre real de la invitación hace falta ese campo en Celebration.
+
+## Ronda 1 (veredicto NO LISTO sobre `c95b18a`)
+
+| Punto | Qué se hizo |
+|---|---|
+| 1 | `scripts/live-e2e.mjs`, paso E4: los campos se buscan por `testID` (`event-type-roles`, `event-type-tags`, `event-type-name-es-BO`), no por etiqueta. Además, `live/provider-admin-buttons.mjs`: el «Cancelar» del diálogo de roles usa el texto nuevo y el paso de salud busca «Plantillas, fotos y música: No responde» y que no haya ningún «-service». Revisé los demás pasos del admin: usan `testID` |
+| 2 | `templates.tsx`: `HEX` acepta `#RGB` y `#RRGGBB`, como `Theme.palette` del contrato; `sixDigits` amplía `#RGB` para el selector del sistema. Prueba: `#fff` en «Fondo» no da error y se envía tal cual |
+| 3 | «Guardar» con un color incompleto ya no queda en silencio: muestra «Revisa el código de estos colores antes de guardar: Acento.» (`role=alert`), lleva el foco al primer color mal escrito y, en la web, lo centra en pantalla, porque la barra fija lo tapaba. Comprobado en Chromium: el campo pasa de `top=731` (debajo de la barra) a `top=393`. [Captura](V88-ronda1-paleta-y-guardar-invalido-390x844.jpg), a la derecha |
+| 4 | En iPhone, Android y web, la muestra de cada color es un botón que abre 10 colores con nombre para tocar (Marfil, Blanco, Carbón, Cacao, Terracota, Dorado, Salvia, Azul noche, Rosa empolvado, Borgoña). La web añade el selector del sistema («Otro color para …»). [Captura](V88-ronda1-paleta-y-guardar-invalido-390x844.jpg), a la izquierda |
+| 7 | Quitado el comentario repetido de `products-screen.tsx` |
+| 8 | Organizaciones: si el responsable no está en la lista, se lee «Responsable no encontrado en la lista» en lugar de «Cuenta sin correo». El nombre del botón «Abrir denuncia {slug}» es `moderation.admin.open`, de `locales/*/moderation.ts`, que no es de este paquete: queda anotado y no se cambia aquí |
+
+Comandos: `yarn typecheck` → 0 (19/19); `yarn lint:code` → 0; `vitest run test/admin` → 156/156; Playwright admin claro y oscuro con axe → 37/37, sin referencias nuevas: la muestra del color se ve igual.
+
+Paso añadido para el Mac: en el iPhone, Admin › Plantillas › Nueva plantilla, tocar la muestra de «Acento», elegir «Terracota» y comprobar que el código pasa a `#B5643C` y la vista previa cambia; con VoiceOver, cada color se anuncia por su nombre.

@@ -320,6 +320,10 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     expect(screen.getByText("Cuenta sin correo · Organizador")).toBeTruthy();
     expect(screen.queryByText(/u-9/)).toBeNull();
     first.unmount();
+    // The owner is a member by contract; if the list lacks them, the card says the data is missing, not that the account has no e-mail.
+    const orphan = renderApp(<OrganizationsScreen onNavigate={navigate} />, fakeClient({ "GET /identity/admin/organizations": () => ({ items: [{ id: "o-2", name: "Sin dueño", ownerUserId: "u-8", members: [] }] }) }).client, ADMIN);
+    expect(await screen.findByText("Responsable no encontrado en la lista · Miembros: 0")).toBeTruthy();
+    orphan.unmount();
     renderApp(<OrganizationsScreen onNavigate={navigate} />, fakeClient({}).client, ADMIN);
     expect(await screen.findByTestId("admin-retry")).toBeTruthy();
   });

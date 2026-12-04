@@ -72,10 +72,6 @@ function Tabs({ view, counts, onChange }: { readonly view: ModerationView; reado
 
 const PROVIDER_RESULTS = 5;
 
-/**
- * V83 · the provider is found by name, legal name or NIT, as in Partners: Provider Catalog searches (`q`, server side) and the administrator
- * picks one of the first results. The inbox is then filtered by that provider's id, which the administrator never sees or types.
- */
 /** The matches of one search. Mounted only once there is something to search, so opening the filters asks the server for nothing. */
 function ProviderResults({ query, onPick }: { readonly query: string; readonly onPick: (id: string, name: string) => void }): ReactNode {
   const t = useT();
