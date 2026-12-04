@@ -68,10 +68,10 @@ export const hostEsBO = {
   providers: {
     home: {
       title: "Proveedores para tu evento", inCity: "Proveedores en {{city}}", nationwide: "Proveedores de toda Bolivia", categoriesLabel: "Categorías de proveedores para tu evento",
-      count_one: "{{count}} proveedor", count_other: "{{count}} proveedores", openCategory: "{{name}}: {{count}}",
+      count_one: "{{count}} proveedor", count_other: "{{count}} proveedores",
       seeAll: "Ver todos los proveedores", seeAllHint: "Filtra por categoría, ciudad y precio", myQuotes: "Mis cotizaciones", myQuotesHint: "Lo que pediste y en qué quedó", loading: "Cargando proveedores…",
       fallbackCity: "Aún no hay proveedores en {{city}}. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.",
-      swipeHint: "Desliza para ver más", featuredTitle: "Destacados", featuredLabel: "Proveedores destacados", openProvider: "{{name}}, {{category}}, {{city}}. Ver la ficha",
+      swipeHint: "Desliza para ver más", featuredTitle: "Destacados", featuredLabel: "Proveedores destacados",
       emptyTitle: "Pronto habrá proveedores aquí", emptyBody: "Aún no hay proveedores verificados para este tipo de evento. Vuelve a mirar en unos días.",
       error: "No pudimos cargar los proveedores. Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar"
     },

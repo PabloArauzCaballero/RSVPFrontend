@@ -194,16 +194,20 @@ function useFeaturedPage(client: ApiClient, query: FeaturedQuery, enabled: boole
   });
 }
 
+/** «Destacados» as the Inicio row reads it: the cards and whether they came from the whole country because the city had none (`widened`). */
+export interface HostFeaturedProviders { readonly data: readonly HostProviderCard[] | undefined; readonly widened: boolean }
+
 /**
  * «Destacados» for the Inicio row (same read as the full screen, smaller page; public, carries nothing of the host). In the celebration's city first; when the
- * city has none, the whole country. When neither has one, `data` is empty and the row is not drawn.
+ * city has none, the whole country, and `widened` says so (the screen then names the categories from the country's list). When neither has one, `data` is
+ * empty and the row is not drawn.
  */
-export function useHostFeaturedProviders(client: ApiClient, query: FeaturedQuery, enabled = true) {
+export function useHostFeaturedProviders(client: ApiClient, query: FeaturedQuery, enabled = true): HostFeaturedProviders {
   const local = useFeaturedPage(client, query, enabled);
-  const widen = Boolean(query.city) && local.isSuccess && local.data.length === 0;
+  const widened = Boolean(query.city) && local.isSuccess && local.data.length === 0;
   const { city: _city, ...countryWide } = query;
-  const country = useFeaturedPage(client, countryWide, enabled && widen);
-  return widen ? country : local;
+  const country = useFeaturedPage(client, countryWide, enabled && widened);
+  return { data: widened ? country.data : local.data, widened };
 }
 
 export const MY_QUOTES_KEY = ["providers", "me", "quotes"] as const;

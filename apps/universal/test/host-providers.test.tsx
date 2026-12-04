@@ -12,7 +12,7 @@ import { HostProvidersScreen } from "../src/host/providers/providers-screen";
 import { HostQuoteScreen } from "../src/host/providers/quote-screen";
 import { quoteDraftKeys, resetQuoteDrafts } from "../src/host/providers/quote-draft";
 import { resolveCity } from "../src/host/providers/parts";
-import { peekCardWidth } from "../src/host/providers/home-section";
+import { peekCardWidth, rowSlides } from "../src/host/providers/home-section";
 import { hostNav, hostProvidersListPath } from "../src/host/routes";
 import { baseHandlers, CELEBRATION, fakeClient, HOST, HttpFailure, renderApp, type Call } from "./support";
 
@@ -129,7 +129,11 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     expect(asked).toHaveLength(1);
     expect(Object.fromEntries(query(asked[0]!))).toEqual({ view: "host", groupBy: "provider", city: "cochabamba", eventType: "WEDDING", locale: "es-BO", page: "1", pageSize: "12" });
     expect(asked[0]?.headers.get("authorization")).toBeNull();
-    expect(screen.getByTestId("home-featured-foto-andina").getAttribute("aria-label")).toBe("Foto Andina, Fotografía, Cochabamba. Ver la ficha");
+    // WCAG 2.5.3: no aria-label that could drift from the card; the name is its visible text.
+    const andina = screen.getByTestId("home-featured-foto-andina");
+    expect(andina.getAttribute("aria-label")).toBeNull();
+    expect(within(row).getByRole("button", { name: /Foto Andina.*Fotografía.*Cochabamba/ })).toBe(andina);
+    for (const category of within(screen.getByTestId("home-providers-row")).getAllByRole("button")) expect(category.getAttribute("aria-label")).toBeNull();
     fireEvent.click(screen.getByTestId("home-featured-salon-real"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores/salon-real?c=c-1");
   });
@@ -149,6 +153,21 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     await screen.findByTestId("home-providers-row");
     await waitFor(() => expect(nobody.calls.filter((call) => call.path === "/providers")).toHaveLength(2));
     expect(screen.queryByTestId("home-featured")).toBeNull();
+  });
+
+  it("V19 · a «Destacado» from the whole country keeps its category although the city has none of that kind (names from the country's list)", async () => {
+    const SWEETS = { ...CARD, providerSlug: "dulce-la-paz", providerName: "Dulce La Paz", category: "PASTRY", city: "La Paz", department: "La Paz" };
+    const COUNTRY = { items: [...CATEGORIES.items, { code: "PASTRY", slug: "pasteleria", name: "Pastelería", order: 4, count: 1 }] };
+    const { client, calls } = fakeClient(catalogue({
+      "GET /providers/categories": (call: Call) => (query(call).get("city") ? CATEGORIES : COUNTRY),
+      "GET /providers": (call: Call) => ({ items: query(call).get("city") ? [] : [SWEETS], total: 1, page: 1, pageSize: 12 })
+    }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const row = await screen.findByTestId("home-featured-row");
+    await waitFor(() => expect(within(row).getAllByRole("listitem").map((card) => card.textContent)).toEqual(["Dulce La PazPasteleríaLa Paz"]));
+    // The category row itself stays the city's (Pastelería is not drawn there): only the names come from the country.
+    expect(within(screen.getByTestId("home-providers-row")).queryByText("Pastelería")).toBeNull();
+    expect(calls.filter((call) => call.path === "/providers/categories").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
   });
 
   it("a card without a slug (the contract allows null) is not drawn and never opens /evento/proveedores/null", async () => {
@@ -205,8 +224,10 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByTestId("home-providers-row");
     const actions = screen.getByTestId("home-providers-actions");
-    expect(within(actions).getByRole("link", { name: "Ver todos los proveedores. Filtra por categoría, ciudad y precio" })).toBeTruthy();
-    expect(within(actions).getByRole("link", { name: "Mis cotizaciones. Lo que pediste y en qué quedó" })).toBeTruthy();
+    // The name is the row's own visible text, label then hint (no aria-label to drift from it, WCAG 2.5.3).
+    const seeAll = within(actions).getByRole("link", { name: /^Ver todos los proveedores\s*Filtra por categoría, ciudad y precio$/ });
+    const quotes = within(actions).getByRole("link", { name: /^Mis cotizaciones\s*Lo que pediste y en qué quedó$/ });
+    for (const link of [seeAll, quotes]) expect(link.getAttribute("aria-label")).toBeNull();
     fireEvent.click(screen.getByTestId("home-providers-see-all"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores?c=c-1&ciudad=cochabamba");
   });
@@ -224,6 +245,18 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     // Wide screens keep the card at its largest; nothing measured yet gives the smallest.
     expect(peekCardWidth(2000, 12, 112, 140)).toBe(140);
     expect(peekCardWidth(0, 12, 112, 140)).toBe(112);
+    // 1280 wide: 4 categories fit at their largest, so they are not shrunk to make a slice show (118 before).
+    expect(peekCardWidth(1200 + 32, 12, 112, 140, 4, 1200)).toBe(140);
+    expect(peekCardWidth(space, 12, 112, 140, 8, 318)).toBe(130);
+  });
+
+  it("V17 · the swipe hint only where the row really slides: all cards fitting say nothing; unmeasured counts as sliding", () => {
+    expect(rowSlides(2, 130, 12, 318)).toBe(false);
+    expect(rowSlides(3, 130, 12, 318)).toBe(true);
+    expect(rowSlides(4, 140, 12, 1200)).toBe(false);
+    expect(rowSlides(2, 232, 12, 318)).toBe(true);
+    expect(rowSlides(1, 232, 12, 318)).toBe(false);
+    expect(rowSlides(2, 130, 12, 0)).toBe(true);
   });
 
   it("a failing catalogue says so with a retry and never takes Inicio down", async () => {

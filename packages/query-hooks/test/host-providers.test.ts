@@ -134,6 +134,7 @@ describe("V19 · «Destacados» for Inicio (only paid plans with a photo)", () =
     const client = { request } as unknown as ApiClient;
     const { result } = renderHook(() => useHostFeaturedProviders(client, { city: "cochabamba", eventType: "WEDDING", locale: "es-BO" }), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.data?.map((item) => item.providerSlug)).toEqual(["a"]));
+    expect(result.current.widened).toBe(false);
     expect(request.mock.calls[0]?.[0]).toBe("/providers?view=host&groupBy=provider&city=cochabamba&eventType=WEDDING&locale=es-BO&page=1&pageSize=12");
     expect(request.mock.calls[0]?.[1]).toMatchObject({ auth: false });
   });
@@ -142,6 +143,8 @@ describe("V19 · «Destacados» for Inicio (only paid plans with a photo)", () =
     const request = vi.fn((path: string) => Promise.resolve(path.includes("city=") ? { items: [card("gratis", "https://m/g.webp", false)], total: 1, page: 1, pageSize: 12 } : { items: [card("pais", "https://m/p.webp")], total: 1, page: 1, pageSize: 12 }));
     const { result } = renderHook(() => useHostFeaturedProviders({ request } as unknown as ApiClient, { city: "sucre", eventType: "WEDDING", locale: "es-BO" }), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.data?.map((item) => item.providerSlug)).toEqual(["pais"]));
+    // The screen names their categories from the country's list when the row widened.
+    expect(result.current.widened).toBe(true);
     expect(request.mock.calls.map((call) => call[0])).toEqual([
       "/providers?view=host&groupBy=provider&city=sucre&eventType=WEDDING&locale=es-BO&page=1&pageSize=12",
       "/providers?view=host&groupBy=provider&eventType=WEDDING&locale=es-BO&page=1&pageSize=12"

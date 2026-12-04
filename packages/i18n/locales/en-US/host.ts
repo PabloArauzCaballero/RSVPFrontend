@@ -71,10 +71,10 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   providers: {
     home: {
       title: "Providers for your event", inCity: "Providers in {{city}}", nationwide: "Providers across Bolivia", categoriesLabel: "Provider categories for your event",
-      count_one: "{{count}} provider", count_other: "{{count}} providers", openCategory: "{{name}}: {{count}}",
+      count_one: "{{count}} provider", count_other: "{{count}} providers",
       seeAll: "See all providers", seeAllHint: "Filter by category, city and price", myQuotes: "My quotes", myQuotesHint: "What you asked for and where it stands", loading: "Loading providers…",
       fallbackCity: "No providers in {{city}} yet. Here are the ones across Bolivia: many travel to work events.",
-      swipeHint: "Swipe to see more", featuredTitle: "Featured", featuredLabel: "Featured providers", openProvider: "{{name}}, {{category}}, {{city}}. Open their page",
+      swipeHint: "Swipe to see more", featuredTitle: "Featured", featuredLabel: "Featured providers",
       emptyTitle: "Providers will show up here soon", emptyBody: "There are no verified providers for this kind of event yet. Check again in a few days.",
       error: "We could not load the providers. Check your connection and try again.", retry: "Try again"
     },

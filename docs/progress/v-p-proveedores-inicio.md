@@ -46,7 +46,7 @@ Sin animación nueva. Es una superficie de trabajo (Operate): las filas solo se 
 | ID | Prueba | Nivel |
 |---|---|---|
 | V16, V17 | `test/host-providers.test.tsx` «V16 · V17 · equal cards…» (`peekCardWidth` a 390 pt) y `geometria.json` medido en Chrome | TESTED + VERIFIED web |
-| V17 pista | «V17 · web: every card…» (cada botón tiene `aria-describedby` al texto y la descripción accesible calculada es «Desliza para ver más») y `test/host-providers-swipe-hint.native.test.tsx` (cada tarjeta recibe `accessibilityHint`). Las dos fallan con el código de `c21fe850`. En Chrome: `ronda2-resultados.json` (pista en todas las tarjetas, es-BO y en-US) | TESTED + VERIFIED web; iPhone sin verificar |
+| V17 pista | Ronda 3: la pista solo donde la fila se desliza (`rowSlides`; la sección medida decide; sin medir se asume que se desliza). Pruebas: «V17 · web: every card…», `host-providers-swipe-hint.native.test.tsx` (nativo) y `host-providers-swipe-fit.test.tsx` (sección medida con un ResizeObserver de prueba: a 390 pt cinco categorías se deslizan y llevan la pista; dos categorías y un destacado, o todo a 1280, no la llevan). Las de la ronda 3 fallan con `8d77ac2b`. En Chrome: `ronda3-resultados.json` (`pocas-categorias-caben` y 1280 sin pista; 768 con pista en categorías) | TESTED + VERIFIED web; iPhone sin verificar |
 | V18 | «V18 · … full rows» y `geometria.json` | TESTED + VERIFIED web |
 | V19 | «V19 · «Destacados»: only paid plans…», «V19 · no paid provider in the city…», «a card without a slug…» y `packages/query-hooks/test/host-providers.test.ts` «V19 · «Destacados»…» (plan pagado, sin slug, paso al país, lista completa) | TESTED + VERIFIED web |
 | V20 | «V20 · a category that arrives with no providers is not drawn» | TESTED |
@@ -58,9 +58,15 @@ Capturas en `docs/progress/ux/v-p-proveedores-inicio/` (escala 2):
 
 - 390×844 claro y oscuro: `ciudad-con-destacados-*`, `destacados-del-pais-*` (la ciudad solo tiene plan gratis → destacados de La Paz y Santa Cruz), `sin-destacados-*` (sin fila), `ciudad-sin-proveedores-*` (V21), `publicada-sin-invitados-*`, `borrador-sin-invitados-*`, y `celebracion-sin-invitados-*` (V22, ronda 1).
 - `ciudad-con-destacados` también a 360×844, 768×900 y 1280×900, claro y oscuro, y a 390×844 en en-US.
-- `ronda2-resultados.json`: por captura, las peticiones a `/providers`, el título, las tarjetas, la pista que lee cada tarjeta, la ausencia de scroll horizontal y **axe (wcag2a/aa, 21a/aa): 0 hallazgos críticos o serios en las 19 capturas**.
+- `ronda3-resultados.json`: por captura, las peticiones a `/providers`, el título, el nombre accesible de cada tarjeta y fila (sin `aria-label`: es su texto visible), la pista que lee cada tarjeta, la ausencia de scroll horizontal y **axe-core 4.14.0 (la de `node_modules/axe-core` del repo, inyectada en la página; wcag2a/aa, 21a/aa): 0 hallazgos críticos o serios en las 21 capturas**. La ronda 2 había usado el axe 4.11 que trae `@axe-core/playwright`, que no ejecuta `label-content-name-mismatch`; con 4.14 esa regla salía seria en las tarjetas y en las filas de acción, y la ronda 3 la corrige (ver abajo).
 
-Cómo se hicieron (ronda 2): `expo start --web` de `apps/universal` con `EXPO_PUBLIC_API_URL` al mock de contrato (`scripts/visual-mock.ts`) y el token de prueba sin firma de `playwright.config.ts`, Chromium de Playwright; catálogo, resumen de invitados y celebración (estado y dirección en Cochabamba) fijados por caso con rutas de Playwright. Las «fotos» son las ilustraciones de categoría del repo servidas como si fueran portadas subidas.
+Cómo se hicieron (rondas 2 y 3): `expo start --web` de `apps/universal` con `EXPO_PUBLIC_API_URL` al mock de contrato (`scripts/visual-mock.ts`) y el token de prueba sin firma de `playwright.config.ts`, Chromium de Playwright; catálogo, resumen de invitados y celebración (estado y dirección en Cochabamba) fijados por caso con rutas de Playwright. Las «fotos» son las ilustraciones de categoría del repo servidas como si fueran portadas subidas.
+
+## Ronda 3 (veredicto `8d77ac2`)
+
+- **Destacados del país con su categoría:** `useHostFeaturedProviders` dice si amplió al país (`widened`); entonces la sección pide las categorías del país solo para nombrar las tarjetas (la fila de categorías sigue siendo la de la ciudad). «Dulce La Paz · Pastelería · La Paz» aunque Cochabamba no tenga pastelerías. Prueba «V19 · a «Destacado» from the whole country keeps its category…».
+- **Nombres accesibles = texto visible (WCAG 2.5.3):** las tarjetas de categoría y de destacados, y `SettingsRow` (filas «Ver todos» y «Mis cotizaciones», y las de Perfil que usan el mismo componente) ya no llevan `aria-label`/`accessibilityLabel`: el nombre es su propio texto. axe concatena el texto visible de las vistas de react-native-web sin espacios («eventos4 proveedores»), así que cualquier etiqueta escrita aparte chocaba con `label-content-name-mismatch`. Se retiraron las claves `home.openCategory` y `home.openProvider`.
+- **Pista solo si la fila se desliza** (arriba) y **tarjetas al ancho máximo cuando todas caben** (`peekCardWidth` con `count` y `fit`): a 1280 las categorías miden 140 y ya no cortan el nombre.
 
 ## Lo que no se probó
 
