@@ -11,8 +11,10 @@ import { themeBootCss, themeBootScript } from "./theme-boot";
  * `public/` are generated from this module, so the boot script and the page ground follow the tokens and the stored keys;
  * `test/web-shell.test.ts` fails when they drift and `yarn workspace @rsvp/universal web-shell` rewrites them.
  * Runs in Node (the test), never in the app bundle.
- * V34 · `viewport-fit=cover`: without it iOS reports the safe-area insets as 0 to the page, so `SafeFrame` (react-native-safe-area-context
- * reads `env(safe-area-inset-*)` on web) could not keep the app clear of the notch and the home indicator in a saved web app.
+ * V34 · No `viewport-fit=cover` here (unlike apps/seo-web): with it the bottom inset is applied twice on web, once by `SafeFrame`
+ * (`edges` with "bottom") and again by the fixed bars that add `env(safe-area-inset-bottom)` themselves (the host tab bar in
+ * `src/host/shell.tsx`, `StickyActions` in packages/ui), leaving an empty band under them (review of FE #293, measured 68 px instead of 34).
+ * Turning it on first needs one owner for the bottom inset on web; that is coordinated with P1 in issue #288.
  */
 
 /**
@@ -34,7 +36,7 @@ export function webIndexHtml(): string {
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="color-scheme" content="light dark" />
     <title>%WEB_TITLE%</title>
     <script src="/web-boot.js?v=${version}"></script>

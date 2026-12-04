@@ -7,7 +7,8 @@ import { SiteFooter, SiteHeader } from "../components/site-chrome";
 import { viewport } from "../app/layout";
 import { GET } from "../app/r/[listingId]/route";
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "accept-language": "en-US,en;q=0.9" }) }));
+const requestHeaders = vi.hoisted(() => ({ acceptLanguage: "en-US,en;q=0.9" }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "accept-language": requestHeaders.acceptLanguage }) }));
 vi.mock("next/font/google", () => {
   const font = () => ({ variable: "font" });
   return { Geist: font, Geist_Mono: font, Fraunces: font };
@@ -92,5 +93,15 @@ describe("V36 · «Ir al inicio» es el mismo botón en los dos callejones sin s
     expect(html).not.toContain("textlink");
     const site404 = readFileSync(join(__dirname, "../app/not-found.tsx"), "utf8");
     expect(site404).toContain('className="btn btn--solid" href="/"');
+  });
+
+  it.each([
+    ["pt-BR,pt;q=0.9", "Esta celebração não está disponível"],
+    ["en-US,en;q=0.9", "This celebration is not available"],
+    ["es-BO", "Esta celebración no está disponible"]
+  ])("en el idioma del navegador, portugués incluido (Accept-Language %s)", async (acceptLanguage, title) => {
+    requestHeaders.acceptLanguage = acceptLanguage;
+    const { default: CelebrationNotFound } = await import("../app/c/[slug]/not-found");
+    expect(renderToStaticMarkup(await CelebrationNotFound())).toContain(`<h1>${title}</h1>`);
   });
 });
