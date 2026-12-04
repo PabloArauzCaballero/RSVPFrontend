@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, PanResponder, Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
+import { Alert, PanResponder, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import type { SaveStatus } from "@rsvp/design-editor/core";
 import type { PreviewFocus } from "@rsvp/celebration-theme/model";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
@@ -21,8 +21,13 @@ import { PublishTool } from "./publish-tool";
 export const NATIVE_TOOLS = ["templates", "texts", "sections", "style", "publish"] as const;
 export type NativeTool = (typeof NATIVE_TOOLS)[number];
 const TOOL_ICON: Readonly<Record<NativeTool, string>> = { templates: "catalog", texts: "text", sections: "rows", style: "brush", publish: "share" };
-/** The bottom bar of iOS (49 pt) with room for an icon and a one-line label. */
-const TAB_BAR_HEIGHT = 56;
+/**
+ * The bottom bar (V-E): iOS's own tab bar height (49 pt) for an icon and a one-line label, five tools of exactly the same width, and
+ * under it the home indicator's strip (the safe area) in the bar's colour, as every iOS tab bar does.
+ */
+export const TAB_BAR_HEIGHT = 49;
+/** The label grows with the system text size up to this much and no further, like iOS's own tab bars, so five names always fit. */
+const TAB_LABEL_MAX_SCALE = 1.3;
 /** While the keyboard is up the sheet takes three quarters of what is left, so the field and its note fit above the keys. */
 const SHEET_SHARE = { resting: 1, typing: 3, expanded: 6 } as const;
 /** How far (pt) the handle must travel to count as a drag and not a slip of the finger. */
@@ -81,7 +86,8 @@ function EditorBanner({ session, onReloadAsk }: { readonly session: DesignSessio
 
 /**
  * iOS and Android: the invitation editor as a native screen. The real invitation is on top (the site's own renderer with the draft in
- * memory), the tools in a bar at the bottom and each tool in a half-height sheet over it, so the invitation stays in view while it
+ * memory) edge to edge, at the phone's own width and with its own scroll, exactly as a guest's phone shows it (V-E: no frame, no
+ * scaling); the tools in a bar at the bottom and each tool in a half-height sheet over it, so the invitation stays in view while it
  * changes. It runs the web editor's reducer, autosaver and operations on the same v2 document, so a change made here saves the same
  * document the web saves for the same change.
  */
@@ -116,7 +122,6 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
       else if (gesture.dy > DRAG_THRESHOLD) { if (state.expanded) state.setExpanded(false); else state.setTool(null); }
     }
   }), []);
-  const [previewHeight, setPreviewHeight] = useState(0);
   /** The section the host just switched or moved: the preview scrolls to it so the change is seen. */
   const [focus, setFocus] = useState<PreviewFocus | undefined>(undefined);
   // Every switch or move raises the counter, so moving the same section twice follows it twice.
@@ -144,7 +149,6 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
       { text: t("designEditor.notice.conflict.confirm"), style: "destructive", onPress: () => { void session.loadNewer().then((done) => { if (!done) Alert.alert(t("designEditor.notice.conflict.failed")); }); } }
     ]);
   };
-  const onPreviewLayout = (event: LayoutChangeEvent): void => { const next = Math.floor(event.nativeEvent.layout.height); setPreviewHeight((current) => (Math.abs(current - next) > 1 ? next : current)); };
   const name = (id: NativeTool): string => t(`designEditor.native.tools.${id}`);
   const stopped = session.status.kind === "conflict" || session.status.kind === "rejected";
 
@@ -153,9 +157,9 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
       <EditorHeader onBack={back} status={statusLine(session.status, t)} statusTone={stopped || session.status.kind === "retrying" ? "danger" : "muted"}
         right={<><IconButton icon="undo" label={t("designEditor.history.undo")} disabled={!session.canUndo} onPress={session.undo} testID="editor-undo" /><IconButton icon="redo" label={t("designEditor.history.redo")} disabled={!session.canRedo} onPress={session.redo} testID="editor-redo" /></>} />
       <EditorBanner session={session} onReloadAsk={askReload} />
-      <View style={{ flex: 1, overflow: "hidden", paddingHorizontal: spacing[3], paddingTop: spacing[2] }} onLayout={onPreviewLayout} testID="editor-preview">
-        {/* Until the area is measured the frame takes its usual height; then it fills the area exactly (no remount: the page stays loaded). */}
-        <DesignLivePreview celebration={sources.celebration} eventType={sources.eventType} document={session.document} canvas="mobile" {...(previewHeight > spacing[2] ? { height: previewHeight - spacing[2] } : {})} {...(focus ? { focus } : {})} />
+      {/* The guest's view, edge to edge: the page scrolls inside this box and its own fixed buttons sit on the box's bottom edge. */}
+      <View style={{ flex: 1, overflow: "hidden" }} testID="editor-preview">
+        <DesignLivePreview celebration={sources.celebration} eventType={sources.eventType} document={session.document} canvas="mobile" fill {...(focus ? { focus } : {})} />
       </View>
       {tool ? (
         <View style={{ flex: expanded ? SHEET_SHARE.expanded : typing ? SHEET_SHARE.typing : SHEET_SHARE.resting, marginTop: spacing[2], backgroundColor: palette.surface, borderTopLeftRadius: radius.lg + 4, borderTopRightRadius: radius.lg + 4, borderWidth: 1, borderBottomWidth: 0, borderColor: palette.border, overflow: "hidden" }}
@@ -180,15 +184,19 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
       ) : null}
       {/* While typing, the keys take the bar's place: the sheet and the field get the room. */}
       {typing ? null : (
-        <View role="tablist" aria-label={t("designEditor.native.tools.label")} style={{ flexDirection: "row", minHeight: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom, borderTopWidth: 1, borderTopColor: palette.border, backgroundColor: palette.surface }}>
+        <View role="tablist" aria-label={t("designEditor.native.tools.label")} testID="editor-toolbar"
+          style={{ flexDirection: "row", alignItems: "stretch", paddingBottom: insets.bottom, borderTopWidth: 1, borderTopColor: palette.border, backgroundColor: palette.surface }}>
           {NATIVE_TOOLS.map((id) => {
             const active = tool === id;
+            const ink = active ? palette.primary : palette.textMuted;
             return (
+              // Five equal columns whatever the names say (flexBasis 0): the bar always spans the width and no label pushes another.
               <Pressable key={id} accessibilityRole="tab" role="tab" accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={name(id)} testID={`tool-${id}`}
                 onPress={() => setTool(active ? null : id)}
-                style={({ pressed }) => ({ flex: 1, minHeight: TAB_BAR_HEIGHT, alignItems: "center", justifyContent: "center", gap: 2, opacity: pressed ? 0.6 : 1 })}>
-                <NavIcon name={TOOL_ICON[id]} size={24} color={active ? palette.primary : palette.textMuted} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, fontWeight: active ? "600" : "500", color: active ? palette.primary : palette.textMuted }}>{name(id)}</Text>
+                style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: Math.max(TAB_BAR_HEIGHT, TOUCH), paddingTop: spacing[1], paddingBottom: 2, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 2, opacity: pressed ? 0.6 : 1 })}>
+                <NavIcon name={TOOL_ICON[id]} size={24} color={ink} />
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+                  style={{ alignSelf: "stretch", textAlign: "center", fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, fontWeight: active ? "600" : "500", color: ink }}>{name(id)}</Text>
               </Pressable>
             );
           })}

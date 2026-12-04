@@ -1,0 +1,56 @@
+# V-E · «Tu invitación» en el editor del teléfono: evidencia
+
+Fecha: 2026-12-04. Rama `fix/v-e-editor-vista-invitado` (base `chore/deploy-contabo-coolify` `a022252e`).
+
+## Qué es cada imagen
+
+| Archivo | Qué muestra |
+|---|---|
+| `antes-despues-<tamaño>-<tema>.png` | De izquierda a derecha: editor **antes**, editor **después**, lugar **antes**, lugar **después** (mapa abierto con pin) y final de la invitación **después** (lo último queda encima de «Ver regalos»). |
+| `paneles-antes-<tamaño>-<tema>.png` | Los cinco paneles (Plantillas, Textos, Secciones, Estilo, Publicar) en la base. |
+| `paneles-despues-<tamaño>-<tema>.png` | Los mismos cinco paneles con este cambio. |
+
+Tamaños: 390×844 (iPhone 13 a 16) y 375×667 (iPhone SE), en claro y oscuro.
+
+## Cómo se tomaron (y qué NO prueban)
+
+- **Superficie:** la pantalla nativa del editor (`design-editor-screen.native.tsx` y `src/host/native-editor/`) dibujada por
+  **react-native-web en Chromium 1243**, en la ruta de desarrollo `/editor-nativo`. Es el mismo código de componentes que corre en el
+  iPhone, pero **no es el simulador de iOS ni un iPhone**: esta sesión corre en Linux, sin Xcode.
+- **La invitación** dentro del editor es la página real `/vista-previa` de seo-web (`next dev` local), la misma que el WebView del
+  iPhone carga desde `publicSiteOrigin()`. En la web va en un `iframe`; en el iPhone, en un `WKWebView`.
+- **Datos:** el mock de contrato (`scripts/visual-mock.ts`) con la celebración «Ana y Luis», más un lugar con punto marcado
+  («Salón Los Tajibos», Av. Mutualista) y las secciones Historia, Itinerario, Lugares, Regalos y Confirmación, puestos por la prueba.
+- **Teselas del mapa:** el proxy de esta sesión bloquea `tile.openstreetmap.org` (403). En las capturas cada tesela se sustituye por
+  un **gris liso de prueba** (`TILE=`); el pin, los botones de zoom y la atribución de OpenStreetMap son los reales. En el iPhone se
+  ven las calles.
+- **El círculo «N»** abajo a la izquierda es el indicador de desarrollo de Next.js; no existe en TEST ni en producción.
+- **Letra grande:** react-native-web no aplica el tamaño de texto del sistema, así que no hay captura con letra grande. El tope de
+  crecimiento de las etiquetas de la barra (`maxFontSizeMultiplier`, 1,3) y el ancho de las tarjetas con `fontScale` se prueban en
+  código (`test/native-design-editor.test.tsx`) y quedan para el recorrido en iPhone.
+- **El panel Estilo** muestra «Arrastra tus archivos aquí» porque en la web hay arrastrar y soltar. En iOS y Android
+  `supportsFileDrop()` es falso y se ve solo «Agregar archivos» y «Tomar foto»: no es una falla del teléfono.
+
+## Repetir
+
+```sh
+# 1) servidores (desde apps/universal y apps/seo-web)
+MOCK_PORT=28300 npx vite-node scripts/visual-mock.ts
+CI=1 EXPO_PUBLIC_API_URL=http://localhost:28300 EXPO_PUBLIC_DEV_ACCESS_TOKEN=<token sin firmar del playwright.config.ts> npx expo start --web --port 8310 --clear
+NEXT_PUBLIC_APP_URL=http://localhost:8310 NEXT_PUBLIC_API_URL=http://localhost:28300 npx next dev -p 3000
+# 2) prueba de geometría (Chrome real)
+VISUAL_REUSE_SERVERS=1 CHROMIUM_PATH=<chromium> yarn workspace @rsvp/universal exec playwright test --project=editor-nativo --trace off
+# 3) capturas
+CHROMIUM_PATH=<chromium> TILE=<png de 256×256> node docs/progress/evidence/v-e-editor-vista-invitado/capturas.cjs <salida>
+```
+
+## Pasos en el iPhone (los hace el integrador con el build de TestFlight)
+
+1. Abrir una celebración con un lugar marcado en el mapa, ir a «Tu invitación».
+2. La invitación ocupa todo el ancho, sin marco ni bordes redondeados; el título de la portada no toca el borde de arriba.
+3. Desplazar hasta «Lugares»: el mapa está abierto, con el pin, «Ocultar mapa», «Cómo llegar» y «Copiar dirección». Mover el mapa con
+   un dedo lo desplaza; para seguir bajando la página, tocar fuera del mapa.
+4. Bajar hasta el final: lo último de la invitación queda encima de «Ver regalos».
+5. Barra de abajo: cinco botones del mismo ancho, con icono y nombre separados, y la franja del indicador de inicio en el mismo color
+   que la barra (nada blanco suelto debajo). Repetir con Ajustes › Pantalla y brillo › Tamaño del texto al máximo.
+6. Abrir cada panel en un iPhone SE: en Plantillas ningún nombre se parte a media palabra.
