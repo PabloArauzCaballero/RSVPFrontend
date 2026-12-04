@@ -104,7 +104,9 @@ export function PlaceSearch({ label, value, onChange, onPick, onFirstResult, err
                 const address = place.label.startsWith(`${place.name}, `) ? place.label.slice(place.name.length + 2) : place.label;
                 const chosen = place.id === selectedId;
                 return <View role="listitem" key={place.id} ref={index === 0 ? firstResult : undefined} style={index > 0 ? { borderTopWidth: 1, borderColor: palette.border } : undefined}>
-                  <PressFeedback accessibilityLabel={chosen ? `${place.label}. ${t("host.location.chosen")}` : place.label} aria-selected={chosen} hoverTint onPress={() => choose(place)} testID={`${testID}-result-${index}`}
+                  {/* The name comes from the visible text (name, then address) so voice control finds it (WCAG 2.5.3). The chosen row is
+                      `aria-current` on the web (a button cannot be `aria-selected`) and `selected` for VoiceOver and TalkBack. */}
+                  <PressFeedback aria-current={chosen ? "true" : undefined} accessibilityState={{ selected: chosen }} hoverTint onPress={() => choose(place)} testID={`${testID}-result-${index}`}
                     style={{ paddingVertical: spacing[2], paddingHorizontal: spacing[3], minHeight: 44, justifyContent: "center", ...(chosen ? { backgroundColor: palette.primaryMuted } : {}) }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}>
                       <NavIcon name={chosen ? "check" : "pin"} size={18} color={chosen ? palette.text : palette.textMuted} />

@@ -58,4 +58,31 @@ describe("place search through the backend", () => {
     await searchMapPlaces(api, "Av. Mutualista", "es-BO");
     expect([...params(3).keys()]).toEqual(["q", "lang"]);
   });
+
+  it("V11: a provider-catalog before 3.18.0 refuses country and city (422 naming them): the search is asked once more without them", async () => {
+    const older = new ApiError(422, "c2", { code: "INVALID_QUERY", title: "Unknown query parameters: country, city.", status: 422, details: { parameters: ["country", "city"] } });
+    const request = vi.fn().mockRejectedValueOnce(older).mockResolvedValueOnce({ items: [{ id: "way/1", name: "Avenida Mutualista", label: "Avenida Mutualista, Santa Cruz", lat: -17.76, lng: -63.16 }] });
+    const found = await searchMapPlaces(client(request as ApiClient["request"]), "Av. Mutualista", "es-BO", undefined, { country: "BO", city: "santa-cruz" });
+    expect(found.places.map((place) => place.id)).toEqual(["way/1"]);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect([...new URL(`https://x${request.mock.calls[1]?.[0]}`).searchParams.keys()]).toEqual(["q", "lang"]);
+  });
+
+  it("V11: any other 422, or a 422 naming other parameters, is not retried; a search without area is never retried", async () => {
+    const otherParameter = new ApiError(422, "c3", { code: "INVALID_QUERY", title: "x", status: 422, details: { parameters: ["country", "zona"] } });
+    const shortQuery = new ApiError(422, "c4", { code: "INVALID_QUERY", title: "q must be 3 to 200 characters.", status: 422 });
+    const otherCode = new ApiError(422, "c5", { code: "VALIDATION_FAILED", title: "x", status: 422, details: { parameters: ["city"] } });
+    for (const failure of [otherParameter, shortQuery, otherCode]) {
+      const request = vi.fn().mockRejectedValue(failure);
+      await expect(searchMapPlaces(client(request as ApiClient["request"]), "Av. Mutualista", "es-BO", undefined, { country: "BO", city: "santa-cruz" })).rejects.toBe(failure);
+      expect(request).toHaveBeenCalledTimes(1);
+    }
+    const older = new ApiError(422, "c6", { code: "INVALID_QUERY", title: "x", status: 422, details: { parameters: ["country"] } });
+    const plain = vi.fn().mockRejectedValue(older);
+    await expect(searchMapPlaces(client(plain as ApiClient["request"]), "Av. Mutualista", "es-BO")).rejects.toBe(older);
+    expect(plain).toHaveBeenCalledTimes(1);
+    const twice = vi.fn().mockRejectedValue(older);
+    await expect(searchMapPlaces(client(twice as ApiClient["request"]), "Av. Mutualista", "es-BO", undefined, { country: "BO" })).rejects.toBe(older);
+    expect(twice).toHaveBeenCalledTimes(2);
+  });
 });

@@ -7,9 +7,16 @@ import { fakeClient, renderApp } from "./support";
 const leaflet = vi.hoisted(() => {
   const credit = document.createElement("div");
   const created = { attributionControl: { setPrefix: vi.fn(), getContainer: vi.fn(() => credit) }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() };
-  return { created, credit, map: vi.fn(() => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn(), remove: vi.fn() })) };
+  // Leaflet's zoom control builds two links (title and aria-label from its options) inside a bar.
+  const zoomBar = document.createElement("div");
+  const zoom = vi.fn((options: { zoomInTitle: string; zoomOutTitle: string }) => {
+    zoomBar.replaceChildren(...[options.zoomInTitle, options.zoomOutTitle].map((title) => Object.assign(document.createElement("a"), { title })));
+    const control = { addTo: vi.fn(() => control), getContainer: vi.fn(() => zoomBar) };
+    return control;
+  });
+  return { created, credit, zoom, zoomBar, map: vi.fn((_element: unknown, _options: Record<string, unknown>) => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn(), remove: vi.fn() })) };
 });
-vi.mock("leaflet", () => ({ map: leaflet.map, tileLayer: leaflet.tileLayer }));
+vi.mock("leaflet", () => ({ map: leaflet.map, tileLayer: leaflet.tileLayer, control: { zoom: leaflet.zoom } }));
 
 const openPicker = async (handlers: Parameters<typeof fakeClient>[0] = {}): Promise<readonly [string, Record<string, unknown>]> => {
   renderApp(<MapPicker initial={{ lat: -17.78, lng: -63.18 }} query="" onPick={vi.fn()} onClose={vi.fn()} />, fakeClient(handlers).client);
@@ -103,13 +110,17 @@ describe("V11–V15 · Marca el lugar en el mapa", () => {
     const first = await screen.findByTestId("map-search-result-0");
     const params = new URL(`https://x${calls.find((call) => call.path === "/providers/geo/search")?.url}`).searchParams;
     expect([params.get("q"), params.get("country"), params.get("city")]).toEqual(["Av. Mutualista", "BO", "santa-cruz"]);
-    // The first result is shown at once, and the list says which one the map is on.
-    await waitFor(() => expect(first.getAttribute("aria-selected")).toBe("true"));
-    expect(first.getAttribute("aria-label")).toContain("Elegido en el mapa");
+    // The first result is shown at once, and the list says which one the map is on: `aria-current` (a button cannot be
+    // `aria-selected`, axe aria-allowed-attr) and a name that is the visible text, name then address (axe label-content-name-mismatch).
+    await waitFor(() => expect(first.getAttribute("aria-current")).toBe("true"));
+    expect(first.getAttribute("role")).toBe("button");
+    expect(first.hasAttribute("aria-selected")).toBe(false);
+    expect(first.hasAttribute("aria-label")).toBe(false);
+    expect(first.textContent).toBe("Avenida MutualistaSanta Cruz de la Sierra, Bolivia");
     await waitFor(() => expect(leaflet.created.setView).toHaveBeenLastCalledWith([-17.7601, -63.159], 17));
     fireEvent.click(screen.getByTestId("map-search-result-1"));
-    await waitFor(() => expect(screen.getByTestId("map-search-result-1").getAttribute("aria-selected")).toBe("true"));
-    expect(screen.getByTestId("map-search-result-0").getAttribute("aria-selected")).toBe("false");
+    await waitFor(() => expect(screen.getByTestId("map-search-result-1").getAttribute("aria-current")).toBe("true"));
+    expect(screen.getByTestId("map-search-result-0").hasAttribute("aria-current")).toBe(false);
     expect(leaflet.created.setView).toHaveBeenLastCalledWith([-17.34, -63.25], 17);
     // V13: the map carries the only OpenStreetMap credit; the list does not repeat it.
     expect(screen.queryByText("© OpenStreetMap")).toBeNull();
@@ -132,5 +143,15 @@ describe("V11–V15 · Marca el lugar en el mapa", () => {
     expect(leaflet.credit.style.whiteSpace).toBe("nowrap");
     const pin = getComputedStyle(screen.getByTestId("map-pin"));
     expect([pin.top, pin.left, pin.marginTop, pin.marginLeft, pin.width]).toEqual(["50%", "50%", "-32px", "-11px", "22px"]);
+  });
+
+  it("los botones de zoom miden 44 px y hablan el idioma de la app (Leaflet trae «Zoom in» en inglés y 30 px)", async () => {
+    renderApp(<MapPicker initial={{ lat: -17.78, lng: -63.18 }} query="" onPick={vi.fn()} onClose={vi.fn()} />, fakeClient({}).client);
+    await screen.findByTestId("map-canvas");
+    await waitFor(() => expect(leaflet.zoom).toHaveBeenCalled());
+    expect(leaflet.map.mock.calls.at(-1)?.[1]).toMatchObject({ zoomControl: false });
+    expect(leaflet.zoom).toHaveBeenLastCalledWith({ zoomInTitle: "Acercar el mapa", zoomOutTitle: "Alejar el mapa" });
+    const buttons = [...leaflet.zoomBar.querySelectorAll("a")];
+    expect(buttons.map((button) => [button.style.width, button.style.height])).toEqual([["44px", "44px"], ["44px", "44px"]]);
   });
 });

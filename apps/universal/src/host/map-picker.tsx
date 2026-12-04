@@ -64,6 +64,14 @@ function compactAttribution(container: HTMLElement | undefined): void {
   Object.assign(container.style, { padding: "1px 6px", borderRadius: "4px 0 0 0", background: "rgba(255,255,255,0.85)", color: colors.light.text, font: "11px/1.45 system-ui, sans-serif", whiteSpace: "nowrap" });
 }
 
+/** A finger needs 44 px (WCAG 2.5.5); Leaflet's own zoom buttons are 30. Same size as `.celebration-map .leaflet-bar a` in the invitation. */
+const ZOOM_BUTTON = 44;
+function largeZoomButtons(container: HTMLElement | undefined): void {
+  container?.querySelectorAll<HTMLElement>("a").forEach((button) => {
+    Object.assign(button.style, { width: `${ZOOM_BUTTON}px`, height: `${ZOOM_BUTTON}px`, lineHeight: `${ZOOM_BUTTON}px`, fontSize: "22px" });
+  });
+}
+
 export function MapPicker({ initial, query, area, onPick, onClose }: MapPickerProps): ReactNode {
   const t = useT();
   const styles = useStyles();
@@ -95,7 +103,10 @@ export function MapPicker({ initial, query, area, onPick, onClose }: MapPickerPr
       const element = holder.current;
       if (disposed || !element) return;
       const point = startPoint.current ?? COUNTRY;
-      const created = leaflet.map(element, { center: [point.lat, point.lng], zoom: startPoint.current ? ZOOM_PLACE : ZOOM_COUNTRY, maxZoom: ZOOM_MAX });
+      const created = leaflet.map(element, { center: [point.lat, point.lng], zoom: startPoint.current ? ZOOM_PLACE : ZOOM_COUNTRY, maxZoom: ZOOM_MAX, zoomControl: false });
+      // The zoom buttons speak the app's language (Leaflet's own say «Zoom in» in English) and are 44 px, like every other target.
+      const zoom = leaflet.control.zoom({ zoomInTitle: t("host.location.zoomIn"), zoomOutTitle: t("host.location.zoomOut") }).addTo(created);
+      largeZoomButtons(zoom.getContainer());
       created.attributionControl.setPrefix(false);
       compactAttribution(created.attributionControl.getContainer());
       map.current = created;

@@ -5,7 +5,8 @@ import { LocationField } from "../src/host/location-field";
 import { MapPicker } from "../src/host/map-picker";
 import { fakeClient, HttpFailure, renderApp } from "./support";
 
-vi.mock("leaflet", () => ({ map: vi.fn(() => ({ attributionControl: { setPrefix: vi.fn(), getContainer: vi.fn(() => document.createElement("div")) }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() })), tileLayer: vi.fn(() => ({ addTo: vi.fn() })) }));
+vi.mock("leaflet", () => ({ map: vi.fn(() => ({ attributionControl: { setPrefix: vi.fn(), getContainer: vi.fn(() => document.createElement("div")) }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() })), tileLayer: vi.fn(() => ({ addTo: vi.fn() })),
+  control: { zoom: vi.fn(() => { const control = { addTo: () => control, getContainer: () => document.createElement("div") }; return control; }) } }));
 
 const MAP_CONFIG = { tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors", maxZoom: 19 };
 const config = (searchEnabled: boolean) => ({ "GET /providers/geo/map-config": () => ({ ...MAP_CONFIG, searchEnabled }) });

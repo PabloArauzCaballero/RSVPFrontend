@@ -1,3 +1,4 @@
+import { ApiError } from "../errors.js";
 import type { ApiClient } from "../types.js";
 
 /**
@@ -37,13 +38,36 @@ function toPlace(entry: unknown): MapPlace[] {
   return [{ id, name, label, point: { lat, lng }, ...(osm ? { osm } : {}) }];
 }
 
+/** The search parameters a provider-catalog older than 3.18.0 does not know (it answers 422 `INVALID_QUERY` naming them). */
+const AREA_PARAMETERS = ["country", "city"] as const;
+
+/**
+ * V11 · A provider-catalog before 3.18.0 refuses `country` and `city` with 422 `INVALID_QUERY` and lists them in `details.parameters`.
+ * An installed app cannot be rolled back with the backend, so that answer (and only that one) means «search without the area».
+ */
+function refusesArea(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 422 || error.problem?.code !== "INVALID_QUERY") return false;
+  const details = error.problem["details"];
+  const named = details && typeof details === "object" ? (details as { parameters?: unknown }).parameters : undefined;
+  return Array.isArray(named) && named.length > 0 && named.every((name) => (AREA_PARAMETERS as readonly unknown[]).includes(name));
+}
+
 export async function searchMapPlaces(client: ApiClient, query: string, locale: string, signal?: AbortSignal, area?: PlaceSearchArea): Promise<MapPlaceSearch> {
   const params = new URLSearchParams({ q: query, lang: locale === "en-US" ? "en-US" : "es-BO" });
   // Only values the contract accepts are sent: anything else would be a 422 for the whole search.
   const country = area?.country?.toUpperCase();
   if (country && COUNTRY.test(country)) params.set("country", country);
   if (area?.city && CITY.test(area.city)) params.set("city", area.city);
-  const body = await client.request<{ readonly items?: unknown; readonly attribution?: unknown }>(`/providers/geo/search?${params}`, { ...(signal ? { signal } : {}) });
+  const ask = (search: URLSearchParams) => client.request<{ readonly items?: unknown; readonly attribution?: unknown }>(`/providers/geo/search?${search}`, { ...(signal ? { signal } : {}) });
+  let body: Awaited<ReturnType<typeof ask>>;
+  try {
+    body = await ask(params);
+  } catch (error) {
+    if (!AREA_PARAMETERS.some((name) => params.has(name)) || !refusesArea(error)) throw error;
+    // Once, without the area: the older backend searches with its Bolivia bias, as before V11.
+    for (const name of AREA_PARAMETERS) params.delete(name);
+    body = await ask(params);
+  }
   const items = Array.isArray(body?.items) ? body.items.slice(0, MAX_RESULTS).flatMap(toPlace) : [];
   return { places: items, attribution: typeof body?.attribution === "string" && body.attribution ? body.attribution : "© OpenStreetMap contributors" };
 }
