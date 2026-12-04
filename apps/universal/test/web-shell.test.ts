@@ -24,6 +24,8 @@ describe("M12 · web document of the single-page export", () => {
     const html = files["index.html"];
     expect(html).toMatch(/<html lang="es-BO">/);
     expect(html).toContain('<meta name="color-scheme" content="light dark" />');
+    // V34 · without viewport-fit=cover iOS gives the page 0 for every safe-area inset and SafeFrame cannot clear the home indicator.
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />');
     expect(html).toMatch(/<script src="\/web-boot\.js\?v=[0-9a-f]{12}"><\/script>/);
     expect(html).toContain('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />');
     expect(html.indexOf("web-boot.js")).toBeLessThan(html.indexOf("fonts.googleapis.com/css2"));
