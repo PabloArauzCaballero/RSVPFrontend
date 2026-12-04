@@ -48,4 +48,19 @@ describe('SearchableSelect on iOS', () => {
     expect(screen.getByRole('radio', { name: 'La Paz' }).getAttribute('aria-checked')).toBe('false');
     expect(screen.getAllByText('✓')).toHaveLength(1);
   });
+
+  it('draws a short text and the option mark on the button, while the accessible name keeps the full label', async () => {
+    vi.resetModules();
+    const { SearchableSelect } = await import('./searchable-select');
+    const { UiProvider } = await import('./theme');
+    const countries = cities.map((city, index) => ({ value: city.value, label: `${city.label} (+${index + 1})`, leading: '🏳', keywords: `code${index + 1}` }));
+    render(<UiProvider><SearchableSelect label="Código de país" options={countries} value="Sucre" onChange={() => undefined} testID="country" triggerText={(option) => option.label.replace(/^.* /, '')} /></UiProvider>);
+    const trigger = screen.getByRole('combobox');
+    expect(trigger.getAttribute('aria-label')).toBe('Código de país: Sucre (+5)');
+    expect(trigger.textContent).toContain('🏳  (+5)');
+    expect(trigger.textContent).not.toContain('Sucre');
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByTestId('country-search'), { target: { value: 'code3' } });
+    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual(['Santa Cruz (+3)']);
+  });
 });

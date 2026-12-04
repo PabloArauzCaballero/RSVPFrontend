@@ -1,0 +1,13 @@
+/* V1 · Phone field of the public site: country button and number on one row, the countries' panel under them. */
+.phone-input { position: relative; }
+.phone-input__row { display: flex; gap: .5rem; align-items: stretch; }
+.phone-input__row input[type="tel"] { flex: 1; min-width: 0; }
+.phone-input__country { flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; min-width: 5.5rem; padding: 0 .8rem; border: 1px solid var(--field-border); border-radius: var(--radius-button, 6px); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; font-weight: 500; cursor: pointer; }
+.phone-input__country[aria-invalid="true"] { border-color: var(--danger); }
+.phone-input__country:focus-visible, .phone-input__list button:focus-visible, .phone-input__panel input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.phone-input__panel { position: absolute; z-index: 20; inset-inline: 0; top: calc(100% + .25rem); display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-inner, 12px); background: var(--surface); box-shadow: var(--shadow-float); }
+.phone-input__panel input[type="search"] { width: 100%; min-height: 2.75rem; padding: .6rem .8rem; border: 1px solid var(--field-border); border-radius: var(--radius-button, 6px); background: var(--surface); color: var(--text); font-size: 1rem; }
+.phone-input__list { display: grid; max-height: 16rem; overflow-y: auto; overscroll-behavior: contain; }
+.phone-input__list button { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; border: 0; border-radius: var(--radius-cell, 6px); background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.phone-input__list button[aria-checked="true"] { background: var(--surface-muted); font-weight: 600; }
+.phone-input__dial { margin-inline-start: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }

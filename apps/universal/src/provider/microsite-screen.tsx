@@ -12,9 +12,13 @@ import { PortalScreen, usePortalHeader } from "./frame";
 import { useSingleMutation } from "../platform/single-flight";
 import { MoreToggle, RowsSkeleton } from "./parts";
 import { MicrositePhotos, picturesOf, type Pictures } from "./microsite-photos";
+import { PhoneField } from "../platform/phone-field";
+import { isValidPhone } from "@rsvp/forms";
 
 const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PHONE = /^\+?[0-9]{6,15}$/;
+/** The catalog's rule, and (V1) a number with its `+` must be a complete E.164 one: the phone field always sends the code. */
+const whatsappOk = (text: string): boolean => PHONE.test(text) && (!text.startsWith("+") || isValidPhone(text));
 const DAYS = /^[0-6](?:\s*,\s*[0-6])*$/;
 const CONFLICT = 409;
 const MAX_DESCRIPTION = 2000;
@@ -30,7 +34,7 @@ export function validateMicrosite(form: Form): { readonly input: MicrositeInput;
   const errors: Partial<Record<keyof Form, string>> = {};
   const https = (key: "website" | "instagram" | "facebook"): void => { if (form[key].trim() && !/^https:\/\/[^\s]+$/.test(form[key].trim())) errors[key] = "portal.microsite.invalidUrl"; };
   https("website"); https("instagram"); https("facebook");
-  if (form.whatsapp.trim() && !PHONE.test(form.whatsapp.trim())) errors.whatsapp = "portal.microsite.invalidPhone";
+  if (form.whatsapp.trim() && !whatsappOk(form.whatsapp.trim())) errors.whatsapp = "portal.microsite.invalidPhone";
   const hasHours = Boolean(form.days.trim() || form.opens.trim() || form.closes.trim());
   if (hasHours) {
     if (!DAYS.test(form.days.trim())) errors.days = "portal.microsite.invalidDays";
@@ -120,7 +124,7 @@ function Editor({ microsite, providerId, onReload }: { readonly microsite: Micro
       <View style={{ gap: spacing[3] }}>
         <Field label={t("portal.microsite.descEs")} help={t("portal.microsite.descHelp")} multiline value={form.es} onChange={(es) => set({ es })} error={text("es")} testID="microsite-desc-es" />
         <Field label={t("portal.microsite.website")} value={form.website} onChange={(website) => set({ website })} error={text("website")} testID="microsite-website" />
-        <Field label={t("portal.microsite.whatsapp")} keyboardType="phone-pad" value={form.whatsapp} onChange={(whatsapp) => set({ whatsapp })} error={text("whatsapp")} />
+        <PhoneField label={t("portal.microsite.whatsapp")} value={form.whatsapp} onChange={(whatsapp) => set({ whatsapp })} error={text("whatsapp")} own testID="microsite-whatsapp" />
         <Field label={t("portal.microsite.address")} help={t("portal.microsite.addressHelp")} value={form.line} onChange={(line) => set({ line })} testID="microsite-address" />
         {form.line.trim() ? (
           <View style={{ gap: spacing[2], alignItems: "flex-start" }}>
