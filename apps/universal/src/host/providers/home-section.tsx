@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useHostFeaturedProviders, useHostProviderCategories, type Celebration, type HostProviderCard, type HostProviderCategory } from "@rsvp/query-hooks";
@@ -15,9 +15,10 @@ import { CategoryTile, celebrationCity, cityName, MIN_TOUCH, ProviderPicture } f
  * P2 + V-P (V16–V22) · «Proveedores para tu evento» on the host's Inicio. It looks in the celebration's city first («Proveedores en <ciudad>»); when the city has
  * nobody yet it falls back to the whole country by itself and says so in one honest sentence. A celebration without a known city reads «de toda Bolivia».
  * Every read is Provider Catalog 3.17.0 with `view=host` (BE #213): the categories come with their count in the scope and only with providers (V20: the service
- * already leaves the empty ones out, and the row drops a zero anyway), and the recommended row is the first page of the catalogue's own ranking (a paid plan
- * first, marked «Destacado»), keeping only providers with a photo of their work (V19). The two rows scroll sideways under the finger: equal cards whose width
- * is worked out from the space so the next card always shows a slice (V16, V17). «Ver todos» and «Mis cotizaciones» are full rows of at least 52 pt (V18).
+ * already leaves the empty ones out, and the row drops a zero anyway). «Destacados» (V19, decision of Pablo 2026-12-04) shows only providers with a paid plan
+ * and an uploaded photo of their work, in the city first and then the whole country; with none anywhere the row is not drawn. The two rows scroll sideways
+ * under the finger: equal cards whose width is worked out from the space so the next card always shows a slice (V16, V17), and every card tells a screen
+ * reader «Desliza para ver más» (web: aria-describedby; iOS/Android: accessibilityHint). «Ver todos» and «Mis cotizaciones» are full rows of at least 52 pt (V18).
  * No movement: nothing enters, slides or plays by itself (rsvp-motion-design: Operate surface, the row moves only under the finger).
  */
 
@@ -38,14 +39,18 @@ export function peekCardWidth(space: number, gap: number, min: number, max: numb
   return min;
 }
 
-function CategoryCard({ category, width, onPress }: { readonly category: HostProviderCategory; readonly width: number; readonly onPress: () => void }): ReactNode {
+/** What a card of a sliding row tells a screen reader after its name: the hint is read on iOS/Android, and the browser reads the hidden text it points to. */
+interface SwipeHint { readonly text: string; readonly id: string }
+const hintProps = (hint: SwipeHint) => ({ accessibilityHint: hint.text, "aria-describedby": hint.id });
+
+function CategoryCard({ category, width, hint, onPress }: { readonly category: HostProviderCategory; readonly width: number; readonly hint: SwipeHint; readonly onPress: () => void }): ReactNode {
   const palette = useColors();
   const t = useT();
   const count = t("host.providers.home.count", { count: category.count });
   const tile = Math.min(width - spacing[8], width >= 128 ? 88 : CATEGORY_TILE_SIZE);
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={t("host.providers.home.openCategory", { name: category.name, count })} onPress={onPress} testID={`home-category-${category.code}`}
+      accessibilityRole="button" accessibilityLabel={t("host.providers.home.openCategory", { name: category.name, count })} {...hintProps(hint)} onPress={onPress} testID={`home-category-${category.code}`}
       style={({ pressed }) => ({ flex: 1, width, minHeight: MIN_TOUCH, alignItems: "center", gap: spacing[2], paddingVertical: spacing[3], paddingHorizontal: spacing[2], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: pressed ? palette.surfaceMuted : palette.surface })}
     >
       <CategoryTile slug={category.slug} name={category.name} size={tile} />
@@ -56,13 +61,13 @@ function CategoryCard({ category, width, onPress }: { readonly category: HostPro
   );
 }
 
-function ProviderCard({ card, categoryName, width, onPress }: { readonly card: HostProviderCard; readonly categoryName: string | undefined; readonly width: number; readonly onPress: () => void }): ReactNode {
+function ProviderCard({ card, categoryName, width, hint, onPress }: { readonly card: HostProviderCard; readonly categoryName: string | undefined; readonly width: number; readonly hint: SwipeHint; readonly onPress: () => void }): ReactNode {
   const palette = useColors();
   const t = useT();
   const name = card.providerName ?? card.name;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={t("host.providers.home.openProvider", { name, category: categoryName ?? "", city: card.city })} onPress={onPress} testID={`home-featured-${card.providerSlug}`}
+      accessibilityRole="button" accessibilityLabel={t("host.providers.home.openProvider", { name, category: categoryName ?? "", city: card.city })} {...hintProps(hint)} onPress={onPress} testID={`home-featured-${card.providerSlug}`}
       style={({ pressed }) => ({ flex: 1, width, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: pressed ? palette.surfaceMuted : palette.surface, overflow: "hidden" })}
     >
       <ProviderPicture uri={card.imageUrl} name={name} width="100%" height={Math.round((width * 2) / 3)} />
@@ -71,21 +76,19 @@ function ProviderCard({ card, categoryName, width, onPress }: { readonly card: H
         {/* Category and city on their own lines: a long city («Santa Cruz de la Sierra») never pushes the category's separator to the end of a line. */}
         {categoryName ? <Text numberOfLines={1} style={{ color: palette.textMuted, fontFamily: fonts.sans, fontSize: 13, lineHeight: NAME_LINE }}>{categoryName}</Text> : null}
         <Text numberOfLines={1} style={{ color: palette.textMuted, fontFamily: fonts.sans, fontSize: 13, lineHeight: NAME_LINE }}>{card.city}</Text>
-        {card.sponsored ? (
-          <Text style={{ alignSelf: "flex-start", marginTop: spacing[1], color: palette.textMuted, fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, fontWeight: "600", borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, paddingHorizontal: spacing[2], paddingVertical: 2 }} testID={`home-featured-sponsored-${card.providerSlug}`}>
-            {t("host.providers.home.sponsored")}
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );
 }
 
-/** A row that slides sideways and bleeds to the card's edges, so the slice of the next card reaches the screen's edge. */
-function SlideRow({ label, testID, bleed, gap, children }: { readonly label: string; readonly testID: string; readonly bleed: number; readonly gap: number; readonly children: ReactNode }): ReactNode {
-  const t = useT();
+/**
+ * A row that slides sideways and bleeds to the card's edges, so the slice of the next card reaches the screen's edge. The hint's text is kept out of view and
+ * out of the reading order (it would be read twice); the cards point to it.
+ */
+function SlideRow({ label, testID, bleed, gap, hint, children }: { readonly label: string; readonly testID: string; readonly bleed: number; readonly gap: number; readonly hint: SwipeHint; readonly children: ReactNode }): ReactNode {
   return (
-    <View role="list" aria-label={label} accessibilityHint={t("host.providers.home.swipeHint")} testID={testID}>
+    <View role="list" aria-label={label} testID={testID}>
+      <Text nativeID={hint.id} aria-hidden style={{ display: "none" }} testID={`${testID}-hint`}>{hint.text}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -bleed }} contentContainerStyle={{ gap, paddingHorizontal: bleed }}>
         {children}
       </ScrollView>
@@ -100,6 +103,10 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
   const locale = useLocale();
   const client = useApiClient();
   const compact = useCompact();
+  const hintBase = useId();
+  const swipe = t("host.providers.home.swipeHint");
+  const categoryHint: SwipeHint = { text: swipe, id: `${hintBase}-categories-hint` };
+  const featuredHint: SwipeHint = { text: swipe, id: `${hintBase}-featured-hint` };
   const eventType = celebration.eventTypeCode;
   const home = celebrationCity(celebration);
 
@@ -112,8 +119,9 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
   const items = useMemo(() => (active.data ?? []).filter((category) => category.count > 0), [active.data]);
   const names = useMemo(() => Object.fromEntries(items.map((category) => [category.code, category.name])), [items]);
 
+  // «Destacados»: in the same scope as the categories; the hook itself widens to the country when the city has no paid provider with a photo.
   const featured = useHostFeaturedProviders(client, { eventType, ...(scope ? { city: scope } : {}), locale }, items.length > 0);
-  const recommended = featured.data ?? [];
+  const highlighted = featured.data ?? [];
 
   // The rows measure the card's inside once laid out; until then the cards take their smallest width.
   const [inner, setInner] = useState(0);
@@ -156,14 +164,14 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
   } else {
     body = (
       <View style={{ gap: spacing[5] }}>
-        <SlideRow label={t("host.providers.home.categoriesLabel")} testID="home-providers-row" bleed={bleed} gap={gap}>
-          {items.map((category) => <View key={category.code} role="listitem"><CategoryCard category={category} width={categoryWidth} onPress={() => open(category.slug)} /></View>)}
+        <SlideRow label={t("host.providers.home.categoriesLabel")} testID="home-providers-row" bleed={bleed} gap={gap} hint={categoryHint}>
+          {items.map((category) => <View key={category.code} role="listitem"><CategoryCard category={category} width={categoryWidth} hint={categoryHint} onPress={() => open(category.slug)} /></View>)}
         </SlideRow>
-        {recommended.length ? (
+        {highlighted.length ? (
           <View style={{ gap: spacing[3] }} testID="home-featured">
             <Text accessibilityRole="header" aria-level={3} style={[styles.itemTitle, { fontSize: 16, lineHeight: 22 }]}>{t("host.providers.home.featuredTitle")}</Text>
-            <SlideRow label={t("host.providers.home.featuredLabel")} testID="home-featured-row" bleed={bleed} gap={gap}>
-              {recommended.map((card) => <View key={card.providerSlug} role="listitem"><ProviderCard card={card} categoryName={names[card.category]} width={providerWidth} onPress={() => openProvider(card)} /></View>)}
+            <SlideRow label={t("host.providers.home.featuredLabel")} testID="home-featured-row" bleed={bleed} gap={gap} hint={featuredHint}>
+              {highlighted.map((card) => <View key={card.providerSlug} role="listitem"><ProviderCard card={card} categoryName={names[card.category]} width={providerWidth} hint={featuredHint} onPress={() => openProvider(card)} /></View>)}
             </SlideRow>
           </View>
         ) : null}

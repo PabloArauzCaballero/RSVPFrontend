@@ -113,22 +113,91 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     expect(within(row).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("V19 · recommended providers with a photo, name, category and city, in the catalogue's order; one without a photo is left out; a tap opens the sheet", async () => {
-    const NO_PHOTO = { ...CARD, listingId: LISTING_2, providerSlug: "sin-foto", providerName: "Sin Foto", sponsored: false, imageUrl: undefined, logoUrl: "https://media.test/logo.webp" };
-    const SECOND = { ...CARD, listingId: "44444444-4444-4444-8444-444444444444", providerSlug: "salon-real", providerName: "Salón Real", category: "VENUE", sponsored: false, imageUrl: "https://media.test/salon.webp" };
-    const { client, calls } = fakeClient(catalogue({ "GET /providers": () => ({ items: [CARD, NO_PHOTO, SECOND], total: 3, page: 1, pageSize: 12 }) }));
+  it("V19 · «Destacados»: only paid plans with a photo, with name, category and city, in the catalogue's order; a tap opens the sheet", async () => {
+    const NO_PHOTO = { ...CARD, listingId: LISTING_2, providerSlug: "sin-foto", providerName: "Sin Foto", imageUrl: undefined, logoUrl: "https://media.test/logo.webp" };
+    const FREE = { ...CARD, listingId: "55555555-5555-4555-8555-555555555555", providerSlug: "plan-gratis", providerName: "Plan Gratis", sponsored: false, imageUrl: "https://media.test/gratis.webp" };
+    const SECOND = { ...CARD, listingId: "44444444-4444-4444-8444-444444444444", providerSlug: "salon-real", providerName: "Salón Real", category: "VENUE", imageUrl: "https://media.test/salon.webp" };
+    const { client, calls } = fakeClient(catalogue({ "GET /providers": () => ({ items: [CARD, NO_PHOTO, FREE, SECOND], total: 4, page: 1, pageSize: 12 }) }));
     renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
     const row = await screen.findByTestId("home-featured-row");
-    expect(within(screen.getByTestId("home-featured")).getByText("Recomendados para tu evento")).toBeTruthy();
+    expect(within(screen.getByTestId("home-featured")).getByRole("heading", { level: 3 }).textContent).toBe("Destacados");
     const cards = within(row).getAllByRole("listitem");
-    expect(cards.map((card) => card.textContent)).toEqual(["Foto AndinaFotografíaCochabambaDestacado", "Salón RealSalonesCochabamba"]);
+    expect(cards.map((card) => card.textContent)).toEqual(["Foto AndinaFotografíaCochabamba", "Salón RealSalonesCochabamba"]);
     expect(within(row).queryByText("Sin Foto")).toBeNull();
-    const asked = calls.find((call) => call.path === "/providers");
-    expect(Object.fromEntries(query(asked!))).toEqual({ view: "host", groupBy: "provider", city: "cochabamba", eventType: "WEDDING", locale: "es-BO", page: "1", pageSize: "12" });
-    expect(asked?.headers.get("authorization")).toBeNull();
+    expect(within(row).queryByText("Plan Gratis")).toBeNull();
+    const asked = calls.filter((call) => call.path === "/providers");
+    expect(asked).toHaveLength(1);
+    expect(Object.fromEntries(query(asked[0]!))).toEqual({ view: "host", groupBy: "provider", city: "cochabamba", eventType: "WEDDING", locale: "es-BO", page: "1", pageSize: "12" });
+    expect(asked[0]?.headers.get("authorization")).toBeNull();
     expect(screen.getByTestId("home-featured-foto-andina").getAttribute("aria-label")).toBe("Foto Andina, Fotografía, Cochabamba. Ver la ficha");
     fireEvent.click(screen.getByTestId("home-featured-salon-real"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores/salon-real?c=c-1");
+  });
+
+  it("V19 · no paid provider in the city: «Destacados» come from the whole country; none in the country either: the row is not there", async () => {
+    const FREE = { ...CARD, sponsored: false };
+    const NATIONAL = { ...CARD, providerSlug: "foto-nacional", providerName: "Foto Nacional", city: "La Paz", department: "La Paz" };
+    const { client, calls } = fakeClient(catalogue({ "GET /providers": (call: Call) => ({ items: [query(call).get("city") ? FREE : NATIONAL], total: 1, page: 1, pageSize: 12 }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const row = await screen.findByTestId("home-featured-row");
+    expect(within(row).getAllByRole("listitem").map((card) => card.textContent)).toEqual(["Foto NacionalFotografíaLa Paz"]);
+    expect(calls.filter((call) => call.path === "/providers").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
+    cleanup();
+
+    const nobody = fakeClient(catalogue({ "GET /providers": () => ({ items: [FREE], total: 1, page: 1, pageSize: 12 }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, nobody.client);
+    await screen.findByTestId("home-providers-row");
+    await waitFor(() => expect(nobody.calls.filter((call) => call.path === "/providers")).toHaveLength(2));
+    expect(screen.queryByTestId("home-featured")).toBeNull();
+  });
+
+  it("a card without a slug (the contract allows null) is not drawn and never opens /evento/proveedores/null", async () => {
+    const NO_SLUG = { ...CARD, listingId: LISTING_2, providerSlug: null, providerName: "Sin Slug" };
+    const OTHER = { ...CARD, listingId: "44444444-4444-4444-8444-444444444444", providerSlug: "salon-real", providerName: "Salón Real", category: "VENUE" };
+    const { client } = fakeClient(catalogue({ "GET /providers": () => ({ items: [NO_SLUG, OTHER], total: 2, page: 1, pageSize: 12 }) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const row = await screen.findByTestId("home-featured-row");
+    expect(within(row).getAllByRole("listitem").map((card) => card.textContent)).toEqual(["Salón RealSalonesCochabamba"]);
+    expect(within(row).queryByText("Sin Slug")).toBeNull();
+    expect(screen.queryByTestId("home-featured-null")).toBeNull();
+  });
+
+  it("V17 · web: every card of both rows tells the screen reader «Desliza para ver más» (aria-describedby to a hidden text, read once)", async () => {
+    const { client } = fakeClient(catalogue());
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const featured = await screen.findByTestId("home-featured-row");
+    const categories = screen.getByTestId("home-providers-row");
+    for (const row of [categories, featured]) {
+      const buttons = within(row).getAllByRole("button");
+      expect(buttons.length).toBeGreaterThan(0);
+      for (const button of buttons) {
+        const id = button.getAttribute("aria-describedby");
+        expect(id).toBeTruthy();
+        const hint = document.getElementById(id!);
+        expect(hint?.textContent).toBe("Desliza para ver más");
+        // Hidden from view and from the reading order, so it is not read a second time as its own line.
+        expect(hint?.getAttribute("aria-hidden")).toBe("true");
+      }
+      // The accessible description the browser computes (dom-accessibility-api, as Chrome does) is the hint, on every card.
+      expect(within(row).getAllByRole("button", { description: "Desliza para ver más" })).toHaveLength(buttons.length);
+    }
+  });
+
+  it("V-P · the providers show ALWAYS: published with no guests (welcome step), draft with no guests, and while the guests' panel fails", async () => {
+    const empty = { ...SUMMARY, total: 0, confirmed: 0, declined: 0, pending: 0, companions: 0 };
+    const published = fakeClient(catalogue({ "GET /guests/celebrations/c-1/guest-summary": () => empty }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, published.client);
+    expect(await screen.findByTestId("home-providers-row")).toBeTruthy();
+    cleanup();
+
+    const draft = fakeClient({ ...catalogue({ "GET /guests/celebrations/c-1/guest-summary": () => empty }), ...baseHandlers({ ...IN_COCHABAMBA, status: "DRAFT" as const, publishedAt: null }) , "GET /guests/celebrations/c-1/guest-summary": () => empty });
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, draft.client);
+    expect(await screen.findByTestId("home-providers-row")).toBeTruthy();
+    cleanup();
+
+    const failing = fakeClient(catalogue({ "GET /guests/celebrations/c-1/guest-summary": () => new HttpFailure(503) }));
+    renderApp(<SummaryScreen celebrationId="c-1" onNavigate={navigate} />, failing.client);
+    expect(await screen.findByTestId("home-providers-row", {}, { timeout: 4000 })).toBeTruthy();
   });
 
   it("V18 · «Ver todos» and «Mis cotizaciones» are full rows, not underlined words", async () => {

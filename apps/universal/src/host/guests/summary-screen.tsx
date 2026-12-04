@@ -168,7 +168,21 @@ function useSummary(celebrationId: string | undefined, status: Celebration["stat
 }
 type SummaryState = ReturnType<typeof useSummary>;
 
+/**
+ * Inicio: the guests' panel and, below it, «Proveedores para tu evento». The providers show ALWAYS (decision of Pablo, 2026-12-04): draft or published, with or
+ * without guests, and also while the guests' panel loads or fails, because they do not depend on it.
+ */
 function SummaryBody({ celebration, state, onNavigate }: { readonly celebration: Celebration; readonly state: SummaryState; readonly onNavigate: (href: string) => void }): ReactNode {
+  const compact = useCompact();
+  return (
+    <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
+      <GuestsPanel celebration={celebration} state={state} onNavigate={onNavigate} />
+      <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
+    </View>
+  );
+}
+
+function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration: Celebration; readonly state: SummaryState; readonly onNavigate: (href: string) => void }): ReactNode {
   const styles = useStyles();
   const { scheme } = useTheme();
   const t = useT();
@@ -233,7 +247,6 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
               {data.total > 0 || data.freshness.pendingEvents > 0 || data.freshness.stale ? <FreshnessLine freshness={data.freshness} timeZone={celebration.timeZone} onRefresh={() => { void summary.refetch(); }} /> : null}
             </View>
           </View>
-          <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
         </>
       )}
     </View>

@@ -25,7 +25,10 @@ export interface HostProviderCategory {
   readonly count: number;
 }
 
-/** One card of GET /providers?view=host&groupBy=provider: one provider, its best offer. */
+/**
+ * One card of GET /providers?view=host&groupBy=provider (one provider, its best offer) as the screens get it: always with a slug, because the host opens the
+ * provider's sheet by it (`/evento/proveedores/{slug}`). The wire card may have none (`HostProviderCardWire`); those are dropped on read (`withSlug`).
+ */
 export interface HostProviderCard {
   readonly listingId: string;
   readonly providerId?: string;
@@ -42,7 +45,10 @@ export interface HostProviderCard {
   readonly imageUrl?: string;
   readonly logoUrl?: string;
 }
+/** The card as the contract sends it: `providerSlug` is nullable (CanonicalCompatProviderCard). */
+export type HostProviderCardWire = Omit<HostProviderCard, "providerSlug"> & { readonly providerSlug: string | null };
 export interface HostProviderPage { readonly items: readonly HostProviderCard[]; readonly total: number; readonly page: number; readonly pageSize: number }
+type HostProviderPageWire = Omit<HostProviderPage, "items"> & { readonly items?: readonly HostProviderCardWire[] };
 
 /** One row of «Mis cotizaciones» (GET /providers/me/quotes). `status` is open: a state this app does not know yet reads as sent. */
 export interface MyQuote {
@@ -64,9 +70,9 @@ export const HOST_PROVIDERS_PAGE_SIZE = 12;
 export const MY_QUOTES_PAGE_SIZE = 20;
 /** The contract's ceiling for `pageSize` on GET /providers. */
 const MAX_PAGE_SIZE = 50;
-/** How many cards the Inicio row asks for: enough to fill it after dropping the ones without a photo. */
+/** How many cards the Inicio row asks for: the paid plans come first in the catalogue's ranking, so one page holds them, even after dropping the ones without a photo. */
 export const FEATURED_PROVIDERS_ASKED = 12;
-/** How many recommended providers the Inicio row shows at most. */
+/** How many featured providers the Inicio row shows at most. */
 export const FEATURED_PROVIDERS_SHOWN = 6;
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -138,42 +144,66 @@ export function useHostProviderCategories(client: ApiClient, query: Pick<HostPro
   });
 }
 
+/** The cards that can be opened: a slug the sheet's route accepts. A card without one (the contract allows `null`) is dropped, never linked to `/null`. */
+export function withSlug<T extends { readonly providerSlug: string | null }>(cards: readonly T[]): readonly (T & { readonly providerSlug: string })[] {
+  return cards.filter((card): card is T & { readonly providerSlug: string } => typeof card.providerSlug === "string" && SLUG.test(card.providerSlug));
+}
+
+async function readHostPage(client: ApiClient, path: string, signal: AbortSignal | undefined): Promise<HostProviderPage> {
+  const page = await client.request<HostProviderPageWire>(path, { auth: false, ...(signal ? { signal } : {}) });
+  return { ...page, items: withSlug(page.items ?? []) };
+}
+
 /** Page after page, in the catalogue's own order (featured first by its ranking). A filter change keeps the list on screen until the new one arrives. */
 export function useHostProviderSearch(client: ApiClient, query: Omit<HostProviderQuery, "page">, enabled = true) {
   const base = hostProvidersPath(query);
   return useInfiniteQuery({
     queryKey: ["providers", "host", "search", base] as const,
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => client.request<HostProviderPage>(hostProvidersPath({ ...query, page: pageParam }), { auth: false, signal }),
+    queryFn: ({ pageParam, signal }) => readHostPage(client, hostProvidersPath({ ...query, page: pageParam }), signal),
     getNextPageParam: (last) => (last.page * (last.pageSize || 1) < last.total && last.items.length > 0 ? last.page + 1 : undefined),
     placeholderData: keepPreviousData, staleTime: 60_000, retry: retryTransient, enabled
   });
 }
 
 /**
- * V19 · the recommended providers of Inicio: the first cards of the catalogue's own ranking (a FEATURED or PREMIUM plan first, then the score), only the ones with a
- * photo of their work (a logo alone does not show what they do), at most FEATURED_PROVIDERS_SHOWN. The order is never changed here.
+ * V19 · «Destacados» of Inicio (decision of Pablo, 2026-12-04): only providers with a paid plan (`sponsored: true`, FEATURED or PREMIUM) and a photo of their
+ * work, in the catalogue's own order, at most FEATURED_PROVIDERS_SHOWN. The photo is a cover uploaded as a file: since provider-catalog 3.17.1 (BE #223) the
+ * catalogue sends no other address. The order is never changed here.
  */
-export function featuredWithPhoto<T extends Pick<HostProviderCard, "imageUrl" | "providerSlug">>(cards: readonly T[], limit = FEATURED_PROVIDERS_SHOWN): readonly T[] {
+export function featuredWithPhoto<T extends Pick<HostProviderCard, "imageUrl" | "providerSlug" | "sponsored">>(cards: readonly T[], limit = FEATURED_PROVIDERS_SHOWN): readonly T[] {
   const seen = new Set<string>();
   const shown: T[] = [];
   for (const card of cards) {
     if (shown.length >= limit) break;
-    if (!card.imageUrl?.trim() || seen.has(card.providerSlug)) continue;
+    if (card.sponsored !== true || !card.imageUrl?.trim() || seen.has(card.providerSlug)) continue;
     seen.add(card.providerSlug);
     shown.push(card);
   }
   return shown;
 }
 
-/** One page of the host's catalogue in its ranking, for the Inicio row (same read as the full screen, smaller page). Public: carries nothing of the host. */
-export function useHostFeaturedProviders(client: ApiClient, query: Pick<HostProviderQuery, "city" | "eventType" | "locale">, enabled = true) {
+type FeaturedQuery = Pick<HostProviderQuery, "city" | "eventType" | "locale">;
+
+function useFeaturedPage(client: ApiClient, query: FeaturedQuery, enabled: boolean) {
   const path = hostProvidersPath({ ...query, page: 1, pageSize: FEATURED_PROVIDERS_ASKED });
   return useQuery({
     queryKey: ["providers", "host", "featured", path] as const,
-    queryFn: async ({ signal }) => featuredWithPhoto((await client.request<HostProviderPage>(path, { auth: false, signal })).items ?? []),
+    queryFn: async ({ signal }) => featuredWithPhoto((await readHostPage(client, path, signal)).items),
     staleTime: 60_000, retry: retryTransient, enabled
   });
+}
+
+/**
+ * «Destacados» for the Inicio row (same read as the full screen, smaller page; public, carries nothing of the host). In the celebration's city first; when the
+ * city has none, the whole country. When neither has one, `data` is empty and the row is not drawn.
+ */
+export function useHostFeaturedProviders(client: ApiClient, query: FeaturedQuery, enabled = true) {
+  const local = useFeaturedPage(client, query, enabled);
+  const widen = Boolean(query.city) && local.isSuccess && local.data.length === 0;
+  const { city: _city, ...countryWide } = query;
+  const country = useFeaturedPage(client, countryWide, enabled && widen);
+  return widen ? country : local;
 }
 
 export const MY_QUOTES_KEY = ["providers", "me", "quotes"] as const;
@@ -245,5 +275,7 @@ export type HostProviderContractChecks = [
   Expect<Equal<SearchLocaleParam, "es-BO" | "en-US">>,
   // `view=host` must be a value the contract accepts on both reads (it is not in 3.16.0: there this line fails).
   Expect<"host" extends NonNullable<QueryOf<"searchProviders">["view"]> ? true : false>,
-  Expect<"host" extends NonNullable<QueryOf<"listCategories">["view"]> ? true : false>
+  Expect<"host" extends NonNullable<QueryOf<"listCategories">["view"]> ? true : false>,
+  // The wire card's slug is as nullable as the contract's, so a card without one is handled (dropped), never typed away.
+  Expect<Equal<HostProviderCardWire["providerSlug"], P["CanonicalCompatProviderCard"]["providerSlug"]>>
 ];

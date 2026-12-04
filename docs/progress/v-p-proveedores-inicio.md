@@ -6,28 +6,28 @@ Plan visual 04-12 (issue #288). Rama `fix/v-p-proveedores-inicio`, sale de `chor
 
 En Inicio, la tarjeta «Proveedores para tu evento» tenía tarjetas de categoría de alto desigual, nada indicaba que la fila se desliza, «Ver todos los proveedores» y «Mis cotizaciones» eran palabras subrayadas, no había ningún proveedor con foto y, cuando la ciudad no tenía proveedores, había que tocar «Ver en todo el país» para ver algo. Encima, la tarjeta «Cómo vas» decía «Cuando agregues invitados verás aquí quién responde» junto a «Aún no hay datos procesados · Actualizar», que no tiene sentido sin invitados.
 
-## Backend: no hizo falta cambiarlo
+## Backend: BE #223 (provider-catalog 3.17.1), va antes de este PR
 
-Provider Catalog 3.17.0 (BE #213, ya fusionado) ya da lo que pide el carril, así que **no hay PR de backend** y no se tocó `CONTRATOS.md`:
+Decisión 3 de Pablo (2026-12-04, #288): la foto de una oferta es solo una portada subida como archivo. Hasta 3.17.0 el catálogo devolvía, cuando no había portada subida, la dirección escrita a mano guardada antes de las subidas, y la app no puede distinguirla. **BE #223** (`fix/v-p-solo-fotos-subidas`) hace que ninguna lectura la devuelva (búsqueda en todas sus vistas, `view=host` incluida; `GET /listings`; `GET /listings/{id}`; ofertas del dueño). No se borra nada en la base. Contrato 3.17.1, compatible (solo descripciones). Se fusiona antes que este PR.
 
-- `GET /providers/categories?view=host&city=…` cuenta proveedores por categoría en la ciudad pedida y solo devuelve categorías con al menos un proveedor (`listMarketplaceCategories`, `apps/provider-catalog-service/src/marketplace/application/query/marketplace-categories.ts`).
-- `GET /providers?view=host&groupBy=provider&city=…&pageSize=…` devuelve una tarjeta por proveedor en el orden del catálogo (plan FEATURED o PREMIUM primero, marcado con `sponsored`), con `imageUrl`, `category` y `city`. `pageSize` admite de 1 a 50.
+Lo demás ya lo daba 3.17.0 (BE #213): categorías con conteo por ciudad y sin las vacías, y una tarjeta por proveedor con `sponsored`, `imageUrl`, `category` y `city`, `pageSize` de 1 a 50.
 
-## Cambios (solo frontend)
+## Cambios en el frontend
 
 | ID | Qué cambia | Dónde |
 |---|---|---|
 | V16 | Todas las tarjetas de categoría tienen el mismo ancho y el mismo alto; el nombre ocupa siempre dos líneas como máximo, centrado bajo la imagen, y el conteo queda a la misma altura en todas. | `apps/universal/src/host/providers/home-section.tsx` (`CategoryCard`) |
-| V17 | El ancho de las tarjetas se calcula con el espacio disponible para que siempre se vea un 40 % de la siguiente (`peekCardWidth`). A 390 pt: 2 tarjetas enteras de 126 pt y un trozo de la tercera. Lo mismo en la fila de recomendados. El lector de pantalla oye «Desliza para ver más». | `home-section.tsx` |
+| V17 | El ancho de las tarjetas se calcula con el espacio disponible para que siempre se vea un 40 % de la siguiente (`peekCardWidth`). A 390 pt: 2 tarjetas enteras de 126 pt y un trozo de la tercera. Lo mismo en la fila de destacados. **Cada tarjeta** lleva la pista «Desliza para ver más»: en web, `aria-describedby` a un texto oculto (el navegador la lee como descripción); en iOS y Android, `accessibilityHint` en la tarjeta (VoiceOver y TalkBack leen la pista del elemento enfocado; en la lista, que no es elemento accesible, no se leía). | `home-section.tsx` |
 | V18 | «Ver todos los proveedores» y «Mis cotizaciones» son filas completas con icono, una línea de ayuda y flecha, de 68 pt de alto (mínimo 52), con el mismo componente que las filas de Perfil. | `home-section.tsx` (usa `SettingsRow`) |
-| V19 | Nueva fila «Recomendados para tu evento»: hasta 6 proveedores con foto, en el orden del catálogo, con nombre, categoría y ciudad; los de plan pagado llevan «Destacado». Al tocar se abre su ficha dentro de la app. Los que no tienen foto de su trabajo no entran. | `packages/query-hooks/src/provider/host-providers.ts` (`useHostFeaturedProviders`, `featuredWithPhoto`), `home-section.tsx` |
+| V19 | Nueva fila **«Destacados»** (decisión 2 de Pablo): solo proveedores con plan pagado (`sponsored: true`) y foto subida de su trabajo, hasta 6, en el orden del catálogo, con nombre, categoría y ciudad. Primero en la ciudad; si ahí no hay ninguno, del país; si tampoco hay en el país, la fila no aparece. Al tocar se abre su ficha dentro de la app. Una tarjeta sin `providerSlug` (el contrato admite `null`) se descarta al leer, en Inicio y en la lista completa (`withSlug`), así que nada abre `/evento/proveedores/null`. | `packages/query-hooks/src/provider/host-providers.ts` (`useHostFeaturedProviders`, `featuredWithPhoto`, `withSlug`), `home-section.tsx` |
 | V20 | El servicio ya no manda categorías vacías; la app además descarta cualquier categoría con 0 proveedores. | `home-section.tsx` |
 | V21 | Se busca primero en la ciudad de la celebración: «Proveedores en Cochabamba». Si ahí no hay nadie, la app pasa sola a todo el país y lo dice: «Aún no hay proveedores en Cochabamba. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.» «Ver todos» abre la lista con ese mismo alcance. Sin ciudad conocida: «Proveedores de toda Bolivia». | `home-section.tsx` |
+| Siempre visible | La sección de proveedores se ve **siempre** (decisión 4 de Pablo): borrador y publicada, con o sin invitados, y también mientras el panel de invitados carga o falla. Antes, publicada y sin invitados, Inicio mostraba solo la bienvenida y ocultaba los proveedores. | `apps/universal/src/host/guests/summary-screen.tsx` (`SummaryBody` → `GuestsPanel` + `HostProvidersSection`) |
 | V22 | Sin invitados, «Cómo vas» dice «Todavía no tienes invitados», explica qué se verá ahí y ofrece «Agregar invitados». Desaparecen «Aún no hay datos procesados» y «Actualizar» (siguen cuando hay invitados o cambios en camino). | `apps/universal/src/host/guests/summary-screen.tsx` |
 
-### Por qué «Recomendados» y no «Destacados» como título
+### Título «Destacados»
 
-En la app, «Destacado» ya es la etiqueta de un proveedor con plan pagado (lista completa, ficha). La fila muestra los primeros del orden del catálogo, que incluye proveedores sin plan; titularla «Destacados» diría algo falso de ellos. Por eso el título es «Recomendados para tu evento» y la etiqueta «Destacado» queda solo en los que pagan.
+Pablo decidió (2026-12-04) que la fila muestre solo plan pagado y se titule «Destacados». Como todas las tarjetas son de plan pagado, se quitó la etiqueta «Destacado» de cada tarjeta (repetía el título); en la lista completa y en la ficha sigue.
 
 ### Textos
 
@@ -45,25 +45,27 @@ Sin animación nueva. Es una superficie de trabajo (Operate): las filas solo se 
 
 | ID | Prueba | Nivel |
 |---|---|---|
-| V16, V17 | `test/host-providers.test.tsx` «V16 · V17 · equal cards…» (`peekCardWidth` a 390 pt) y `geometria.json` medido en Chrome: 5 tarjetas de 126×168 pt | TESTED + VERIFIED web |
-| V18 | «V18 · … full rows» (rol `link`, nombre accesible con ayuda) y `geometria.json`: filas de 340×68 pt | TESTED + VERIFIED web |
-| V19 | «V19 · recommended providers…» (orden, sin foto fuera, petición pública sin sesión con `pageSize=12`, abre la ficha) y `packages/query-hooks/test/host-providers.test.ts` «V19 · …» | TESTED + VERIFIED web |
+| V16, V17 | `test/host-providers.test.tsx` «V16 · V17 · equal cards…» (`peekCardWidth` a 390 pt) y `geometria.json` medido en Chrome | TESTED + VERIFIED web |
+| V17 pista | «V17 · web: every card…» (cada botón tiene `aria-describedby` al texto y la descripción accesible calculada es «Desliza para ver más») y `test/host-providers-swipe-hint.native.test.tsx` (cada tarjeta recibe `accessibilityHint`). Las dos fallan con el código de `c21fe850`. En Chrome: `ronda2-resultados.json` (pista en todas las tarjetas, es-BO y en-US) | TESTED + VERIFIED web; iPhone sin verificar |
+| V18 | «V18 · … full rows» y `geometria.json` | TESTED + VERIFIED web |
+| V19 | «V19 · «Destacados»: only paid plans…», «V19 · no paid provider in the city…», «a card without a slug…» y `packages/query-hooks/test/host-providers.test.ts` «V19 · «Destacados»…» (plan pagado, sin slug, paso al país, lista completa) | TESTED + VERIFIED web |
 | V20 | «V20 · a category that arrives with no providers is not drawn» | TESTED |
-| V21 | «V21 · with no provider in the city it falls back…», «V21 · a celebration without a known city…», «nothing anywhere…» | TESTED + VERIFIED web |
+| V21 | «V21 · …» (3 pruebas) y captura `ciudad-sin-proveedores-*` | TESTED + VERIFIED web |
+| Siempre visible | «V-P · the providers show ALWAYS…» (publicada sin invitados, borrador sin invitados, resumen caído); falla con el código de `c21fe850`. Capturas `publicada-sin-invitados-*` y `borrador-sin-invitados-*` | TESTED + VERIFIED web |
 | V22 | `test/guests.test.tsx` «empty celebration explains itself; error offers retry» | TESTED + VERIFIED web |
 
-Capturas en `docs/progress/ux/v-p-proveedores-inicio/` (390×844, escala 2, claro y oscuro):
+Capturas en `docs/progress/ux/v-p-proveedores-inicio/` (escala 2):
 
-- `ciudad-con-proveedores-*`: Cochabamba con proveedores (arriba, filas de acción y la fila deslizada).
-- `ciudad-sin-proveedores-*`: Cochabamba vacía → todo el país con la frase honesta.
-- `celebracion-sin-invitados-*`: estado vacío de «Cómo vas» con «Agregar invitados».
+- 390×844 claro y oscuro: `ciudad-con-destacados-*`, `destacados-del-pais-*` (la ciudad solo tiene plan gratis → destacados de La Paz y Santa Cruz), `sin-destacados-*` (sin fila), `ciudad-sin-proveedores-*` (V21), `publicada-sin-invitados-*`, `borrador-sin-invitados-*`, y `celebracion-sin-invitados-*` (V22, ronda 1).
+- `ciudad-con-destacados` también a 360×844, 768×900 y 1280×900, claro y oscuro, y a 390×844 en en-US.
+- `ronda2-resultados.json`: por captura, las peticiones a `/providers`, el título, las tarjetas, la pista que lee cada tarjeta, la ausencia de scroll horizontal y **axe (wcag2a/aa, 21a/aa): 0 hallazgos críticos o serios en las 19 capturas**.
 
-Cómo se hicieron: `expo export --platform web --clear` de `apps/universal` con `EXPO_PUBLIC_API_URL=/api` (igual que la imagen web detrás de nginx), servido en un servidor estático que pasa `/api` al mock de contrato (`apps/universal/scripts/visual-mock.ts`), y Chromium de Playwright a 390×844. El catálogo de proveedores, el resumen de invitados y la dirección de la celebración se sustituyen por caso con rutas de Playwright; la renovación de sesión responde con un token de prueba sin firma (el mock no tiene Identity). Las «fotos» de los proveedores son las ilustraciones 3D de categorías del propio repo, usadas como imagen de muestra.
+Cómo se hicieron (ronda 2): `expo start --web` de `apps/universal` con `EXPO_PUBLIC_API_URL` al mock de contrato (`scripts/visual-mock.ts`) y el token de prueba sin firma de `playwright.config.ts`, Chromium de Playwright; catálogo, resumen de invitados y celebración (estado y dirección en Cochabamba) fijados por caso con rutas de Playwright. Las «fotos» son las ilustraciones de categoría del repo servidas como si fueran portadas subidas.
 
 ## Lo que no se probó
 
-- **Backend real:** no se recorrió contra el gateway Docker. El contrato consumido (3.17.0) no cambia; la petición nueva es la misma `GET /providers` que ya usa la lista completa, con `pageSize=12`.
-- **iOS y Android:** no hay simulador en este entorno. No se cambió ningún archivo `.native.tsx`; `SettingsRow`, `ScrollView` y `Pressable` son los mismos componentes que ya usa la app nativa. Hay que mirarlo en el build de iPhone de la ronda final.
-- **Letra grande:** la web no reproduce el tamaño de letra del sistema. Las tarjetas se estiran al alto de la más alta de la fila (`flex: 1` dentro de la fila), así que con letra grande siguen parejas, pero no hay captura.
-- **gitleaks:** no se pudo descargar el binario en este entorno; el diff se revisó a mano (no hay secretos; el único token es el de prueba sin firma de las capturas, que no se guarda en el repo).
-- **Línea base visual** (`e2e/__screenshots__/authed*/host-resumen-*`): la captura de 390 solo muestra la parte de arriba de Inicio, que no cambia. No se regeneró; el issue #284 ya sigue las líneas base de P2.
+- **Backend real (TEST) con Playwright y Chrome:** no hay acceso a TEST desde esta sesión. Pasos exactos en el cuerpo de FE #292, para Claude en el Mac, después de desplegar BE #223 en TEST.
+- **iPhone y Android:** no hay simulador aquí. La pista nativa se comprueba con el prop que recibe `Pressable`, no en un dispositivo. Pasos en el PR.
+- **Letra grande:** la web no reproduce el tamaño de letra del sistema.
+- **Línea base visual** (`e2e/__screenshots__/authed*/host-resumen-*`): la de 390 muestra solo la parte de arriba de Inicio, que no cambia. No se regeneró.
+- **pt-BR:** no aplica. Por la decisión L7 (`packages/i18n/src/server.ts`), pt-BR es idioma del invitado y las pantallas del anfitrión no tienen `host.ts` ni `guests.ts` en pt-BR.
