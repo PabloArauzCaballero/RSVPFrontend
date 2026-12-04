@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { supportedLocales } from "@rsvp/i18n";
-import { useAdminEventTypes, useUpsertEventType, type EventTypeDefinition, type SectionId } from "@rsvp/query-hooks";
+import { spacing } from "@rsvp/design-tokens";
+import { useAdminEventTypes, useAdminTemplates, useUpsertEventType, type EventTypeDefinition, type SectionId } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
-import { ChoiceGroup, Field, FilterSelect, Notice, PageIntro, Section, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, Field, FilterSelect, Notice, PageIntro, Section, useStyles } from "../host/ui";
 import { RowsSkeleton } from "../provider/parts";
 import { AdminErrorNotice, AdminListError, Stack } from "./shared";
 import { AdminScreen, splitList, useHeaderSlot } from "./admin-screen";
@@ -77,6 +78,52 @@ export function definitionOf(form: Form): EventTypeDefinition {
   };
 }
 
+const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];
+
+/**
+ * V87 · a list of codes (host roles, template tags) as chips to remove and a field to add one, instead of a line of codes between commas.
+ * What is still typed in the field counts too (`draft`): «Guardar» never drops a role the administrator wrote but did not «Agregar».
+ * `suggestions` are the values already in use elsewhere, offered to tap.
+ */
+function TokenList({ label, help, values, draft, onDraft, onChange, normalize, suggestions = [], testID }: {
+  readonly label: string; readonly help: string; readonly values: readonly string[]; readonly draft: string; readonly onDraft: (text: string) => void;
+  readonly onChange: (values: readonly string[]) => void; readonly normalize: (value: string) => string; readonly suggestions?: readonly string[]; readonly testID: string;
+}): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const add = (): void => { const typed = splitList(draft).map(normalize); if (typed.length) { onChange(unique([...values, ...typed])); onDraft(""); } };
+  const offered = suggestions.filter((value) => !values.includes(value));
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <Field label={label} help={help} value={draft} onChange={onDraft} onSubmit={add} testID={testID}
+        trailing={<ActionButton icon="plus" variant="secondary" label={t("admin.eventTypes.add")} accessibilityLabel={t("admin.eventTypes.addTo", { list: label })} onPress={add} disabled={!draft.trim()} testID={`${testID}-add`} />} />
+      {values.length ? (
+        <View role="list" aria-label={t("admin.eventTypes.listed", { list: label })} style={styles.row}>
+          {values.map((value) => (
+            <View key={value} role="listitem">
+              <Pressable accessibilityRole="button" accessibilityLabel={t("admin.eventTypes.removeNamed", { name: value })} onPress={() => onChange(values.filter((item) => item !== value))} style={[styles.option, styles.optionSelected, { flexDirection: "row", gap: spacing[2], alignItems: "center" }]} testID={`${testID}-remove-${value}`}>
+                <Text style={styles.body}>{value}</Text><Text aria-hidden style={styles.muted}>✕</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {offered.length ? (
+        <View style={{ gap: spacing[1] }}>
+          <Text style={styles.muted}>{t("admin.eventTypes.inUse")}</Text>
+          <View style={styles.row}>
+            {offered.map((value) => (
+              <Pressable key={value} accessibilityRole="button" accessibilityLabel={t("admin.eventTypes.addNamed", { name: value })} onPress={() => onChange(unique([...values, value]))} style={styles.option} testID={`${testID}-suggest-${value}`}>
+                <Text style={styles.body}>{`+ ${value}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
@@ -85,9 +132,20 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
   const save = useUpsertEventType(client);
   const saveOnce = useSingleMutation(save);
   const [form, setForm] = useState<Form>(initial);
+  const [roleDraft, setRoleDraft] = useState("");
+  const [tagDraft, setTagDraft] = useState("");
   const [problems, setProblems] = useState<readonly string[]>([]);
   const set = <TKey extends keyof Form>(key: TKey, value: Form[TKey]): void => setForm((current) => ({ ...current, [key]: value }));
-  const roles = splitList(form.hostRoles).map((role) => role.toUpperCase());
+  const upper = (role: string): string => role.trim().toUpperCase();
+  const lower = (tag: string): string => tag.trim().toLowerCase();
+  const savedRoles = unique(splitList(form.hostRoles).map(upper));
+  const savedTags = unique(splitList(form.templateTags).map(lower));
+  // The roles and tags still typed in their fields count as added: what is saved is what the administrator sees written.
+  const roles = unique([...savedRoles, ...splitList(roleDraft).map(upper)]);
+  const tags = unique([...savedTags, ...splitList(tagDraft).map(lower)]);
+  const effective: Form = { ...form, hostRoles: roles.join(", "), templateTags: tags.join(", ") };
+  const templates = useAdminTemplates(client);
+  const tagsInUse = unique((templates.data?.items ?? []).flatMap((template) => template.eventTypeTags.map(lower))).sort();
   const required = splitList(form.requiredFields);
   const toggleRequired = (field: string): void => set("requiredFields", (required.includes(field) ? required.filter((item) => item !== field) : [...required, field]).join(", "));
   const roleLabel = (role: string): string => form.roleLabels[appLocale]?.[role]?.trim() || form.roleLabels[form.defaultLocale]?.[role]?.trim() || role;
@@ -95,9 +153,9 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
   const language = (code: string): string => t(`celebration.language.${code}`);
   const toggleSection = (section: SectionId): void => set("sections", form.sections.includes(section) ? form.sections.filter((item) => item !== section) : [...form.sections, section]);
   const submit = (): void => {
-    const found = eventTypeProblems(form);
+    const found = eventTypeProblems(effective);
     setProblems(found);
-    if (found.length === 0) saveOnce(definitionOf(form), { onSuccess: onSaved });
+    if (found.length === 0) saveOnce(definitionOf(effective), { onSuccess: onSaved });
   };
   useHeaderSlot({ primary: { label: t("admin.eventTypes.save"), onPress: submit, testID: "save-event-type", busy: save.isPending, disabled: save.isPending } });
   return (
@@ -105,7 +163,7 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
       <Field label={t("admin.eventTypes.code")} help={t("admin.eventTypes.codeHelp")} value={form.code} onChange={(value) => set("code", value)} testID="event-type-code" />
       <ChoiceGroup label={t("admin.eventTypes.status")} value={form.status} onChange={(value) => set("status", value)} choices={(["ACTIVE", "RETIRED"] as const).map((value) => ({ value, label: t(`admin.eventTypes.statuses.${value}`) }))} />
       <ChoiceGroup label={t("admin.eventTypes.defaultLocale")} value={form.defaultLocale} onChange={(value) => set("defaultLocale", value)} choices={supportedLocales.map((locale) => ({ value: locale, label: t(`celebration.language.${locale}`) }))} />
-      <Field label={t("admin.eventTypes.hostRoles")} help={t("admin.eventTypes.hostRolesHelp")} value={form.hostRoles} onChange={(value) => set("hostRoles", value)} testID="event-type-roles" />
+      <TokenList label={t("admin.eventTypes.hostRoles")} help={t("admin.eventTypes.hostRolesHelp")} values={savedRoles} draft={roleDraft} onDraft={setRoleDraft} onChange={(next) => set("hostRoles", next.join(", "))} normalize={upper} testID="event-type-roles" />
       <Text style={styles.label}>{t("admin.eventTypes.sections")}</Text>
       <View style={styles.row}>
         {SECTION_IDS.map((section) => (
@@ -123,7 +181,7 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
           </Pressable>
         ))}
       </View>
-      <Field label={t("admin.eventTypes.templateTags")} help={t("admin.eventTypes.templateTagsHelp")} value={form.templateTags} onChange={(value) => set("templateTags", value)} testID="event-type-tags" />
+      <TokenList label={t("admin.eventTypes.templateTags")} help={t("admin.eventTypes.templateTagsHelp")} values={savedTags} draft={tagDraft} onDraft={setTagDraft} onChange={(next) => set("templateTags", next.join(", "))} normalize={lower} suggestions={tagsInUse} testID="event-type-tags" />
       <Text accessibilityRole="header" style={styles.label}>{t("admin.eventTypes.translations")}</Text>
       {supportedLocales.map((locale) => (
         <View key={locale} style={styles.card}>

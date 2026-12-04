@@ -81,6 +81,33 @@ describe("REQ-F14-02 · event type editor", () => {
   });
 });
 
+describe("V87 · roles and template tags as lists, not codes between commas", () => {
+  it("adds and removes roles one by one, offers the tags the templates use, and saves what is listed", async () => {
+    const { client, calls } = fakeClient({
+      "GET /celebrations/admin/event-types": () => ({ items: [] }),
+      "GET /media/admin/templates": () => ({ items: [{ ...(TEMPLATES[0] as Template), eventTypeTags: ["wedding", "birthday"] }] }),
+      "PUT /celebrations/admin/event-types/BAUTIZO_X": (call) => ({ ...(call.body as object), code: "BAUTIZO_X" })
+    });
+    renderApp(<EventTypesScreen onNavigate={navigate} />, client, ADMIN);
+    type((await screen.findByTestId("event-type-code")).getAttribute("aria-label") ?? "", "bautizo_x");
+    expect(screen.getByText("Escribe un rol, por ejemplo GRADUATE, y toca «Agregar». Abajo escribes cómo se llama en cada idioma.")).toBeTruthy();
+    type("Roles de anfitrión", "parent");
+    fireEvent.click(screen.getByTestId("event-type-roles-add"));
+    expect((screen.getByLabelText("Roles de anfitrión") as HTMLInputElement).value).toBe("");
+    type("Roles de anfitrión", "godparent");
+    fireEvent.click(screen.getByTestId("event-type-roles-add"));
+    fireEvent.click(screen.getByRole("button", { name: "Quitar PARENT" }));
+    expect(screen.queryByRole("button", { name: "Quitar PARENT" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Quitar GODPARENT" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar wedding" }));
+    expect(screen.queryByRole("button", { name: "Agregar wedding" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Agregar birthday" })).toBeTruthy();
+    type("Nombre en Español", "Bautizo");
+    fireEvent.click(screen.getByTestId("save-event-type"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ hostRoles: ["GODPARENT"], compatibleTemplateTags: ["wedding"] }));
+  });
+});
+
 describe("E2, E3, E7, E12", () => {
   it("dashboard counts come from the live lists", async () => {
     const { client } = fakeClient({ "GET /celebrations/admin/event-types": () => ({ items: [{ status: "ACTIVE" }, { status: "RETIRED" }] }), "GET /media/admin/templates": () => ({ items: [...TEMPLATES, { ...TEMPLATES[0], id: "d", status: "DRAFT" }] }) });
@@ -130,7 +157,7 @@ describe("E2, E3, E7, E12", () => {
     expect((screen.getByLabelText("Tipografía de títulos") as HTMLSelectElement).value).toBe("Georgia, serif");
     fireEvent.change(screen.getByLabelText("Tipografía de títulos"), { target: { value: "Verdana, sans-serif" } });
     fireEvent.click(screen.getByTestId("save-template"));
-    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic", theme: { palette: { canvas: "#FFF", accent: "#865E36" }, typography: { heading: "Verdana, sans-serif" } } }));
+    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic", theme: { palette: { canvas: "#FFFFFF", accent: "#865E36" }, typography: { heading: "Verdana, sans-serif" } } }));
     fireEvent.change(screen.getByRole("combobox", { name: "Plantillas de invitación" }), { target: { value: "t-new" } });
     fireEvent.click(await screen.findByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Publicar" }));

@@ -33,9 +33,9 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
   eventTypes: {
     title: "Event types", intro: "The celebrations a host can create.", new: "New event type", edit: "Edit {{code}}", code: "Code", codeHelp: "Uppercase with underscores, for example GRADUATION.",
     status: "Status", statuses: { ACTIVE: "Active", RETIRED: "Retired" }, defaultLocale: "Default language",
-    hostRoles: "Host roles", hostRolesHelp: "Upper-case codes separated by commas, for example GRADUATE, PARENT. Below you write what each one is called in each language.", sections: "Enabled sections",
+    hostRoles: "Host roles", hostRolesHelp: "Type a role, for example GRADUATE, and tap “Add”. Below you write what it is called in each language.", add: "Add", addTo: "Add to {{list}}", addNamed: "Add {{name}}", removeNamed: "Remove {{name}}", inUse: "Already used by templates:", listed: "{{list}}: in the list", sections: "Enabled sections",
     requiredFields: "Fields required to publish", requiredFieldsHelp: "Tick what the host must fill in before publishing.", fields: { title: "Title", eventDate: "Date", venueName: "Venue", childName: "Child's name", companyName: "Company name", host: "Name of: {{role}}" },
-    templateTags: "Compatible template tags", templateTagsHelp: "Lower-case words separated by commas. Templates with any of them are offered for this event type.", translations: "Translations", name: "Name in {{language}}", description: "Description in {{language}}", roleLabel: "{{role}} in {{language}}",
+    templateTags: "Compatible template tags", templateTagsHelp: "Pick one the templates already use or type a new one and tap “Add”. Templates with any of these tags are offered for this event type.", translations: "Translations", name: "Name in {{language}}", description: "Description in {{language}}", roleLabel: "{{role}} in {{language}}",
     problems: { code: "The code uses upper case letters and underscores, 2 to 40 characters, starting with a letter.", roles: "Enter at least one host role.", sections: "Choose at least one section.", tags: "Enter at least one compatible template tag.", name: "Enter the name in the default language." },
     save: "Save event type", savedHelp: "It can be used in new celebrations right away, with no deploy."
   },

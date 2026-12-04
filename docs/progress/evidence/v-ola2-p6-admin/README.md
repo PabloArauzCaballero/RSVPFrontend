@@ -76,3 +76,14 @@ Paso añadido para el Mac: en el iPhone, Admin › Plantillas › Nueva plantill
 3. Recorrido completo: `CHROMIUM_PATH=… node apps/universal/scripts/live-e2e.mjs`. Esperado: E4 llena los campos por `testID`, guarda y el tipo aparece en `/onboarding/1`; E12 lee «Invitaciones y páginas públicas: Disponible». Pegar la salida.
 4. iPhone (V84): pasos 1 de «No verificado» más abajo. iPhone con VoiceOver (V85): paso 2.
 5. iPhone y Android (V88): Admin › Plantillas › Nueva plantilla. Escribir `#3` en «Texto» y tocar «Guardar»: VoiceOver/TalkBack dice «Revisa el código de estos colores antes de guardar: Texto.» y el campo queda enfocado y visible sobre el teclado; tocarlo otra vez lo repite. Luego tocar la muestra, elegir «Blanco» y guardar: `POST /media/templates` sale con `#FFFFFF`. No hay selector del sistema en el teléfono (solo en la web).
+
+## Ronda 2 (veredicto NO LISTO sobre `df3630e`)
+
+| Punto | Qué se hizo |
+|---|---|
+| 1 | `templates.tsx`: al escribir se acepta `#RGB`, pero la vista previa y lo que se guarda llevan `#RRGGBB` (`sixDigits`), porque el motor de temas solo lee 6 cifras. Prueba: `#fff` en «Fondo» se envía como `canvas: "#FFFFFF"`. V88-b sigue abierto para el motor (`celebration-theme`), que también lee lo que llega por la API |
+| 2 | V87, `event-types.tsx` (`TokenList`): los roles de anfitrión y las etiquetas de plantillas son listas. Se escribe uno, se toca «Agregar» y aparece como ficha; la ficha se quita con «Quitar {nombre}». Las etiquetas que ya usan las plantillas (`GET /media/admin/templates`) se ofrecen para tocar. Lo que quede escrito en el campo también cuenta al guardar, así que no se pierde un rol que no se agregó. Prueba nueva en `admin.test.tsx`. [Captura](V87-ronda2-roles-y-etiquetas-390x844.jpg) |
+| 3 | Enlaces de las capturas del cuerpo del PR rehechos como `…?raw=true`, fijados en la cabeza nueva |
+| 4 | `npx expo export --platform web` → 0 (2087 módulos, 11 bundles) · `node scripts/validate-harness.mjs` → 0 |
+
+Comandos: `yarn typecheck` → 0 (19/19) · `yarn lint:code` → 0 · `vitest run test/admin test/provider-admin-buttons` → 186/186 · Playwright admin claro y oscuro con axe → 37/37. Regeneré solo `admin-tipos-evento-1440.png`: las fichas de rol y etiqueta cambian la columna ancha.

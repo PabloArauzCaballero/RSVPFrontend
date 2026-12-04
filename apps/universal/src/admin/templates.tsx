@@ -166,7 +166,8 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
   const [confirmArchive, setConfirmArchive] = useState(false);
   const setTheme = (theme: Partial<TemplateTheme>): void => setForm((current) => ({ ...current, theme: { ...current.theme, ...theme } }));
   const toggle = (section: SectionId): void => setForm((current) => ({ ...current, sectionOrder: current.sectionOrder.includes(section) ? current.sectionOrder.filter((item) => item !== section) : [...current.sectionOrder, section] }));
-  const input = form;
+  // V88-b · `#RGB` may be typed (the contract accepts it) but the theme engine reads only `#RRGGBB`: preview and save send six digits.
+  const input: TemplateInput = { ...form, theme: { ...form.theme, palette: Object.fromEntries(Object.entries(form.theme.palette).map(([key, hex]) => [key, HEX.test(hex) ? sixDigits(hex).toUpperCase() : hex])) as TemplateTheme["palette"] } };
   const invalidColours = PALETTE_KEYS.filter((key) => !HEX.test(form.theme.palette[key]));
   const invalidMessage = t("admin.templates.coloursInvalid", { names: invalidColours.map((key) => t(`admin.templates.colors.${key}`)).join(", ") });
   const colourRefs = useRef<Partial<Record<(typeof PALETTE_KEYS)[number], TextInput | null>>>({});
