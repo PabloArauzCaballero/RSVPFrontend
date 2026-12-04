@@ -53,7 +53,7 @@ Evidencia nueva con `apps/universal/scripts/evidence/v-t-phone-field-more.mjs` (
 
 | Qué | Resultado |
 |---|---|
-| 360×800 y 1280×800, claro y oscuro (`7-formulario-*`, `8-select-abierto-*`) | Sin desborde horizontal. En 1280 la hoja es un panel centrado (`compactOnDesktop`), no una hoja de lado a lado |
+| 360×800, 768×1024 y 1280×800, claro y oscuro (`7-formulario-*`, `8-select-abierto-*`) | Sin desborde horizontal. A 768 la hoja va de lado a lado (por debajo de 960 px no hay panel). En 1280 la hoja es un panel centrado (`compactOnDesktop`), no una hoja de lado a lado |
 | en-US a 390×844 (`9-…`, `10-…`, `11-…`) | «Country code: Bolivia (+591)», lista en inglés, error «Check the number: digits are missing or there are too many.» |
 | axe 4.14 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`), formulario, hoja abierta y error, claro y oscuro | Campo de teléfono: 0 críticos/serios. Queda 1 serio **previo**, ajeno al PR: `label-content-name-mismatch` en el enlace «Volver» (`host/shell.tsx:476`), registrado en BE #221 para P1 |
 | Error unido al número | `aria-describedby` del número apunta al texto «Revisa el número: faltan o sobran dígitos.» |

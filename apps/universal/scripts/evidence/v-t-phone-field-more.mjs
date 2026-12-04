@@ -6,7 +6,7 @@
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/evidence/v-t-phone-field-more.mjs --base http://localhost:8320 \
  *     --api http://localhost:8320/api --out <dir> [--seo http://localhost:3120 --seo-slug salon-del-sol]
  *
- * App, «Agregar invitado»: at 360×800 and 1280×800 (light and dark) the form and the open sheet; at 390×844 in en-US the form, the
+  * App, «Agregar invitado»: at 360×800, 768×1024 and 1280×800 (light and dark) the form and the open sheet; at 390×844 in en-US the form, the
  * sheet and the error after leaving the field; axe (wcag2a/aa, wcag21a/aa) on the closed form, the open sheet and the error state;
  * and the sheet scrolled to its last country with its bottom margin measured. With `--seo`, the public quote form at 390×844 (light
  * and dark): closed, panel open and the error after leaving the number. It proves layout and accessibility against the mock, NOT
@@ -59,7 +59,7 @@ async function appContext({ width, height, theme, locale }) {
 const report = { app: [], english: null, axe: [], lastRow: [], seo: [] };
 
 // 360 and 1280, light and dark: the closed form and the open sheet.
-for (const [width, height] of [[360, 800], [1280, 800]]) {
+for (const [width, height] of [[360, 800], [768, 1024], [1280, 800]]) {
   for (const theme of ["light", "dark"]) {
     const { context, page, id } = await appContext({ width, height, theme, locale: "es-BO" });
     await id("guest-phone").scrollIntoViewIfNeeded();

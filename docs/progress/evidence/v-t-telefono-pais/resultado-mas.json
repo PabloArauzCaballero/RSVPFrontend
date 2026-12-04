@@ -19,6 +19,24 @@
       ]
     },
     {
+      "size": "768x1024",
+      "theme": "light",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-light-768x1024.png",
+        "8-select-abierto-light-768x1024.png"
+      ]
+    },
+    {
+      "size": "768x1024",
+      "theme": "dark",
+      "horizontalOverflow": false,
+      "shots": [
+        "7-formulario-dark-768x1024.png",
+        "8-select-abierto-dark-768x1024.png"
+      ]
+    },
+    {
       "size": "1280x800",
       "theme": "light",
       "horizontalOverflow": false,
