@@ -61,3 +61,18 @@ Antes de regenerar, comprobé que las referencias del admin que este cambio no t
 Comandos: `yarn typecheck` → 0 (19/19); `yarn lint:code` → 0; `vitest run test/admin` → 156/156; Playwright admin claro y oscuro con axe → 37/37, sin referencias nuevas: la muestra del color se ve igual.
 
 Paso añadido para el Mac: en el iPhone, Admin › Plantillas › Nueva plantilla, tocar la muestra de «Acento», elegir «Terracota» y comprobar que el código pasa a `#B5643C` y la vista previa cambia; con VoiceOver, cada color se anuncia por su nombre.
+
+### Complemento de la ronda 1 (`d1685e73`, 2026-12-04)
+
+- **Anuncio en iPhone y Android (punto 3).** VoiceOver y TalkBack no leen un `role="alert"` que aparece. «Guardar» con un color mal escrito llama ahora a `AccessibilityInfo.announceForAccessibility` en cada toque (`templates.tsx:182`), igual que la lista de regalos del invitado. Prueba en `admin.test.tsx`: dos toques dan dos anuncios con el texto del aviso. Sin esa línea la prueba falla (comprobado).
+- **Referencias visuales.** `admin-organizaciones-{390,768,1440}` mostraban todavía «Account without e-mail» y `admin-templates-1440` la muestra anterior al botón de paleta: pasaban porque la diferencia (1700 y 380 píxeles) cabía en el margen de 0,2 %. Se regeneraron con `--update-snapshots=all` y se miraron.
+- **Hallazgos registrados en el catálogo (BE #225, `94dfb4a`):** **V88-b**: `packages/celebration-theme/src/theme.ts:124` lee `#FFF` como negro (`contrastRatio("#FFF","#000000")` = 1; con `#FFFFFF`, 21), así que un acento `#FFF` deja texto blanco sobre blanco en la vista previa y en la invitación pública. Fuera de P6. **V86-c**: el botón «Abrir denuncia {slug}» (`moderation.ts`, P1).
+- Comandos: `yarn typecheck` → 0 (19/19); `yarn lint:code` → 0; `vitest run test/admin test/provider-admin-buttons.test.tsx` → 185/185; `@rsvp/i18n test` → 63/63; Playwright `--project authed --project authed-dark --grep "admin-"` → 37/37 (antes de regenerar las 4 referencias); gitleaks **8.24.3** (binario oficial, sha256 `9991e0b2…ee29c` verificado) `protect --staged` y `git --log-opts=origin/chore/deploy-contabo-coolify..HEAD` → sin hallazgos.
+
+### Punto 5 del veredicto: pasos exactos para Claude en el Mac
+
+1. `git fetch origin fix/v-ola2-p6-admin && git checkout fix/v-ola2-p6-admin && corepack yarn install`; backend en `../RSVPBackend`, rama `chore/deploy-contabo-coolify` al día, stack Docker levantado según su `README.md`.
+2. Botones del admin contra el backend real con Chrome real: `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" WIDTH=390 node apps/universal/scripts/live/provider-admin-buttons.mjs admin` (y otra vez con `WIDTH=1280`). Esperado: «Usuarios › grant» con «¿Dar el rol de Organizador a …?» (Cancelar no envía; Confirmar → `PUT` 200); «Organizaciones» con correos y ningún id; «Operacion (salud)» con «Plantillas, fotos y música: No responde» y sin «-service». Pegar en el PR la tabla y la línea `Resumen:`.
+3. Recorrido completo: `CHROMIUM_PATH=… node apps/universal/scripts/live-e2e.mjs`. Esperado: E4 llena los campos por `testID`, guarda y el tipo aparece en `/onboarding/1`; E12 lee «Invitaciones y páginas públicas: Disponible». Pegar la salida.
+4. iPhone (V84): pasos 1 de «No verificado» más abajo. iPhone con VoiceOver (V85): paso 2.
+5. iPhone y Android (V88): Admin › Plantillas › Nueva plantilla. Escribir `#3` en «Texto» y tocar «Guardar»: VoiceOver/TalkBack dice «Revisa el código de estos colores antes de guardar: Texto.» y el campo queda enfocado y visible sobre el teclado; tocarlo otra vez lo repite. Luego tocar la muestra, elegir «Blanco» y guardar: `POST /media/templates` sale con `#FFFFFF`. No hay selector del sistema en el teléfono (solo en la web).
