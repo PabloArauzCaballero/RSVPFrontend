@@ -39,7 +39,7 @@ Ver el cuerpo del PR: pruebas unitarias (fallan sin el arreglo), lint, typecheck
 cd apps/universal && npx vite-node scripts/visual-mock.ts &
 # 2) Export de producción con API same-origin, servido con /api/* → localhost:28300 (como el nginx de la imagen web)
 CI=1 EXPO_PUBLIC_API_URL=/api yarn expo export --platform web --clear --output-dir /tmp/web-dist
-#    (cualquier servidor estático con fallback a index.html y proxy de /api/ sirve; en la nube se usó uno de 15 líneas en node)
+node docs/progress/evidence/v-m-mapa/serve.mjs /tmp/web-dist 8091 &   # fallback a index.html y /api/* → mock (MOCK_PORT=28300)
 # 3) Diálogo, axe y medidas
 node docs/progress/evidence/v-m-mapa/dialog.mjs http://localhost:8091 /tmp/shots light              # W=390 H=844 LOC=es-BO por defecto
 W=360 H=900 node docs/progress/evidence/v-m-mapa/dialog.mjs http://localhost:8091 /tmp/shots dark
@@ -65,3 +65,9 @@ cd apps/universal && EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --
 ```
 
 Nota: Nominatim real exige `GEOCODING_ENABLED=true` y `GEOCODER_USER_AGENT` en provider-catalog.
+
+## Ronda 3 · veredicto `1ee14c9` (2026-12-04)
+
+- Punto 3: `backend.lock.json` fijado en la cabeza nueva de BE #218, `6c89dd29` (solo docs; provider-catalog 3.18.0, sha256 igual). `check:source` y `check:generated` verificados. Tras la fusión de #218 y #223 se vuelve a fijar en el commit de la rama oficial (ver cuerpo del PR).
+- Punto 4: `docs/progress/evidence/v-m-mapa/serve.mjs` en el repo (antes, en la nube).
+- Puntos 1 y 2 (backend real y `test:visual`): pendientes del Mac; comandos en el cuerpo del PR.
