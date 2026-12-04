@@ -54,3 +54,22 @@ CHROMIUM_PATH=<chromium> TILE=<png de 256×256> node docs/progress/evidence/v-e-
 5. Barra de abajo: cinco botones del mismo ancho, con icono y nombre separados, y la franja del indicador de inicio en el mismo color
    que la barra (nada blanco suelto debajo). Repetir con Ajustes › Pantalla y brillo › Tamaño del texto al máximo.
 6. Abrir cada panel en un iPhone SE: en Plantillas ningún nombre se parte a media palabra.
+
+## Ronda 2: pasos para Claude en el Mac (no se pueden hacer desde la nube)
+
+Con el build de TestFlight que incluya este PR, en un iPhone 13–16 (390×844) y en un iPhone SE (375×667), claro y oscuro:
+
+1. «Tu invitación» de una celebración con lugar marcado: abajo se ven **dos** botones, «Busca tu enlace personal» y «Ver regalos», como en
+   `https://<sitio de TEST>/c/<slug>` abierto en Safari del mismo iPhone. El bloque «Confirma y elige tu regalo» también tiene los dos.
+   Tocar los botones no navega.
+2. **V6:** elegir la plantilla de la captura de Pablo (y además «Minimalista» y «Pedida rosa»). Entre el último adorno de la portada y
+   las pestañas («Inicio», «Regalos») solo queda el margen de la portada (unos 32 px), sin una franja vacía. Comparar con la captura de
+   Pablo del build 31; si la plantilla de la captura aún deja hueco, anotar su nombre en el PR.
+3. **V5 y V9 con letra grande:** Ajustes › Pantalla y brillo › Tamaño del texto al máximo. La barra sigue con cinco botones iguales y
+   los nombres enteros; la franja del indicador de inicio es del color de la barra.
+4. **Arrastre sobre el mapa (V28 del barrido, no es de este PR):** con el mapa abierto, arrastrar con un dedo sobre él mueve el mapa y no
+   la página. Anotar si molesta en un iPhone SE; el arreglo va en `packages/celebration-theme/src/map/leaflet-map.tsx`, coordinado con FE #291.
+5. Repetir 1 y 2 con el iPhone en inglés (Ajustes › General › Idioma): «Find your personal link» y «See gifts».
+6. gitleaks 8.24.3 en la rama: `gitleaks git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" .` y pegar la salida en el PR.
+7. Líneas base visuales de macOS: `VISUAL_PLATFORM=darwin yarn workspace @rsvp/universal test:visual` (y la de seo-web); si una portada
+   de plantilla cambió por V6, regenerar con `--update-snapshots`, **mirar** las imágenes y subirlas a esta rama.

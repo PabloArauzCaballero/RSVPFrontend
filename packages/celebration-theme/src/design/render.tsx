@@ -345,6 +345,26 @@ function hasOwnContent(page: DesignPage, design: DesignDocumentV2): boolean {
   return Boolean(page.background) || elements.some((item) => item.visible && !isButton(types.get(item.block)));
 }
 
+/** Blocks whose box is the height the document gives them (a photo, an empty space, a player, a map): their rows are the design. */
+const AREA_SIZED_BLOCKS: readonly string[] = ["image", "spacer", "video", "music", "map"];
+
+/**
+ * V6 · The rows of the phone cover, when it flows. A flow canvas grows with its content, but every row also has a minimum
+ * (`rowHeight`), so an element spanning `h` rows takes at least `h × rowHeight` even when its drawing is shorter. Under the cover's
+ * last element nothing uses that remainder: a thin ornament of 8 rows (64 px) drawn 20 px tall left a 44 px empty band between it
+ * and the section tabs, on the guest's phone and in the editor alike. From the row where the last element starts, the rows have no
+ * minimum and take only what their content needs; the rows above keep theirs, so the spacing the document sets between elements
+ * stays. When a photo, a spacer, a player or a map reaches those rows their height is the design, and nothing changes.
+ */
+export function coverTailRows(elements: readonly DesignElement[], blocks: ReadonlyMap<string, { readonly type: string }>, rowHeight: number): string | undefined {
+  if (elements.length === 0) return undefined;
+  const end = Math.max(...elements.map((item) => item.y + item.h));
+  const lastStart = Math.max(...elements.map((item) => item.y));
+  if (elements.some((item) => item.y + item.h > lastStart && AREA_SIZED_BLOCKS.includes(blocks.get(item.block)?.type ?? ""))) return undefined;
+  const tail = `repeat(${end - lastStart}, minmax(0, auto))`;
+  return lastStart > 0 ? `repeat(${lastStart}, minmax(${rowHeight}px, auto)) ${tail}` : tail;
+}
+
 function Canvas({ page, context }: { readonly page: DesignPage; readonly context: Context }): ReactNode {
   const { mobile, desktop } = page.canvases;
   const byId = (canvas: DesignCanvas | undefined): Map<string, DesignElement> => new Map((canvas?.elements ?? []).filter((item) => item.visible).map((item) => [item.id, item]));
@@ -357,7 +377,8 @@ function Canvas({ page, context }: { readonly page: DesignPage; readonly context
   const ids = [...new Set([...phone.keys(), ...wide.keys()])];
   // A canvas whose only element was a button that moved into the block has nothing left to draw: no empty box (PL-139-07).
   if (dropped && ids.length === 0) return null;
-  const vars = { "--cd-cols-m": mobile.columns, "--cd-row-m": `${mobile.rowHeight}px`, "--cd-cols-d": desktop?.columns ?? mobile.columns, "--cd-row-d": `${(desktop ?? mobile).rowHeight}px` } as CSSProperties;
+  const rows = page.kind === "cover" && mobile.mode === "flow" ? coverTailRows([...phone.values()], blocks, mobile.rowHeight) : undefined;
+  const vars = { "--cd-cols-m": mobile.columns, "--cd-row-m": `${mobile.rowHeight}px`, "--cd-cols-d": desktop?.columns ?? mobile.columns, "--cd-row-d": `${(desktop ?? mobile).rowHeight}px`, ...(rows ? { "--cd-rows-m": rows } : {}) } as CSSProperties;
   return (
     <div className="cdesign-canvas" data-mode={mobile.mode} data-desktop={desktop ? "" : undefined} style={vars}>
       {page.animation?.name === "abrir-puertas" || page.animation?.name === "revelar-telon" ? <Doors kind={page.animation.name} /> : null}

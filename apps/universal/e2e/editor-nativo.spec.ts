@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_CELEBRATION_ID } from "@rsvp/testing/contract-mock";
 
@@ -21,16 +22,20 @@ const SHOTS = process.env["EDITOR_SHOTS"];
 test.use({ locale: "es-BO" });
 test.setTimeout(180_000);
 
-async function open(page: Page, width: number, height: number, scheme: "light" | "dark"): Promise<void> {
+/** A system template's own design document (the cover the host gets when choosing it). */
+const templateDocument = (name: string): unknown => (JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "packages", "celebration-theme", "src", "design", "documents", `${name}.json`), "utf8")) as { theme: unknown }).theme;
+
+async function open(page: Page, width: number, height: number, scheme: "light" | "dark", document: unknown = DOCUMENT): Promise<void> {
   let draftVersion = 1;
+  const draft = { ...record, document };
   await page.route("**/media/**", (route) => {
     const request = route.request();
     const url = request.url();
     if (/\/versions/.test(url)) return route.fulfill({ json: { items: [], nextBefore: null } });
     if (/\/media\/templates/.test(url)) return route.fulfill({ json: { items: TEMPLATES } });
     if (/\/assets/.test(url)) return route.fulfill({ json: { items: [] } });
-    if (request.method() === "PUT" && /\/draft/.test(url)) { draftVersion += 1; return route.fulfill({ json: { ...record, draftVersion } }); }
-    return /design/.test(url) ? route.fulfill({ json: record }) : route.continue();
+    if (request.method() === "PUT" && /\/draft/.test(url)) { draftVersion += 1; return route.fulfill({ json: { ...draft, draftVersion } }); }
+    return /design/.test(url) ? route.fulfill({ json: draft }) : route.continue();
   });
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -85,6 +90,15 @@ async function namesWhole(page: Page): Promise<void> {
     return out;
   });
   expect(broken).toEqual([]);
+}
+
+/** V-E · the page's fixed buttons are the guest's two, in order, with these names (the preview's links do not navigate). */
+async function guestDock(frame: ReturnType<Page["frameLocator"]>, names: readonly string[]): Promise<void> {
+  const dock = frame.locator("div[data-dock]");
+  await expect(dock).toHaveCount(1, { timeout: 30_000 });
+  const links = dock.locator("a[data-action]");
+  await expect(links).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) await expect(links.nth(index)).toHaveAccessibleName(name);
 }
 
 /** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
@@ -223,6 +237,8 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     });
     await open(page, width, height, "light");
     const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+    // The same fixed buttons the guest has on /c/{slug}: «Busca tu enlace personal» and «Ver regalos» (decision 4).
+    await guestDock(frame, ["Busca tu enlace personal", "Ver regalos"]);
     const venues = frame.locator("#venues");
     await expect(venues).toHaveCount(1, { timeout: 30_000 });
     await expect(venues.getByRole("button", { name: "Ocultar mapa" })).toHaveAttribute("aria-expanded", "true");
@@ -245,3 +261,61 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     await shot(page, `${width}x${height}-light-11-final`);
   });
 }
+
+// V6 · no empty band between the cover's last ornament and the section tabs. The cover's rows from its last element down take only
+// what the drawing needs, so under the last element there is only the canvas's own padding. Two system templates whose last element
+// is a thin ornament on 8 rows: in the base each left about 40 px of empty rows under the drawing (minimalista 32, pedida-rosa 44).
+for (const [width, height] of [[375, 667], [390, 844]] as const) {
+  for (const name of ["minimalista", "pedida-rosa"] as const) {
+    test(`V6 ${width}x${height} ${name}: nada vacío entre el último adorno de la portada y las pestañas`, async ({ page }) => {
+      await open(page, width, height, "light", templateDocument(name));
+      const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+      const cover = frame.locator(".cdesign-page[data-page-kind='cover'] .cdesign-canvas");
+      await expect(cover).toHaveCount(1, { timeout: 30_000 });
+      const slack = await cover.evaluate((canvas) => {
+        const padding = Number.parseFloat(getComputedStyle(canvas).paddingBottom);
+        const last = Math.max(...[...canvas.querySelectorAll<HTMLElement>(":scope > .cdesign-el")].filter((el) => el.offsetHeight > 0).map((el) => el.getBoundingClientRect().bottom));
+        return canvas.getBoundingClientRect().bottom - padding - last;
+      });
+      expect(Math.abs(slack)).toBeLessThanOrEqual(1);
+      await shot(page, `${width}x${height}-light-12-v6-${name}`);
+    });
+  }
+}
+
+// V-E in en-US: the bar's names, the place with its map and the guest's two buttons in English, and no critical or serious axe
+// violation in the editor (the bar, the sheet and the region of the preview) nor in the invitation inside it.
+test.describe("en-US", () => {
+  test.use({ locale: "en-US" });
+  for (const [width, height] of [[375, 667], [390, 844]] as const) {
+    test(`V-E en-US ${width}x${height}: barra, lugar con mapa, botones del invitado y axe`, async ({ page }) => {
+      await page.route(`**/celebrations/${MOCK_CELEBRATION_ID}`, async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const celebration = await response.json() as { content: Record<string, unknown> };
+        const main = { lat: -17.7712, lng: -63.1745, address: "Av. Mutualista, 3er anillo", forName: "Salón Los Tajibos", source: "pin" };
+        return route.fulfill({ response, json: { ...celebration, content: { ...celebration.content, venueName: "Salón Los Tajibos", locations: { main } } } });
+      });
+      await page.route("**/celebrations/event-types**", async (route) => {
+        const response = await route.fetch();
+        const body = await response.json() as { items: Record<string, unknown>[] };
+        return route.fulfill({ response, json: { ...body, items: body.items.map((item) => ({ ...item, enabledSections: ["story", "schedule", "venues", "gifts", "rsvp"] })) } });
+      });
+      await open(page, width, height, "light");
+      await expect(page.getByRole("tab")).toHaveText(["Templates", "Texts", "Sections", "Style", "Publish"].map((name) => new RegExp(name)));
+      await toolbarEven(page, width, height);
+      const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+      await guestDock(frame, ["Find your personal link", "See gifts"]);
+      const venues = frame.locator("#venues");
+      await expect(venues.getByRole("button", { name: "Hide map" })).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });
+      await expect(venues.locator(".celebration-map-pin")).toHaveCount(1, { timeout: 30_000 });
+      await expect(venues.getByRole("link", { name: /Get directions/ }).first()).toBeVisible();
+      await expect(venues.getByRole("button", { name: "Copy address" }).first()).toBeVisible();
+      await shot(page, `${width}x${height}-en-US-13-editor`);
+      await venues.evaluate((node) => node.scrollIntoView({ block: "start" }));
+      await shot(page, `${width}x${height}-en-US-14-lugar-mapa`);
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.html.slice(0, 140)}`)).toEqual([]);
+    });
+  }
+});
