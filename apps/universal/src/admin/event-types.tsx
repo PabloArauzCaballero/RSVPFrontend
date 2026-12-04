@@ -29,6 +29,19 @@ interface Form {
 const EMPTY: Form = { code: "", status: "ACTIVE", defaultLocale: "es-BO", hostRoles: "", sections: ["story", "schedule", "venues", "rsvp"], requiredFields: "title, eventDate, venueName", templateTags: "", names: {}, descriptions: {}, roleLabels: {} };
 
 const EVENT_CODE = /^[A-Z][A-Z0-9_]{1,39}$/;
+
+/** The content fields the seeded event types ask for before publishing; each host role adds «hosts.ROLE». */
+const CONTENT_FIELDS = ["title", "eventDate", "venueName", "childName", "companyName"] as const;
+const HOST_FIELD = "hosts.";
+
+/**
+ * V87 · the fields required to publish, as options to tick instead of keys typed between commas: the content fields, one per host role, and
+ * any other key the definition already carries (kept as it is, so saving never drops a rule the form does not know).
+ */
+export function requiredFieldOptions(roles: readonly string[], selected: readonly string[]): readonly string[] {
+  const known = [...CONTENT_FIELDS, ...roles.map((role) => `${HOST_FIELD}${role}`)];
+  return [...known, ...selected.filter((field) => !known.includes(field))];
+}
 /** The rules the Celebration API enforces (400/422 otherwise): UPPER_SNAKE code, one or more roles, sections, tags and a name in the default language. */
 export function eventTypeProblems(form: Form): readonly ("code" | "roles" | "sections" | "tags" | "name")[] {
   const found: ("code" | "roles" | "sections" | "tags" | "name")[] = [];
@@ -68,12 +81,18 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
+  const appLocale = useLocale();
   const save = useUpsertEventType(client);
   const saveOnce = useSingleMutation(save);
   const [form, setForm] = useState<Form>(initial);
   const [problems, setProblems] = useState<readonly string[]>([]);
   const set = <TKey extends keyof Form>(key: TKey, value: Form[TKey]): void => setForm((current) => ({ ...current, [key]: value }));
   const roles = splitList(form.hostRoles).map((role) => role.toUpperCase());
+  const required = splitList(form.requiredFields);
+  const toggleRequired = (field: string): void => set("requiredFields", (required.includes(field) ? required.filter((item) => item !== field) : [...required, field]).join(", "));
+  const roleLabel = (role: string): string => form.roleLabels[appLocale]?.[role]?.trim() || form.roleLabels[form.defaultLocale]?.[role]?.trim() || role;
+  const fieldLabel = (field: string): string => ((CONTENT_FIELDS as readonly string[]).includes(field) ? t(`admin.eventTypes.fields.${field}`) : field.startsWith(HOST_FIELD) ? t("admin.eventTypes.fields.host", { role: roleLabel(field.slice(HOST_FIELD.length)) }) : field);
+  const language = (code: string): string => t(`celebration.language.${code}`);
   const toggleSection = (section: SectionId): void => set("sections", form.sections.includes(section) ? form.sections.filter((item) => item !== section) : [...form.sections, section]);
   const submit = (): void => {
     const found = eventTypeProblems(form);
@@ -95,15 +114,23 @@ function Editor({ initial, onSaved }: { readonly initial: Form; readonly onSaved
           </Pressable>
         ))}
       </View>
-      <Field label={t("admin.eventTypes.requiredFields")} help={t("admin.eventTypes.requiredFieldsHelp")} value={form.requiredFields} onChange={(value) => set("requiredFields", value)} />
-      <Field label={t("admin.eventTypes.templateTags")} help={t("admin.templates.tagsHelp")} value={form.templateTags} onChange={(value) => set("templateTags", value)} testID="event-type-tags" />
+      <Text style={styles.label}>{t("admin.eventTypes.requiredFields")}</Text>
+      <Text style={styles.muted}>{t("admin.eventTypes.requiredFieldsHelp")}</Text>
+      <View style={styles.row}>
+        {requiredFieldOptions(roles, required).map((field) => (
+          <Pressable key={field} accessibilityRole="checkbox" aria-checked={required.includes(field)} onPress={() => toggleRequired(field)} style={[styles.option, required.includes(field) && styles.optionSelected]} testID={`event-type-required-${field}`}>
+            <Text style={styles.body}>{fieldLabel(field)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Field label={t("admin.eventTypes.templateTags")} help={t("admin.eventTypes.templateTagsHelp")} value={form.templateTags} onChange={(value) => set("templateTags", value)} testID="event-type-tags" />
       <Text accessibilityRole="header" style={styles.label}>{t("admin.eventTypes.translations")}</Text>
       {supportedLocales.map((locale) => (
         <View key={locale} style={styles.card}>
-          <Field label={t("admin.eventTypes.name", { locale })} value={form.names[locale] ?? ""} onChange={(value) => set("names", { ...form.names, [locale]: value })} testID={`event-type-name-${locale}`} />
-          <Field label={t("admin.eventTypes.description", { locale })} value={form.descriptions[locale] ?? ""} onChange={(value) => set("descriptions", { ...form.descriptions, [locale]: value })} />
+          <Field label={t("admin.eventTypes.name", { language: language(locale) })} value={form.names[locale] ?? ""} onChange={(value) => set("names", { ...form.names, [locale]: value })} testID={`event-type-name-${locale}`} />
+          <Field label={t("admin.eventTypes.description", { language: language(locale) })} value={form.descriptions[locale] ?? ""} onChange={(value) => set("descriptions", { ...form.descriptions, [locale]: value })} />
           {roles.map((role) => (
-            <Field key={role} label={t("admin.eventTypes.roleLabel", { role, locale })} value={form.roleLabels[locale]?.[role] ?? ""} onChange={(value) => set("roleLabels", { ...form.roleLabels, [locale]: { ...(form.roleLabels[locale] ?? {}), [role]: value } })} />
+            <Field key={role} label={t("admin.eventTypes.roleLabel", { role, language: language(locale) })} value={form.roleLabels[locale]?.[role] ?? ""} onChange={(value) => set("roleLabels", { ...form.roleLabels, [locale]: { ...(form.roleLabels[locale] ?? {}), [role]: value } })} />
           ))}
         </View>
       ))}

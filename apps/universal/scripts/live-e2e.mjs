@@ -195,7 +195,7 @@ await page.goto(app$("/admin/templates"));
 await page.getByTestId("template-name").waitFor();
 axeProblems += await capture("lane-F14", "E3-templates");
 await page.goto(app$("/admin/operacion"));
-await page.getByText("celebration-site-service: Disponible").waitFor({ timeout: 15_000 });
+await page.getByText("Invitaciones y páginas públicas: Disponible").waitFor({ timeout: 15_000 });
 axeProblems += await capture("lane-F14", "E12-operacion");
 
 step("the public site shows what the host made");

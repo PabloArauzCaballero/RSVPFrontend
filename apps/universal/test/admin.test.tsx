@@ -56,11 +56,17 @@ describe("REQ-F14-02 · event type editor", () => {
     type((await screen.findByTestId("event-type-code")).getAttribute("aria-label") ?? "", "graduacion");
     type("Roles de anfitrión", "graduate");
     type("Etiquetas de plantillas compatibles", "graduation");
-    type("Nombre (es-BO)", "Graduación");
-    type("GRADUATE (es-BO)", "Graduada o graduado");
+    // V87 · languages by name, and the fields to publish ticked, never typed as keys between commas.
+    type("Nombre en Español", "Graduación");
+    type("GRADUATE en Español", "Graduada o graduado");
+    expect(screen.queryByLabelText(/\((es-BO|en-US)\)/)).toBeNull();
+    for (const field of ["Título", "Fecha", "Lugar"]) expect(screen.getByRole("checkbox", { name: field }).getAttribute("aria-checked")).toBe("true");
+    const hostField = screen.getByRole("checkbox", { name: "Nombre de: Graduada o graduado" });
+    expect(hostField.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(hostField);
     fireEvent.click(screen.getByTestId("save-event-type"));
     expect(await screen.findByText(/Ya se puede usar en celebraciones nuevas/)).toBeTruthy();
-    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ hostRoles: ["GRADUATE"], compatibleTemplateTags: ["graduation"], translations: [{ locale: "es-BO", name: "Graduación", hostRoleLabels: { GRADUATE: "Graduada o graduado" } }] });
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ hostRoles: ["GRADUATE"], requiredFieldsForPublish: ["title", "eventDate", "venueName", "hosts.GRADUATE"], compatibleTemplateTags: ["graduation"], translations: [{ locale: "es-BO", name: "Graduación", hostRoleLabels: { GRADUATE: "Graduada o graduado" } }] });
     admin.unmount();
 
     renderApp(<OnboardingScreen step={1} onNavigate={navigate} />, client, HOST);
@@ -86,12 +92,29 @@ describe("E2, E3, E7, E12", () => {
 
   it("templates: create, then publish and archive (with confirmation) with If-Match", async () => {
     const draft: Template = { ...(TEMPLATES[0] as Template), id: "t-new", name: "Nuevo", status: "DRAFT", version: 1 };
-    const { client, calls } = fakeClient({ "GET /media/admin/templates": () => ({ items: [draft] }), "POST /media/templates": () => draft, "POST /media/templates/t-new/publish": () => ({ ...draft, status: "PUBLISHED", version: 2 }), "POST /media/templates/t-new/archive": () => ({ ...draft, status: "ARCHIVED" }) });
+    const eventTypes = [
+      { code: "GRADUATION", status: "ACTIVE", defaultLocale: "es-BO", hostRoles: ["GRADUATE"], enabledSections: ["story"], requiredFieldsForPublish: ["title"], compatibleTemplateTags: ["graduation"], translations: [{ locale: "es-BO", name: "Graduación", hostRoleLabels: {} }] },
+      { code: "BIRTHDAY", status: "ACTIVE", defaultLocale: "es-BO", hostRoles: ["CELEBRANT"], enabledSections: ["story"], requiredFieldsForPublish: ["title"], compatibleTemplateTags: ["birthday"], translations: [{ locale: "es-BO", name: "Cumpleaños", hostRoleLabels: {} }] },
+      { code: "ADULT_BIRTHDAY", status: "ACTIVE", defaultLocale: "es-BO", hostRoles: ["CELEBRANT"], enabledSections: ["story"], requiredFieldsForPublish: ["title"], compatibleTemplateTags: ["birthday"], translations: [{ locale: "es-BO", name: "Cumpleaños de adulto", hostRoleLabels: {} }] }
+    ];
+    const { client, calls } = fakeClient({ "GET /celebrations/admin/event-types": () => ({ items: eventTypes }), "GET /media/admin/templates": () => ({ items: [draft] }), "POST /media/templates": () => draft, "POST /media/templates/t-new/publish": () => ({ ...draft, status: "PUBLISHED", version: 2 }), "POST /media/templates/t-new/archive": () => ({ ...draft, status: "ARCHIVED" }) });
     renderApp(<TemplatesAdminScreen onNavigate={navigate} />, client, ADMIN);
     type((await screen.findByTestId("template-name")).getAttribute("aria-label") ?? "", "Nuevo");
-    type("Etiquetas de tipo de evento", "graduation, birthday");
+    // V88 · the tags are the event types' own, read as their names; a colour code that is not one blocks the save and says why.
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Graduación" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cumpleaños · Cumpleaños de adulto" }));
+    expect(screen.queryByText(/wedding|anniversary/)).toBeNull();
+    type("Acento", "#86");
+    expect(screen.getByText("Escribe un código de color de 6 cifras, por ejemplo #865E36.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("save-template"));
-    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic" }));
+    expect(calls.some((call) => call.path === "/media/templates" && call.method === "POST")).toBe(false);
+    type("Acento", "865e36");
+    expect((screen.getByLabelText("Acento") as HTMLInputElement).value).toBe("#865E36");
+    expect((screen.getByLabelText("Elegir el color: Acento") as HTMLInputElement).value).toBe("#865e36");
+    expect((screen.getByLabelText("Tipografía de títulos") as HTMLSelectElement).value).toBe("Georgia, serif");
+    fireEvent.change(screen.getByLabelText("Tipografía de títulos"), { target: { value: "Verdana, sans-serif" } });
+    fireEvent.click(screen.getByTestId("save-template"));
+    await waitFor(() => expect(calls.find((call) => call.path === "/media/templates" && call.method === "POST")?.body).toMatchObject({ name: "Nuevo", eventTypeTags: ["graduation", "birthday"], layout: "classic", theme: { palette: { accent: "#865E36" }, typography: { heading: "Verdana, sans-serif" } } }));
     fireEvent.change(screen.getByRole("combobox", { name: "Plantillas de invitación" }), { target: { value: "t-new" } });
     fireEvent.click(await screen.findByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Publicar" }));
@@ -121,8 +144,10 @@ describe("E2, E3, E7, E12", () => {
   it("operations: health of both services and a confirmed replay", async () => {
     const { client, calls } = fakeClient({ "GET /celebrations/health": () => ({ status: "ok" }), "POST /celebrations/admin/projections/public/replay": () => ({ applied: 42 }) });
     renderApp(<OperationsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText("celebration-site-service: Disponible")).toBeTruthy();
-    expect(await screen.findByText("template-media-service: No responde")).toBeTruthy();
+    expect(await screen.findByText("Invitaciones y páginas públicas: Disponible")).toBeTruthy();
+    expect(await screen.findByText("Plantillas, fotos y música: No responde")).toBeTruthy();
+    // V91 · no container name reaches the screen.
+    expect(document.body.textContent).not.toMatch(/-service/);
     fireEvent.click(screen.getByTestId("replay"));
     fireEvent.click(screen.getByText("Confirmar"));
     expect(await screen.findByText("Listo: 42 eventos aplicados.")).toBeTruthy();
@@ -135,7 +160,7 @@ describe("E2, E3, E7, E12", () => {
     const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
     const { client } = fakeClient({ "GET /celebrations/health": () => ({ status: "ok" }) });
     renderApp(<OperationsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText("celebration-site-service: Disponible")).toBeTruthy();
+    expect(await screen.findByText("Invitaciones y páginas públicas: Disponible")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Abrir Grafana" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Otras acciones" }));
     expect(await screen.findByRole("menuitem", { name: "Abrir Grafana" })).toBeTruthy();
@@ -151,7 +176,7 @@ describe("E2, E3, E7, E12", () => {
     vi.stubEnv("EXPO_PUBLIC_RABBITMQ_URL", "not a url");
     const { client } = fakeClient({ "GET /celebrations/health": () => ({ status: "ok" }) });
     const { container } = renderApp(<OperationsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText("celebration-site-service: Disponible")).toBeTruthy();
+    expect(await screen.findByText("Invitaciones y páginas públicas: Disponible")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Otras acciones" })).toBeNull();
     expect(container.innerHTML).not.toContain("localhost");
   });
