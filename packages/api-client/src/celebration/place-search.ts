@@ -15,6 +15,15 @@ export interface MapPlace {
 
 export interface MapPlaceSearch { readonly places: readonly MapPlace[]; readonly attribution: string }
 
+/**
+ * V11 · Where the search looks first: the celebration's country (ISO 3166-1 alpha-2) and city (a slug of `GET /providers/geo`). The
+ * backend asks the city, then the country, and the rest of the world only when neither gave a place (provider-catalog 3.18.0).
+ */
+export interface PlaceSearchArea { readonly country?: string | undefined; readonly city?: string | undefined }
+
+const COUNTRY = /^[A-Z]{2}$/;
+const CITY = /^[a-z0-9][a-z0-9-]{0,79}$/;
+
 const MAX_RESULTS = 5;
 
 function toPlace(entry: unknown): MapPlace[] {
@@ -28,8 +37,12 @@ function toPlace(entry: unknown): MapPlace[] {
   return [{ id, name, label, point: { lat, lng }, ...(osm ? { osm } : {}) }];
 }
 
-export async function searchMapPlaces(client: ApiClient, query: string, locale: string, signal?: AbortSignal): Promise<MapPlaceSearch> {
+export async function searchMapPlaces(client: ApiClient, query: string, locale: string, signal?: AbortSignal, area?: PlaceSearchArea): Promise<MapPlaceSearch> {
   const params = new URLSearchParams({ q: query, lang: locale === "en-US" ? "en-US" : "es-BO" });
+  // Only values the contract accepts are sent: anything else would be a 422 for the whole search.
+  const country = area?.country?.toUpperCase();
+  if (country && COUNTRY.test(country)) params.set("country", country);
+  if (area?.city && CITY.test(area.city)) params.set("city", area.city);
   const body = await client.request<{ readonly items?: unknown; readonly attribution?: unknown }>(`/providers/geo/search?${params}`, { ...(signal ? { signal } : {}) });
   const items = Array.isArray(body?.items) ? body.items.slice(0, MAX_RESULTS).flatMap(toPlace) : [];
   return { places: items, attribution: typeof body?.attribution === "string" && body.attribution ? body.attribution : "© OpenStreetMap contributors" };

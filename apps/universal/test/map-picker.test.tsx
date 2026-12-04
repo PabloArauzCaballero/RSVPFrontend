@@ -1,12 +1,13 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapPicker } from "../src/host/map-picker";
 import { mapTileUrl, OSM_TILE_URL } from "../src/platform/map-tiles";
 import { fakeClient, renderApp } from "./support";
 
 const leaflet = vi.hoisted(() => {
-  const created = { attributionControl: { setPrefix: vi.fn() }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() };
-  return { created, map: vi.fn(() => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn(), remove: vi.fn() })) };
+  const credit = document.createElement("div");
+  const created = { attributionControl: { setPrefix: vi.fn(), getContainer: vi.fn(() => credit) }, invalidateSize: vi.fn(), remove: vi.fn(), setView: vi.fn(), getCenter: vi.fn() };
+  return { created, credit, map: vi.fn(() => created), tileLayer: vi.fn((_url: string, _options: Record<string, unknown>) => ({ addTo: vi.fn(), remove: vi.fn() })) };
 });
 vi.mock("leaflet", () => ({ map: leaflet.map, tileLayer: leaflet.tileLayer }));
 
@@ -77,4 +78,59 @@ describe("teselas del selector de ubicación", () => {
       expect(mapTileUrl()).toBe(OSM_TILE_URL);
     }
   );
+});
+
+describe("V11–V15 · Marca el lugar en el mapa", () => {
+  const SCZ = [
+    { id: "way/101", name: "Avenida Mutualista", label: "Avenida Mutualista, Santa Cruz de la Sierra, Bolivia", lat: -17.7601, lng: -63.159 },
+    { id: "way/102", name: "Calle Mutualista", label: "Calle Mutualista, Montero, Santa Cruz, Bolivia", lat: -17.34, lng: -63.25 }
+  ];
+  const observers: { callback: (entries: unknown[]) => void; targets: Element[] }[] = [];
+  class FakeResizeObserver {
+    readonly entry: { callback: (entries: unknown[]) => void; targets: Element[] };
+    constructor(callback: (entries: unknown[]) => void) { this.entry = { callback, targets: [] }; observers.push(this.entry); }
+    observe(target: Element): void { this.entry.targets.push(target); }
+    unobserve(target: Element): void { this.entry.targets = this.entry.targets.filter((item) => item !== target); }
+    disconnect(): void { this.entry.targets = []; }
+  }
+  afterEach(() => { observers.length = 0; vi.unstubAllGlobals(); leaflet.created.setView.mockClear(); leaflet.created.invalidateSize.mockClear(); });
+
+  it("V11: busca con el país y la ciudad de la celebración; V14: marca el resultado elegido y centra el mapa en él", async () => {
+    const { client, calls } = fakeClient({ "GET /providers/geo/search": () => ({ items: SCZ, attribution: "© OpenStreetMap contributors" }) });
+    renderApp(<MapPicker initial={null} query="Av. Mutualista" area={{ country: "BO", city: "santa-cruz" }} onPick={vi.fn()} onClose={vi.fn()} />, client);
+    expect(await screen.findByText(/Buscamos primero en Santa Cruz de la Sierra/)).toBeTruthy();
+    fireEvent.click(await screen.findByTestId("map-search-go"));
+    const first = await screen.findByTestId("map-search-result-0");
+    const params = new URL(`https://x${calls.find((call) => call.path === "/providers/geo/search")?.url}`).searchParams;
+    expect([params.get("q"), params.get("country"), params.get("city")]).toEqual(["Av. Mutualista", "BO", "santa-cruz"]);
+    // The first result is shown at once, and the list says which one the map is on.
+    await waitFor(() => expect(first.getAttribute("aria-selected")).toBe("true"));
+    expect(first.getAttribute("aria-label")).toContain("Elegido en el mapa");
+    await waitFor(() => expect(leaflet.created.setView).toHaveBeenLastCalledWith([-17.7601, -63.159], 17));
+    fireEvent.click(screen.getByTestId("map-search-result-1"));
+    await waitFor(() => expect(screen.getByTestId("map-search-result-1").getAttribute("aria-selected")).toBe("true"));
+    expect(screen.getByTestId("map-search-result-0").getAttribute("aria-selected")).toBe("false");
+    expect(leaflet.created.setView).toHaveBeenLastCalledWith([-17.34, -63.25], 17);
+    // V13: the map carries the only OpenStreetMap credit; the list does not repeat it.
+    expect(screen.queryByText("© OpenStreetMap")).toBeNull();
+  });
+
+  it("V12: el mapa vuelve a medirse cuando su caja cambia (resultados que aparecen, teclado, giro)", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    renderApp(<MapPicker initial={{ lat: -17.78, lng: -63.18 }} query="" onPick={vi.fn()} onClose={vi.fn()} />, fakeClient({}).client);
+    const canvas = await screen.findByTestId("map-canvas");
+    await waitFor(() => expect(observers.some((observer) => observer.targets.includes(canvas))).toBe(true));
+    leaflet.created.invalidateSize.mockClear();
+    observers.forEach((observer) => observer.callback([]));
+    expect(leaflet.created.invalidateSize).toHaveBeenCalled();
+  });
+
+  it("V13: la atribución es una sola, pequeña (11 px) y en una línea; V15: la punta del pin es el centro exacto del mapa", async () => {
+    renderApp(<MapPicker initial={{ lat: -17.78, lng: -63.18 }} query="" onPick={vi.fn()} onClose={vi.fn()} />, fakeClient({}).client);
+    await screen.findByTestId("map-canvas");
+    await waitFor(() => expect(leaflet.credit.style.font).toContain("11px"));
+    expect(leaflet.credit.style.whiteSpace).toBe("nowrap");
+    const pin = getComputedStyle(screen.getByTestId("map-pin"));
+    expect([pin.top, pin.left, pin.marginTop, pin.marginLeft, pin.width]).toEqual(["50%", "50%", "-32px", "-11px", "22px"]);
+  });
 });

@@ -44,4 +44,18 @@ describe("place search through the backend", () => {
     const failure = new ApiError(503, "c1", { code: "GEOCODING_UNAVAILABLE", title: "off" } as never);
     await expect(searchMapPlaces(client(vi.fn().mockRejectedValue(failure) as ApiClient["request"]), "Floresta", "es-BO")).rejects.toBe(failure);
   });
+
+  it("V11: sends the celebration's country and city so the backend looks there first, and never a value the contract would refuse", async () => {
+    const request = vi.fn().mockResolvedValue({ items: [] });
+    const api = client(request as ApiClient["request"]);
+    const params = (index: number) => new URL(`https://x${request.mock.calls[index]?.[0]}`).searchParams;
+    await searchMapPlaces(api, "Av. Mutualista", "es-BO", undefined, { country: "BO", city: "santa-cruz" });
+    expect([params(0).get("country"), params(0).get("city")]).toEqual(["BO", "santa-cruz"]);
+    await searchMapPlaces(api, "Av. Mutualista", "es-BO", undefined, { country: "bo" });
+    expect([params(1).get("country"), params(1).has("city")]).toEqual(["BO", false]);
+    await searchMapPlaces(api, "Av. Mutualista", "es-BO", undefined, { country: "Bolivia", city: "Santa Cruz" });
+    expect([params(2).has("country"), params(2).has("city")]).toEqual([false, false]);
+    await searchMapPlaces(api, "Av. Mutualista", "es-BO");
+    expect([...params(3).keys()]).toEqual(["q", "lang"]);
+  });
 });

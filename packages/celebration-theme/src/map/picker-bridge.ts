@@ -10,7 +10,10 @@ export type MapToNative =
   | { readonly bridge: typeof MAP_BRIDGE; readonly type: "ready" }
   | { readonly bridge: typeof MAP_BRIDGE; readonly type: "moved"; readonly lat: number; readonly lng: number }
   | { readonly bridge: typeof MAP_BRIDGE; readonly type: "unavailable" };
-export type NativeToMap = { readonly bridge: typeof MAP_BRIDGE; readonly type: "center"; readonly lat: number; readonly lng: number; readonly zoom?: number };
+export type NativeToMap =
+  | { readonly bridge: typeof MAP_BRIDGE; readonly type: "center"; readonly lat: number; readonly lng: number; readonly zoom?: number }
+  /** V12 · The web view changed size (laid out, rotated, keyboard closed): the map measures itself again and keeps its centre. */
+  | { readonly bridge: typeof MAP_BRIDGE; readonly type: "resize" };
 
 const inRange = (lat: unknown, lng: unknown): boolean => typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
@@ -30,6 +33,7 @@ export function parseMapToNative(raw: unknown): MapToNative | null {
 
 export function parseNativeToMap(raw: unknown): NativeToMap | null {
   const message = parse(raw);
+  if (message?.["type"] === "resize") return { bridge: MAP_BRIDGE, type: "resize" };
   if (!message || message["type"] !== "center" || !inRange(message["lat"], message["lng"])) return null;
   const zoom = typeof message["zoom"] === "number" && message["zoom"] >= 1 && message["zoom"] <= 22 ? message["zoom"] : undefined;
   return { bridge: MAP_BRIDGE, type: "center", lat: message["lat"] as number, lng: message["lng"] as number, ...(zoom ? { zoom } : {}) };

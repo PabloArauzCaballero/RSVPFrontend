@@ -15,6 +15,6 @@ export const contractVersions = {
   "guest-rsvp": "e749caa37963585e",
   "identity": "8587e79d42b32a52",
   "notification": "3fe4eaf219509eaf",
-  "provider-catalog": "c21452daf4deee60",
+  "provider-catalog": "dfe31828e4ee6191",
   "template-media": "9af3032f538b537c"
 } as const;

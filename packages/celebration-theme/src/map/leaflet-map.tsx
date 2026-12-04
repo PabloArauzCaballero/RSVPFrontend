@@ -18,11 +18,16 @@ const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 const COPYRIGHT = "https://www.openstreetmap.org/copyright";
 const FAILED_TILES = 4;
 const ZOOM_PLACE = 17;
+/** The drawn pin (styles.css `.celebration-map-pin`): a 22 px head and a stem down to the point, 32 px in all. */
+const PIN_WIDTH = 22;
+const PIN_HEIGHT = 32;
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 export interface LeafletMapHandle {
   center(): MapPoint | null;
   setView(point: MapPoint, zoom?: number): void;
+  /** Measure the container again, keeping the centre (the box changed size). */
+  invalidateSize(): void;
 }
 
 export interface LeafletMapProps {
@@ -50,11 +55,13 @@ export function LeafletMap({ point, mode, config, zoom, label, handle, onCenter,
 
   useImperativeHandle(handle, () => ({
     center: () => { const center = map.current?.getCenter(); return center ? { lat: center.lat, lng: center.wrap().lng } : null; },
-    setView: (next, level = ZOOM_PLACE) => { map.current?.setView([next.lat, next.lng], level); }
+    setView: (next, level = ZOOM_PLACE) => { map.current?.setView([next.lat, next.lng], level); },
+    invalidateSize: () => { map.current?.invalidateSize(); }
   }), []);
 
   useEffect(() => {
     let disposed = false;
+    let observer: ResizeObserver | undefined;
     void import("leaflet").then((leaflet) => {
       const element = holder.current;
       if (disposed || !element) return;
@@ -67,15 +74,21 @@ export function LeafletMap({ point, mode, config, zoom, label, handle, onCenter,
       created.attributionControl.setPrefix(false);
       if (mode === "view") {
         // A drawn pin, not Leaflet's image marker: no image files to ship and it reads in both colour schemes.
-        leaflet.marker([point.lat, point.lng], { keyboard: false, interactive: false, icon: leaflet.divIcon({ className: "celebration-map-pin", html: "<span></span>", iconSize: [28, 38], iconAnchor: [14, 38] }) }).addTo(created);
+        // V15: the same pin as the host's picker, and its tip (the bottom of the stem) is the point.
+        leaflet.marker([point.lat, point.lng], { keyboard: false, interactive: false, icon: leaflet.divIcon({ className: "celebration-map-pin", html: "<span></span>", iconSize: [PIN_WIDTH, PIN_HEIGHT], iconAnchor: [PIN_WIDTH / 2, PIN_HEIGHT] }) }).addTo(created);
       } else {
         created.on("moveend", () => { const center = created.getCenter(); callbacks.current.onCenter?.({ lat: center.lat, lng: center.wrap().lng }); });
       }
       map.current = created;
-      // The container has just been laid out: measure again once it has its size.
+      // V12: a map created before its box has its final size paints only the part it measured (the rest stays grey). It measures again
+      // after the first layout and whenever the box changes (a web view laid out late, a rotation, the keyboard closing), keeping its centre.
       requestAnimationFrame(() => created.invalidateSize());
+      if (typeof ResizeObserver === "function") {
+        observer = new ResizeObserver(() => { if (map.current === created) created.invalidateSize(); });
+        observer.observe(element);
+      }
     });
-    return () => { disposed = true; map.current?.remove(); map.current = null; };
+    return () => { disposed = true; observer?.disconnect(); map.current?.remove(); map.current = null; };
     // Created once per mount: the point only says where the map starts; it never moves a map the visitor is using.
   }, []);
 

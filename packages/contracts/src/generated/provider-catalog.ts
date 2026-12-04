@@ -1696,7 +1696,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search a place by name or address (explicit search only, never autocomplete) */
+        /**
+         * Search a place by name or address (explicit search only, never autocomplete)
+         * @description Explicit search only. Order (V11): inside the celebration's city (when `city` is given), then the country (`country`, BO by default), then the rest of the world only if neither gave a place. Results are cached per text, language, country and city.
+         */
         get: operations["searchPlaces"];
         put?: never;
         post?: never;
@@ -10282,6 +10285,10 @@ export interface operations {
     searchPlaces: {
         parameters: {
             query: {
+                /** @description V11 · Slug of the celebration's city (GET /providers/geo). When it is a city of the catalogue in `country`, the search asks inside that city first. A slug the catalogue does not have is ignored and the search starts at the country. */
+                city?: string;
+                /** @description V11 · ISO 3166-1 alpha-2 code of the celebration's country, in capitals. The search asks this country first and the rest of the world only when the city and the country give nothing. Absent: BO. */
+                country?: string;
                 lang?: "es-BO" | "en-US";
                 q: string;
             };
