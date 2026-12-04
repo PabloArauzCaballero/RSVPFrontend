@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EventTypeDefinition, Template, TranslatedEventType } from "@rsvp/query-hooks";
 import { definitionOf, EventTypesScreen, formOf } from "../src/admin/event-types";
@@ -106,8 +106,13 @@ describe("E2, E3, E7, E12", () => {
     expect(screen.queryByText(/wedding|anniversary/)).toBeNull();
     type("Acento", "#86");
     expect(screen.getByText("Escribe un código de color de 3 o 6 cifras, por ejemplo #865E36.")).toBeTruthy();
-    // «Guardar» is never silent: it says which colour to fix and takes the focus there; nothing is sent.
-    fireEvent.click(screen.getByTestId("save-template"));
+    // «Guardar» is never silent: it says which colour to fix, announces it to VoiceOver/TalkBack on every press and takes the focus there; nothing is sent.
+    const announce = vi.spyOn(AccessibilityInfo, "announceForAccessibility");
+    try {
+      fireEvent.click(screen.getByTestId("save-template"));
+      fireEvent.click(screen.getByTestId("save-template"));
+      expect(announce.mock.calls).toEqual([["Revisa el código de estos colores antes de guardar: Acento."], ["Revisa el código de estos colores antes de guardar: Acento."]]);
+    } finally { announce.mockRestore(); }
     expect(screen.getByTestId("template-colours-invalid").textContent).toBe("Revisa el código de estos colores antes de guardar: Acento.");
     expect(document.activeElement).toBe(screen.getByLabelText("Acento"));
     expect(calls.some((call) => call.path === "/media/templates" && call.method === "POST")).toBe(false);

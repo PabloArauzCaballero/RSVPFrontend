@@ -1,5 +1,5 @@
 import { createElement, useRef, useState, type ReactNode, type Ref } from "react";
-import { Platform, Pressable, Text, View, type TextInput } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput } from "react-native";
 import { design, themeFromTemplate, type PublicCelebrationView, type TemplateDocument } from "@rsvp/celebration-theme/model";
 import { useAdminEventTypes, useAdminTemplates, useSaveTemplate, useTemplateTransition, type LayoutId, type SectionId, type Template, type TemplateInput, type TemplateTheme } from "@rsvp/query-hooks";
 import type { Translate } from "@rsvp/i18n";
@@ -168,6 +168,7 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
   const toggle = (section: SectionId): void => setForm((current) => ({ ...current, sectionOrder: current.sectionOrder.includes(section) ? current.sectionOrder.filter((item) => item !== section) : [...current.sectionOrder, section] }));
   const input = form;
   const invalidColours = PALETTE_KEYS.filter((key) => !HEX.test(form.theme.palette[key]));
+  const invalidMessage = t("admin.templates.coloursInvalid", { names: invalidColours.map((key) => t(`admin.templates.colors.${key}`)).join(", ") });
   const colourRefs = useRef<Partial<Record<(typeof PALETTE_KEYS)[number], TextInput | null>>>({});
   const [blocked, setBlocked] = useState(false);
   // The form holds exactly the TemplateDocument fields the theme engine reads.
@@ -177,6 +178,8 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
     const first = invalidColours[0];
     if (first) {
       setBlocked(true);
+      // VoiceOver and TalkBack do not read a notice that appears (`role="alert"` is the web's): say it on every press, as the guest gift list does.
+      AccessibilityInfo.announceForAccessibility(invalidMessage);
       const field = colourRefs.current[first];
       field?.focus();
       // On the web a field just above the fixed «Guardar» bar counts as visible and the browser does not scroll: centre it explicitly.
@@ -217,7 +220,7 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
       </View>
       <Text style={styles.label}>{t("admin.templates.preview")}</Text>
       <View style={[styles.card, { height: PREVIEW_HEIGHT, overflow: "hidden", padding: 0 }]}><InvitationPreview theme={preview} view={sampleView(t, locale)} title={t("admin.templates.preview")} testID="admin-preview" /></View>
-      {blocked && invalidColours.length ? <Notice kind="error"><Text role="alert" style={styles.body} testID="template-colours-invalid">{t("admin.templates.coloursInvalid", { names: invalidColours.map((key) => t(`admin.templates.colors.${key}`)).join(", ") })}</Text></Notice> : null}
+      {blocked && invalidColours.length ? <Notice kind="error"><Text role="alert" style={styles.body} testID="template-colours-invalid">{invalidMessage}</Text></Notice> : null}
       <AdminErrorNotice error={save.error ?? transition.error} onRetry={doSave} />
       {save.isSuccess || transition.isSuccess ? <Notice kind="success">{t("admin.saved")}</Notice> : null}
       <ConfirmDialog visible={confirmArchive} danger title={t("admin.templates.archive")} body={t("admin.templates.archiveConfirm")} confirmLabel={t("admin.templates.archive")}
