@@ -11,7 +11,7 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     const t = createTranslator("es-BO");
     const { container } = render(<LegalDocumentPage document="privacy" t={t} />);
     expect(screen.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeTruthy();
-    expect(screen.getByText("Versión 2026-12-04 · Vigente desde el 4 de diciembre de 2026")).toBeTruthy();
+    expect(screen.getByText("Versión 2026-12-05 · Vigente desde el 5 de diciembre de 2026")).toBeTruthy();
     expect(screen.queryByRole("note")).toBeNull();
     expect(container.textContent).not.toMatch(/borrador/i);
     const index = screen.getByRole("navigation", { name: "En esta página" });
@@ -19,6 +19,8 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual(LEGAL_DOCUMENTS.privacy.sections.map((section) => `#${section}`));
     for (const section of LEGAL_DOCUMENTS.privacy.sections) expect(container.querySelector(`section#${section}`)).not.toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Si eres proveedor" })).toBeTruthy();
+    // P-2 (FE #296): the WhatsApp line is its own item of the «Dentro de DOne» list.
+    expect(screen.getByText("El anfitrión puede usar el teléfono de un invitado para escribirle desde su propio WhatsApp con el enlace personal de su invitación: DOne arma el enlace de WhatsApp con el mensaje, pero no lo envía ni lee la conversación; el envío lo hace el anfitrión desde su WhatsApp.").tagName).toBe("LI");
     const marks = [...container.querySelectorAll("mark.legal-placeholder")].map((mark) => mark.textContent);
     expect([...new Set(marks)].sort()).toEqual(["[DOMICILIO]", "[NIT]", "[RAZÓN SOCIAL]"]);
     expect(container.textContent).toMatch(/privacidad@doneapp\.events/);
