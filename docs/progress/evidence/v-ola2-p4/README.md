@@ -50,6 +50,37 @@ textos i18n de esta rama por el enlace del workspace).
 Además: los botones de paleta, pares de letras y familias del editor nativo usaban `aria-selected` en un `button` (axe `aria-allowed-attr`
 en la captura «antes»); ahora `aria-pressed`.
 
+## Capturas (390×844)
+
+Las mismas capturas que lista la tabla del cuerpo de FE #304, aquí como imágenes. Desde la nube no se pueden incrustar en el cuerpo
+del PR: el proxy de salida reescribe toda URL de imagen que se manda a la API de GitHub (quita el `!` y envuelve la URL en acentos
+graves). Este archivo llega por `git push`, así que GitHub las muestra con su ruta relativa.
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Importar (V46) | ![Importar antes](invitados-importar--390-claro--antes.png) | ![Importar después](invitados-importar--390-claro--despues.png) |
+| Importar, letra grande (V46) | ![Importar, letra grande antes](invitados-importar--390-letra-grande--antes.png) | ![Importar, letra grande después](invitados-importar--390-letra-grande--despues.png) |
+| Lista vacía (V46) | ![Lista vacía antes](invitados-vacio--390-claro--antes.png) | ![Lista vacía después](invitados-vacio--390-claro--despues.png) |
+| Regalo borrado (V48) | ![Regalo borrado antes](regalos-bandeja-sin-regalo--390-claro--antes.png) | ![Regalo borrado después](regalos-bandeja-sin-regalo--390-claro--despues.png) |
+| Zona en el selector (V50) | ![Zona en el selector antes](configuracion-formato--390-claro--antes.png) | ![Zona en el selector después](configuracion-formato--390-claro--despues.png) |
+| Lo básico (V50) | ![Lo básico antes](editor-general--390-claro--antes.png) | ![Lo básico después](editor-general--390-claro--despues.png) |
+| Ficha del invitado (V51) | ![Ficha del invitado antes](invitado-ficha--390-claro--antes.png) | ![Ficha del invitado después](invitado-ficha--390-claro--despues.png) |
+| Colores (V52) | ![Colores antes](editor-nativo-colores--390-claro--antes.png) | ![Colores después](editor-nativo-colores--390-claro--despues.png) |
+| Sin textos, oscuro (V54) | ![Sin textos, oscuro antes](editor-nativo-sin-textos--390-oscuro--antes.png) | ![Sin textos, oscuro después](editor-nativo-sin-textos--390-oscuro--despues.png) |
+| Horario de silencio (V55) | ![Horario de silencio antes](preferencias-silencio--390-claro--antes.png) | ![Horario de silencio después](preferencias-silencio--390-claro--despues.png) |
+| Vista previa, claro (V57) | ![Vista previa, claro antes](vista-previa--390-claro--antes.png) | ![Vista previa, claro después](vista-previa--390-claro--despues.png) |
+| Vista previa, oscuro (V57) | ![Vista previa, oscuro antes](vista-previa--390-oscuro--antes.png) | ![Vista previa, oscuro después](vista-previa--390-oscuro--despues.png) |
+| Invitados atrasado (V58) | ![Invitados atrasado antes](invitados-atrasado--390-claro--antes.png) | ![Invitados atrasado después](invitados-atrasado--390-claro--despues.png) |
+| Respuestas atrasado (V58) | ![Respuestas atrasado antes](respuestas-atrasado--390-claro--antes.png) | ![Respuestas atrasado después](respuestas-atrasado--390-claro--despues.png) |
+| Registro, paso 2 (V59) | ![Registro, paso 2 antes](onboarding-paso2--390-claro--antes.png) | ![Registro, paso 2 después](onboarding-paso2--390-claro--despues.png) |
+| Organizaciones (V60) | ![Organizaciones antes](organizaciones--390-claro--antes.png) | ![Organizaciones después](organizaciones--390-claro--despues.png) |
+| Envíos push (V61) | ![Envíos push antes](permisos-push-envios--390-claro--antes.png) | ![Envíos push después](permisos-push-envios--390-claro--despues.png) |
+| Proveedores (V62) | ![Proveedores antes](proveedores--390-claro--antes.png) | ![Proveedores después](proveedores--390-claro--despues.png) |
+| Proveedores, letra grande (V62) | ![Proveedores, letra grande antes](proveedores--390-letra-grande--antes.png) | ![Proveedores, letra grande después](proveedores--390-letra-grande--despues.png) |
+| Equipo (V45, sin cambio) | ![Equipo antes](configuracion-equipo--390-claro--antes.png) | ![Equipo después](configuracion-equipo--390-claro--despues.png) |
+| Recomendaciones, 15 proveedores (V49) | — (en la base era texto libre) | ![V49 después](editor-secciones-proveedor--390-claro--despues.png) |
+| Plazo de Configuración (V50) | — (ver fila V50) | ![V50 plazo después](configuracion-plazo--390-claro--despues.png) |
+
 ## Corrección del veredicto 18401d4 (commits 81bb4c29, c9e2a7e7, merge 77fe9c90 con FE #302 y b1c42e6c)
 
 Capturas nuevas, mismo método (`SOLO=… node apps/universal/scripts/evidence/v-ola2-p4-capturas.mjs … despues`), medidas en
