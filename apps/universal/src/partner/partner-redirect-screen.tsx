@@ -40,22 +40,32 @@ export function PartnerRedirectScreen({ listingId, onOpen = openExternally, curr
     void open(url);
   }, [url, open]);
 
-  if (!url) return <View role="alert"><LinkState illustration="notFound" title={t("celebration.notFound.title")} body={t("celebration.notFound.body")} /></View>;
+  // V24: the partner's own texts (`partner.redirect`, also in pt-BR) and drawings, never the invitation's. Each state fills the screen
+  // (`flex: 1`), so on native the guest frame inside never collapses to a blank page.
+  if (!url) {
+    return (
+      <View role="alert" style={FILL} testID="partner-redirect-invalid">
+        <LinkState illustration="notFound" title={t("partner.redirect.invalid.title")} body={t("partner.redirect.invalid.body")} />
+      </View>
+    );
+  }
   const target = url;
   if (phase === "error") {
     return (
-      <View role="alert" accessibilityLiveRegion="assertive" testID="partner-redirect-error">
-        <LinkState illustration="offline" title={t("rsvp.invite.unavailableTitle")} body={t("rsvp.invite.unavailableBody")}>
-          <ActionButton icon="arrow" label={t("rsvp.invite.retry")} onPress={() => { void open(target); }} testID="partner-redirect-retry" />
+      <View role="alert" accessibilityLiveRegion="assertive" style={FILL} testID="partner-redirect-error">
+        <LinkState illustration="serverError" title={t("partner.redirect.unavailable.title")} body={t("partner.redirect.unavailable.body")}>
+          <ActionButton icon="refresh" label={t("rsvp.invite.retry")} onPress={() => { void open(target); }} testID="partner-redirect-retry" />
         </LinkState>
       </View>
     );
   }
   return (
-    <View role="status" accessibilityLiveRegion="polite" aria-busy testID="partner-redirect-opening">
-      <LinkState illustration="offline" title={t("rsvp.invite.partnerTitle")} body={t("rsvp.invite.partnerBody")}>
+    <View role="status" accessibilityLiveRegion="polite" aria-busy style={FILL} testID="partner-redirect-opening">
+      <LinkState illustration="provider" title={t("rsvp.invite.partnerTitle")} body={t("rsvp.invite.partnerBody")}>
         <ActionButton icon="arrow" label={t("rsvp.invite.partnerOpen")} onPress={() => { void open(target); }} testID="partner-redirect-open" />
       </LinkState>
     </View>
   );
 }
+
+const FILL = { flex: 1 } as const;
