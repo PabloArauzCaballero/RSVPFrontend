@@ -199,9 +199,10 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     return <LinkState illustration="notFound" title={t("gifts.guest.error.notFoundTitle")} body={t("gifts.guest.error.notFoundBody")} />;
   }
   const rawTitle = celebration.data.content?.["title"];
-  const title = typeof rawTitle === "string" && rawTitle ? rawTitle : slug;
+  // V32: the celebration's name, or nothing. The slug is an address for machines (`boda-ana-luis-2026`), never a title to read.
+  const title = typeof rawTitle === "string" && rawTitle.trim() ? rawTitle.trim() : undefined;
   const detailTitle = onlyItemId ? all.find((item) => item.id === onlyItemId)?.title : undefined;
-  const cover: GuestFrameProps = { heading: detailTitle ?? t("gifts.guest.title"), lead: title };
+  const cover: GuestFrameProps = { heading: detailTitle ?? t("gifts.guest.title"), ...(title ? { lead: title } : {}) };
   const listStatus = listStatusCode;
   if (list.isError && listStatus === 401 && !credential) {
     // Opened without the personal link (and none kept for this celebration): there is no anonymous read, so ask for the link.

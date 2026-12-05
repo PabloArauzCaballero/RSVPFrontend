@@ -180,7 +180,8 @@ describe("REQ-F15-03 · A11 fuera de plazo", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "El plazo para responder terminó" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Ana y Luis" })).toBeTruthy();
     expect(document.querySelector('[data-art="deadlineClosed"]')).toBeTruthy(); // the app's drawing for this state
-    expect(screen.getByText(/Las respuestas cerraron el .*30 nov.*America\/La_Paz/s)).toBeTruthy();
+    // V25: the zone as people read it, never the IANA id.
+    expect(screen.getByText(/Las respuestas cerraron el .*30 nov.*\(hora de Bolivia\)/s).textContent).not.toContain("America/La_Paz");
     expect(screen.getByText("¿Necesitas cambiar algo? Escríbele a Ana y Luis.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Enviar|Guardar|Cambiar|Confirmar/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Ver la lista de regalos" })).toBeTruthy();

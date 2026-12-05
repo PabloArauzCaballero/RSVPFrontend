@@ -5,7 +5,13 @@ import { colors, radius, spacing, typography } from "@rsvp/design-tokens";
 import { fonts, useTheme } from "@rsvp/ui";
 import { useAuthStyles } from "./auth-ui";
 
+/** The box's height at the default text size; with a larger system text the box grows with its digit (V30) instead of cutting it. */
 const BOX_HEIGHT = 56;
+/**
+ * V30 · how far the digit follows the system text size. Six boxes share a phone's width (about 50 pt each at 390): up to 1.6× the
+ * digit still fits inside its box; beyond that it would be cut on the sides, and the code is already large.
+ */
+export const CODE_DIGIT_MAX_SCALE = 1.6;
 const BOX_MAX_WIDTH = 56;
 /** What can only be typed on the web: the text of the real field is invisible, the boxes show it. */
 const hiddenInk = Platform.select({ web: { caretColor: "transparent", outlineStyle: "none", boxShadow: "none" }, default: {} }) as object;
@@ -48,9 +54,9 @@ export function CodeInput({ label, value, onChange, onComplete, error, editable 
             const isActive = focused && index === active && editable;
             return (
               <View key={index} testID={testID ? `${testID}-box-${index}` : undefined}
-                style={{ flex: 1, maxWidth: BOX_MAX_WIDTH, minWidth: 0, height: BOX_HEIGHT, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: palette.surface,
+                style={{ flex: 1, maxWidth: BOX_MAX_WIDTH, minWidth: 0, minHeight: BOX_HEIGHT, paddingVertical: spacing[1], alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: palette.surface,
                   borderWidth: isActive ? 2 : 1, borderColor: error ? palette.danger : isActive ? palette.text : palette.fieldBorder }}>
-                <Text style={{ color: palette.text, fontSize: typography.fontSize["2xl"], fontFamily: fonts.display, fontWeight: "500" }}>{value[index] ?? ""}</Text>
+                <Text maxFontSizeMultiplier={CODE_DIGIT_MAX_SCALE} style={{ color: palette.text, fontSize: typography.fontSize["2xl"], fontFamily: fonts.display, fontWeight: "500" }}>{value[index] ?? ""}</Text>
               </View>
             );
           })}
