@@ -1,6 +1,8 @@
-// P1 · segunda ola del plan visual 04-12 (V37–V44, V4-c): capturas «antes» y «después» a 390×844 (claro, oscuro, letra grande)
+// P1 · segunda ola del plan visual 04-12 (V37–V44, V4-c, V98, V99): capturas «antes» y «después» a 390×844 (claro, oscuro, letra grande)
 // y a 375×667, contra el simulador de contratos de la puerta visual (scripts/visual-mock.ts) y Expo web con sesión. No usa el backend real.
 //   node apps/universal/scripts/evidence/v-ola2-p1-capturas.mjs http://localhost:8310 <carpeta> <antes|despues>
+// Espera lo mismo que la puerta visual (e2e/screen-ready.mjs, V96): pantalla dibujada, todos los pedidos al simulador respondidos y nada
+// cargando (`aria-busy`, ruedas sin valor), con fuentes e imágenes. Nunca un tiempo fijo. VISUAL_API: el simulador (por omisión :28300).
 // La letra grande se simula como en el barrido del 04-12 (`zoom: 1.3` sobre la página): se parece a Dynamic Type grande pero no es igual.
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -8,6 +10,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const { default: AxeBuilder } = require("@axe-core/playwright");
+const { openScreen, waitForScreenReady } = await import(new URL("../../e2e/screen-ready.mjs", import.meta.url).href);
+const API = process.env["VISUAL_API"] ?? "http://localhost:28300";
 
 const [base, outDir, label] = process.argv.slice(2);
 if (!base || !outDir || !label) throw new Error("uso: v-ola2-p1-capturas.mjs <url-base> <carpeta> <antes|despues>");
@@ -25,7 +29,9 @@ const SHOTS = [
   { name: "host-invitado-nuevo", path: `/invitados/nuevo${C}`, variants: ["390-claro", "390-oscuro", "390-letra-grande", "375-claro"] },
   { name: "host-invitados", path: `/invitados${C}`, variants: ["390-claro", "375-claro"] },
   { name: "portal-metricas", path: "/portal/metricas", variants: ["390-claro"] },
-  { name: "admin-productos", path: "/admin/productos", variants: ["390-claro"] }
+  { name: "admin-productos", path: "/admin/productos", variants: ["390-claro"] },
+  // V98: the organization comes with its owner and another member, as the contract says (the mock used to answer `members: []`).
+  { name: "admin-organizaciones", path: "/admin/organizaciones", variants: ["390-claro"] }
 ];
 
 mkdirSync(outDir, { recursive: true });
@@ -41,12 +47,15 @@ for (const shot of SHOTS) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error.message).slice(0, 200)));
     try {
-      await page.goto(base + shot.path, { waitUntil: "networkidle", timeout: 60_000 });
-      if (cfg.zoom !== 1) await page.addStyleTag({ content: `html{zoom:${cfg.zoom}}` });
-      await page.waitForFunction(() => document.querySelectorAll("[aria-busy=true], [role=progressbar]:not([aria-valuenow])").length === 0, null, { timeout: 30_000 }).catch(() => undefined);
-      await page.waitForTimeout(800);
-      if (shot.scrollTo) await page.getByTestId(shot.scrollTo).scrollIntoViewIfNeeded().catch((error) => errors.push(`scrollTo ${shot.scrollTo}: ${String(error).slice(0, 120)}`));
-      await page.waitForTimeout(300);
+      const api = await openScreen(page, base + shot.path, API);
+      if (cfg.zoom !== 1) {
+        await page.addStyleTag({ content: `html{zoom:${cfg.zoom}}` });
+        await waitForScreenReady(page, api);
+      }
+      if (shot.scrollTo) {
+        await page.getByTestId(shot.scrollTo).scrollIntoViewIfNeeded();
+        await waitForScreenReady(page, api);
+      }
       const measures = await page.evaluate(() => {
         const vh = window.innerHeight;
         const main = document.querySelector("[role=main]")?.getBoundingClientRect();

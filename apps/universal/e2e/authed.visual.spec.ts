@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { VISUAL_NOW } from "./clock";
-import { AUTHED_SCREENS, WIDTHS, VISUAL_CONTEXT } from "./screens";
+import { openScreen, waitForScreenReady } from "./screen-ready.mjs";
+import { AUTHED_SCREENS, WIDTHS, VISUAL_API, VISUAL_CONTEXT } from "./screens";
 
 // es-BO and La Paz on every run, whatever the machine (V44).
 test.use(VISUAL_CONTEXT);
@@ -15,13 +16,8 @@ for (const screen of AUTHED_SCREENS) {
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
       // Same instant as the visual server's clock: the app computes countdowns and "x days left" from Date.now().
       await page.clock.setFixedTime(VISUAL_NOW);
-      await page.goto(screen.path, { waitUntil: "networkidle" });
-      await page.evaluate(() => document.fonts.ready);
-      // Wait out indeterminate spinners (a progressbar with no value). Failed requests retry with backoff before they show their error state.
-      await expect(page.locator("[role=progressbar]:not([aria-valuenow])")).toHaveCount(0, { timeout: 30_000 });
-      // Skeletons are role=status with aria-busy: wait for them too, or the baseline would capture the placeholder.
-      await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 30_000 });
-      await expect(page.locator("[role=main], [role=alert], [role=status]").first()).toBeVisible();
+      // V96: waits for the screen (drawn, every API request answered, no skeleton or spinner, fonts and images loaded), not for 500 ms of silence.
+      const api = await openScreen(page, screen.path, VISUAL_API);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expect(page).toHaveScreenshot(`${screen.name}-${width}.png`);
       // What lies below the first view and the gate must also see (V44): brought into view, then a second picture.
@@ -29,7 +25,8 @@ for (const screen of AUTHED_SCREENS) {
         const part = page.getByTestId(screen.below.testID);
         await part.scrollIntoViewIfNeeded();
         await expect(part).toBeVisible();
-        await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 30_000 });
+        // What scrolling brought in (a lazy picture, a query) is settled too.
+        await waitForScreenReady(page, api);
         await expect(page).toHaveScreenshot(`${screen.name}-${screen.below.name}-${width}.png`);
       }
       // Accessibility on the phone and the desktop layouts: no critical or serious WCAG 2.1 A/AA violations.

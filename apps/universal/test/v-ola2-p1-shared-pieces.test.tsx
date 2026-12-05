@@ -19,7 +19,6 @@ afterEach(() => { cleanup(); setWindow(0, 0); });
 const t = (key: string): string => key;
 const es = createTranslator("es-BO");
 const en = createTranslator("en-US");
-const pt = createTranslator("pt-BR");
 
 describe("V40 · a 400/422 the app has no words for never shows the server's English title", () => {
   const refusal = (status: number): ApiError => new ApiError(status, "corr", { title: "Request body failed validation", status, code: "SOMETHING_NEW" });
@@ -28,8 +27,9 @@ describe("V40 · a 400/422 the app has no words for never shows the server's Eng
     expect(message).toBe(key);
     expect(message).not.toContain("validation");
   });
-  it("reads as a full sentence in the three languages", () => {
-    for (const translate of [es, en, pt]) {
+  // es-BO and en-US only: pt-BR is for guests (L7, packages/i18n/src/server.ts) and has no host texts; no guest screen uses errorMessage.
+  it("reads as a full sentence in es-BO and en-US", () => {
+    for (const translate of [es, en]) {
       const message = errorMessage(refusal(422), translate as Parameters<typeof errorMessage>[1]);
       expect(message).not.toMatch(/Request body|\{\{|host\./);
       expect(message.length).toBeGreaterThan(20);
@@ -83,6 +83,21 @@ describe("V41 · the bottom bar's labels wrap instead of ending in «…»", () 
     for (const label of labels) {
       expect(label.style.webkitLineClamp || getComputedStyle(label).webkitLineClamp).toBe("2");
     }
+  });
+});
+
+describe("V34-b · the bottom bar adds no safe area of its own: the root SafeFrame is its one owner", () => {
+  // With viewport-fit=cover the tab bar added env(safe-area-inset-bottom) on top of SafeFrame's own bottom edge: 68 px under it instead of 34.
+  it("draws the tab bar with no inset in its style", () => {
+    setWindow(390, 844);
+    renderApp(<Screen title="Resumen" nav={hostNav(t, "c-1")} current="summary"><></></Screen>, fakeClient({}).client);
+    const bar = screen.getAllByRole("navigation").at(-1)!;
+    // react-native-web turns static styles into atomic classes: read the rules of the bar's own classes as well as its inline style.
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText);
+    const classes = [...bar.classList].map((name) => `.${name}`);
+    const own = rules.filter((rule) => classes.some((name) => rule.split("{")[0]!.split(/[\s,]/).includes(name)));
+    expect(own.length).toBeGreaterThan(0);
+    expect([bar.getAttribute("style") ?? "", ...own].join("\n")).not.toContain("safe-area-inset");
   });
 });
 
@@ -145,5 +160,17 @@ describe("V39 · «Enviar invitación por correo» clears the home indicator whe
     setWindow(1280, 900);
     open();
     expect(sheetStyle()).not.toContain("safe-area-inset-bottom");
+  });
+});
+
+describe("V86-c · each report's button says what it opens, not the invitation's address", () => {
+  it("shows «Ver la denuncia» and is named after the report's title, visible words first (WCAG 2.5.3)", () => {
+    for (const [translate, visible, named] of [[es, "Ver la denuncia", "Ver la denuncia: Una imagen · Spam"], [en, "View report", "View report: An image · Spam"]] as const) {
+      expect(translate("moderation.admin.open")).toBe(visible);
+      const name = translate("moderation.admin.openNamed", { target: translate("moderation.admin.target.kinds.IMAGE"), reason: translate("moderation.reasons.SPAM") });
+      expect(name).toBe(named);
+      expect(name.startsWith(visible)).toBe(true);
+      expect(translate("moderation.admin.open", { slug: "ana-y-luis" })).not.toContain("ana-y-luis");
+    }
   });
 });

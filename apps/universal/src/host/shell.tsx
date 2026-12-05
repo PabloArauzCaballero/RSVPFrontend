@@ -114,7 +114,7 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   stackWide: { gap: spacing[10] },
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
   title: { color: palette.text, fontSize: 40, lineHeight: 44, fontWeight: "600", letterSpacing: -1.4, fontFamily: fontDisplay },
-  tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ paddingBottom: "env(safe-area-inset-bottom)", backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
+  tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
   tab: { flex: 1, minHeight: TAB_HEIGHT },
   /* Top-aligned (V41): a label on two lines grows downward, so every icon stays on one line across the bar. With one line it sits where it always did. */
   tabInner: { flexGrow: 1, alignItems: "center", justifyContent: "flex-start", gap: TAB_GAP, paddingTop: TAB_TOP, paddingHorizontal: 0 },

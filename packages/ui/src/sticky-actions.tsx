@@ -33,14 +33,14 @@ export interface StickyActionsProps {
 
 /** Widest a docked bar's content grows (a tablet): the buttons keep a phone-like width instead of spanning the screen. */
 const DOCKED_MAX_WIDTH = 560;
-/** Web docked bar: 12 px of air, more where a home indicator needs it (native keeps it clear in the root `SafeFrame`). */
-const WEB_SAFE_BOTTOM = 'max(12px, env(safe-area-inset-bottom))' as unknown as number;
 
 /**
  * Bottom action bar for long forms on a phone (decision MV-D1: the action is always fixed at the bottom, the content scrolls).
  *
- * - Web: sticks to the bottom of the scrolling area (`position: sticky`), clears the home indicator
- *   (`env(safe-area-inset-bottom)`) and never covers the field being typed in, because it takes its own space in the flow.
+ * - Web: sticks to the bottom of the scrolling area (`position: sticky`) and never covers the field being typed in, because it takes
+ *   its own space in the flow.
+ * - The home indicator is kept clear by the app's root `SafeFrame` on every platform, never by this bar (V34-b): with
+ *   `viewport-fit=cover` a bar that also added `env(safe-area-inset-bottom)` doubled the gap (68 px instead of 34).
  * - Native, under an `ActionDock` (the screen shells): the bar is drawn by the dock under the scroll area, fixed at the bottom
  *   edge above the safe area, and this component renders nothing where it sits. The keyboard lifts it (see `ActionDock`).
  * - Native without a dock: renders in the flow after the form, as before.
@@ -59,7 +59,7 @@ export function StickyActions({ children, summary, testID, label, bleed = spacin
     </ButtonAlignContext.Provider>
   );
   const docked = dock ? (
-    <View role="group" aria-label={label} testID={testID} style={{ backgroundColor: palette.canvas, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[3], paddingBottom: Platform.OS === 'web' ? WEB_SAFE_BOTTOM : spacing[3], paddingHorizontal: dock.inset }}>
+    <View role="group" aria-label={label} testID={testID} style={{ backgroundColor: palette.canvas, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[3], paddingBottom: spacing[3], paddingHorizontal: dock.inset }}>
       <View style={{ width: '100%', maxWidth: DOCKED_MAX_WIDTH, alignSelf: 'center', gap: spacing[2] }}>
         {summary}
         {buttons}
@@ -71,7 +71,7 @@ export function StickyActions({ children, summary, testID, label, bleed = spacin
   useEffect(() => () => { dock?.withdraw(slot); }, [dock, slot]);
   if (dock) return null;
   const stick = Platform.OS === 'web'
-    ? ({ position: 'sticky', bottom: 0, zIndex: 5, paddingBottom: 'max(12px, env(safe-area-inset-bottom))', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)' } as unknown as ViewStyle)
+    ? ({ position: 'sticky', bottom: 0, zIndex: 5, paddingBottom: spacing[3], backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)' } as unknown as ViewStyle)
     : { paddingBottom: spacing[3] };
   return (
     <View

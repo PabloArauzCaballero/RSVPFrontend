@@ -58,7 +58,7 @@ function ReportRow({ report, onOpen, takeFocus, onFocused }: { readonly report: 
       </View>
       <Text style={styles.muted}>{t("moderation.admin.row", { target: target(report.element), reason: t(`moderation.reasons.${report.reason}`), when: stamp(report.createdAt) })}</Text>
       <ElementReference element={report.element} />
-      <ActionButton buttonRef={button} variant="secondary" label={t("moderation.admin.open", { slug: report.slug })} onPress={onOpen} testID={`report-open-${report.id}`} />
+      <ActionButton buttonRef={button} variant="secondary" label={t("moderation.admin.open")} accessibilityLabel={t("moderation.admin.openNamed", { target: target(report.element), reason: t(`moderation.reasons.${report.reason}`) })} onPress={onOpen} testID={`report-open-${report.id}`} />
     </View>
   );
 }

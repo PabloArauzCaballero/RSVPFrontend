@@ -14,6 +14,9 @@ export interface VisualScreen { readonly name: string; readonly path: string; re
  */
 export const VISUAL_CONTEXT = { locale: "es-BO", timezoneId: "America/La_Paz" } as const;
 
+/** The contract mock the gate's Expo servers talk to (`MOCK_PORT` in playwright.config.ts): the requests a screen must see answered (V96). */
+export const VISUAL_API = `http://localhost:${process.env["MOCK_PORT"] ?? 28300}`;
+
 export const AUTHED_SCREENS: readonly VisualScreen[] = [
   { name: "host-celebraciones", path: "/celebraciones?lista=1" },
   { name: "host-resumen", path: `/inicio${C}`, below: { name: "proveedores", testID: "home-providers" } },

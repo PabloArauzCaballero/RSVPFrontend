@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createContractMock, seedDemo } from "@rsvp/testing/contract-mock";
-import { AUTHED_SCREENS, VISUAL_CONTEXT } from "../e2e/screens";
+import { AUTHED_SCREENS, VISUAL_API, VISUAL_CONTEXT } from "../e2e/screens";
 import { withVisualFixtures } from "../scripts/visual-fixtures";
 
 // V44 (issue FE #288, plan visual 04-12): the approved reference of the portal's «Métricas» was the error screen «Esta parte no se pudo mostrar»,
@@ -77,5 +77,62 @@ describe("V44 · the gate looks at what a host sees", () => {
   it("walks /admin/productos and the providers of Inicio, below the first view", () => {
     expect(AUTHED_SCREENS.find((screen) => screen.path === "/admin/productos")).toBeTruthy();
     expect(AUTHED_SCREENS.find((screen) => screen.name === "host-resumen")?.below).toEqual({ name: "proveedores", testID: "home-providers" });
+  });
+});
+
+describe("V96 · the gate waits for the screen, not for 500 ms without network", () => {
+  const SPECS = ["authed.visual.spec.ts", "anon.visual.spec.ts", "authed.dark.visual.spec.ts", "anon.dark.visual.spec.ts"];
+  const read = (file: string): string => readFileSync(resolve(process.cwd(), file), "utf8");
+
+  it("opens every screen with openScreen (API answered, no aria-busy, no spinner) and never with networkidle or a fixed pause", () => {
+    for (const spec of SPECS) {
+      const source = read(`e2e/${spec}`);
+      expect(source, spec).not.toMatch(/networkidle|waitForTimeout/);
+      expect(source, spec).toMatch(/await openScreen\(page, screen\.path, VISUAL_API\);/);
+    }
+    // The evidence script of this package waits the same way, so a capture is never taken on a skeleton.
+    expect(read("scripts/evidence/v-ola2-p1-capturas.mjs")).not.toMatch(/networkidle|waitForTimeout/);
+  });
+
+  it("waits for the API the Expo servers were built against", () => {
+    const config = read("playwright.config.ts");
+    expect(config).toMatch(/EXPO_PUBLIC_API_URL: `http:\/\/localhost:\$\{MOCK_PORT\}`/);
+    expect(VISUAL_API).toBe(`http://localhost:${process.env["MOCK_PORT"] ?? 28300}`);
+  });
+
+  it("builds the cold bundle before the first test, so no screen pays for it", () => {
+    expect(read("playwright.config.ts")).toMatch(/globalSetup: "\.\/e2e\/warm-up\.ts"/);
+    expect(read("e2e/warm-up.ts")).toMatch(/LANDMARK/);
+  });
+});
+
+describe("V98 and V99 · the mock answers the normal case, the way the app can draw it", () => {
+  const mock = withVisualFixtures(createContractMock({ now: () => new Date("2026-11-04T15:00:00.000Z") }));
+  seedDemo(mock);
+  const get = (path: string) => mock.handle({ method: "GET", path, headers: {}, body: undefined }) as { status: number; body: Record<string, unknown> };
+  const identity = (JSON.parse(readFileSync(resolve(REPO, "packages/contracts/specs/identity.openapi.json"), "utf8")) as { components: { schemas: Record<string, Schema & { properties: Record<string, { items?: Schema; format?: string }> }> } }).components.schemas;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  it("V98 · GET /identity/admin/organizations: the owner is a member with an address, plus another member, as AdminOrganization says", () => {
+    const schema = identity["AdminOrganization"]!;
+    const items = get("/identity/admin/organizations").body["items"] as { id: string; ownerUserId: string; members: Record<string, string>[] }[];
+    expect(items.length).toBeGreaterThan(0);
+    for (const organization of items) {
+      for (const field of schema.required ?? []) expect(organization).toHaveProperty(field);
+      expect(organization.id).toMatch(UUID);
+      expect(organization.ownerUserId).toMatch(UUID);
+      for (const member of organization.members) for (const field of schema.properties["members"]!.items!.required ?? []) expect(member).toHaveProperty(field);
+      const owner = organization.members.find((member) => member.userId === organization.ownerUserId);
+      expect(owner?.email).toMatch(/^[^@\s]+@[^@\s]+$/);
+      expect(organization.members.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("V99 · the featured cover is a picture the web app draws: an SVG in base64, never re-encoded and never fetched from the internet", () => {
+    const items = get("/providers?view=host&groupBy=provider&page=1&pageSize=12").body["items"] as { sponsored?: boolean; imageUrl?: string }[];
+    const cover = items.find((card) => card.sponsored === true)?.imageUrl ?? "";
+    // react-native-web encodes what follows `data:image/svg+xml;utf8,` again: an SVG already encoded there broke and the card drew «F».
+    expect(cover.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    expect(Buffer.from(cover.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toMatch(/^<svg [^>]*>.*<\/svg>$/);
   });
 });

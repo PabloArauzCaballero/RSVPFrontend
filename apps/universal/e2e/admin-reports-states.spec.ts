@@ -57,7 +57,7 @@ async function open(page: Page, width = 390, scheme: "light" | "dark" = "light")
   await page.goto("/admin/denuncias", { waitUntil: "domcontentloaded", timeout: 120_000 });
 }
 const shot = async (page: Page, name: string): Promise<void> => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true }); } };
-const detail = async (page: Page): Promise<void> => { await page.getByRole("button", { name: "Abrir denuncia ana-y-luis" }).click(); await expect(page.getByTestId("report-comment")).toBeVisible({ timeout: 30_000 }); };
+const detail = async (page: Page): Promise<void> => { await page.getByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" }).click(); await expect(page.getByTestId("report-comment")).toBeVisible({ timeout: 30_000 }); };
 
 test("F7 · an empty queue says there is nothing open", async ({ page }) => {
   await serve(page, { queue: json(200, { items: [] }) });
@@ -75,7 +75,7 @@ test("F7 · a failed queue offers a retry that loads it", async ({ page }) => {
   await shot(page, "denuncias-error-390");
   fail = false;
   await retry.click();
-  await expect(page.getByRole("button", { name: "Abrir denuncia ana-y-luis" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" })).toBeVisible();
 });
 
 test("F7 · the stranger's comment is text, never markup, and the hidden file opens once: the second link of the same file is refused and the screen says so", async ({ page }) => {
@@ -139,7 +139,7 @@ for (const scheme of ["light", "dark"] as const) {
     const { issued } = await serve(page, { issue: async (route) => { await gate; await json(201, { url: `${MEDIA}/public/previews/token-1`, expiresAt: "2026-11-27T12:05:00Z", variant: "thumb", singleUse: true })(route); } });
     await oneShotLinks(page);
     await open(page, 390, scheme);
-    const opener = page.getByRole("button", { name: "Abrir denuncia ana-y-luis" });
+    const opener = page.getByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" });
     await expect(opener).toBeVisible({ timeout: 60_000 });
     await opener.focus();
     await page.keyboard.press("Enter");
@@ -167,7 +167,7 @@ for (const scheme of ["light", "dark"] as const) {
       await serve(page, {});
       await oneShotLinks(page);
       await open(page, width, scheme);
-      await expect(page.getByRole("button", { name: "Abrir denuncia ana-y-luis" })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" })).toBeVisible({ timeout: 60_000 });
       const queue = await new AxeBuilder({ page }).analyze();
       expect(queue.violations.filter((item) => item.impact === "critical" || item.impact === "serious")).toEqual([]);
       await shot(page, `denuncias-cola-${scheme}-${width}`);

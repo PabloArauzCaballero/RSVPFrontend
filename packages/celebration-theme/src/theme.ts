@@ -1,5 +1,6 @@
 import { artPalette, artVariables } from "./art/palette.js";
 import { resolveArt } from "./hero-art.js";
+import { normalise } from "./design/colour.js";
 import { designFontStylesheet, designLayout, designPalette, fontStack, isDesignV2, readDesign } from "./design/read.js";
 import type { DesignDocumentV2 } from "./design/types.js";
 import { LAYOUTS } from "./layouts/index.js";
@@ -125,8 +126,12 @@ const HEX = /^#?([0-9a-f]{6})$/i;
 const CHANNEL = 255;
 const LIGHTEN_STEPS = 100;
 
+/**
+ * The three channels of a colour of the palette. The contract (`Theme.palette`) accepts `#RGB` as well as `#RRGGBB`, so the short form
+ * is widened first (V88-b): read as six digits only, `#FFF` counted as black and a white accent got white ink.
+ */
 function channels(hex: string): readonly [number, number, number] | null {
-  const match = HEX.exec(hex.trim());
+  const match = HEX.exec(normalise(hex));
   if (!match?.[1]) return null;
   const value = Number.parseInt(match[1], 16);
   return [(value >> 16) & CHANNEL, (value >> 8) & CHANNEL, value & CHANNEL];
@@ -146,7 +151,7 @@ function luminance(hex: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** WCAG contrast ratio between two #RRGGBB colours (1 to 21). */
+/** WCAG contrast ratio between two colours, `#RRGGBB` or `#RGB` (1 to 21). */
 export function contrastRatio(first: string, second: string): number {
   const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a) as [number, number];
   return (light + 0.05) / (dark + 0.05);

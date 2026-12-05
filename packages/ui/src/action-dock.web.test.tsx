@@ -25,8 +25,9 @@ describe('web ActionDock', () => {
     expect(scroll.parentElement).toBe(bar.parentElement);
     expect(getComputedStyle(bar).position).not.toBe('sticky');
     expect(getComputedStyle(bar).paddingLeft).toBe('24px');
-    // Clears the home indicator of a phone in the browser: 12 px of air, more where the safe area asks for it.
-    expect(bar.getAttribute('style') ?? bar.outerHTML).toContain('env(safe-area-inset-bottom)');
+    // 12 px of air and no inset of its own: the app's root SafeFrame keeps the home indicator clear, once (V34-b; it was added twice).
+    expect(getComputedStyle(bar).paddingBottom).toBe('12px');
+    expect(bar.getAttribute('style') ?? bar.outerHTML).not.toContain('safe-area-inset');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
   });
 });

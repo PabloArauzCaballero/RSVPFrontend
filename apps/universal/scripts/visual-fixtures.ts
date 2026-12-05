@@ -19,7 +19,15 @@ const listings = [
   { id: L2, providerId: P, type: "PRODUCT", category: "BOOKS_STATIONERY", city: "La Paz", title: "Álbum de 40 páginas", published: false, priceFromMinor: 90000, version: 4, completeness: "INCOMPLETE", missing: ["PHOTO", "COVERAGE"] }
 ];
 /** R2 · a product sheet (provider-catalog 3.5.0): two versions, one ready photo and one still processing, coverage still missing. */
-const pastel = (fill: string): string => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="${fill}"/><rect x="150" y="70" width="180" height="180" rx="12" fill="#ffffff"/></svg>`)}`;
+/**
+ * A picture drawn in the mock itself, never fetched from the internet. Base64 on purpose: react-native-web encodes the part after
+ * `data:image/svg+xml;utf8,` again, so an already encoded SVG broke and the app drew the provider's initial instead of its cover
+ * (the «Destacados» card came out as «F», V99).
+ */
+const picture = (svg: string): string => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+const pastel = (fill: string): string => picture(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="${fill}"/><rect x="150" y="70" width="180" height="180" rx="12" fill="#ffffff"/></svg>`);
+/** The featured provider's cover: a drawn landscape (sky, sun, snowy peaks, a field) so the reference shows a card with a photo, not a placeholder. */
+const landscape = picture(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB8DE"/><stop offset="1" stop-color="#E8D8C3"/></linearGradient></defs><rect width="480" height="320" fill="url(#s)"/><circle cx="372" cy="86" r="30" fill="#F6E7B0"/><path d="M0 250 L120 120 L190 190 L280 80 L400 210 L480 160 L480 320 L0 320 Z" fill="#5F6F7A"/><path d="M95 147 L120 120 L146 148 L130 142 L120 152 L108 142 Z M256 108 L280 80 L305 110 L290 104 L280 116 L268 104 Z" fill="#F4F6F8"/><path d="M0 270 Q120 240 240 262 T480 250 L480 320 L0 320 Z" fill="#7C9A6A"/></svg>`);
 const readyPhoto = { id: "33333333-3333-4333-8333-333333333333", listingId: L2, variantId: null, status: "READY", rejectReason: null, contentType: "image/jpeg", altText: "Álbum abierto sobre una mesa", position: 0, createdAt: NOW, updatedAt: NOW,
   renditions: { thumb: { url: pastel("#E9E1D3"), width: 160, height: 107 }, card: { url: pastel("#E9E1D3"), width: 480, height: 320 }, full: { url: pastel("#E9E1D3"), width: 1280, height: 853 } } };
 const sheet = {
@@ -86,7 +94,7 @@ const reservations = [
   { id: "r-1", itemId: "g-3", celebrationId: MOCK_CELEBRATION_ID, guestId: "x", guestDisplayName: "Marta Quispe", message: "¡Con cariño!", status: "PENDING_REVIEW", requestedAt: NOW, resolvedAt: null, resolvedBy: null }
 ];
 /** A provider with a paid plan and an uploaded cover (`sponsored`, `imageUrl`): the «Destacados» row of Inicio shows only those (V19, V44). */
-const card = { listingId: L1, providerSlug: "foto-altiplano", name: "Cobertura de boda", category: "FOTOGRAFIA", city: "La Paz", department: "La Paz", verified: true, sponsored: true, imageUrl: pastel("#D9E4DD"), providerId: P, providerName: "Foto Altiplano", destinations: [], summary: "Dos fotógrafos, entrega en 15 días.", priceFrom: { amountMinor: 450000, currency: "BOB" } };
+const card = { listingId: L1, providerSlug: "foto-altiplano", name: "Cobertura de boda", category: "FOTOGRAFIA", city: "La Paz", department: "La Paz", verified: true, sponsored: true, imageUrl: landscape, providerId: P, providerName: "Foto Altiplano", destinations: [], summary: "Dos fotógrafos, entrega en 15 días.", priceFrom: { amountMinor: 450000, currency: "BOB" } };
 /** GET /providers/{id}/leads/report (provider-catalog 3.10.0, `LeadReport`): the month of «Métricas», per product and button. No guest data (PF-1). */
 const noInvalid = { dup: 0, bot: 0, PREVIEW: 0, NOT_ELIGIBLE: 0, PROVIDER_SELF: 0, HOST_OR_PLANNER: 0, OTHER: 0 };
 const leadReport = (path: string) => ({
@@ -107,6 +115,15 @@ const moderationInbox = (path: string) => {
       { ...base, listingId: "55555555-5555-4555-8555-555555555555", category: "TABLEWARE", title: "Juego de copas de cristal", priceMinor: 18000, completeness: "INCOMPLETE", hidden: false, adminHiddenReason: null }];
   return { view: hidden ? "HIDDEN" : "RECENT", days: Number(query(path).get("days") ?? 7), since: "2026-10-28T15:00:00.000Z", counts: { recent: 2, hidden: 1 }, nextCursor: null, items };
 };
+/**
+ * GET /identity/admin/organizations (`AdminOrganization`): the owner is always a member, with the address the administrator reads. The
+ * mock used to answer `members: []`, so the gate approved «Owner not found in the list · Members: 0», a state the contract never gives (V98).
+ */
+const OWNER = "66666666-6666-4666-8666-666666666661";
+const organization = { id: "77777777-7777-4777-8777-777777777771", name: "Bodas La Paz", ownerUserId: OWNER, members: [
+  { userId: OWNER, email: "lucia.mamani@example.com", role: "HOST" },
+  { userId: "66666666-6666-4666-8666-666666666662", email: "diego.flores@example.com", role: "PLANNER" }
+] };
 const days = Array.from({ length: 30 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, weekday: (i + 6) % 7, available: i % 7 !== 0, remaining: 2 }));
 
 const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
@@ -143,7 +160,7 @@ const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
   // M3 · Profile: the signed-in account and its trusted devices (sample data only).
   [/^\/identity\/users\/me$/, () => ok({ id: "u-host", email: "ana@example.com", roles: ["HOST"], emailVerified: false, profile: { givenName: "Ana", familyName: "Rojas", phone: "+59171234567", country: "BO", city: "La Paz", locale: "es-BO", timeZone: "America/La_Paz", marketingOptIn: false }, termsVersion: null, termsAcceptedAt: null, marketingOptInAt: null, createdAt: "2026-10-01T12:00:00Z", updatedAt: "2026-11-01T12:00:00Z" })],
   [/^\/identity\/auth\/devices$/, () => ok({ items: [{ id: "d-1", label: "iPhone de Ana", createdAt: "2026-10-20T12:00:00Z", lastUsedAt: NOW, expiresAt: "2027-01-03T12:00:00Z", current: true }, { id: "d-2", label: null, createdAt: "2026-09-01T12:00:00Z", lastUsedAt: "2026-09-02T12:00:00Z", expiresAt: "2026-11-01T12:00:00Z", current: false }] })],
-  [/^\/identity\/admin\/organizations/, () => ok({ items: [{ id: "o-1", name: "Bodas La Paz", ownerUserId: "u-1", members: [] }] })],
+  [/^\/identity\/admin\/organizations/, () => ok({ items: [organization] })],
   [/^\/celebrations\/admin\/event-types/, () => ok({ items: [{ code: "WEDDING", status: "ACTIVE", defaultLocale: "es-BO", hostRoles: ["BRIDE", "GROOM"], enabledSections: ["story", "schedule", "venues", "rsvp"], requiredFieldsForPublish: ["title"], compatibleTemplateTags: ["wedding"], translations: [{ locale: "es-BO", name: "Boda", hostRoleLabels: { BRIDE: "Novia", GROOM: "Novio" } }] }] })],
   [/^\/celebrations\/health/, () => ok({ status: "ok" })],
   // Templates and gifts for the host

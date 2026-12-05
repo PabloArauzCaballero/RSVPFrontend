@@ -7,7 +7,7 @@ test("F7 · a host sees access denied on /admin/denuncias and no moderation requ
   page.on("request", (request) => { const { pathname } = new URL(request.url()); if (/^\/(celebrations|media)\/.*admin|^\/media\/celebrations\//.test(pathname)) asked.push(pathname); });
   await page.goto("/admin/denuncias", { waitUntil: "domcontentloaded", timeout: 120_000 });
   await expect(page.getByRole("heading", { name: "Esta sección es de otra cuenta" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("button", { name: /Abrir denuncia/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Ver la denuncia/ })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   expect(asked).toEqual([]);
 });
