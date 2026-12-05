@@ -46,14 +46,17 @@ import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.
 import { whatsappEnUS } from "../locales/en-US/whatsapp.js";
 import { whatsappEsBO } from "../locales/es-BO/whatsapp.js";
 import { whatsappPtBR } from "../locales/pt-BR/whatsapp.js";
+import { hostMessagesEnUS } from "../locales/en-US/host-messages.js";
+import { hostMessagesEsBO } from "../locales/es-BO/host-messages.js";
+import { hostMessagesPtBR } from "../locales/pt-BR/host-messages.js";
 
 /**
  * React-free entry (`@rsvp/i18n/server`): resources, locale resolution and a synchronous
  * translator. Safe in Next.js server components, where react-i18next cannot load.
  */
 
-const esBO = { ...esBOCommon, moderation: moderationEsBO, celebration: celebrationEsBO, directory: directoryEsBO, host: hostEsBO, admin: adminEsBO, landing: landingEsBO, partner: partnerEsBO, search: searchEsBO, rsvp: rsvpEsBO, guests: guestsEsBO, gifts: giftsEsBO, ...quoteEsBO, portal: portalEsBO, legal: legalEsBO, account: accountEsBO, designEditor: designEditorEsBO, welcome: welcomeEsBO, whatsapp: whatsappEsBO };
-const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrationEnUS, directory: directoryEnUS, host: hostEnUS, admin: adminEnUS, landing: landingEnUS, partner: partnerEnUS, search: searchEnUS, rsvp: rsvpEnUS, guests: guestsEnUS, gifts: giftsEnUS, ...quoteEnUS, portal: portalEnUS, legal: legalEnUS, account: accountEnUS, designEditor: designEditorEnUS, welcome: welcomeEnUS, whatsapp: whatsappEnUS };
+const esBO = { ...esBOCommon, moderation: moderationEsBO, celebration: celebrationEsBO, directory: directoryEsBO, host: hostEsBO, admin: adminEsBO, landing: landingEsBO, partner: partnerEsBO, search: searchEsBO, rsvp: rsvpEsBO, guests: guestsEsBO, gifts: giftsEsBO, ...quoteEsBO, portal: portalEsBO, legal: legalEsBO, account: accountEsBO, designEditor: designEditorEsBO, welcome: welcomeEsBO, whatsapp: whatsappEsBO, hostMessages: hostMessagesEsBO };
+const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrationEnUS, directory: directoryEnUS, host: hostEnUS, admin: adminEnUS, landing: landingEnUS, partner: partnerEnUS, search: searchEnUS, rsvp: rsvpEnUS, guests: guestsEnUS, gifts: giftsEnUS, ...quoteEnUS, portal: portalEnUS, legal: legalEnUS, account: accountEnUS, designEditor: designEditorEnUS, welcome: welcomeEnUS, whatsapp: whatsappEnUS, hostMessages: hostMessagesEnUS };
 
 /**
  * L7 · pt-BR is a GUEST language: everything a guest reads (the public invitation, RSVP, gifts, the guest marketplace, the report
@@ -71,7 +74,9 @@ const ptBR = {
   // The site's frame around a pt-BR invitation (header, footer, legal links): the page around it must not read Spanish (review of #266).
   landing: { ...landingEsBO, ...landingChromePtBR }, legal: { ...legalEsBO, links: legalLinksPtBR },
   // W1-6: choosing and opening a WhatsApp message is read by guests too (W5, W6): real Portuguese, typed against es-BO.
-  whatsapp: whatsappPtBR
+  whatsapp: whatsappPtBR,
+  // W6: the guest writes to the host on WhatsApp (guestToHost), so the namespace is real Portuguese, typed against es-BO.
+  hostMessages: hostMessagesPtBR
 };
 
 /** Every resource, by locale; tests compare their key sets. */

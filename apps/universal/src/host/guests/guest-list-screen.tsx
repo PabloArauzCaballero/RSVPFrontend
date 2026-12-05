@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Text, TextInput, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
-import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type RsvpStatus } from "@rsvp/query-hooks";
+import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type GuestListItem, type RsvpStatus } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
@@ -12,6 +12,8 @@ import { GUEST_SETTINGS_PATH } from "./settings-input";
 import { lastPageOffset } from "./paging";
 import { notYetListed } from "./recent-guests";
 import { RowEmailFooter, SelectBox, SelectionBar, SendEmailSheet } from "./email-invites-ui";
+import { GuestWhatsappPicker, WhatsappQueueSheet, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
+import { HOST_MESSAGES_PATH } from "./messages-screen";
 
 
 /** C19 · Guest list: server-side search, status filter and paging, so 500 guests stay as light as 5 (REQ-F16-01). */
@@ -74,6 +76,28 @@ function TotalsStrip({ total, confirmed, pending, declined }: { readonly total: 
   );
 }
 
+/**
+ * W6-2 and W6-6 · under a guest: the e-mail line (when that feature is on), «Abierto en WhatsApp el …» once a chat was opened, and the row's
+ * «WhatsApp» action when the guest has a number. A guest without a number has no WhatsApp action (the reason is in their detail).
+ */
+function RowFooter({ guest, timeZone, onWhatsapp, children }: { readonly guest: GuestListItem; readonly timeZone: string; readonly onWhatsapp: (() => void) | undefined; readonly children: ReactNode }): ReactNode {
+  const t = useT();
+  const hasStatus = Boolean(guest.whatsappStatus);
+  const action = guest.phone && onWhatsapp ? <TextAction label={t("whatsapp.word")} accessibilityLabel={t("hostMessages.queue.rowAction", { name: guest.name })} onPress={onWhatsapp} testID={`whatsapp-row-${guest.guestId}`} /> : null;
+  if (!children && !hasStatus && !action) return null;
+  return (
+    <View style={{ gap: spacing[1], paddingBottom: children ? 0 : spacing[2] }}>
+      {children}
+      {hasStatus || action ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1], paddingBottom: spacing[2], position: "relative", zIndex: 1 }}>
+          <WhatsappStatusLine status={guest.whatsappStatus} timeZone={timeZone} testID={`whatsapp-status-${guest.guestId}`} />
+          {action}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebrationId: string; readonly timeZone: string; readonly onNavigate: (href: string) => void }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
@@ -112,6 +136,12 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const now = useNow(waiting);
   const toggle = (guestId: string): void => setSelected((current) => { const next = new Set(current); if (next.has(guestId)) next.delete(guestId); else next.add(guestId); return next; });
   const review = (guestIds: readonly string[]): void => { setSentNote(null); setSheet({ target: { audience: "SELECTED", guestIds } }); };
+  // W6-2 · WhatsApp: the queue of the pending guests (invite or remind) and the row action for one guest.
+  const [queue, setQueue] = useState<"HOST_INVITATION" | "HOST_REMINDER" | null>(null);
+  const [rowChat, setRowChat] = useState<GuestListItem | null>(null);
+  const [chatProblem, setChatProblem] = useState<SendProblem | null>(null);
+  const problemText = useSendProblemText();
+  const toPublish = (): void => onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId));
 
   const data = list.data;
   // A page that no longer exists (guests erased from the last page) steps back to the last one instead of showing an empty list with no way out.
@@ -139,6 +169,18 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <ActionButton icon="invitation" variant="secondary" label={t("guests.email.action")} onPress={() => { setSentNote(null); setSheet({ target: null }); }} testID="send-email" />
         </View>
       )}
+      {empty || !summary || summary.pending === 0 ? null : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-queue-actions">
+          <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.invite")} onPress={() => setQueue("HOST_INVITATION")} testID="whatsapp-queue-invite" />
+          <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.remind")} onPress={() => setQueue("HOST_REMINDER")} testID="whatsapp-queue-remind" />
+        </View>
+      )}
+      {chatProblem ? (
+        <Notice kind="error">
+          <Text accessibilityRole="alert" style={styles.body} testID="row-whatsapp-problem">{problemText(chatProblem)}</Text>
+          {chatProblem === "notPublished" ? <ActionButton icon="arrow" variant="secondary" label={t("hostMessages.errors.goPublish")} onPress={toPublish} testID="row-whatsapp-publish" /> : null}
+        </Notice>
+      ) : null}
       {selecting && !off ? <SelectionBar count={selected.size} onReview={() => review([...selected])} onCancel={() => { setSelecting(false); setSelected(new Set()); }} /> : null}
       {!off && sentNote !== null ? <Notice kind="success"><Text testID="sent-note" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.sent", { count: sentNote })}</Text></Notice> : null}
       {!off && statusPage && !statusPage.complete ? <Notice><Text testID="status-truncated" style={styles.body}>{t("guests.email.statusTruncated")}</Text></Notice> : null}
@@ -180,7 +222,9 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
                       onPress={() => { if (!selecting) onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId)); else if (guest.email) toggle(guest.guestId); }}
                       detail={[guest.email ?? guest.phone, guest.allowedCompanions > 0 ? t("guests.list.companions", { count: guest.allowedCompanions }) : null].filter(Boolean).join(" · ")}
                       {...(selecting && !off ? { select: <SelectBox checked={selected.has(guest.guestId)} disabled={!guest.email} label={guest.email ? t("guests.email.select.row", { name: guest.name }) : t("guests.email.select.noEmail", { name: guest.name })} onPress={() => toggle(guest.guestId)} testID={`select-${guest.guestId}`} /> } : {})}
-                      footer={off ? undefined : <RowEmailFooter guestId={guest.guestId} name={guest.name} hasEmail={Boolean(guest.email)} row={statusByGuest.get(guest.guestId)} known={knownFor(guest.guestId)} cooldownSeconds={cooldownSeconds} now={now} timeZone={timeZone} onSend={(id) => review([id])} />} />
+                      footer={off && !guest.whatsappStatus && (!guest.phone || selecting) ? undefined : <RowFooter guest={guest} timeZone={timeZone} onWhatsapp={selecting ? undefined : () => { setChatProblem(null); setRowChat(guest); }}>
+                        {off ? null : <RowEmailFooter guestId={guest.guestId} name={guest.name} hasEmail={Boolean(guest.email)} row={statusByGuest.get(guest.guestId)} known={knownFor(guest.guestId)} cooldownSeconds={cooldownSeconds} now={now} timeZone={timeZone} onSend={(id) => review([id])} />}
+                      </RowFooter>} />
                   </View>
                 ))}
               </Stagger>
@@ -196,6 +240,8 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <FreshnessLine freshness={data.freshness} timeZone={timeZone} onRefresh={() => { void list.refetch(); void emailStatus.refetch(); }} />
         </View>
       ) : null}
+      {queue ? <WhatsappQueueSheet celebrationId={celebrationId} messageCase={queue} visible onClose={() => { setQueue(null); void list.refetch(); }} onPublish={toPublish} /> : null}
+      {rowChat ? <GuestWhatsappPicker celebrationId={celebrationId} guest={{ guestId: rowChat.guestId, name: rowChat.name, locale: rowChat.locale }} messageCase={rowChat.status === "PENDING" && rowChat.whatsappStatus ? "HOST_REMINDER" : "HOST_INVITATION"} visible onClose={() => setRowChat(null)} onProblem={setChatProblem} /> : null}
       {sheet && !off ? (
         <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => setSheet(null)} onPublish={() => { setSheet(null); onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId)); }}
           onChoose={(choice) => { if (choice === "oneByOne") { setSheet(null); setSelecting(true); setSelected(new Set()); } else setSheet({ target: choice }); }}
@@ -215,7 +261,8 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[
           { key: "import", label: t("guests.list.import"), onPress: go(HOST_ROUTES.guestImport, celebration.id) },
           { key: "groups", label: t("guests.list.groups"), onPress: go(HOST_ROUTES.guestGroups, celebration.id) },
-          { key: "settings", label: t("guests.list.settings"), testID: "guest-settings", onPress: go(GUEST_SETTINGS_PATH, celebration.id) }
+          { key: "settings", label: t("guests.list.settings"), testID: "guest-settings", onPress: go(GUEST_SETTINGS_PATH, celebration.id) },
+          { key: "messages", label: t("hostMessages.messages.entry"), testID: "guest-messages", onPress: go(HOST_MESSAGES_PATH, celebration.id) }
         ]} />
       )}>
       {({ celebration }) => <ListBody celebrationId={celebration.id} timeZone={celebration.timeZone} onNavigate={props.onNavigate} />}

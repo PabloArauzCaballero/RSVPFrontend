@@ -42,11 +42,32 @@ export interface MessagePickerProps {
   readonly onRetryLoad?: () => void;
   /** After each attempt: W6 reports `…/opened` only for "opened"; nothing is ever marked as sent. */
   readonly onResult?: (result: WhatsappOpenResult & { readonly ref: string; readonly edited: boolean }) => void;
+  /**
+   * W6 · flow (b): the backend renders the final text (it holds the guest's personal link) and builds the link (§2.1 b). Without it the
+   * picker renders and links locally, as in (a) and (c).
+   */
+  readonly server?: ServerFlow;
   readonly testID?: string;
 }
 
+/** What the person has chosen: a template, or a template text edited for this send only (with its `{variables}`, never stored). */
+export interface PickerSelection { readonly ref: string; readonly template: string | null }
 
-export function MessagePicker({ visible, onClose, messageCase, choices, defaultRef, values, phoneE164, recipientName, editable = false, state = "ready", onRetryLoad, onResult, testID = "message-picker" }: MessagePickerProps): ReactNode {
+export interface ServerFlow {
+  /** Told on every change of the choice or the edit, so the caller asks the backend for the exact text. */
+  readonly onSelection: (selection: PickerSelection) => void;
+  /** The text the backend confirms for the current selection; shown instead of the local preview once it is ready. */
+  readonly confirmed: { readonly status: "loading" | "ready" | "error"; readonly text?: string | undefined; readonly onRetry?: () => void };
+  /** Asks the backend for the link and opens it (`openWhatsapp`). */
+  readonly open: (selection: PickerSelection) => Promise<WhatsappOpenResult>;
+  /** Checks an edited template text (length and the case's variables); a message to show, or undefined. */
+  readonly editProblem: (template: string) => string | undefined;
+  /** Words for the confirmation line under the preview. */
+  readonly labels: { readonly checking: string; readonly confirmed: string; readonly failed: string; readonly retry: string };
+}
+
+
+export function MessagePicker({ visible, onClose, messageCase, choices, defaultRef, values, phoneE164, recipientName, editable = false, state = "ready", onRetryLoad, onResult, server, testID = "message-picker" }: MessagePickerProps): ReactNode {
   const t = useT();
   const { palette, styles } = useTheme();
   const groups = useMemo(() => orderChoices(choices), [choices]);
@@ -65,10 +86,20 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
   }, [visible, start?.ref]);
 
   const selected = choices.find((choice) => choice.ref === ref) ?? start;
-  const preview = selected ? previewText(selected, values, messageCase) : "";
-  const finalText = editing ? draft : preview;
+  const local = selected ? previewText(selected, values, messageCase) : "";
+  // Flow (b): the backend's exact text replaces the local one as soon as it answers; until then the local render is shown, marked as unconfirmed.
+  const preview = server?.confirmed.status === "ready" && server.confirmed.text !== undefined ? server.confirmed.text : local;
+  const finalText = editing && !server ? draft : preview;
   const count = characterCount(finalText);
-  const problem = editing ? editProblem(draft) : finalText.trim() === "" ? "empty" : undefined;
+  const serverProblem = server && editing ? server.editProblem(draft) : undefined;
+  const problem = serverProblem ? "server" : editing && !server ? editProblem(draft) : finalText.trim() === "" ? "empty" : undefined;
+  const selectedRef = selected?.ref;
+  const editedTemplate = editing ? draft : null;
+  const selection: PickerSelection | undefined = selectedRef ? { ref: selectedRef, template: editedTemplate } : undefined;
+  const onSelection = server?.onSelection;
+  useEffect(() => {
+    if (visible && selectedRef && onSelection) onSelection({ ref: selectedRef, template: editedTemplate });
+  }, [visible, selectedRef, editedTemplate, onSelection]);
   const title = result ? t("whatsapp.word") : recipientName ? t("whatsapp.picker.titleFor", { name: recipientName }) : t("whatsapp.picker.title");
 
   const open = async () => {
@@ -76,9 +107,11 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
     setBusy(true);
     const phone = phoneE164 !== null && isWhatsappPhone(phoneE164) ? phoneE164 : null;
     // An invalid recipient is a caller's error: it fails visibly with the text to copy, never a link to a wrong chat.
-    const outcome: WhatsappOpenResult = phoneE164 !== null && phone === null
-      ? { outcome: "failed", text: finalText, phoneE164: null }
-      : await openWhatsapp(whatsappLink({ phone, text: finalText }), { phoneE164: phone, text: finalText });
+    const outcome: WhatsappOpenResult = server && selection
+      ? await server.open(selection)
+      : phoneE164 !== null && phone === null
+        ? { outcome: "failed", text: finalText, phoneE164: null }
+        : await openWhatsapp(whatsappLink({ phone, text: finalText }), { phoneE164: phone, text: finalText });
     setBusy(false);
     setResult(outcome);
     onResult?.({ ...outcome, ref: selected.ref, edited: editing });
@@ -128,31 +161,30 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
             <Text style={[styles.label, { marginBottom: 0 }]}>{t("whatsapp.picker.preview")}</Text>
             <Text style={[styles.body, { fontSize: typography.fontSize.sm, fontVariant: ["tabular-nums"], color: count > WHATSAPP_TEXT_MAX ? palette.danger : palette.textMuted }]} testID={`${testID}-count`}>{t("whatsapp.picker.count", { count, max: WHATSAPP_TEXT_MAX })}</Text>
           </View>
+          {editing && server ? <PreviewBox text={preview} testID={`${testID}-preview`} /> : null}
+          {server ? <ServerLine confirmed={server.confirmed} labels={server.labels} testID={testID} /> : null}
           {editing ? (
             <View style={{ gap: spacing[2] }}>
               <Text nativeID={`${editId}-label`} style={[styles.body, { color: palette.text, fontWeight: "600" }]}>{t("whatsapp.picker.editLabel")}</Text>
               <TextInput value={draft} onChangeText={setDraft} multiline accessibilityLabel={t("whatsapp.picker.editLabel")} aria-labelledby={`${editId}-label`} aria-describedby={problem ? `${editId}-error` : `${editId}-help`} aria-invalid={problem ? true : undefined}
                 style={[styles.input, problem && styles.inputError, { minHeight: 140, paddingVertical: spacing[3], textAlignVertical: "top" }]} testID={`${testID}-edit`} />
               {problem ? (
-                <Text nativeID={`${editId}-error`} id={`${editId}-error`} accessibilityRole="alert" style={styles.help} testID={`${testID}-edit-error`}>{problem === "empty" ? t("whatsapp.picker.empty") : t("whatsapp.picker.tooLong", { count, max: WHATSAPP_TEXT_MAX })}</Text>
+                <Text nativeID={`${editId}-error`} id={`${editId}-error`} accessibilityRole="alert" style={styles.help} testID={`${testID}-edit-error`}>{serverProblem ?? (problem === "empty" ? t("whatsapp.picker.empty") : t("whatsapp.picker.tooLong", { count, max: WHATSAPP_TEXT_MAX }))}</Text>
               ) : <Text nativeID={`${editId}-help`} id={`${editId}-help`} style={[styles.body, { fontSize: typography.fontSize.sm }]}>{t("whatsapp.picker.editHelp")}</Text>}
               <SheetButton variant="secondary" icon="undo" label={t("whatsapp.picker.editReset")} onPress={() => setEditing(false)} testID={`${testID}-edit-reset`} />
             </View>
-          ) : (
-            <View aria-live="polite" accessibilityLiveRegion="polite" style={{ borderWidth: 1, borderColor: palette.border, borderRadius: radius.button, backgroundColor: palette.surfaceMuted, padding: spacing[4] }} testID={`${testID}-preview`}>
-              <Text selectable style={[styles.body, { color: palette.text }]}>{preview}</Text>
-            </View>
-          )}
+          ) : <PreviewBox text={preview} testID={`${testID}-preview`} />}
           <Text aria-live="polite" accessibilityLiveRegion="polite" style={VISUALLY_HIDDEN} testID={`${testID}-count-announce`}>{t("whatsapp.picker.countAnnounce", { count: announcedCount(count), max: WHATSAPP_TEXT_MAX })}</Text>
           {!editing ? <Text style={[styles.body, { fontSize: typography.fontSize.sm }]}>{t("whatsapp.picker.previewHint")}</Text> : null}
-          {editable && !editing ? <SheetButton variant="secondary" icon="text" label={t("whatsapp.picker.edit")} onPress={() => { setDraft(preview); setEditing(true); }} testID={`${testID}-edit-open`} /> : null}
+          {editable && !editing ? <SheetButton variant="secondary" icon="text" label={t("whatsapp.picker.edit")} onPress={() => { setDraft(server && selected ? selected.text : preview); setEditing(true); }} testID={`${testID}-edit-open`} /> : null}
         </View>
       </>
     );
   }
+  const unconfirmed = Boolean(server && server.confirmed.status !== "ready");
   const footer = !result && state === "ready" && selected ? (
     <SheetButton icon="share" label={busy ? t("whatsapp.open.opening") : t("whatsapp.open.action")} accessibilityLabel={recipientName ? t("whatsapp.open.actionFor", { name: recipientName }) : t("whatsapp.open.action")}
-      hint={t("whatsapp.open.hint")} disabled={Boolean(problem) || busy} onPress={() => { void open(); }} testID={`${testID}-open`} />
+      hint={t("whatsapp.open.hint")} disabled={Boolean(problem) || busy || unconfirmed} onPress={() => { void open(); }} testID={`${testID}-open`} />
   ) : null;
 
   return (
@@ -160,4 +192,29 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
       {body}
     </WhatsappSheet>
   );
+}
+
+/** The final text, selectable, in a polite live region (§2.10). */
+function PreviewBox({ text, testID }: { readonly text: string; readonly testID: string }): ReactNode {
+  const { palette, styles } = useTheme();
+  return (
+    <View aria-live="polite" accessibilityLiveRegion="polite" style={{ borderWidth: 1, borderColor: palette.border, borderRadius: radius.button, backgroundColor: palette.surfaceMuted, padding: spacing[4] }} testID={testID}>
+      <Text selectable style={[styles.body, { color: palette.text }]}>{text}</Text>
+    </View>
+  );
+}
+
+/** Flow (b): whether the backend has confirmed the text shown, with a retry when it could not. */
+function ServerLine({ confirmed, labels, testID }: { readonly confirmed: ServerFlow["confirmed"]; readonly labels: ServerFlow["labels"]; readonly testID: string }): ReactNode {
+  const { palette, styles } = useTheme();
+  if (confirmed.status === "loading") return <View style={{ flexDirection: "row", gap: spacing[2], alignItems: "center" }} testID={`${testID}-confirming`}><ActivityIndicator color={palette.primary} /><Text style={[styles.body, { fontSize: typography.fontSize.sm }]}>{labels.checking}</Text></View>;
+  if (confirmed.status === "error") {
+    return (
+      <View style={{ gap: spacing[2] }} testID={`${testID}-confirm-error`}>
+        <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]}>{labels.failed}</Text>
+        {confirmed.onRetry ? <SheetButton variant="secondary" icon="refresh" label={labels.retry} onPress={confirmed.onRetry} testID={`${testID}-confirm-retry`} /> : null}
+      </View>
+    );
+  }
+  return <Text style={[styles.body, { fontSize: typography.fontSize.sm }]} testID={`${testID}-confirmed`}>{labels.confirmed}</Text>;
 }

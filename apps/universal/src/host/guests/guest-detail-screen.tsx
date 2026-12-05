@@ -17,6 +17,8 @@ import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
 import { FailureNotice, RetryNotice, StatusBadge, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { GuestWhatsappPicker, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
+import type { GuestListItem, HostMessageCase } from "@rsvp/query-hooks";
 
 /**
  * C23 · Guest detail and personal link. The secret exists only in this component's state, once, and is never
@@ -145,7 +147,46 @@ function useEraseFlow(celebration: Celebration | undefined, guestId: string, onD
 }
 type EraseFlow = ReturnType<typeof useEraseFlow>;
 
-function DetailBody({ celebration, guestId, guest, link, eraser }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow }): ReactNode {
+/**
+ * W6-1 and W6-6 · «Invitar por WhatsApp» and «Recordar por WhatsApp» from the host's own WhatsApp, with the guest's personal link, and the
+ * last chat opened («Abierto en WhatsApp el …», never «Enviado»). Without a number the reason is said; there is no route to add a number
+ * to an existing guest (guest-rsvp 1.16.0 PATCH only takes the group: finding registered in bugs/catalogo).
+ */
+function WhatsappSection({ celebration, guest, row, onPublish }: { readonly celebration: Celebration; readonly guest: { readonly id: string; readonly name: string; readonly phone: string | null; readonly locale: string | null; readonly contactsHidden?: boolean }; readonly row: GuestListItem | undefined; readonly onPublish: () => void }): ReactNode {
+  const styles = useStyles();
+  const t = useT();
+  const [open, setOpen] = useState<HostMessageCase | null>(null);
+  const [problem, setProblem] = useState<SendProblem | null>(null);
+  const problemText = useSendProblemText();
+  const answered = row && row.status !== "PENDING";
+  return (
+    <View style={[styles.card, { maxWidth: 720 }]} testID="guest-whatsapp">
+      <Text accessibilityRole="header" style={styles.subtitle}>{t("hostMessages.detail.title")}</Text>
+      {guest.contactsHidden ? <Text style={styles.body}>{t("hostMessages.detail.hidden")}</Text>
+        : !guest.phone ? <Text style={styles.body} testID="guest-whatsapp-no-phone">{t("hostMessages.detail.noPhone", { name: guest.name })}</Text>
+        : (
+          <>
+            <Text style={styles.body}>{t("hostMessages.detail.intro", { name: guest.name })}</Text>
+            {answered ? <Text style={styles.muted}>{t("hostMessages.detail.answered", { name: guest.name })}</Text> : null}
+            <View style={styles.row}>
+              <ActionButton icon="share" variant={answered ? "secondary" : "primary"} label={t("hostMessages.detail.invite")} onPress={() => setOpen("HOST_INVITATION")} testID="whatsapp-invite" />
+              {answered ? null : <ActionButton icon="share" variant="secondary" label={t("hostMessages.detail.remind")} onPress={() => setOpen("HOST_REMINDER")} testID="whatsapp-remind" />}
+            </View>
+          </>
+        )}
+      <WhatsappStatusLine status={row?.whatsappStatus} timeZone={celebration.timeZone} testID="guest-whatsapp-status" />
+      {problem ? (
+        <Notice kind="error">
+          <Text accessibilityRole="alert" style={styles.body} testID="guest-whatsapp-problem">{problemText(problem)}</Text>
+          {problem === "notPublished" ? <ActionButton icon="arrow" variant="secondary" label={t("hostMessages.errors.goPublish")} onPress={onPublish} testID="guest-whatsapp-publish" /> : null}
+        </Notice>
+      ) : null}
+      {open && guest.phone ? <GuestWhatsappPicker celebrationId={celebration.id} guest={{ guestId: guest.id, name: guest.name, locale: guest.locale }} messageCase={open} visible onClose={() => setOpen(null)} onProblem={setProblem} /> : null}
+    </View>
+  );
+}
+
+function DetailBody({ celebration, guestId, guest, link, eraser, onPublish }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow; readonly onPublish: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const locale = useLocale();
@@ -171,6 +212,7 @@ function DetailBody({ celebration, guestId, guest, link, eraser }: { readonly ce
           <Text style={styles.muted}>{t("guests.detail.consent", { date: formatCelebrationDate(data.consentGivenAt, { locale, timeZone: celebration.timeZone }) })}</Text>
         </View>
       </View>
+      <WhatsappSection celebration={celebration} guest={{ id: data.id, name: data.name, phone: data.phone, locale: data.preferredLocale ?? data.locale, ...(data.contactsHidden ? { contactsHidden: true } : {}) }} row={row} onPublish={onPublish} />
       <LinkSection link={link} name={data.name} />
       <GroupSection celebrationId={celebration.id} guestId={guestId} groupId={data.groupId} />
       <FailureNotice error={eraser.erase.error} onRetry={() => eraser.setConfirm(true)} />
@@ -203,7 +245,7 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
           { key: "erase", label: t("guests.detail.erase.action"), testID: "erase-guest", destructive: true, disabled: eraser.erase.isPending, onPress: () => eraser.setConfirm(true) }
         ]} />
       ) : undefined}>
-      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
+      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} onPublish={() => props.onNavigate(withCelebration(HOST_ROUTES.publish, props.celebrationId))} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
     </CelebrationScreen>
   );
 }
