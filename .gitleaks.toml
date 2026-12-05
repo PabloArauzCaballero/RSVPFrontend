@@ -30,16 +30,16 @@ regexes = [
 ]
 
 [[rules.allowlists]]
-description = "Tokens de invitado inventados que los recorridos e2e agregan al simulador (mock.addGuest)"
+description = "Token de invitado inventado que el recorrido e2e de RSVP agrega al simulador (mock.addGuest)"
 condition = "AND"
-paths = [
-  '''^apps/seo-web/scripts/e2e-rsvp\.mjs$''',
-  '''^apps/universal/scripts/e2e-guests\.mjs$''',
-]
-regexes = [
-  '''^Fr3sh9Qw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCcDdE$''',
-  '''^Ap9pT0k3nQw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCc$''',
-]
+paths = ['''^apps/seo-web/scripts/e2e-rsvp\.mjs$''']
+regexes = ['''^Fr3sh9Qw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCcDdE$''']
+
+[[rules.allowlists]]
+description = "Token de invitado inventado que el recorrido e2e de invitados agrega al simulador (mock.addGuest)"
+condition = "AND"
+paths = ['''^apps/universal/scripts/e2e-guests\.mjs$''']
+regexes = ['''^Ap9pT0k3nQw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCc$''']
 
 [[rules.allowlists]]
 description = "Nombre de la clave de localStorage de los intentos de compra de regalos (no es un secreto)"

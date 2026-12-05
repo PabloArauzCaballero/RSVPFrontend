@@ -40,9 +40,19 @@ negativo: token nuevo con la misma forma en contract-mock.ts    → leaks found:
 negativo: el mismo valor permitido en otro archivo              → leaks found: 1 (apps/universal/test/zz-tmp.ts:1)
 ```
 
+Corrección del 2026-12-05 (VEREDICTO 641012f, revisora R5): la excepción de los recorridos e2e juntaba 2 rutas
+y 2 valores, y con `AND` permitía cada valor en cualquiera de los dos archivos. Ahora es una excepción por
+archivo con su único valor. Medido en macOS con el binario oficial 8.24.3 (darwin_arm64), desde la raíz:
+
+```
+config anterior + Fr3sh9…DdE copiado a e2e-guests.mjs           → no leaks found   (el fallo)
+config nueva    + Fr3sh9…DdE copiado a e2e-guests.mjs           → leaks found: 1
+config nueva, árbol limpio                                      → no leaks found
+```
+
 Los dos negativos se deshicieron después de medirlos (`git status` limpio salvo los archivos de este PR).
 
-No verificado aquí: la corrida en macOS de Claude en el Mac (binario darwin_arm64). Lint, typecheck,
+La corrida en macOS de Claude en el Mac (8.24.3 darwin_arm64) está arriba y en el comentario «## gitleaks» del PR. Lint, typecheck,
 unitarias y `test:visual` no aplican: no cambia código ni pantallas.
 
 ## Reversión
