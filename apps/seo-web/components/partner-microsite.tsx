@@ -5,7 +5,7 @@ import { PartnerLink, type PartnerDestination } from "@rsvp/ui-web";
 import type { Partner } from "../lib/partner";
 import { CheckMark } from "./brand/check-mark";
 import { OfflineArt } from "./brand/illustrations";
-import { categoryLabel, FACT_LEAD_KEY, offerKind, zoneName, type OfferCategory } from "@rsvp/query-hooks";
+import { categoryLabel, FACT_LEAD_KEY, hoursLines, offerKind, zoneName, type OfferCategory } from "@rsvp/query-hooks";
 import { LocationView, locationLabels } from "@rsvp/celebration-theme";
 import { guestApiBase } from "../lib/guest-client";
 import { categoryNamesOf, PROVIDER_CATEGORIES } from "../lib/providers";
@@ -31,6 +31,8 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
   const base = `/p/${encodeURIComponent(partner.slug)}`;
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
+  // V70 · the days in the page's language (`partner.hours` is es-BO text, kept for the JSON-LD and older callers).
+  const hours = hoursLines(partner.businessHours ?? partner.hours, locale);
   const heroAlt = partner.logoUrl ? t("partner.logoAlt", { name: partner.name }) : t("partner.imageAlt", { name: partner.name, category, city: partner.city });
   const jsonLd = {
     ...localBusinessJsonLd({ name: partner.name, url: `${siteUrl()}${base}`, category, offers: partner.listings.map((listing) => ({ name: listing.name, description: listing.summary, priceFrom: listing.priceFrom })) }),
@@ -108,9 +110,16 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
               <LocationView name={partner.name} lines={partner.address ? [partner.address] : []} location={{ lat: partner.point.lat, lng: partner.point.lng, source: "pin" }} labels={locationLabels(t, partner.name)} mapConfigUrl={`${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`} />
               </div>
             ) : partner.address ? <p>{partner.address}</p> : null}
-            {partner.hours.length ? <ul className="partner-hours">{partner.hours.map((line) => <li key={line}>{line}</li>)}</ul> : null}
           </section>
         </div>
+
+        {/* V70 · the hours are not coverage: their own section and heading. */}
+        {hours.length ? (
+          <section aria-labelledby="partner-hours" className="partner-section" data-testid="partner-hours">
+            <h2 id="partner-hours">{t("partner.hours")}</h2>
+            <ul className="partner-hours">{hours.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+        ) : null}
 
         {partner.gallery?.length ? <ProviderGallery pictures={partner.gallery} name={partner.name} heading={t("partner.gallery")} headingId="partner-gallery" /> : null}
 

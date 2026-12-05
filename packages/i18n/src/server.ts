@@ -129,3 +129,27 @@ export function createTranslator(locale: GuestLocale): Translate {
   translators.set(locale, translate);
   return translate;
 }
+
+/** Dotted paths, from the es-BO resource, of every value that is a list of strings (`portal.agenda.weekday`). */
+type ListPaths<T, Prefix extends string = ""> = {
+  [K in keyof T & string]: T[K] extends readonly string[] ? `${Prefix}${K}` : T[K] extends object ? ListPaths<T[K], `${Prefix}${K}.`> : never
+}[keyof T & string];
+export type TranslationListKey = ListPaths<typeof esBO>;
+
+function listAt(root: unknown, key: string): readonly string[] | undefined {
+  let node: unknown = root;
+  for (const part of key.split(".")) {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return undefined;
+    node = Reflect.get(node, part);
+  }
+  return Array.isArray(node) && node.every((item): item is string => typeof item === "string") ? node : undefined;
+}
+
+/**
+ * A list kept in the resources (the short days of the week, Sunday first), in `locale`, falling back to es-BO like `t`.
+ * The only way to read one: `t(key, { returnObjects: true })` returns a string in our `Translate` type, so each screen had to cast it.
+ * The key is typed: a path that is not a list of strings fails `tsc`.
+ */
+export function translationList(locale: GuestLocale, key: TranslationListKey): readonly string[] {
+  return listAt(resources[locale], key) ?? listAt(resources[defaultLocale], key) ?? [];
+}

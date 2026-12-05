@@ -1,4 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@rsvp/api-client";
@@ -12,7 +14,7 @@ import { OnboardingScreen, OverviewScreen, planLabel } from "../src/provider/ove
 import { AgendaScreen as PortalAgendaScreen, blackoutLabel } from "../src/provider/agenda-screen";
 import { PortalErrorNotice } from "../src/provider/errors";
 import { ServicesScreen } from "../src/provider/services-screen";
-import { AgendaScreen, CatalogScreen, OfferScreen, PartnerScreen, dayLook } from "../src/partner/partner-screens";
+import { AgendaScreen, CatalogScreen, OfferScreen, PartnerScreen, QuoteScreen, dayLook } from "../src/partner/partner-screens";
 import { SearchForm } from "../src/directory/directory-screens";
 import { AppLanguageOnly, GuestLanguage, useGuestLocale } from "../src/guest/guest-language";
 import { writeLocal } from "../src/platform/local-store";
@@ -267,6 +269,14 @@ describe("V69, V70, V74, V79 · public microsite", () => {
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Torta de bodas");
   });
 
+  it("V79 · the quote form lists each offer by its name, not by its summary", async () => {
+    renderApp(<QuoteScreen slug="dulce-sol" preselected={L1} onNavigate={() => undefined} />, publicWorld().client, GUEST);
+    const items = await screen.findByTestId("quote-items");
+    expect(items.textContent).toContain("Torta de bodas");
+    expect(items.textContent).not.toContain(card.summary);
+    expect(screen.getByTestId("quote-summary").textContent).not.toContain(card.summary);
+  });
+
   it("V69, V74 · the agenda names the zone as the portal does (one name, «hora de» once) and its legend shows a sample of each kind of day", async () => {
     renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
     await screen.findByTestId("agenda-grid");
@@ -287,6 +297,12 @@ describe("V69, V70, V74, V79 · public microsite", () => {
     renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
     const title = (await screen.findByTestId("agenda-month")).textContent ?? "";
     expect(title).toMatch(/^\p{Lu}\p{Ll}+ de \d{4}$/u);
+  });
+
+  it("inside a sentence the month keeps its lower case («Calendario de diciembre de 2026»)", async () => {
+    renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
+    const grid = await screen.findByTestId("agenda-grid");
+    expect(grid.getAttribute("aria-label")).toMatch(/^Calendario de \p{Ll}+ de \d{4}$/u);
   });
 
   it("the grid follows the contract (`CalendarDay.weekday`, 0 = Sunday, as the backend's `weekdayOf`): 1 Feb 2027, a Monday, sits under the second column", async () => {
@@ -336,6 +352,14 @@ describe("V69, V70 · shared helpers", () => {
     expect("timeZoneCity" in queryHooks).toBe(false);
   });
 
+
+  it("the portal reads the weekday list through one typed helper, with no cast (review 70ccea9)", () => {
+    const sources = ["../src/provider/microsite-screen.tsx", "../src/provider/agenda-screen.tsx"].map((file) => readFileSync(resolve(__dirname, file), "utf8"));
+    for (const source of sources) {
+      expect(source).toContain('translationList(locale, "portal.agenda.weekday")');
+      expect(source).not.toContain("returnObjects");
+    }
+  });
 
   it("hoursLines names the days in the reader's language", () => {
     const hours = { weekly: [{ weekdays: [5, 1], opens: "09:00", closes: "18:00" }] };

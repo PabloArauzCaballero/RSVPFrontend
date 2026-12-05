@@ -3,7 +3,8 @@ import { Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { spacing } from "@rsvp/design-tokens";
 import { useMicrosite, useProviderMedia, useSaveMicrosite, type Microsite, type MicrositeInput, type Provider } from "@rsvp/query-hooks";
-import { useApiClient, useT } from "../platform/providers";
+import { translationList } from "@rsvp/i18n";
+import { useApiClient, useLocale, useT } from "../platform/providers";
 import type { MapPoint } from "@rsvp/celebration-theme/model";
 import { useColors } from "@rsvp/ui";
 import { ActionButton, Field, Notice, TimeInput, ToggleChip, useStyles } from "../host/ui";
@@ -89,6 +90,7 @@ const hasAdvanced = (form: Form): boolean => ADVANCED.some((key) => { const valu
 
 function Editor({ microsite, providerId, onReload }: { readonly microsite: Microsite; readonly providerId: string; readonly onReload: () => void }): ReactNode {
   const t = useT();
+  const locale = useLocale();
   const styles = useStyles();
   const palette = useColors();
   const client = useApiClient();
@@ -112,8 +114,8 @@ function Editor({ microsite, providerId, onReload }: { readonly microsite: Micro
     setMarkedFor(toForm(microsite).line.trim());
   }, [microsite.version]);
   const set = (patch: Partial<Form>): void => { setForm((current) => ({ ...current, ...patch })); setSaved(false); };
-  const weekdayNames = t("portal.agenda.weekday", { returnObjects: true } as never) as unknown as readonly string[];
-  const dayName = (day: number): string => (Array.isArray(weekdayNames) ? weekdayNames[day] : undefined) ?? String(day);
+  const weekdayNames = translationList(locale, "portal.agenda.weekday");
+  const dayName = (day: number): string => weekdayNames[day] ?? String(day);
   const toggleDay = (day: number): void => set({ days: form.days.includes(day) ? form.days.filter((other) => other !== day) : [...form.days, day].sort((a, b) => a - b) });
   const text = (key: keyof Form): string | undefined => (errors[key] ? t(errors[key] as string) : undefined);
   const submit = (): void => {

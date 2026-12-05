@@ -3,7 +3,7 @@ import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native"
 import { ApiError } from "@rsvp/api-client";
 import { spacing, radius } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
-import { formatMinor, timeZoneName } from "@rsvp/i18n";
+import { formatMinor, monthLabel as monthName, monthPhrase, timeZoneName } from "@rsvp/i18n";
 import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
@@ -19,7 +19,6 @@ import { partnerRedirectUrl } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { PhoneField } from "../platform/phone-field";
-import { monthLabel as monthName } from "../provider/lead-report-view";
 
 /**
  * B5–B11 in the app, the mirror of the partner microsite: `/p/{slug}` (who, offers, coverage, contact after the platform
@@ -306,6 +305,8 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const book = useBookDate(client, providerId);
   // Only the first letter is raised («Noviembre de 2026»): `textTransform: "capitalize"` raised every word («Noviembre De 2026»).
   const monthLabel = monthName(month, locale);
+  // Inside a sentence the month keeps its lower case («para febrero de 2027»).
+  const monthInText = monthPhrase(month, locale);
   const dateLabel = (iso: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))));
   const days = calendar.data?.days ?? [];
@@ -341,14 +342,14 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
       {calendar.isError ? <View role="alert" style={{ gap: spacing[2] }}><Text style={s.lead}>{t("agenda.error")}</Text><ActionButton icon="refresh" label={t("agenda.retry")} onPress={() => { void calendar.refetch(); }} /></View> : null}
       {empty ? (
         <View role="status" style={[s.card, { flexDirection: "column", gap: spacing[3] }]} testID="agenda-empty">
-          <Text accessibilityRole="header" aria-level={2} style={[s.h2, { fontSize: 20 }]}>{t(`agenda.empty.${empty}Title`, { name: partner.name, month: monthLabel })}</Text>
+          <Text accessibilityRole="header" aria-level={2} style={[s.h2, { fontSize: 20 }]}>{t(`agenda.empty.${empty}Title`, { name: partner.name, month: monthInText })}</Text>
           <Text style={s.lead}>{t(`agenda.empty.${empty}Body`)}</Text>
           <ActionButton icon="arrow" label={t("agenda.empty.quote")} onPress={() => onNavigate(`${base(slug)}/cotizar`)} testID="agenda-empty-quote" />
           <ActionButton icon="calendar" variant="secondary" label={t("agenda.empty.nextMonth")} onPress={() => move(1)} testID="agenda-empty-next" />
         </View>
       ) : null}
       {calendar.data && empty !== "unpublished" ? (
-        <View role="group" aria-label={t("agenda.month", { month: monthLabel })} testID="agenda-grid">
+        <View role="group" aria-label={t("agenda.month", { month: monthInText })} testID="agenda-grid">
           <View aria-hidden style={{ flexDirection: "row" }}>{weekdays.map((name, index) => <Text key={index} style={[s.lead, { width: cell, textAlign: "center", fontSize: 12 }]}>{name}</Text>)}</View>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
             {Array.from({ length: lead }, (_, index) => <View key={`pad-${index}`} style={{ width: cell }} />)}
@@ -466,14 +467,14 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
         <Text style={s.lead}>{t("quote.itemsHelp")}</Text>
         {partner.listings.map((offer) => (
           <View key={offer.listingId} style={{ gap: spacing[1] }}>
-            <Checkbox label={`${offer.summary ?? offer.name}${offer.priceFrom ? ` · ${t("detail.priceFrom", { price: formatMinor(offer.priceFrom.amountMinor, offer.priceFrom.currency, locale) })}` : ""}`} value={selected.includes(offer.listingId)}
+            <Checkbox label={`${offer.name}${offer.priceFrom ? ` · ${t("detail.priceFrom", { price: formatMinor(offer.priceFrom.amountMinor, offer.priceFrom.currency, locale) })}` : ""}`} value={selected.includes(offer.listingId)}
               onChange={(checked) => setSelected((current) => (checked ? [...current, offer.listingId] : current.filter((id) => id !== offer.listingId)))} />
             {offer.fulfillment ? <Text style={[s.lead, { fontSize: 13 }]}>{t(`fulfillment.responsibleValue.${offer.fulfillment.responsible === "CUSTOMER" ? "CUSTOMER" : "PROVIDER"}`)} · {offer.fulfillment.coverageZones.map(zoneName).join(", ")} · {t("fulfillment.leadTimeValue", { days: offer.fulfillment.leadTimeDays })}</Text> : null}
           </View>
         ))}
         {err("listingIds") ? <Text role="alert" style={{ color: s.palette.danger, fontFamily: fonts.sans }} testID="quote-items-error">{err("listingIds")}</Text> : null}
       </View>
-      <Text accessibilityLiveRegion="polite" style={s.lead} testID="quote-summary"><Text style={{ fontWeight: "700" }}>{t("quote.summary")}</Text>: {chosen.length ? chosen.map((offer) => offer.summary ?? offer.name).join(", ") : t("quote.noneSelected")}</Text>
+      <Text accessibilityLiveRegion="polite" style={s.lead} testID="quote-summary"><Text style={{ fontWeight: "700" }}>{t("quote.summary")}</Text>: {chosen.length ? chosen.map((offer) => offer.name).join(", ") : t("quote.noneSelected")}</Text>
       <DatePicker label={t("quote.eventDate")} value={draft.eventDate} onChange={set("eventDate")} {...(err("eventDate") ? { error: err("eventDate") } : {})} testID="quote-date" />
       <Field label={t("quote.guests")} value={draft.guestCount} onChange={(value) => set("guestCount")(value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" error={err("guestCount")} testID="quote-guests" />
       <Field label={`${t("quote.budget")} ${t("quote.optional")}`} value={draft.budget} onChange={set("budget")} keyboardType="decimal-pad" help={t("quote.budgetHelp")} error={err("budget")} testID="quote-budget" />

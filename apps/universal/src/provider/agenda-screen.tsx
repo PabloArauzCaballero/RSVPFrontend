@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { Button, Chip, Stagger, useColors } from "@rsvp/ui";
 import { ApiError } from "@rsvp/api-client";
-import { formatCelebrationDate, timeZoneName } from "@rsvp/i18n";
+import { formatCelebrationDate, timeZoneName, translationList } from "@rsvp/i18n";
 import { useAvailability, useDecideBooking, useProviderBookings, useSetAvailability, type Blackout, type Provider } from "@rsvp/query-hooks";
 import type { Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -86,8 +86,8 @@ function Agenda({ provider }: { readonly provider: Provider }): ReactNode {
     });
   };
   const conflict = decide.error instanceof ApiError && decide.error.status === 409;
-  const weekdayLabels = t("portal.agenda.weekday", { returnObjects: true } as never) as unknown as readonly string[];
-  const labelOf = (day: number): string => (Array.isArray(weekdayLabels) ? weekdayLabels[day] : undefined) ?? String(day);
+  const weekdayLabels = translationList(locale, "portal.agenda.weekday");
+  const labelOf = (day: number): string => weekdayLabels[day] ?? String(day);
 
   const shownBookings = bookings.data?.pages.flatMap((page) => page.items) ?? [];
   const pending = shownBookings.filter((booking) => booking.status === "REQUESTED").length;
