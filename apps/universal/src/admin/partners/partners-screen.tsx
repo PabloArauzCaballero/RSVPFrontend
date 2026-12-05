@@ -195,9 +195,8 @@ function PartnersScreenContent({ onNavigate, params, onParams }: PartnersScreenP
       { key: "documents", label: t("admin.partners.actions.reviewDocuments"), onPress: () => open(row.id), testID: `partner-docs-${row.id}` },
       ...(row.slug ? [{ key: "microsite", label: t("admin.partners.actions.microsite"), onPress: () => onNavigate(`/p/${row.slug}`), testID: `partner-microsite-${row.id}` }] : []),
       { key: "copy", label: t("admin.partners.actions.copyId"), onPress: () => { void copyText(row.id).then((ok) => setNotice(t(ok ? "admin.partners.done.copied" : "admin.partners.done.copyFailed", { id: row.id }))); }, testID: `partner-copy-${row.id}` },
-      ownerChange
-        ? { key: "owner", label: t("admin.partners.actions.changeOwner"), onPress: () => { setNotice(null); setChangingOwner(row.id); }, testID: `partner-owner-${row.id}` }
-        : { key: "owner", label: t("admin.partners.actions.changeOwnerBlocked"), disabled: true, onPress: () => undefined, testID: `partner-owner-${row.id}` }
+      // V89 · an action the platform cannot run yet is not offered: the menu shows what the administrator can do today.
+      ...(ownerChange ? [{ key: "owner", label: t("admin.partners.actions.changeOwner"), onPress: () => { setNotice(null); setChangingOwner(row.id); }, testID: `partner-owner-${row.id}` }] : [])
     ]} />
   );
 

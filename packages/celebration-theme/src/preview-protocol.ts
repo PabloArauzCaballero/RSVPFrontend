@@ -31,6 +31,12 @@ export interface PreviewPayload {
   readonly focus?: PreviewFocus;
   /** `bare`: an editor frames the page, so the site draws the invitation alone (no site header or footer). */
   readonly chrome?: "bare";
+  /**
+   * `open` (V-E, the editors' preview): every place with a marked point shows its OpenStreetMap map with the pin already open, so the
+   * host sees at once where guests will be sent. The guest's page keeps the map behind «Ver mapa» (nothing reaches OpenStreetMap before
+   * the guest asks); the block, its words and its two actions are the same. Optional and additive: an older site ignores it.
+   */
+  readonly maps?: "open";
 }
 
 export interface PreviewFocus { readonly section: string; readonly seq: number }
@@ -52,11 +58,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** The payload when `value` has the shape of one, otherwise null: a page that is messaged by anything else draws nothing. */
 export function parsePreviewPayload(value: unknown): PreviewPayload | null {
   if (!isRecord(value)) return null;
-  const { theme, view, gallery, focus, chrome } = value;
+  const { theme, view, gallery, focus, chrome, maps } = value;
   if (!isRecord(theme) || !Array.isArray(theme["sections"]) || !isRecord(theme["palette"])) return null;
   if (!isRecord(view) || typeof view["slug"] !== "string" || typeof view["locale"] !== "string" || !isRecord(view["content"])) return null;
   if (!Array.isArray(gallery)) return null;
-  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[], ...(readFocus(focus) ?? {}), ...(chrome === "bare" ? { chrome: "bare" as const } : {}) };
+  return { theme: theme as unknown as CelebrationTheme, view: view as unknown as PublicCelebrationView, gallery: gallery as GalleryImage[], ...(readFocus(focus) ?? {}), ...(chrome === "bare" ? { chrome: "bare" as const } : {}), ...(maps === "open" ? { maps: "open" as const } : {}) };
 }
 
 /** The payload inside a `message` event's data, or null. */

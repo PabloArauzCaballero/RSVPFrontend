@@ -305,9 +305,9 @@ describe("admin · users grant role", () => {
     expect((screen.getByTestId("users-prev") as HTMLElement).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByTestId("grant-PLANNER-u-1"));
-    const dialog = (await screen.findByText("¿Dar el rol PLANNER a ana@example.com?")).closest("[role=alert]") as HTMLElement;
+    const dialog = (await screen.findByText("¿Dar el rol de Organizador a ana@example.com?")).closest("[role=alert]") as HTMLElement;
     expect(seen().some((path) => path.startsWith("PUT"))).toBe(false);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Dar rol PLANNER" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar el rol de Organizador" }));
     expect(await screen.findByText("Rol otorgado.")).toBeTruthy();
     expect(seen().filter((path) => path.startsWith("PUT"))).toHaveLength(1);
     fireEvent.click(screen.getByTestId("users-next"));
@@ -318,8 +318,8 @@ describe("admin · users grant role", () => {
     renderApp(<UsersScreen onNavigate={navigate} />, client, ADMIN);
     fireEvent.click(await screen.findByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByTestId("grant-ADMIN-u-1"));
-    const dialog = (await screen.findByText("¿Dar el rol ADMIN a ana@example.com?")).closest("[role=alert]") as HTMLElement;
-    fireEvent.click(within(dialog).getByRole("button", { name: "Dar rol ADMIN" }));
+    const dialog = (await screen.findByText("¿Dar el rol de Administrador a ana@example.com?")).closest("[role=alert]") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar el rol de Administrador" }));
     expect(await screen.findByText(/no tiene permiso para esta operación/)).toBeTruthy();
     const before = calls.length;
     type("Buscar usuario", "a".repeat(121)); fireEvent.click(screen.getByTestId("users-search-go"));

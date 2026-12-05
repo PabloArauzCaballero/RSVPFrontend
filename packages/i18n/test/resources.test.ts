@@ -66,15 +66,25 @@ describe("B6 · legal texts", () => {
 
   it("L5 · the version line shows the version and the date it took effect", async () => {
     const { legalVersionLine } = await import("../src/index.js");
-    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-01 · Vigente desde el 1 de diciembre de 2026");
-    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-01 · In effect since December 1, 2026");
+    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-04 · Vigente desde el 4 de diciembre de 2026");
+    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-04 · In effect since December 4, 2026");
   });
 
   it("L5 · sign-up can only send a dated release as termsVersion, never a draft", async () => {
     const { acceptedLegalVersion } = await import("../src/index.js");
-    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-01");
+    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-04");
     const fake = (version: string) => (key: string) => key === "legal.version" ? version : key;
     for (const version of ["2026-12-01-borrador", "Borrador-2026", "legal.version", ""]) expect(() => acceptedLegalVersion(fake(version))).toThrow(/cannot be accepted/);
+  });
+
+  it("PF-10 · the privacy policy says the host's editor opens the map on its own (decision of 2026-12-04, issue #288)", () => {
+    // The editor shows the marked place's OpenStreetMap map without a tap (FE #290); the policy must say so beside «Ver mapa».
+    expect(createTranslator("es-BO")("legal.privacy.sections.sharing.body")).toContain(
+      "que reciben tu IP. En el editor de la invitación, el mapa del lugar marcado se abre solo, así que el dispositivo del anfitrión lo descarga sin tocar «Ver mapa»."
+    );
+    expect(createTranslator("en-US")("legal.privacy.sections.sharing.body")).toContain(
+      "which receive your IP. In the invitation editor, the map of the marked place opens on its own, so the host's device downloads it without tapping «Show map»."
+    );
   });
 
   it("L5 · marks the missing legal details and splits a text around them", async () => {

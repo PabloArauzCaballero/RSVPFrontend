@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_MAP_CONFIG, directionsHref, openMapHref, placeSearchHref, readMapConfig, type CelebrationLocation, type MapConfig } from "../location.js";
 
 /**
@@ -9,6 +9,13 @@ import { DEFAULT_MAP_CONFIG, directionsHref, openMapHref, placeSearchHref, readM
  * (OpenStreetMap's directions, built from the coordinates) and «Copiar dirección». No link of the host is ever followed.
  * Text arrives already translated: a function cannot cross from a server component to this one.
  */
+
+/**
+ * Whether a place's map starts open. The guest's page leaves it closed (the default: OpenStreetMap is contacted only when the guest
+ * asks). The editors' preview opens it (`maps: "open"` of the preview protocol), so the host sees the pin without a tap. Only the first
+ * state changes: «Ocultar mapa» still closes it.
+ */
+export const MapsOpenByDefault = createContext(false);
 
 const LazyMap = lazy(() => import("./leaflet-map.js").then((module) => ({ default: module.LeafletMap })));
 const CONFIG_DEADLINE_MS = 4000;
@@ -43,7 +50,8 @@ async function loadConfig(url: string | undefined): Promise<MapConfig> {
 }
 
 export function LocationView({ name, lines, location, labels, mapConfigUrl }: LocationViewProps): ReactNode {
-  const [open, setOpen] = useState(false);
+  const openByDefault = useContext(MapsOpenByDefault);
+  const [open, setOpen] = useState(openByDefault);
   const [config, setConfig] = useState<MapConfig | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");

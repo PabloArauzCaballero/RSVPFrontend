@@ -26,7 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light dark" };
+/**
+ * V34 · `viewport-fit=cover`: without it iOS reports every `env(safe-area-inset-*)` as 0, so the fixed dock of the invitation and the pinned
+ * RSVP buttons could sit on the home indicator. With it the page draws edge to edge and globals.css keeps the frame inside the safe area.
+ */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", colorScheme: "light dark" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { t, lang } = await siteDocument();

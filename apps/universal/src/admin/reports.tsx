@@ -30,12 +30,15 @@ function useTarget(): (element: ElementRef | null | undefined) => string {
   return (element) => (!element ? t("moderation.admin.target.page") : isMusic(element) ? t("moderation.admin.target.music") : t(`moderation.admin.target.kinds.${element.kind}`));
 }
 
-/** The element's own id, as secondary data: it tells two photos apart. The page and the music need none. */
+/**
+ * The element's own id, as secondary data inside a report: it tells two photos of the same invitation apart. Only its first characters,
+ * which are enough to compare (V86); the queue does not show it at all. The page and the music need none.
+ */
 function ElementReference({ element }: { readonly element: ElementRef | null | undefined }): ReactNode {
   const t = useT();
   const styles = useStyles();
   if (!element || isMusic(element)) return null;
-  return <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{t("moderation.admin.reference", { id: element.id })}</Text>;
+  return <Text style={styles.muted}>{t("moderation.admin.reference", { id: element.id.slice(0, 8) })}</Text>;
 }
 
 /** `celebration.status` is an open string in the contract, and the trail can carry an action the vendored enum does not list yet. */
@@ -51,13 +54,13 @@ function ReportRow({ report, onOpen, takeFocus, onFocused }: { readonly report: 
   const button = useRef<View>(null);
   useEffect(() => { if (takeFocus) { moveFocus(button.current); onFocused(); } }, [takeFocus, onFocused]);
   return (
-    <View style={{ gap: spacing[3], paddingVertical: spacing[6] }} accessibilityLabel={report.slug}>
+    // V86 · a report is titled by what was reported and why («Una imagen · Contenido sexual»); the invitation's address is the context below it.
+    <View style={{ gap: spacing[3], paddingVertical: spacing[6] }} accessibilityLabel={`${target(report.element)} · ${t(`moderation.reasons.${report.reason}`)}`}>
       <View style={[styles.row, { justifyContent: "space-between", flexWrap: "nowrap" }]}>
-        <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1, flexShrink: 1, overflowWrap: "anywhere" } as object]}>{report.slug}</Text>
+        <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1, flexShrink: 1 }]}>{`${target(report.element)} · ${t(`moderation.reasons.${report.reason}`)}`}</Text>
         <Chip tone={tone(report.status)}>{t(`moderation.admin.state.${report.status}`)}</Chip>
       </View>
-      <Text style={styles.muted}>{t("moderation.admin.row", { target: target(report.element), reason: t(`moderation.reasons.${report.reason}`), when: stamp(report.createdAt) })}</Text>
-      <ElementReference element={report.element} />
+      <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{t("admin.reportRow.invitation", { slug: report.slug, when: stamp(report.createdAt) })}</Text>
       <ActionButton buttonRef={button} variant="secondary" label={t("moderation.admin.open")} accessibilityLabel={t("moderation.admin.openNamed", { target: target(report.element), reason: t(`moderation.reasons.${report.reason}`) })} onPress={onOpen} testID={`report-open-${report.id}`} />
     </View>
   );
@@ -196,7 +199,7 @@ function ReportsScreenContent({ onNavigate }: Nav): ReactNode {
       {open ? <ReportDetailView reportId={open.id} slug={open.slug} onBack={() => { setReturnTo(open.id); setOpen(null); }} /> : (
         <Stack>
           <View ref={intro}><PageIntro>{t("moderation.admin.intro")}</PageIntro></View>
-          <ChoiceGroup fill label={t("admin.common.filter")} value={status} onChange={(next) => { setShown(PAGE); setReturnTo(null); setStatus(next); }} choices={REPORT_STATUSES.map((value) => ({ value, label: t(`moderation.admin.statuses.${value}`) }))} />
+          <ChoiceGroup label={t("admin.common.filter")} value={status} onChange={(next) => { setShown(PAGE); setReturnTo(null); setStatus(next); }} choices={REPORT_STATUSES.map((value) => ({ value, label: t(`moderation.admin.statuses.${value}`) }))} />
           <QueryBoundary query={queue} illustration={status === "OPEN" ? "nothingPending" : "emptySearch"} {...(status === "OPEN" ? { emptyTitle: t("admin.common.allClearTitle") } : {})} empty={t("moderation.admin.empty", { status: t(`moderation.admin.statuses.${status}`).toLowerCase() })}>
             {(data) => <>
               {data.items.length >= REPORT_QUEUE_LIMIT ? <Text style={styles.muted} testID="reports-truncated">{t("moderation.admin.truncated", { count: REPORT_QUEUE_LIMIT })}</Text> : null}

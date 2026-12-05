@@ -26,6 +26,13 @@ describe("P10 · the preview message between the app and the site", () => {
     }
     expect(parsePreviewPayload(payload)).not.toHaveProperty("focus");
   });
+  it("V-E · an editor may ask for the places' maps already open (maps: open); anything else is ignored", () => {
+    expect(parsePreviewPayload({ ...payload, maps: "open" })?.maps).toBe("open");
+    expect(parsePreviewPayload({ ...payload, maps: "closed" })).not.toHaveProperty("maps");
+    expect(parsePreviewPayload({ ...payload, maps: true })).not.toHaveProperty("maps");
+    expect(parsePreviewPayload(payload)).not.toHaveProperty("maps");
+  });
+
   it("L4 · an editor may ask for the invitation alone (chrome: bare); anything else is ignored", () => {
     expect(parsePreviewPayload({ ...payload, chrome: "bare" })?.chrome).toBe("bare");
     expect(parsePreviewPayload({ ...payload, chrome: "none" })).not.toHaveProperty("chrome");

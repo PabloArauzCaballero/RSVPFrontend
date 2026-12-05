@@ -44,9 +44,11 @@ describe("the queue", () => {
   it("shows a skeleton while it loads, then each report with its target, reason and moment", async () => {
     const { client } = fakeClient(queue([REPORT, MUSIC_REPORT]));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText("ana-y-luis")).toBeTruthy();
-    expect(screen.getByText(/Toda la invitación · Spam · /)).toBeTruthy();
-    expect(screen.getByText(/La música · Derechos de autor · /)).toBeTruthy();
+    // V86 · a report is titled by what was reported and why; the invitation's address and the moment go below.
+    expect(await screen.findByRole("heading", { name: "Toda la invitación · Spam" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "La música · Derechos de autor" })).toBeTruthy();
+    expect(screen.getAllByText(/^Invitación \/c\/[a-z-]+ · /).length).toBe(2);
+    expect(screen.queryByRole("heading", { name: "ana-y-luis" })).toBeNull();
   });
 
   it("says plainly that nothing is open, and asks for the state chosen", async () => {
@@ -63,7 +65,7 @@ describe("the queue", () => {
     const retry = await screen.findByTestId("admin-retry");
     fail = false;
     fireEvent.click(retry);
-    expect(await screen.findByText("ana-y-luis")).toBeTruthy();
+    expect(await screen.findByText(/^Invitación \/c\/ana-y-luis · /)).toBeTruthy();
   });
 });
 
@@ -222,13 +224,15 @@ describe("no contract value reaches the screen untranslated", () => {
   const ELEMENT_REPORT = { ...REPORT, element: { kind: "IMAGE", id: "img-123456789" } };
   const detailWith = (patch: object): Record<string, Handler> => withDetail({ ...queue([ELEMENT_REPORT]), "GET /celebrations/admin/reports/r-1": () => ({ ...DETAIL, report: ELEMENT_REPORT, ...patch }) });
 
-  it("names the kind of element in words and keeps its id as a secondary reference", async () => {
+  it("names the kind of element in words; its id is not in the queue and only its first characters in the report (V86)", async () => {
     const { client } = fakeClient(detailWith({}));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText(/^Una imagen · Spam · /)).toBeTruthy();
-    expect(screen.getByText("Referencia interna: img-123456789")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Una imagen · Spam" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/img-|Referencia interna/);
     await openDetail("Ver la denuncia: Una imagen · Spam");
     expect(screen.getByText("Una imagen · Spam")).toBeTruthy();
+    expect(screen.getByText("Referencia interna: img-1234")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("img-123456789");
     expect(document.body.textContent).not.toMatch(/IMAGE|Elemento/);
   });
 
@@ -254,10 +258,11 @@ describe("no contract value reaches the screen untranslated", () => {
   it("says the same in en-US", async () => {
     const { client } = fakeClient(detailWith({}));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN, "en-US");
-    expect(await screen.findByText(/^An image · Spam · /)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "An image · Spam" })).toBeTruthy();
+    expect(screen.getByText(/^Invitation \/c\/ana-y-luis · /)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "View report: An image · Spam" }));
     expect(await screen.findByText("Celebration status: published")).toBeTruthy();
-    expect(screen.getByText("Internal reference: img-123456789")).toBeTruthy();
+    expect(screen.getByText("Internal reference: img-1234")).toBeTruthy();
   });
 });
 
@@ -276,7 +281,7 @@ describe("a queue longer than one page", () => {
   it("says nothing with 99", async () => {
     const { client } = fakeClient(queue(many(99)));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    await screen.findByText("celebracion-0");
+    await screen.findByText(/^Invitación \/c\/celebracion-0 · /);
     expect(screen.queryByTestId("reports-truncated")).toBeNull();
   });
 });

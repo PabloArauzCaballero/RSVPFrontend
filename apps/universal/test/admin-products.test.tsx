@@ -49,6 +49,9 @@ describe("R8b · inbox", () => {
     expect(within(screen.getByTestId(`product-${B}`)).getByText("Destacado")).toBeTruthy();
     expect(screen.getAllByText(/Proveedor: Flores Sol/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Bs\s?150/).length).toBeGreaterThan(0);
+    // V83 · the category in words from the catalog, never its code.
+    expect(within(screen.getByTestId(`product-${A}`)).getByText(/^Flores · /)).toBeTruthy();
+    expect(within(screen.getByTestId(`product-${A}`)).queryByText(/FLORES/)).toBeNull();
     const first = inboxCalls(calls)[0];
     expect(first?.get("view")).toBe("RECENT");
     expect(first?.get("limit")).toBe("50");
@@ -68,8 +71,11 @@ describe("R8b · inbox", () => {
     expect(inboxCalls(calls).at(-1)?.get("view")).toBe("HIDDEN");
   });
 
-  it("filters go to the server: category, featured, window; an invalid provider id is refused in place", async () => {
-    const { calls } = render(base());
+  it("filters go to the server: category, featured, window; the provider is found by name on the server and never typed as an id (V83)", async () => {
+    const partners = (call: { readonly url: string }) => (new URLSearchParams(call.url.split("?")[1]).get("q") === "flores"
+      ? { items: [{ id: PROVIDER, name: "Flores Sol" }], page: 0, pageSize: 5, total: 1 }
+      : { items: [], page: 0, pageSize: 5, total: 0 });
+    const { calls } = render(base({ "GET /providers/admin/partners": partners }));
     await screen.findByText("Ramo de rosas");
     fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "TORTAS" } });
     await waitFor(() => expect(inboxCalls(calls).at(-1)?.get("category")).toBe("TORTAS"));
@@ -77,14 +83,27 @@ describe("R8b · inbox", () => {
     await waitFor(() => expect(inboxCalls(calls).at(-1)?.get("featured")).toBe("true"));
     fireEvent.change(screen.getByLabelText("Publicados en los últimos"), { target: { value: "30" } });
     await waitFor(() => expect(inboxCalls(calls).at(-1)?.get("days")).toBe("30"));
+    // Opening the filters asks Partners for nothing; an empty search cannot be sent.
+    expect(calls.some((call) => call.path === "/providers/admin/partners")).toBe(false);
+    expect(screen.getByTestId("products-provider-search").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText("Escribe el nombre, la razón social o el NIT y elige al proveedor de la lista.")).toBeTruthy();
     const before = inboxCalls(calls).length;
-    fireEvent.change(screen.getByLabelText("Proveedor"), { target: { value: "no-es-uuid" } });
-    expect(await screen.findByText(/Usa un identificador válido/)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("products-provider-apply"));
+    fireEvent.change(screen.getByLabelText("Proveedor"), { target: { value: "nadie" } });
+    fireEvent.click(screen.getByTestId("products-provider-search"));
+    expect(await screen.findByText("Ningún proveedor coincide con «nadie».")).toBeTruthy();
     expect(inboxCalls(calls)).toHaveLength(before);
-    fireEvent.change(screen.getByLabelText("Proveedor"), { target: { value: PROVIDER } });
-    fireEvent.click(screen.getByTestId("products-provider-apply"));
+    fireEvent.change(screen.getByLabelText("Proveedor"), { target: { value: "flores" } });
+    fireEvent.click(screen.getByTestId("products-provider-search"));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver los productos de Flores Sol" }));
     await waitFor(() => expect(inboxCalls(calls).at(-1)?.get("providerId")).toBe(PROVIDER));
+    const searches = calls.filter((call) => call.path === "/providers/admin/partners").map((call) => new URLSearchParams(call.url.split("?")[1]));
+    expect(searches.map((params) => [params.get("q"), params.get("pageSize")])).toEqual([["nadie", "5"], ["flores", "5"]]);
+    expect(screen.getByText("Solo productos de Flores Sol")).toBeTruthy();
+    expect(document.body.textContent).not.toContain(PROVIDER);
+    fireEvent.click(screen.getByTestId("products-provider-remove"));
+    // The read without a provider is still cached (same filters as before choosing one), so the list comes back without a new request.
+    await waitFor(() => expect(screen.queryByTestId("products-provider-chosen")).toBeNull());
+    expect(screen.getByText("Ramo de rosas")).toBeTruthy();
     fireEvent.click(screen.getByTestId("products-clear"));
     await waitFor(() => expect(screen.queryByTestId("products-clear")).toBeNull());
     expect((screen.getByLabelText("Proveedor") as HTMLInputElement).value).toBe("");
@@ -402,13 +421,13 @@ describe("R8b · writes in flight and wrong answers", () => {
       [`PUT /providers/admin/listings/${A}/featured`]: () => new HttpFailure(404)
     }));
     fireEvent.click(await screen.findByRole("switch", { name: "Destacar Ramo de rosas" }));
-    expect(await screen.findByText(/el elemento ya no existe/)).toBeTruthy();
+    expect(await screen.findByText(/puede que ya no exista/)).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Destacar Ramo de rosas" }));
     await waitFor(() => expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2));
     fireEvent.click(screen.getByRole("tab", { name: /Ocultos/ }));
     fireEvent.click(await screen.findByTestId(`product-show-${B}`));
     await waitFor(() => expect(calls.filter((call) => call.path === `/providers/admin/listings/${B}/show`)).toHaveLength(1));
-    expect((await screen.findAllByText(/el elemento ya no existe/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/puede que ya no exista/)).length).toBeGreaterThan(0);
   });
 
   it("422 FEATURED_PRODUCT_ONLY on «Destacar» has its own copy", async () => {

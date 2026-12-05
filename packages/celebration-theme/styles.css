@@ -231,8 +231,9 @@ html:has(.celebration-gallery-dialog[open]) { overflow: hidden; }
    --------------------------------------------------------------------------------------------------------------------- */
 .celebration-design { overflow-x: clip; }
 .celebration { --cd-line: var(--celebration-line, color-mix(in srgb, var(--celebration-text) 30%, var(--celebration-canvas))); }
-/* The bar covers the foot of the page on the phone: the whole document (footer included) ends above it. */
-body:has(.cdesign-dock) { padding-bottom: 5.5rem; }
+/* The bar covers the foot of the page on the phone: the whole document (footer included) ends above it.
+   V34 · The dock grows by the home-indicator inset (its own padding below), so the room left for it grows by the same amount. */
+body:has(.cdesign-dock) { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 .celebration-design h1 { font-size: calc(clamp(2.4rem, 8vw, 4.75rem) * var(--celebration-heading-scale)); font-weight: 600; line-height: 1.02; }
 .celebration-design .cdesign-heading { font-size: calc(clamp(1.4rem, 3.4vw, 1.9rem) * var(--celebration-heading-scale)); color: var(--celebration-text); margin: 0; }
 .celebration-design .cdesign-page-title { width: min(100%, var(--celebration-max-width)); margin: calc(var(--celebration-gap) / 2) auto .5rem; padding-inline: var(--celebration-space); box-sizing: border-box; }
@@ -374,7 +375,7 @@ body:has(.cdesign-dock) { padding-bottom: 5.5rem; }
 .celebration-design .cdesign-page[data-page-kind="section"] .cdesign-el[data-block="illustration"] { max-width: 4.5rem; }
 
 /* Focus is never hidden under the dock (WCAG 2.4.11, P22): the page scrolls a focused element clear of the bottom bar on the phone and of the header on the desktop. */
-html:has(.cdesign-dock) { scroll-padding-bottom: 6rem; }
+html:has(.cdesign-dock) { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 @media (min-width: 56.25rem) { html:has(.cdesign-dock) { scroll-padding-bottom: 0; scroll-padding-top: 5rem; } }
 /* One row of section links on the phone (scrolls sideways) instead of three, so the cover stays in the first screen. */
 @media (max-width: 56.1875rem) {
