@@ -62,10 +62,13 @@ function InboxBody({ celebrationId, timeZone, onSeeList }: { readonly celebratio
   if (reservations.isError) return <RetryNotice error={reservations.error} onRetry={() => { void reservations.refetch(); }} />;
   const open = reservations.data.items.filter((entry) => entry.status === "PENDING_REVIEW");
   const conflict = decide.error instanceof ApiError && decide.error.status === 409;
+  // V48 · a reservation whose gift is not in the list (still loading, the list failed or the gift was deleted) says so in words, never with a piece of its id.
+  const missingGift = gifts.isPending ? "host.giftInbox.giftLoading" : gifts.isError ? "host.giftInbox.giftUnknown" : "host.giftInbox.giftGone";
   return (
     <View style={{ gap: spacing[4] }}>
       {notice ? <Notice kind={notice.kind}><Text style={styles.body}>{notice.text}</Text></Notice> : null}
       {decide.isError && !conflict ? <GiftErrorNotice error={decide.error} /> : null}
+      {gifts.isError ? <Notice><Text style={styles.body}>{t("host.giftInbox.listFailed")}</Text><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void gifts.refetch(); }} testID="retry-gift-names" /></Notice> : null}
       {open.length === 0 ? (
         <EmptyState illustration="success" title={t("gifts.host.inbox.emptyTitle")} body={t("gifts.host.inbox.emptyBody")} action={<ActionButton icon="arrow" variant="secondary" label={t("gifts.host.inbox.emptyAction")} onPress={onSeeList} testID="back-to-list" />} />
       ) : (
@@ -75,7 +78,7 @@ function InboxBody({ celebrationId, timeZone, onSeeList }: { readonly celebratio
             const busy = decide.isPending && decide.variables?.reservationId === reservation.id ? decide.variables.decision : null;
             return (
               <Row key={reservation.id} first={index === 0} testID={`reservation-${reservation.id}`}>
-                <Text style={styles.itemTitle}>{t("gifts.host.inbox.gift", { title: gift?.title ?? reservation.itemId.slice(0, 8) })}</Text>
+                <Text style={styles.itemTitle}>{gift ? t("gifts.host.inbox.gift", { title: gift.title }) : t(missingGift)}</Text>
                 <Requester reservation={reservation} celebrationId={celebrationId} />
                 {reservation.message ? <Text style={styles.muted}>“{reservation.message}”</Text> : null}
                 <Text style={styles.muted}>{t("gifts.host.inbox.requestedAt", { date: formatCelebrationDate(reservation.requestedAt, { locale, timeZone }) })}</Text>

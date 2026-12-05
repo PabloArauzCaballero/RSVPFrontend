@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import { Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import type { CelebrationTheme, GalleryImage, PreviewFocus, PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { radius } from "@rsvp/design-tokens";
 import { useT } from "../platform/providers";
 import { useColors } from "@rsvp/ui";
 import { InvitationPreview } from "./invitation-preview";
-import { ChoiceGroup } from "./ui";
+import { ChoiceGroup, useStyles } from "./ui";
 
 /**
  * The invitation as guests see it, framed at a device width and scaled down to fit the space it has. Shared by the
@@ -16,6 +16,16 @@ export const DEVICE_WIDTHS = { mobile: 360, tablet: 768, desktop: 1280 } as cons
 export type Device = keyof typeof DEVICE_WIDTHS;
 const DEVICES = Object.keys(DEVICE_WIDTHS) as Device[];
 const FRAME_HEIGHT: Readonly<Record<Device, number>> = { mobile: 560, tablet: 520, desktop: 480 };
+
+/**
+ * V57 · below this scale a frame cannot be read (a 1280 px page on a 390 pt phone is shown at 27 %): that size is not offered there.
+ * The phone always is. The side margins of the screen are taken off the window's width.
+ */
+export const MIN_READABLE_SCALE = 0.4;
+const SCREEN_GUTTERS = 32;
+export function readableDevices(windowWidth: number): readonly Device[] {
+  return DEVICES.filter((device) => device === "mobile" || fitScale(DEVICE_WIDTHS[device], windowWidth - SCREEN_GUTTERS) >= MIN_READABLE_SCALE);
+}
 
 /** How much a device-wide frame shrinks to fit `available` pixels (never grows past real size). */
 export function fitScale(deviceWidth: number, available: number | null): number {
@@ -44,12 +54,19 @@ export function PreviewFrame({ device, theme, view, gallery = [], label, height,
 
 export function PreviewStage({ theme, view, gallery, label, device, onDevice, switcher = true, height, fitHeight, decorative = false, focus, bare = false, maps }: { readonly decorative?: boolean; readonly focus?: PreviewFocus; readonly bare?: boolean; readonly maps?: "open"; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly label: string; readonly device?: Device; readonly onDevice?: (device: Device) => void; readonly switcher?: boolean; readonly height?: number; readonly fitHeight?: number }): ReactNode {
   const t = useT();
+  const styles = useStyles();
+  const { width: windowWidth } = useWindowDimensions();
   const [own, setOwn] = useState<Device>("mobile");
-  const current = device ?? own;
+  const offered = readableDevices(windowWidth);
+  // With the switcher, a size chosen on a wider window (or rotated) that this one cannot show readably falls back to the phone. Without it the
+  // caller chose the size (the design editor's «Escritorio» canvas): that choice is shown as asked, scaled down, never swapped in silence.
+  const wanted = device ?? own;
+  const current = !switcher || offered.includes(wanted) ? wanted : "mobile";
   const choose = (next: Device): void => { setOwn(next); onDevice?.(next); };
   return (
     <View style={{ gap: 12 }}>
-      {switcher ? <ChoiceGroup label={t("host.preview.device")} value={current} onChange={choose} choices={DEVICES.map((value) => ({ value, label: `${t(`host.preview.devices.${value}`)} · ${DEVICE_WIDTHS[value]} px` }))} /> : null}
+      {switcher ? <ChoiceGroup label={t("host.preview.device")} value={current} onChange={choose} choices={offered.map((value) => ({ value, label: t(`host.preview.devices.${value}`) }))} /> : null}
+      {switcher && offered.length < DEVICES.length ? <Text style={styles.muted}>{t("host.preview.widerScreen")}</Text> : null}
       <PreviewFrame device={current} theme={theme} view={view} {...(gallery ? { gallery } : {})} label={label} {...(height ? { height } : {})} {...(fitHeight ? { fitHeight } : {})} decorative={decorative} bare={bare} {...(focus ? { focus } : {})} {...(maps ? { maps } : {})} />
     </View>
   );

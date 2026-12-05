@@ -1,0 +1,32 @@
+[
+ {
+  "shot": "invitados-atrasado",
+  "ids": "V58",
+  "variant": "390-claro",
+  "file": "invitados-atrasado--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "respuestas-atrasado",
+  "ids": "V58",
+  "variant": "390-claro",
+  "file": "respuestas-atrasado--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-general",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "editor-general--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ }
+]
