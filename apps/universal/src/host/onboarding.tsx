@@ -15,6 +15,7 @@ import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice, eventDateErrorKey } from "./celebration-errors";
 import { LIMITS, overLimit, slugProblem } from "./limits";
 import { extraFields, fieldLabel } from "./content-editor";
+import { zoneLabel } from "./local-time";
 import { CenteredActions, LoadFailed } from "./load-failed";
 import { previewView, type PreviewSource } from "./preview-model";
 import { PreviewFrame } from "./preview-stage";
@@ -62,10 +63,8 @@ export function defaultCurrency(timeZone: string): string {
   return ZONE_CURRENCY[timeZone] ?? CURRENCIES[0];
 }
 
-/** "America/La_Paz" → "La Paz": the city is what a host recognises. */
-export function zoneLabel(zone: string): string {
-  return (zone.split("/").pop() ?? zone).replaceAll("_", " ");
-}
+/** Re-exported: the host tests import it from here. */
+export { zoneLabel };
 
 function zoneChoices(): string[] {
   const device = deviceTimeZone();

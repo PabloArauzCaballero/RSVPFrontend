@@ -73,7 +73,7 @@ function Deliveries({ celebrationId, timeZone }: { readonly celebrationId: strin
             <View key={delivery.id} role="listitem" testID={`delivery-${delivery.id}`} style={{ gap: 2 }}>
               <Text style={styles.label}>{t(`guests.push.delivery.${delivery.status}`)}</Text>
               <Text style={styles.muted}>{t("guests.push.attempts", { count: delivery.attempts, date: formatCelebrationDate(delivery.availableAt, { locale, timeZone }) })}</Text>
-              {delivery.lastError ? <Text style={styles.muted}>{t("guests.push.lastError", { detail: delivery.lastError })}</Text> : null}
+              {delivery.lastError ? <Text style={styles.muted}>{t(deliveryProblem(delivery.lastError))}</Text> : null}
             </View>
           ))}
         </View>
@@ -81,6 +81,14 @@ function Deliveries({ celebrationId, timeZone }: { readonly celebrationId: strin
       <View style={styles.row}><ActionButton icon="refresh" variant="secondary" label={t("guests.notifications.refresh")} busy={deliveries.isFetching && !deliveries.isPending} onPress={() => { void deliveries.refetch(); }} testID="refresh-deliveries" /></View>
     </Section>
   );
+}
+
+/**
+ * V61 · what went wrong with a push, in the host's words. The push service's own error text («DeviceNotRegistered: "ExponentPushToken[…]"…»)
+ * is for support, never for the screen: a phone that is no longer registered says so, anything else gets one general sentence.
+ */
+export function deliveryProblem(lastError: string): string {
+  return /DeviceNotRegistered/i.test(lastError) ? "guests.push.problem.deviceGone" : "guests.push.problem.other";
 }
 
 /** Permission, registration and devices, lifted to the screen: the header owns the one action ("Activar avisos push" or "Abrir ajustes"), the body explains the state. */

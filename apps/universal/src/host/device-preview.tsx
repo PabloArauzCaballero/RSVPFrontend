@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Linking, Platform, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { useAutoTranslations, useCelebrationDesign, useMediaAssets, useTemplate, type Celebration, type MediaAsset, type TranslatedEventType } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -69,9 +69,9 @@ function Preview({ celebration, eventType, device, setDevice, gallery, locale, o
       {celebration.status === "PUBLISHED" ? null : <Enter from="up"><Notice>{t("host.preview.notPublished")}</Notice></Enter>}
       {designNotice ? <Notice><Text style={styles.body}>{t(`host.preview.${designNotice}`)}</Text><ActionButton icon="arrow" variant="secondary" label={t("host.preview.publishDesign")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.design, celebration.id))} testID="preview-publish-design" /></Notice> : null}
       {celebration.supportedLocales.length > 1 ? <ChoiceGroup label={t("host.preview.language")} value={viewLocale} onChange={setViewLocale} choices={celebration.supportedLocales.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} /> : null}
+      {/* V57 · in the flow above the invitation, not stuck to the bottom: there the screen's own fixed button covered it. */}
+      <View style={{ gap: spacing[2] }}><CustomizeButton customize={customize} variant="secondary" testID="preview-customize" /></View>
       <PreviewStage theme={theme} view={previewView(celebration, eventType, viewLocale, auto.data?.locales.find((entry) => entry.locale === viewLocale))} gallery={images} label={t("host.preview.frame")} device={device} onDevice={setDevice} />
-      {/* Always within reach: it sticks to the bottom of the screen while the invitation scrolls. */}
-      <View style={Platform.OS === "web" ? ({ position: "sticky", bottom: spacing[3], zIndex: 5, gap: spacing[2] } as object) : { gap: spacing[2] }}><CustomizeButton customize={customize} variant="primary" testID="preview-customize" /></View>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Stagger, useColors } from "@rsvp/ui";
 import { buildCateringCsv, buildRsvpReportCsv, hostGuestsApi, CATERING_COLUMNS, RSVP_REPORT_COLUMNS, useGuestList, useGuestSummary, useHostRsvps, type RsvpStatus } from "@rsvp/query-hooks";
-import { saveTextFile } from "../../platform/files";
+import { saveTextFile, type SaveOutcome } from "../../platform/files";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
@@ -20,6 +20,7 @@ const FILTERS: readonly (RsvpStatus | "ALL")[] = ["ALL", "CONFIRMED", "PENDING",
 
 type ExportKind = "full" | "catering";
 type ExportMessage = { kind: "success" | "error"; text: string } | null;
+const EXPORTED: Readonly<Record<Exclude<SaveOutcome, "dismissed" | "failed">, string>> = { downloaded: "guests.report.exported", shared: "guests.report.exportShared", saved: "guests.report.exportSaved" };
 
 /** The CSV export, shared by the header action ("Exportar CSV"), the menu ("Exportar para catering") and the notice in the body. One run at a time. */
 function useReportExport(celebrationId: string | undefined, status: RsvpStatus | "ALL") {
@@ -31,7 +32,8 @@ function useReportExport(celebrationId: string | undefined, status: RsvpStatus |
   const run = async (kind: ExportKind, slug: string): Promise<void> => {
     if (!celebrationId || !flight.begin()) return;
     setExporting(true); setMessage(null);
-    const done = (name: string, outcome: Awaited<ReturnType<typeof saveTextFile>>, note = ""): void => setMessage(outcome === "dismissed" ? null : outcome === "failed" ? { kind: "error", text: t("guests.report.exportFailed") } : { kind: "success", text: `${t("guests.report.exported", { name })}${note ? ` ${note}` : ""}` });
+    // V47 · each outcome says what really happened to the file: downloaded (web), shared from the iPhone or saved in an Android folder.
+    const done = (name: string, outcome: SaveOutcome, note = ""): void => setMessage(outcome === "dismissed" ? null : outcome === "failed" ? { kind: "error", text: t("guests.report.exportFailed") } : { kind: "success", text: `${t(EXPORTED[outcome], { name })}${note ? ` ${note}` : ""}` });
     try {
       if (kind === "catering") {
         const header = CATERING_COLUMNS.map((column) => t(`guests.report.columns.${{ guestKey: "guestKey", group: "group", status: "status", partySize: "partySize", dietaryNotes: "dietary", message: "message" }[column]}`));

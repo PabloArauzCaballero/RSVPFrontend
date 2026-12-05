@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { useEditCelebration, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
+import { useEditCelebration, useHostProviderSearch, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { joinList, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
@@ -20,8 +20,10 @@ import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
 import { contentOverLimit, LIMITS, overLimit, overLimitSections, slugProblem } from "./limits";
 import { saveProblem } from "./save-problems";
+import { zoneLabel } from "./local-time";
 import { Enter, useColors } from "@rsvp/ui";
-import { ActionButton, ChoiceGroup, DateInput, Field, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
+import { ActionButton, ChoiceGroup, DateInput, Field, FilterSelect, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
+import { celebrationCity } from "./providers/parts";
 
 /** C7–C11 · Hosts, venues, story, schedule and other sections. Saving never loses what was typed. */
 
@@ -50,6 +52,35 @@ export function fieldLabel(t: Translate, field: string, fallbackKey = "host.edit
 const ROW_KEYS: Readonly<Record<string, readonly string[]>> = { venues: ["key", "kind", "name", "address"], faq: ["question", "answer"], recommendations: ["kind", "name", "description", "listingId"] };
 const rows = (value: unknown, keys: readonly string[]): Row[] => asRecords(value).map((item) => Object.fromEntries(keys.map((key) => [key, asText(item[key])])));
 const compact = (items: readonly Row[], required: string): Row[] => items.filter((item) => item[required]?.trim()).map((item) => Object.fromEntries(Object.entries(item).filter(([, value]) => value.trim())));
+
+/**
+ * V49 · a recommendation links to a DOne provider by choosing it from the providers of the celebration's city, never by typing a «partner code».
+ * The link still goes through `/r/{listingId}`. A provider saved before and no longer listed keeps its value and says so.
+ */
+function ListingPicker({ celebration, value, onChange }: { readonly celebration: Celebration; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
+  const t = useT();
+  const locale = useLocale();
+  const styles = useStyles();
+  const client = useApiClient();
+  const city = celebrationCity(celebration);
+  const search = useHostProviderSearch(client, { eventType: celebration.eventTypeCode, ...(city ? { city } : {}), locale });
+  const seen = new Set<string>();
+  const options = [{ value: "", label: t("host.editor.extra.listingNone") }];
+  for (const card of search.data?.pages.flatMap((page) => page.items) ?? []) {
+    if (seen.has(card.listingId)) continue;
+    seen.add(card.listingId);
+    const business = card.providerName ?? card.name;
+    options.push({ value: card.listingId, label: card.name !== business ? `${business} · ${card.name}` : business });
+  }
+  if (value && !seen.has(value)) options.push({ value, label: t("host.editor.extra.listingSaved") });
+  return (
+    <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
+      <Text style={styles.label}>{t("host.editor.extra.listingId")}</Text>
+      <FilterSelect label={t("host.editor.extra.listingId")} value={value} onChange={onChange} options={options} testID="recommendation-listing" />
+      {search.isError ? <Text style={styles.muted}>{t("host.editor.extra.listingFailed")}</Text> : null}
+    </View>
+  );
+}
 
 /** Field error text when the value is over its limit; spread into a Field. */
 function limitError(t: Translate, value: string, max: number | undefined): { readonly error?: string } {
@@ -316,7 +347,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
             {...(dateFieldError ? { error: dateFieldError } : {})} /></View>
           <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={eventDate.time} onChange={(value) => setDatePart("time", value)} testID="field-event-time" {...(lacking.includes("eventDate") && !eventDate.time.trim() ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
-        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
+        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(celebration.timeZone) })}</Text>
         {endOpen || inlineEndError ? (
           <View style={[styles.row, { alignItems: "flex-start" }]}>
             <View style={{ flexGrow: 1, flexBasis: FIELD_BASIS }}>
@@ -369,7 +400,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     ),
     itinerario: () => (
       <Part name={partName("itinerario")} about={t("host.editor.about.itinerario")}>
-        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: celebration.timeZone })}</Text>
+        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(celebration.timeZone) })}</Text>
         {scheduleIssue && !scheduleRowVisible ? <Notice kind="error">{scheduleIssue.message}</Notice> : null}
         <ListEditor t={t} items={schedule.map((item) => ({ ...item }))} onChange={(items) => setSchedule(items.map((item) => ({ id: item["id"] || newItemId("s"), title: item["title"] ?? "", description: item["description"] ?? "", venueKey: item["venueKey"] ?? "", date: item["date"] ?? "", time: item["time"] ?? "" })))}
           itemLabel={(n) => t("host.editor.schedule.item", { n })} addLabel={t("host.editor.schedule.add")}
@@ -403,7 +434,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
         <SubHeading>{t("host.editor.extra.recommendations")}</SubHeading>
         <Text style={styles.muted}>{t("host.editor.extra.listingHelp")}</Text>
         <ListEditor t={t} items={rows(draft["recommendations"], ["kind", "name", "description", "listingId"])} onChange={(items) => set("recommendations", items)} itemLabel={(n) => t("host.editor.extra.item", { n })} addLabel={t("host.editor.extra.addRecommendation")}
-          fields={[{ key: "name", label: t("host.editor.extra.recommendationName"), max: LIMITS.recommendationName }, { key: "description", label: t("host.editor.extra.recommendationDescription"), multiline: true, max: LIMITS.recommendationDescription }, { key: "listingId", label: t("host.editor.extra.listingId") }, { key: "kind", label: t("host.editor.extra.recommendationKind"), choices: kindChoices(t, celebration.eventTypeCode, "recommendations", asRecords(draft["recommendations"]).map((row) => asText(row["kind"]))) }]} />
+          fields={[{ key: "name", label: t("host.editor.extra.recommendationName"), max: LIMITS.recommendationName }, { key: "description", label: t("host.editor.extra.recommendationDescription"), multiline: true, max: LIMITS.recommendationDescription }, { key: "listingId", label: t("host.editor.extra.listingId"), render: (item, update) => <ListingPicker celebration={celebration} value={item["listingId"] ?? ""} onChange={(value) => update("listingId", value)} /> }, { key: "kind", label: t("host.editor.extra.recommendationKind"), choices: kindChoices(t, celebration.eventTypeCode, "recommendations", asRecords(draft["recommendations"]).map((row) => asText(row["kind"]))) }]} />
         </> : null}
       </Part>
     )
