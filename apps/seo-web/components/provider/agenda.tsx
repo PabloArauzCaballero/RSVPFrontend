@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ApiError } from '@rsvp/api-client';
 import { createTranslator, type AppLocale } from '@rsvp/i18n/server';
+import { timeZoneName } from '@rsvp/i18n/format';
 import { agendaEmptiness, dayState, shiftMonth, useBookDate, useMonthCalendar } from '@rsvp/query-hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { appUrl, LOGIN_PATH } from '../../lib/app-url';
@@ -54,7 +55,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
     <main className="directory partner">
       <a href={`/p/${encodeURIComponent(slug)}`}>{providerName}</a>
       <h1>{t('agenda.title', { name: providerName })}</h1>
-      <p>{t('agenda.intro', { zone: calendar.data?.timeZone ?? timeZone })}</p>
+      <p>{t('agenda.intro', { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })}</p>
       <div className="agenda-bar">
         <button type="button" className="rsvp-button rsvp-button--secondary" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null); }}>{t('agenda.prev')}</button>
         <h2 aria-live="polite">{monthLabel}</h2>

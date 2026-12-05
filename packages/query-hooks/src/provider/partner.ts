@@ -143,19 +143,6 @@ export function partnerFromListings(slug: string, cards: readonly DirectoryCard[
 /** Coverage zones arrive as city slugs ("la-paz"); known cities are shown by name. */
 export const zoneName = (zone: string): string => cityBySlug(zone)?.name ?? zone;
 
-/**
- * V69 · a time zone as people read it: «hora de Bolivia», «Bolivia Time». The IANA name («America/La_Paz») is a technical id and only
- * comes back when the platform cannot name the zone.
- */
-export function timeZoneName(timeZone: string, locale: string, now: Date = new Date()): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "long" }).formatToParts(now).find((part) => part.type === "timeZoneName")?.value ?? timeZone;
-  } catch { return timeZone; }
-}
-
-/** V69 · the place of an IANA zone («America/La_Paz» → «La Paz»), for a sentence that already says «en hora de {{zone}}». */
-export const timeZoneCity = (timeZone: string): string => (timeZone.split("/").pop() ?? timeZone).replace(/_/g, " ");
-
 /** Today's calendar date (YYYY-MM-DD) and month (YYYY-MM) in an IANA zone (the provider's, never the device's). */
 export function todayIn(timeZone: string, now: Date = new Date()): { readonly date: string; readonly month: string } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

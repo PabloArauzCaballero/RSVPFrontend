@@ -3,7 +3,8 @@ import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@rsvp/api-client";
 import { createTranslator } from "@rsvp/i18n/server";
-import { hoursLines, timeZoneCity, timeZoneName, weekdayShort } from "@rsvp/query-hooks";
+import * as queryHooks from "@rsvp/query-hooks";
+import { hoursLines, weekdayShort } from "@rsvp/query-hooks";
 import { ACTIONS_IN_HEADER } from "../src/host/shell";
 import { ProductEditorScreen } from "../src/provider/product-editor/product-editor-screen";
 import { MicrositeScreen } from "../src/provider/microsite-screen";
@@ -228,6 +229,23 @@ describe("V68 × V26 · the microsite's language switch offers only the page's l
     expect(screen.queryByTestId("auth-language-pt-BR")).toBeNull();
     expect(seen).toBe("es-BO");
   });
+
+  it("with FE #302 merged: PT is not marked over the Spanish page, and tapping EN does turn the page (and the guest locale) to English", async () => {
+    let seen: string | undefined;
+    const Probe = (): null => { seen = useGuestLocale(); return null; };
+    renderApp(<GuestLanguage device={["pt-BR"]}><PartnerScreen slug="dulce-sol" onNavigate={() => undefined} /><AppLanguageOnly><Probe /></AppLanguageOnly></GuestLanguage>, publicWorld().client, GUEST);
+    await screen.findByTestId("partner-services");
+    expect(screen.queryByTestId("auth-language-pt-BR")).toBeNull();
+    expect(screen.getByTestId("auth-language-es-BO").getAttribute("aria-checked")).toBe("true");
+    expect(document.body.textContent).toContain("Ver disponibilidad");
+    fireEvent.click(screen.getByTestId("auth-language-en-US"));
+    await waitFor(() => expect(screen.getByTestId("auth-language-en-US").getAttribute("aria-checked")).toBe("true"));
+    expect(screen.getByTestId("auth-language-es-BO").getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByTestId("auth-language-pt-BR")).toBeNull();
+    await waitFor(() => expect(document.body.textContent).toContain("See availability"));
+    expect(document.body.textContent).not.toContain("Ver disponibilidad");
+    expect(seen).toBe("en-US");
+  });
 });
 
 describe("V69, V70, V74, V79 · public microsite", () => {
@@ -249,13 +267,20 @@ describe("V69, V70, V74, V79 · public microsite", () => {
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Torta de bodas");
   });
 
-  it("V69, V74 · the agenda names the zone by its place and its legend shows a sample of each kind of day", async () => {
+  it("V69, V74 · the agenda names the zone as the portal does (one name, «hora de» once) and its legend shows a sample of each kind of day", async () => {
     renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
     await screen.findByTestId("agenda-grid");
-    expect(document.body.textContent).toContain("Los días libres están en hora de La Paz, la zona del proveedor.");
-    expect(document.body.textContent).not.toContain("America/La_Paz");
+    expect(document.body.textContent).toContain("Los días libres siguen la zona del proveedor: hora de Bolivia.");
+    expect(document.body.textContent).not.toMatch(/America\/La_Paz|hora de hora|hora de La Paz/);
     const legend = screen.getByTestId("agenda-legend");
     for (const kind of ["free", "blocked", "full"]) expect(within(legend).getByTestId(`agenda-legend-${kind}`)).toBeTruthy();
+  });
+
+  it("V69 · in English the agenda's sentence carries the same zone name as the portal, «Time» once", async () => {
+    renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST, "en-US");
+    await screen.findByTestId("agenda-grid");
+    expect(document.body.textContent).toContain("Free days follow the vendor's time zone: Bolivia Time.");
+    expect(document.body.textContent).not.toMatch(/America\/La_Paz|in Bolivia Time time/);
   });
 
   it("the month title raises only its first letter («… de 2026», never «… De 2026»)", async () => {
@@ -306,12 +331,11 @@ describe("V75 · the radius filter only where a location can be used", () => {
 });
 
 describe("V69, V70 · shared helpers", () => {
-  it("timeZoneName and timeZoneCity never show the IANA id", () => {
-    expect(timeZoneName("America/La_Paz", "es-BO")).toBe("hora de Bolivia");
-    expect(timeZoneName("America/La_Paz", "en-US")).toBe("Bolivia Time");
-    expect(timeZoneName("Not/AZone", "es-BO")).toBe("Not/AZone");
-    expect(timeZoneCity("America/La_Paz")).toBe("La Paz");
+  it("the zone's name has a single source (@rsvp/i18n/format): query-hooks no longer carries its own copy", () => {
+    expect("timeZoneName" in queryHooks).toBe(false);
+    expect("timeZoneCity" in queryHooks).toBe(false);
   });
+
 
   it("hoursLines names the days in the reader's language", () => {
     const hours = { weekly: [{ weekdays: [5, 1], opens: "09:00", closes: "18:00" }] };

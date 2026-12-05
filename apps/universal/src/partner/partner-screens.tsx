@@ -3,9 +3,9 @@ import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native"
 import { ApiError } from "@rsvp/api-client";
 import { spacing, radius } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
-import { formatMinor } from "@rsvp/i18n";
+import { formatMinor, timeZoneName } from "@rsvp/i18n";
 import {
-  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, timeZoneCity, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
+  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
 import { ActionDock, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
@@ -330,7 +330,7 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const cell = `${100 / 7}%` as const;
   return (
     <Page testID="agenda-screen">
-      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: timeZoneCity(calendar.data?.timeZone ?? timeZone) })} onNavigate={onNavigate} />
+      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })} onNavigate={onNavigate} />
       {/* The month on its own line and the two buttons in a row that may wrap: at 360 px the three never fit side by side. */}
       <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={s.h2} testID="agenda-month">{monthLabel}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing[2] }}>

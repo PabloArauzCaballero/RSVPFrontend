@@ -21,7 +21,7 @@ export const quoteEsBO = {
     unavailable: "No pudimos cargar a este proveedor. Vuelve a intentarlo en unos minutos."
   },
   agenda: {
-    title: "Disponibilidad de {{name}}", meta: "Días libres de {{name}}, en la hora de {{zone}}.", intro: "Los días libres están en hora de {{zone}}, la zona del proveedor.", legend: "Días libres, bloqueados o sin cupo",
+    title: "Disponibilidad de {{name}}", meta: "Días libres de {{name}} ({{zone}}).", intro: "Los días libres siguen la zona del proveedor: {{zone}}.", legend: "Días libres, bloqueados o sin cupo",
     prev: "Mes anterior", next: "Mes siguiente", month: "Calendario de {{month}}", free: "Libre", blocked: "No disponible", full: "Sin cupo", remaining: "{{count}} cupo",
     dayLabel: "{{date}}: {{state}}", select: "Elige un día libre para solicitar la fecha.", selected: "Fecha elegida: {{date}}", request: "Solicitar esta fecha", requesting: "Solicitando…", loading: "Cargando el calendario…", error: "No pudimos cargar el calendario.", retry: "Reintentar",
     empty: {

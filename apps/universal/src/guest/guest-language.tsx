@@ -48,7 +48,12 @@ export function AppLanguageOnly({ children }: PropsWithChildren): ReactNode {
   const app = useLocale();
   // Its own instance: the one above may be the guest's (pt-BR). A change of the app's language makes a new one.
   const i18n = useMemo(() => createI18n(app), [app]);
-  return <I18nextProvider i18n={i18n}><GuestLocaleContext.Provider value={app}>{children}</GuestLocaleContext.Provider></I18nextProvider>;
+  // The guest's control (ES · EN · PT) is cut off too: the switch below falls back to the app's two languages and sets the app's language.
+  return (
+    <I18nextProvider i18n={i18n}>
+      <GuestLanguageControlContext.Provider value={null}><GuestLocaleContext.Provider value={app}>{children}</GuestLocaleContext.Provider></GuestLanguageControlContext.Provider>
+    </I18nextProvider>
+  );
 }
 
 /** The language of the guest's screens: dates, list joins and the `locale` an RSVP sends follow it. Outside <GuestLanguage>, the app's. */
