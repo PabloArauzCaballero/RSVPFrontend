@@ -1,11 +1,15 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_CELEBRATION_ID } from "@rsvp/testing/contract-mock";
 
 // L4 · geometry of the NATIVE editor drawn by react-native-web in a real Chrome (`/editor-nativo`, development builds only), at the
 // widths of an iPhone SE (375) and an iPhone 13-16 (390), light and dark. It proves layout on the web renderer, not on iOS or
 // Android: nothing wider than the screen, one navigation bar, five 44 pt tools, a half-height sheet below the invitation.
+// V-E · the invitation is the guest's page edge to edge (no frame, no scale), the five tools share the width equally with their
+// labels apart, the bar ends at the bottom of the screen, the place shows its map with the pin, and the page's fixed buttons leave
+// the end of the invitation in view.
 //   CHROMIUM_PATH=... yarn workspace @rsvp/universal exec playwright test --project=editor-nativo
 //   EDITOR_SHOTS=<dir> also saves the screenshots of every step.
 const DOCUMENT = JSON.parse(readFileSync(join(__dirname, "fixtures", "design-document.json"), "utf8")) as unknown;
@@ -43,6 +47,54 @@ async function previewLoaded(page: Page): Promise<void> {
   await expect(area.getByTestId("preview-frame-mobile")).toBeVisible({ timeout: 60_000 });
   await expect(area.getByTestId("preview-loading")).toHaveCount(0, { timeout: 60_000 });
   await expect(area.getByTestId("preview-error")).toHaveCount(0);
+}
+
+/** V-E · five tools of the same width across the whole bar, each label inside its own tool, and the bar down to the screen's bottom. */
+async function toolbarEven(page: Page, width: number, height: number): Promise<void> {
+  const bar = (await page.getByTestId("editor-toolbar").boundingBox())!;
+  expect(bar.x).toBe(0);
+  expect(bar.width).toBe(width);
+  expect(Math.round(bar.y + bar.height)).toBe(height);
+  const tabs = await page.getByRole("tab").all();
+  const boxes = await Promise.all(tabs.map(async (tab) => (await tab.boundingBox())!));
+  for (const box of boxes) expect(Math.abs(box.width - width / 5)).toBeLessThanOrEqual(1);
+  const labels = await page.getByTestId("editor-toolbar").evaluate((node) => [...node.querySelectorAll<HTMLElement>("[role='tab'] [dir='auto']")].map((label) => {
+    const range = document.createRange(); range.selectNodeContents(label);
+    const text = range.getBoundingClientRect(); const tab = label.closest("[role='tab']")!.getBoundingClientRect();
+    return { left: text.left - tab.left, right: tab.right - text.right };
+  }));
+  expect(labels).toHaveLength(5);
+  // Every label keeps a gap to its neighbours: none touches the edge of its column.
+  for (const label of labels) { expect(label.left).toBeGreaterThanOrEqual(2); expect(label.right).toBeGreaterThanOrEqual(2); }
+}
+
+/** V-E · no template name breaks inside a word: each word of each card's name is drawn on one line. */
+async function namesWhole(page: Page): Promise<void> {
+  const broken = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const card of document.querySelectorAll<HTMLElement>("[data-testid^='template-card-']")) {
+      const name = [...card.querySelectorAll<HTMLElement>("[dir='auto']")].find((node) => node.textContent && node.childElementCount === 0);
+      const text = name?.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) continue;
+      let at = 0;
+      for (const word of (text.textContent ?? "").split(" ")) {
+        const range = document.createRange(); range.setStart(text, at); range.setEnd(text, at + word.length);
+        if (range.getClientRects().length > 1) out.push(word);
+        at += word.length + 1;
+      }
+    }
+    return out;
+  });
+  expect(broken).toEqual([]);
+}
+
+/** V-E · the page's fixed buttons are the guest's two, in order, with these names (the preview's links do not navigate). */
+async function guestDock(frame: ReturnType<Page["frameLocator"]>, names: readonly string[]): Promise<void> {
+  const dock = frame.locator("div[data-dock]");
+  await expect(dock).toHaveCount(1, { timeout: 30_000 });
+  const links = dock.locator("a[data-action]");
+  await expect(links).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) await expect(links.nth(index)).toHaveAccessibleName(name);
 }
 
 /** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
@@ -87,6 +139,12 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
       for (const tab of await tabs.all()) expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const preview = (await page.getByTestId("editor-preview").boundingBox())!;
       expect(preview.height).toBeGreaterThan(height * 0.5);
+      // V-E · edge to edge: the page itself spans the screen, with no frame, border or scale around it.
+      expect(preview.x).toBe(0);
+      expect(preview.width).toBe(width);
+      const site = (await page.locator("[data-testid='editor-preview'] iframe").boundingBox())!;
+      expect(site).toEqual(preview);
+      await toolbarEven(page, width, height);
       await nothingCut(page, width);
 
       for (const [index, tool] of (["templates", "texts", "sections", "style", "publish"] as const).entries()) {
@@ -104,6 +162,7 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
           // The first card, picture and name, is whole inside the sheet without scrolling it, even on an iPhone SE.
           const card = (await page.locator("[data-testid^='template-card-']").first().boundingBox())!;
           expect(card.y + card.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
+          await namesWhole(page);
         }
         await nothingCut(page, width);
         await shot(page, `${tag}-0${index + 2}-${tool}`);
@@ -152,5 +211,86 @@ test("la vista previa va a la sección que se movió, también cuando se mueve l
     await expect.poll(() => top("story"), { timeout: 10_000 }).toBeLessThan(viewport * 0.25);
     expect(await top("story")).toBeGreaterThan(-5);
     await shot(page, `390x844-light-09-vista-previa-sigue-${step}`);
+  }
+});
+
+// V-E · the place of the invitation, as the guest sees it: its map open with the pin, OpenStreetMap's directions and the address to
+// copy; and at the very end of the page nothing is left under the page's own fixed buttons («Ver regalos»).
+// The contract mock's celebration has no marked place, so this test gives it one (only through the route of this test).
+for (const [width, height] of [[375, 667], [390, 844]] as const) {
+  test(`V-E ${width}x${height}: el lugar con su mapa y su pin, y el final de la invitación sobre los botones fijos`, async ({ page }) => {
+    await page.route("**/celebrations/event-types**", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json() as { items: Record<string, unknown>[] };
+      return route.fulfill({ response, json: { ...body, items: body.items.map((item) => ({ ...item, enabledSections: ["story", "schedule", "venues", "gifts", "rsvp"] })) } });
+    });
+    await page.route(`**/celebrations/${MOCK_CELEBRATION_ID}`, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      const celebration = await response.json() as { content: Record<string, unknown> };
+      const main = { lat: -17.7712, lng: -63.1745, address: "Av. Mutualista, 3er anillo", forName: "Salón Los Tajibos", source: "pin" };
+      return route.fulfill({ response, json: { ...celebration, content: { ...celebration.content, venueName: "Salón Los Tajibos", locations: { main } } } });
+    });
+    await open(page, width, height, "light");
+    const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+    // The same fixed buttons the guest has on /c/{slug}: «Busca tu enlace personal» and «Ver regalos» (decision 4).
+    await guestDock(frame, ["Busca tu enlace personal", "Ver regalos"]);
+    const venues = frame.locator("#venues");
+    await expect(venues).toHaveCount(1, { timeout: 30_000 });
+    await expect(venues.getByRole("button", { name: "Ocultar mapa" })).toHaveAttribute("aria-expanded", "true");
+    await expect(venues.locator(".celebration-map-pin")).toHaveCount(1, { timeout: 30_000 });
+    await expect(venues.getByRole("link", { name: /Cómo llegar/ }).first()).toHaveAttribute("href", "https://www.openstreetmap.org/directions?route=%3B-17.771200%2C-63.174500");
+    await expect(venues.getByRole("button", { name: "Copiar dirección" }).first()).toBeVisible();
+    await venues.evaluate((node) => node.scrollIntoView({ block: "start" }));
+    await shot(page, `${width}x${height}-light-10-lugar-mapa`);
+    // The end of the page: the last thing of the invitation ends above the fixed buttons, not under them.
+    const covered = await frame.locator("body").evaluate(async () => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const dock = document.querySelector<HTMLElement>("[data-dock]");
+      const pages = [...document.querySelectorAll<HTMLElement>(".cdesign-pages > *")];
+      const last = pages.at(-1);
+      if (!dock || !last) return "no dock or page";
+      return last.getBoundingClientRect().bottom - dock.getBoundingClientRect().top;
+    });
+    expect(covered).toBeLessThanOrEqual(0);
+    await shot(page, `${width}x${height}-light-11-final`);
+  });
+}
+
+// V-E in en-US: the bar's names, the place with its map and the guest's two buttons in English, and no critical or serious axe
+// violation in the editor (the bar, the sheet and the region of the preview) nor in the invitation inside it.
+test.describe("en-US", () => {
+  test.use({ locale: "en-US" });
+  for (const [width, height] of [[375, 667], [390, 844]] as const) {
+    test(`V-E en-US ${width}x${height}: barra, lugar con mapa, botones del invitado y axe`, async ({ page }) => {
+      await page.route(`**/celebrations/${MOCK_CELEBRATION_ID}`, async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const celebration = await response.json() as { content: Record<string, unknown> };
+        const main = { lat: -17.7712, lng: -63.1745, address: "Av. Mutualista, 3er anillo", forName: "Salón Los Tajibos", source: "pin" };
+        return route.fulfill({ response, json: { ...celebration, content: { ...celebration.content, venueName: "Salón Los Tajibos", locations: { main } } } });
+      });
+      await page.route("**/celebrations/event-types**", async (route) => {
+        const response = await route.fetch();
+        const body = await response.json() as { items: Record<string, unknown>[] };
+        return route.fulfill({ response, json: { ...body, items: body.items.map((item) => ({ ...item, enabledSections: ["story", "schedule", "venues", "gifts", "rsvp"] })) } });
+      });
+      await open(page, width, height, "light");
+      await expect(page.getByRole("tab")).toHaveText(["Templates", "Texts", "Sections", "Style", "Publish"].map((name) => new RegExp(name)));
+      await toolbarEven(page, width, height);
+      const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+      await guestDock(frame, ["Find your personal link", "See gifts"]);
+      const venues = frame.locator("#venues");
+      await expect(venues.getByRole("button", { name: "Hide map" })).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });
+      await expect(venues.locator(".celebration-map-pin")).toHaveCount(1, { timeout: 30_000 });
+      await expect(venues.getByRole("link", { name: /Get directions/ }).first()).toBeVisible();
+      await expect(venues.getByRole("button", { name: "Copy address" }).first()).toBeVisible();
+      await shot(page, `${width}x${height}-en-US-13-editor`);
+      await venues.evaluate((node) => node.scrollIntoView({ block: "start" }));
+      await shot(page, `${width}x${height}-en-US-14-lugar-mapa`);
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.html.slice(0, 140)}`)).toEqual([]);
+    });
   }
 });

@@ -17,15 +17,15 @@ const ERROR_BAR_CLEARANCE = spacing[16];
  * hands the look, the content and the photos to the site's preview page, so the preview and the published page cannot differ.
  * Loading shows a skeleton; no connection (or the site down) shows what happened and a retry, never a blank frame.
  */
-export function InvitationPreview({ theme, view, gallery = [], title, testID, decorative = false, focus, bare = false }: { /** The section just changed and the editor's counter: the page brings it into view (L4). */ readonly focus?: PreviewFocus; /** Drawn inside an editor: the site shows the invitation alone, without its header and footer. */ readonly bare?: boolean; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string; /** A small picture to choose by (a template card): when the site cannot be reached it is a plain ground in the look's colour, with no message and no button nobody can tap. */ readonly decorative?: boolean }): ReactNode {
+export function InvitationPreview({ theme, view, gallery = [], title, testID, decorative = false, focus, bare = false, maps }: { /** V-E · An editor's preview: the places' maps start open, so the host sees the pin without a tap. */ readonly maps?: "open"; /** The section just changed and the editor's counter: the page brings it into view (L4). */ readonly focus?: PreviewFocus; /** Drawn inside an editor: the site shows the invitation alone, without its header and footer. */ readonly bare?: boolean; readonly theme: CelebrationTheme; readonly view: PublicCelebrationView; readonly gallery?: readonly GalleryImage[]; readonly title: string; readonly testID?: string; /** A small picture to choose by (a template card): when the site cannot be reached it is a plain ground in the look's colour, with no message and no button nobody can tap. */ readonly decorative?: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
   const origin = publicSiteOrigin();
   // The editors rebuild the theme on every keystroke; the page only needs to hear when something actually changed.
-  const serialized = JSON.stringify({ theme, view, gallery, focus, bare });
+  const serialized = JSON.stringify({ theme, view, gallery, focus, bare, maps });
   const latest = useRef<{ readonly key: string; readonly payload: PreviewPayload } | null>(null);
-  if (latest.current?.key !== serialized) latest.current = { key: serialized, payload: { theme, view, gallery, ...(focus ? { focus } : {}), ...(bare ? { chrome: "bare" as const } : {}) } };
+  if (latest.current?.key !== serialized) latest.current = { key: serialized, payload: { theme, view, gallery, ...(focus ? { focus } : {}), ...(bare ? { chrome: "bare" as const } : {}), ...(maps ? { maps } : {}) } };
   const payload = latest.current.payload;
   const [phase, setPhase] = useState<FramePhase>("loading");
   const [attempt, setAttempt] = useState(0);
