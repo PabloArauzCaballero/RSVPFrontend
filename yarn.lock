@@ -4345,6 +4345,7 @@ __metadata:
   dependencies:
     "@rsvp/api-client": "workspace:*"
     "@rsvp/config-ts": "workspace:*"
+    "@rsvp/forms": "workspace:*"
     eslint: "npm:^9.25.1"
     typescript: "npm:^5.8.3"
     vitest: "npm:^3.1.2"

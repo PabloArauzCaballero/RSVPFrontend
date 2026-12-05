@@ -24,6 +24,7 @@ const ME: Me = {
 };
 const meHandler = (me: Me = ME): Record<string, Handler> => ({ "GET /identity/users/me": () => me });
 const click = (testId: string): void => { fireEvent.click(screen.getByTestId(testId)); };
+const patchBodies = (calls: readonly { method: string; body?: unknown }[]): unknown[] => calls.filter((call) => call.method === "PATCH").map((call) => call.body);
 
 // The language and theme choices are remembered on the device: each test starts from a clean one.
 afterEach(() => { vi.restoreAllMocks(); try { globalThis.localStorage?.clear(); } catch { /* jsdom always has it */ } });
@@ -185,16 +186,36 @@ describe("Datos personales", () => {
     expect(made.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([{ city: "Santa Cruz de la Sierra" }]);
   });
 
-  it("negative: a phone without the country code is refused before sending; nothing changed says so", async () => {
-    const made = fakeClient({ ...meHandler(), "PATCH /identity/users/me": () => ME });
+  it("V1: the saved phone is shown as country and number; V2: an incomplete one is flagged on leaving the field, never while typing, and nothing is sent", async () => {
+    const made = fakeClient({ ...meHandler(), "PATCH /identity/users/me": (call) => ({ ...ME, profile: { ...ME.profile, ...(call.body as object) } }) });
     renderApp(<ProfileDetailsScreen onNavigate={vi.fn()} />, made.client);
     await screen.findByTestId("details-email");
+    expect(screen.getByTestId("details-phone-country").getAttribute("aria-label")).toBe(`${es("phoneField.country")}: Bolivia (+591)`);
+    expect((screen.getByTestId("details-phone") as HTMLInputElement).value).toBe("71234567");
     click("details-save");
     expect(await screen.findByText(es("host.profile.details.unchanged"))).toBeTruthy();
-    fireEvent.change(screen.getByTestId("details-phone"), { target: { value: "71234567" } });
-    click("details-save");
+    fireEvent.change(screen.getByTestId("details-phone"), { target: { value: "7123456" } });
+    expect(screen.queryByText(es("host.profile.details.invalidPhone"))).toBeNull();
+    fireEvent.blur(screen.getByTestId("details-phone"));
     expect(await screen.findByText(es("host.profile.details.invalidPhone"))).toBeTruthy();
+    click("details-save");
     expect(made.calls.some((call) => call.method === "PATCH")).toBe(false);
+    fireEvent.change(screen.getByTestId("details-phone"), { target: { value: "77377232" } });
+    expect(screen.queryByText(es("host.profile.details.invalidPhone"))).toBeNull();
+    click("details-save");
+    expect(await screen.findByText(es("host.profile.details.saved"))).toBeTruthy();
+    expect(patchBodies(made.calls)).toEqual([{ phone: "+59177377232" }]);
+  });
+
+  it("V1: an older phone saved without the code is shown as Bolivian and is not rewritten by opening and saving", async () => {
+    const legacy: Me = { ...ME, profile: { ...ME.profile, phone: "71234567" } };
+    const made = fakeClient({ "GET /identity/users/me": () => legacy, "PATCH /identity/users/me": () => legacy });
+    renderApp(<ProfileDetailsScreen onNavigate={vi.fn()} />, made.client);
+    await screen.findByTestId("details-email");
+    expect((screen.getByTestId("details-phone") as HTMLInputElement).value).toBe("71234567");
+    click("details-save");
+    expect(await screen.findByText(es("host.profile.details.unchanged"))).toBeTruthy();
+    expect(profilePatch(legacy, { givenName: "Ana", familyName: "Rojas", phone: "+59171234567", city: "La Paz", country: "BO" })).toEqual({});
   });
 
   it("the back button returns to the profile with the celebration", async () => {

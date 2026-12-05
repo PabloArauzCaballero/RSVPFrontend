@@ -3,6 +3,7 @@ import {
   type CreateProductInput, type MissingCode, type PatchListingInput, type ProductSheet, type ProductStock, type ProductVariantInput
 } from "@rsvp/query-hooks";
 import { parseMinor } from "../../host/gifts/money";
+import { isValidPhone } from "@rsvp/forms";
 
 /**
  * R2 · the product sheet as the portal edits it: six steps plus the summary (§5.1). Pure, so the step rules, the mapping of
@@ -53,8 +54,10 @@ const WA = /^https:\/\/wa\.me\/(\d{6,15})$/;
 /** `https://wa.me/59170012345` ↔ `+59170012345`: people type a number, the catalog stores the link without text (§5.1). */
 export const waNumber = (url: string | undefined): string => { const digits = url ? WA.exec(url)?.[1] : undefined; return digits ? `+${digits}` : ""; };
 export function waLink(number: string): string | null {
-  const digits = number.replace(/[\s().-]/g, "").replace(/^\+/, "");
-  return /^\d{6,15}$/.test(digits) ? `https://wa.me/${digits}` : null;
+  // V1: the phone field sends E.164 (+59170012345); a number without `+` (typed before the field had a country) is read as already international.
+  const compact = number.replace(/[\s().-]/g, "");
+  const e164 = compact.startsWith("+") ? compact : `+${compact}`;
+  return isValidPhone(e164) ? `https://wa.me/${e164.slice(1)}` : null;
 }
 const HTTPS_URL = /^https:\/\/[^\s/$.?#][^\s]*$/i;
 export const isHttpsUrl = (value: string): boolean => {

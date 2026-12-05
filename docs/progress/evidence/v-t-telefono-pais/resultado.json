@@ -1,0 +1,64 @@
+[
+  {
+    "theme": "light",
+    "viewport": "390x844",
+    "countryButton": "Código de país: Bolivia (+591)",
+    "firstOptions": [
+      "Bolivia (+591)",
+      "Afganistán (+93)",
+      "Albania (+355)",
+      "Alemania (+49)"
+    ],
+    "searchPlus54": [
+      "Argentina (+54)"
+    ],
+    "typingHasError": 0,
+    "blurHasError": 1,
+    "posts": [
+      {
+        "name": "Luz Mamani",
+        "phone": "+59177377232",
+        "allowedCompanions": 0
+      }
+    ],
+    "shots": [
+      "1-formulario-bolivia-light-390x844.png",
+      "2-select-abierto-light-390x844.png",
+      "3-select-buscar-codigo-light-390x844.png",
+      "4-escribiendo-sin-error-light-390x844.png",
+      "5-error-al-salir-light-390x844.png",
+      "6-guardado-light-390x844.png"
+    ]
+  },
+  {
+    "theme": "dark",
+    "viewport": "390x844",
+    "countryButton": "Código de país: Bolivia (+591)",
+    "firstOptions": [
+      "Bolivia (+591)",
+      "Afganistán (+93)",
+      "Albania (+355)",
+      "Alemania (+49)"
+    ],
+    "searchPlus54": [
+      "Argentina (+54)"
+    ],
+    "typingHasError": 0,
+    "blurHasError": 1,
+    "posts": [
+      {
+        "name": "Luz Mamani",
+        "phone": "+59177377232",
+        "allowedCompanions": 0
+      }
+    ],
+    "shots": [
+      "1-formulario-bolivia-dark-390x844.png",
+      "2-select-abierto-dark-390x844.png",
+      "3-select-buscar-codigo-dark-390x844.png",
+      "4-escribiendo-sin-error-dark-390x844.png",
+      "5-error-al-salir-dark-390x844.png",
+      "6-guardado-dark-390x844.png"
+    ]
+  }
+]

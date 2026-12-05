@@ -48,7 +48,7 @@ export const hostEsBO = {
     markedNear: "Punto marcado cerca de «{{address}}».", unmarked: "Sin punto: tus invitados verán solo el nombre y la dirección.", unmarkedNoSearch: "Sin punto: tus invitados verán solo el nombre y la dirección.",
     needsReview: "Cambiaste el nombre del lugar. Revisa que el punto siga en el sitio correcto.", reference: "Referencia (opcional)", referenceHelp: "Una pista para llegar: «frente a la plaza», «segundo piso».", referencePlaceholder: "Frente a la plaza, segundo piso",
     privacy: "Quien tenga el enlace verá el punto exacto. Si es una casa, no lo marques.",
-    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Nombre del lugar o la calle", searchButton: "Buscar", searchPrivacy: "Se busca en OpenStreetMap. No escribas datos personales.",
+    pickerTitle: "Marca el lugar en el mapa", search: "Buscar un lugar o dirección", searchPlaceholder: "Nombre del lugar o la calle", searchButton: "Buscar", searchPrivacy: "Se busca en OpenStreetMap. No escribas datos personales.", searchFirstIn: "Buscamos primero en {{city}}.", zoomIn: "Acercar el mapa", zoomOut: "Alejar el mapa",
     results: "Resultados de la búsqueda", noResults: "No encontramos ese lugar. Prueba con la calle o la zona, o márcalo en el mapa.", searchError: "No pudimos buscar ahora. Inténtalo de nuevo o márcalo en el mapa.",
     searchBusy: "Hay muchas búsquedas ahora. Espera unos segundos e inténtalo de nuevo.", searchOff: "La búsqueda no está disponible ahora. Marca el punto en el mapa o escribe el lugar como texto.", searching: "Buscando lugares…",
     resultsCount_one: "Encontramos un lugar", resultsCount_other: "Encontramos {{count}} lugares", attribution: "© OpenStreetMap", locationError: "No pudimos obtener tu ubicación. Revisa el permiso del navegador o busca el lugar por su nombre.",
@@ -436,9 +436,9 @@ export const hostEsBO = {
     back: "Volver al perfil",
     details: {
       title: "Datos personales", intro: "Así te ven tu equipo y los proveedores con los que hablas. Tu correo no se cambia desde aquí.",
-      email: "Correo", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHelp: "Con código de país, por ejemplo +591 71234567.", city: "Ciudad", country: "País",
+      email: "Correo", givenName: "Nombre", familyName: "Apellido", phone: "Celular", phoneHelp: "Lo usamos para avisos importantes.", city: "Ciudad", country: "País",
       save: "Guardar cambios", saving: "Guardando…", saved: "Guardamos tus datos.", unchanged: "No hay cambios para guardar.",
-      tooLong: "Admite hasta {{max}} caracteres.", invalidPhone: "Revisa el celular: escribe el código de país, por ejemplo +591 71234567.",
+      tooLong: "Admite hasta {{max}} caracteres.", invalidPhone: "Revisa el celular: faltan o sobran dígitos.",
       invalid: "Revisa el campo «{{field}}»: no pudimos guardarlo así."
     },
     password: {

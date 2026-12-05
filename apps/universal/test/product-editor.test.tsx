@@ -68,6 +68,9 @@ describe("model (pure)", () => {
   it("WhatsApp numbers become wa.me links without text, and back", () => {
     expect(waLink("+591 700-12345")).toBe("https://wa.me/59170012345");
     expect(waLink("12")).toBeNull();
+    // V1: the phone field's value; a Bolivian number short of its 8 digits makes no link.
+    expect(waLink("+59177377232")).toBe("https://wa.me/59177377232");
+    expect(waLink("+591700")).toBeNull();
     expect(waNumber("https://wa.me/59170012345")).toBe("+59170012345");
   });
   it("versions: priceMinor follows the default version, kept ids are sent, exactly one default", () => {
@@ -147,7 +150,7 @@ describe("new product (Básico creates the draft)", () => {
     await screen.findByTestId("product-title");
     fireEvent.click(screen.getByTestId("step-next"));
     expect(await screen.findByText("Escribe un nombre de 3 a 120 caracteres.")).toBeTruthy();
-    expect(screen.getByText(/número con código de país/)).toBeTruthy();
+    expect(screen.getByText("Revisa el número: faltan o sobran dígitos.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // Steps after Básico need the draft: they are listed but not yet reachable.
     expect(screen.getByTestId("step-fotos").getAttribute("aria-disabled")).toBe("true");

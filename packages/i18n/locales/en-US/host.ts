@@ -51,7 +51,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     markedNear: "Point marked near “{{address}}”.", unmarked: "No point: your guests will see only the name and address.", unmarkedNoSearch: "No point: your guests will see only the name and address.",
     needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)", referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".", referencePlaceholder: "Across from the square, second floor",
     privacy: "Anyone with the link will see the exact point. If it is a home, do not mark it.",
-    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Venue name or street", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.",
+    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Venue name or street", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.", searchFirstIn: "We search {{city}} first.", zoomIn: "Zoom in", zoomOut: "Zoom out",
     results: "Search results", noResults: "We could not find that place. Try the street or area, or mark it on the map.", searchError: "We could not search right now. Try again or mark it on the map.",
     searchBusy: "There are a lot of searches right now. Wait a few seconds and try again.", searchOff: "Search is not available right now. Mark the point on the map or write the place as text.", searching: "Searching for places…",
     resultsCount_one: "We found one place", resultsCount_other: "We found {{count}} places", attribution: "© OpenStreetMap", locationError: "We could not get your location. Check the browser permission or search for the place by name.",
@@ -439,9 +439,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     back: "Back to profile",
     details: {
       title: "Personal details", intro: "This is how your team and the providers you talk to see you. Your e-mail can't be changed here.",
-      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "With the country code, for example +591 71234567.", city: "City", country: "Country",
+      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "We use it for important notices.", city: "City", country: "Country",
       save: "Save changes", saving: "Saving…", saved: "Your details are saved.", unchanged: "There are no changes to save.",
-      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: include the country code, for example +591 71234567.",
+      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: digits are missing or there are too many.",
       invalid: "Check «{{field}}»: we couldn't save it like that."
     },
     password: {

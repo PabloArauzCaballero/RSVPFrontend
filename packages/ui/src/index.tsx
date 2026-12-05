@@ -25,7 +25,8 @@ export { EmptyState, PageIntro, SuccessNote, Celebrate, type EmptyStateProps } f
 export { StickyActions, type StickyActionsProps } from './sticky-actions';
 export { ActionDock } from './action-dock';
 export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from './overflow-menu';
-export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps } from './filter-select';
+export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps, type SearchableSelectProps } from './filter-select';
+export { SearchableSelect } from './searchable-select';
 export { ButtonAlignContext, pressVisual } from './press-visual';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';

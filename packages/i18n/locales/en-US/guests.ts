@@ -6,7 +6,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   more: "More options",
   loading: "Loading…",
   errors: {
-    invalid: "Check this detail and try again.", invalidField: { name: "Check this detail: the name must be 1 to 200 characters.", email: "Check this detail: enter a valid email.", phone: "Check this detail: enter the phone with country code.", contact: "Check this detail: an email or a phone number is missing.", allowedCompanions: "Check this detail: companions are a whole number, 0 or more.", groupId: "Check this detail: that group no longer exists.", locale: "Check this detail: the language is not valid.", retentionDays: "Check this detail: days go from 1 to 36500.", csv: "Check this detail: the file is not in the expected format." },
+    invalid: "Check this detail and try again.", invalidField: { name: "Check this detail: the name must be 1 to 200 characters.", email: "Check this detail: enter a valid email.", phone: "Check this detail: the phone number is not valid.", contact: "Check this detail: an email or a phone number is missing.", allowedCompanions: "Check this detail: companions are a whole number, 0 or more.", groupId: "Check this detail: that group no longer exists.", locale: "Check this detail: the language is not valid.", retentionDays: "Check this detail: days go from 1 to 36500.", csv: "Check this detail: the file is not in the expected format." },
     rateLimited: "There are too many requests in a row. Wait a moment and try again.",
     rateLimitedWait: "There are too many requests in a row. Try again in {{seconds}} s.",
     unavailable: "The service is not available right now. What you typed is still here: try again in a few minutes.",
@@ -78,8 +78,8 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     duplicateTitle: "Add anyway?", duplicateBody: "There is already a guest with this same contact: {{name}}. If you add them, you will have two records and two different links.", duplicateConfirm: "Add anyway",
     group: "Family group", noGroup: "No group", save: "Add to my list", saving: "Adding…", saved: "{{name}} is on your list.", savedDetail: "It can take a few seconds to show in the list. Type the next one whenever you like.", back: "Back to the list",
     firstTitle: "You have your first guest", firstBody: "Now give them their personal link so they can reply in one tap.", firstAction: "See my list",
-    phone: "Phone (WhatsApp)", phoneHelp: "Optional if you enter an email. With country code.",
-    errors: { contact: "Enter an email or a phone number.", phone: "Enter the phone with country code, for example +59171234567.", companions: "Enter a whole number, 0 or more.", tooLong: "This text is too long.", required: "This field is required.", email: "Enter a valid email, for example name@mail.com." }
+    phone: "Phone (WhatsApp)", phoneHelp: "Optional if you enter an email.",
+    errors: { contact: "Enter an email or a phone number.", phone: "Check the number: digits are missing or there are too many.", companions: "Enter a whole number, 0 or more.", tooLong: "This text is too long.", required: "This field is required.", email: "Enter a valid email, for example name@mail.com." }
   },
   import: {
     title: "Import guests", intro: "Bring your whole list at once from a CSV file.", steps: "The first row must be:", header: "name,email,phone,locale,allowedCompanions,groupId",

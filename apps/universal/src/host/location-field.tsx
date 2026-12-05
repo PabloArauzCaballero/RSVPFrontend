@@ -3,8 +3,9 @@ import { Text, View } from "react-native";
 import { LOCATION_TEXT_MAX, LocationSource, type CelebrationLocation, type MapPoint } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import type { MapPlace } from "@rsvp/api-client";
+import { placeSearchArea, useMe } from "@rsvp/query-hooks";
 import { useMapConfig } from "../platform/map-config";
-import { useT } from "../platform/providers";
+import { useApiClient, useT } from "../platform/providers";
 import { LIMITS, overLimit } from "./limits";
 import { MapPicker } from "./map-picker";
 import { PlaceSearch } from "./place-search";
@@ -28,6 +29,8 @@ export interface LocationFieldProps {
   /** The hint under the reference field; per event type (a church has no green gate). */
   readonly referenceHelp?: string | undefined;
   readonly referencePlaceholder?: string | undefined;
+  /** V11 · The celebration's content: the city it names, or the city in the address already marked, is where the search looks first. */
+  readonly content?: Readonly<Record<string, unknown>> | undefined;
   readonly testID?: string;
 }
 
@@ -47,8 +50,11 @@ export function pointedLocation(point: MapPoint, options: { readonly name: strin
   };
 }
 
-export function LocationField({ name, onName, location, onLocation, nameLabel, nameError, placeholder, referenceHelp, referencePlaceholder, testID = "location" }: LocationFieldProps): ReactNode {
+export function LocationField({ name, onName, location, onLocation, nameLabel, nameError, placeholder, referenceHelp, referencePlaceholder, content, testID = "location" }: LocationFieldProps): ReactNode {
   const t = useT();
+  // Without a city in the celebration, the host's own city and country (profile) are the best guess; the backend falls back to Bolivia.
+  const me = useMe(useApiClient());
+  const area = placeSearchArea(content, me.data?.profile);
   const styles = useStyles();
   const { searchEnabled } = useMapConfig();
   const [picking, setPicking] = useState(false);
@@ -56,7 +62,7 @@ export function LocationField({ name, onName, location, onLocation, nameLabel, n
   const label = nameLabel ?? t("host.editor.general.venueName");
   return (
     <View style={{ gap: spacing[3] }}>
-      <PlaceSearch label={label} value={name} onChange={onName} error={nameError}
+      <PlaceSearch label={label} value={name} onChange={onName} error={nameError} area={area}
         placeholder={placeholder ?? t("host.location.searchPlaceholder")} testID={`${testID}-name`} buttonTestID={`${testID}-search`}
         onPick={(place) => {
           const fits = overLimit(place.name, LIMITS.venueName) === null;
@@ -75,7 +81,7 @@ export function LocationField({ name, onName, location, onLocation, nameLabel, n
           onChange={(value) => { const { reference: _drop, ...rest } = location; onLocation(value ? { ...rest, reference: value } : rest); }} />
       ) : null}
       <Text style={styles.muted}>{t("host.location.privacy")}</Text>
-      {picking ? <MapPicker initial={location} query={name.trim()} onClose={() => setPicking(false)}
+      {picking ? <MapPicker initial={location} query={name.trim()} area={area} onClose={() => setPicking(false)}
         onPick={(point, place) => { onLocation(pointedLocation(point, { name, source: place ? LocationSource.Search : LocationSource.Pin, previous: location, ...(place ? { place } : {}) })); setPicking(false); }} /> : null}
     </View>
   );

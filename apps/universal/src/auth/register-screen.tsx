@@ -9,7 +9,7 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
 import { StepProgress } from "../host/step-progress";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, AuthPair, Banner, ConsentCheckbox, FormActions, NewPasswordFields, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthPhoneField, AuthLayout, AuthPair, Banner, ConsentCheckbox, FormActions, NewPasswordFields, ResendLink, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type FieldErrors } from "./auth-shared";
 import { EMPTY_REGISTRATION_DRAFT, clearRegistrationDraft, readRegistrationDraft, rememberLoginEmail, writeRegistrationDraft, type RegistrationDraft } from "./registration-draft";
 import { loginHref } from "./routes";
@@ -234,7 +234,7 @@ export function StepsRegisterScreen({ onNavigate, returnTo = null }: AuthScreenP
   );
   const contactBody = (): ReactNode => (
     <View style={authStyles.form}>
-      <AuthField label={t("auth.phone")} hint={t("auth.phoneHint")} keyboardType="phone-pad" inputMode="tel" autoComplete="tel" textContentType="telephoneNumber" {...next} {...field("phone")} />
+      <AuthPhoneField label={t("auth.phone")} hint={t("auth.phoneHint")} {...next} {...field("phone")} />
       <View style={{ gap: spacing[1] }}>
         <Text style={authStyles.label}>{t("auth.city")}</Text>
         <FilterSelect label={t("auth.city")} value={draft.city} onChange={set("city")} options={[...SIGN_UP_CITIES.map((name) => ({ value: name, label: name })), { value: OTHER_CITY, label: t("auth.cityOther"), pinned: true }]} testID="register-city" />
