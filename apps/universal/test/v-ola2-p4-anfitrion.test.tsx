@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { colors } from "@rsvp/design-tokens";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
 import { ImportGuestsScreen } from "../src/host/guests/import-screen";
+import { ContentEditorScreen } from "../src/host/content-editor";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { ReportScreen } from "../src/host/guests/report-screen";
 import { GiftInboxScreen } from "../src/host/gifts/inbox-screen";
@@ -13,12 +14,14 @@ import { TextsTool } from "../src/host/native-editor/texts-tool";
 import type { DesignSession } from "../src/host/native-editor/use-design-session";
 import { listFilters } from "../src/host/providers/provider-sheet-screen";
 import { providerSheetHref } from "../src/host/providers/providers-screen";
-import { readableDevices } from "../src/host/preview-stage";
+import { PreviewStage, readableDevices } from "../src/host/preview-stage";
+import { themeFromTemplate, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { OrganizationsScreen } from "../src/auth/organizations-screen";
 import { deliveryProblem } from "../src/push/permissions-screen";
 import { themeStore } from "../src/platform/theme";
 import { createTranslator } from "@rsvp/i18n";
-import { baseHandlers, CELEBRATION, contractClient, fakeClient, renderApp, type Handler } from "./support";
+import { baseHandlers, CELEBRATION, choose, contractClient, fakeClient, pickTime, renderApp, type Handler } from "./support";
+import { SettingsScreen } from "../src/host/settings-screen";
 import type { SessionClaims } from "../src/platform/session";
 
 /**
@@ -26,7 +29,7 @@ import type { SessionClaims } from "../src/platform/session";
  * comportamiento que se ve: cada una falla en la base (`chore/deploy-contabo-coolify` en 3234c907).
  */
 
-const files = vi.hoisted(() => ({ outcome: "downloaded" as string, picked: null as { name: string; text: string; size: number } | null }));
+const files = vi.hoisted(() => ({ outcome: "downloaded" as string, picked: null as { name: string; text: string | null; size: number } | null }));
 vi.mock("../src/platform/files", () => ({
   canPickTextFile: true,
   pickTextFile: async () => files.picked,
@@ -63,6 +66,15 @@ describe("V46 · importar invitados en el iPhone: un archivo, no texto técnico"
     fireEvent.click(choose);
     expect(await screen.findByText("Archivo elegido: lista.csv. Revísalo abajo y toca «Importar».")).toBeTruthy();
     expect((screen.getByTestId("csv-input") as HTMLTextAreaElement).value).toContain("Ana,ana@x.co");
+  });
+
+  it("un archivo de más de 1 MB se rechaza por su tamaño, sin leerlo, y no reemplaza lo que ya estaba escrito", async () => {
+    const { client, id } = world();
+    files.picked = { name: "enorme.csv", size: 2_000_000, text: null };
+    renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("choose-csv-file"));
+    expect(await screen.findByText(es("guests.import.fileTooBig"))).toBeTruthy();
+    expect(screen.queryByText(/Archivo elegido/)).toBeNull();
   });
 
   it("la lista vacía lleva a importar con un botón, no con un enlace subrayado", async () => {
@@ -109,6 +121,51 @@ describe("V48 · bandeja de regalos: nunca un pedazo del id del regalo", () => {
   });
 });
 
+describe("V49 · el anfitrión encuentra a cualquier proveedor de la ciudad, no solo a los 12 primeros", () => {
+  const PAGE = 12;
+  const providers = Array.from({ length: 15 }, (_, index) => {
+    const n = String(index + 1).padStart(2, "0");
+    return { listingId: `7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b${n}`, providerId: `p-${n}`, providerSlug: `proveedor-${n}`, providerName: `Proveedor ${n}`, name: `Servicio ${n}`, category: "LODGING", city: "La Paz", department: "La Paz", verified: true, sponsored: false, summary: null, priceFrom: null, imageUrl: null };
+  });
+  const page = (call: { readonly url: string }) => {
+    const number = Number(new URL(call.url, "https://x").searchParams.get("page") ?? "1");
+    return { items: providers.slice((number - 1) * PAGE, number * PAGE), total: providers.length, page: number, pageSize: PAGE };
+  };
+
+  it("con 15 proveedores, «Cargar más» trae la página siguiente y el proveedor 14 se puede elegir y guardar", async () => {
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }), "GET /providers": page });
+    renderApp(<ContentEditorScreen section="secciones" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByText("Agregar recomendación"));
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Hotel" } });
+    expect(await screen.findByText("Ves 12 de 15 proveedores de la ciudad. Busca por nombre o carga más.")).toBeTruthy();
+    const fourteenth = providers[13]!;
+    // Only the first page is there: the 14th is not an option yet.
+    fireEvent.click(screen.getByTestId("recommendation-listing"));
+    expect(screen.getByTestId(`recommendation-listing-option-${providers[11]!.listingId}`)).toBeTruthy();
+    expect(screen.queryByTestId(`recommendation-listing-option-${fourteenth.listingId}`)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getByTestId("recommendation-listing-more"));
+    // The last page arrived: no more «Cargar más», and every provider of the city is an option.
+    await waitFor(() => expect(screen.queryByTestId("recommendation-listing-more")).toBeNull());
+    expect(calls.filter((call) => call.path === "/providers").map((call) => new URL(call.url, "https://x").searchParams.get("page"))).toEqual(["1", "2"]);
+    choose("recommendation-listing", fourteenth.listingId);
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
+    expect((calls.find((call) => call.method === "PATCH")?.body as { content: Record<string, unknown> }).content).toMatchObject({ recommendations: [{ name: "Hotel", listingId: fourteenth.listingId }] });
+  });
+
+  it("el selector busca por nombre entre los proveedores cargados", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /providers": page });
+    renderApp(<ContentEditorScreen section="secciones" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByText("Agregar recomendación"));
+    await screen.findByTestId("recommendation-listing-more");
+    fireEvent.click(screen.getByTestId("recommendation-listing"));
+    fireEvent.change(screen.getByTestId("recommendation-listing-search"), { target: { value: "Proveedor 07" } });
+    await waitFor(() => expect(screen.queryByTestId(`recommendation-listing-option-${providers[0]!.listingId}`)).toBeNull());
+    expect(screen.getByTestId(`recommendation-listing-option-${providers[6]!.listingId}`)).toBeTruthy();
+  });
+});
+
 describe("V50 · zonas y fechas en palabras, no en formato técnico", () => {
   it("la zona por su ciudad y la fecha límite como se dice", () => {
     expect(zoneLabel("America/La_Paz")).toBe("La Paz");
@@ -116,6 +173,17 @@ describe("V50 · zonas y fechas en palabras, no en formato técnico", () => {
     expect(wallClockLabel("2026-12-10T18:00", "es-BO")).toBe("10 de diciembre de 2026, 18:00");
     expect(wallClockLabel("2026-12-10T18:00", "en-US")).toBe("December 10, 2026, 6:00 PM");
     expect(wallClockLabel("no es fecha", "es-BO")).toBe("no es fecha");
+  });
+
+  it("la tarjeta del plazo nombra la zona una sola vez y de la misma forma en sus dos líneas (nunca «La Paz» arriba y «hora de Bolivia» abajo)", async () => {
+    const zone = new Intl.DateTimeFormat("es-BO", { timeZone: "America/La_Paz", timeZoneName: "long" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "";
+    renderApp(<SettingsScreen celebrationId="c-1" onNavigate={navigate} />, fakeClient(baseHandlers()).client);
+    const date = await screen.findByLabelText("Fecha");
+    fireEvent.change(date, { target: { value: "2030-01-10" } });
+    pickTime("Hora", "18:00");
+    expect(screen.getByText(`Escribe la fecha y la hora en la zona del evento: ${zone}.`)).toBeTruthy();
+    expect(screen.getByText(`Tus invitados podrán responder hasta el 10 de enero de 2030, 18:00 (${zone}).`)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/America\/La_Paz|\(La Paz\)/);
   });
 });
 
@@ -161,6 +229,30 @@ describe("V57 · vista previa: solo tamaños que se pueden leer en esta pantalla
     expect(readableDevices(390)).toEqual(["mobile", "tablet"]);
     expect(readableDevices(1280)).toEqual(["mobile", "tablet", "desktop"]);
   });
+
+  describe("en una ventana angosta (390)", () => {
+    const VIEW = { celebrationId: "c-1", slug: "ana", locale: "es-BO", availableLocales: ["es-BO"], eventType: { code: "WEDDING", name: "Boda", hostRoles: [] }, enabledSections: ["story"], timeZone: "America/La_Paz", currency: "BOB", templateId: null, content: { title: "Ana y Luis" }, localTimes: {}, rsvpDeadline: null, publishedAt: null, version: 1 } as unknown as PublicCelebrationView;
+    const theme = themeFromTemplate(null, ["story"]);
+    /** react-native-web reads `documentElement.clientWidth` for the window's width. */
+    const setWidth = (width: number): void => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width }); act(() => { window.dispatchEvent(new Event("resize")); }); };
+    const before = document.documentElement.clientWidth;
+    beforeEach(() => setWidth(390));
+    afterEach(() => setWidth(before));
+
+    it("sin selector (el lienzo «Computadora» del editor de diseño) muestra la computadora que pidió, nunca el teléfono en silencio", () => {
+      renderApp(<PreviewStage theme={theme} view={VIEW} label="Vista previa" device="desktop" switcher={false} />, fakeClient({}).client);
+      expect(screen.getByTestId("preview-desktop")).toBeTruthy();
+      expect(screen.queryByTestId("preview-mobile")).toBeNull();
+      expect(screen.queryByText(/abre esta pantalla en una pantalla más ancha/)).toBeNull();
+    });
+
+    it("con selector, una computadora elegida en una ventana más ancha vuelve al teléfono y lo explica", () => {
+      renderApp(<PreviewStage theme={theme} view={VIEW} label="Vista previa" device="desktop" />, fakeClient({}).client);
+      expect(screen.getByTestId("preview-mobile")).toBeTruthy();
+      expect(screen.queryByRole("radio", { name: "Computadora" })).toBeNull();
+      expect(screen.getByText(/abre esta pantalla en una pantalla más ancha/)).toBeTruthy();
+    });
+  });
 });
 
 describe("V60 · Organizaciones: un miembro sin correo no aparece como UUID", () => {
@@ -176,6 +268,12 @@ describe("V60 · Organizaciones: un miembro sin correo no aparece como UUID", ()
     expect(await screen.findByText("Persona sin correo visible")).toBeTruthy();
     expect(screen.getByText("Tú")).toBeTruthy();
     await waitFor(() => expect(document.body.textContent).not.toMatch(/4c3b2a19/));
+  });
+  it("los dos textos están en org.* y en los tres idiomas de Organizaciones: en portugués no aparece español", () => {
+    const words = (locale: "es-BO" | "en-US" | "pt-BR") => [createTranslator(locale)("org.memberYou"), createTranslator(locale)("org.memberNoEmail")];
+    expect(words("es-BO")).toEqual(["Tú", "Persona sin correo visible"]);
+    expect(words("en-US")).toEqual(["You", "Person without a visible email"]);
+    expect(words("pt-BR")).toEqual(["Você", "Pessoa sem e-mail visível"]);
   });
 });
 

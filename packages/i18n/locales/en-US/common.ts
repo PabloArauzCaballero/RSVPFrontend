@@ -78,7 +78,7 @@ export const enUS = {
     createTitle: "New organization", nameLabel: "Organization name", nameHelp: "Up to 120 characters.", create: "Create organization", creating: "Creating…", created: "Organization created.",
     plannerOnly: "Only event planner accounts can create organizations.",
     listTitle: "Your organizations", empty: "You do not belong to any organization yet.", open: "View {{name}}", owner: "Owner", retry: "Retry",
-    membersTitle: "Members of {{name}}", noMembers: "No members yet.", memberHost: "Host", memberPlanner: "Event planner",
+    membersTitle: "Members of {{name}}", noMembers: "No members yet.", memberHost: "Host", memberPlanner: "Event planner", memberYou: "You", memberNoEmail: "Person without a visible email",
     addTitle: "Invite someone", emailLabel: "Their email", emailHelp: "They get an invitation by email and join only if they accept. If they have no account yet, they can create one from the email.", roleLabel: "Role in the organization", add: "Send invitation", adding: "Sending…", added: "Invitation sent to {{email}}. They join once they accept.",
     ownerOnly: "Only the owner can invite people.",
     pendingTitle: "Pending invitations", pendingEmpty: "No pending invitations.", pendingRole: "{{role}} · expires {{date}}", revoke: "Withdraw", revoking: "Withdrawing…", revokeLabel: "Withdraw the invitation to {{email}}", revoked: "Invitation withdrawn. The link no longer works.",

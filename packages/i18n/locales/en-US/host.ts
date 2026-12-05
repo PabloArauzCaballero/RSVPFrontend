@@ -5,8 +5,6 @@ import type { hostEsBO } from "../es-BO/host.js";
 export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   /** V48 · a reservation whose gift is not in the list says so in words, never with a piece of its id. */
   giftInbox: { giftLoading: "Loading the gift's name…", giftUnknown: "A gift from your list", giftGone: "A gift that is no longer on your list", listFailed: "We could not load the names of your gifts." },
-  /** V60 · a member without a visible address is named in words, never by its id. */
-  members: { you: "You", noEmail: "Person without a visible email" },
   common: {
     save: "Save", saving: "Saving…", saved: "Changes saved.", retry: "Try again", reload: "See the new version", cancel: "Cancel", confirm: "Confirm",
     back: "Back", next: "Next", loading: "Loading…", add: "Add", remove: "Remove", moveUp: "Move up", moveDown: "Move down",
@@ -307,7 +305,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       endBeforeStart: "The last day can't be before the first.",
       day: "Day (optional)"
     },
-    extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "DOne provider (optional)", listingHelp: "If the recommendation is a DOne provider, choose it: its link goes through our redirector.", listingNone: "None", listingSaved: "The provider you chose before", listingFailed: "We could not load the providers. You can save without choosing one.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
+    extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "DOne provider (optional)", listingHelp: "If the recommendation is a DOne provider, choose it: its link goes through our redirector.", listingNone: "None", listingSaved: "The provider you chose before", listingShown: "Showing {{shown}} of {{total}} providers in the city. Search by name or load more.", listingMore: "Load more providers", listingFailed: "We could not load the providers. You can save without choosing one.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
   },
   gallery: {
     processing: "Preparing {{name}}… It will appear here when it's ready.", processingSlow: "{{name}} is taking longer than usual. You can check again or delete it and try another photo.", checkAgain: "Check again", rejected: "We couldn't prepare {{name}}. Delete this photo and try uploading another.", refreshFailedTitle: "We couldn't refresh your photos",
@@ -395,7 +393,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   settings: {
     title: "Settings", intro: "Languages and RSVP deadline for your celebration.", general: "Languages", saved: "Settings saved.", languages: "Site languages", defaultLanguage: "Main language", timeZone: "Time zone", currency: "Currency", more: "More options", format: "Time and currency", formatHelp: "They already match your area. Change them only if your celebration is somewhere else.",
-    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Event local time ({{timeZone}}).", none: "No deadline: your guests reply whenever they like.", clear: "Remove deadline",
+    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Enter the date and time in the event's time zone: {{timeZone}}.", none: "No deadline: your guests reply whenever they like.", clear: "Remove deadline",
       past: "That date has passed: your guests can no longer reply or change their answer.", effect: "Your guests can reply until {{date}} ({{zone}})." }
   },
   settingsExtra: {

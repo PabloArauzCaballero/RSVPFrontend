@@ -96,9 +96,10 @@ function ColourRow({ session, scheme, role, tags }: { readonly session: DesignSe
           }}
           onBlur={() => setLeft(true)} />
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => setTyping(true)} testID={`colour-other-${scheme}-${role}`} style={{ minHeight: TOUCH, justifyContent: "center", alignSelf: "flex-start" }}>
-          <Text style={[styles.label, { color: palette.primary }]}>{t("designEditor.native.style.otherColour")}</Text>
-        </Pressable>
+        // V52 · a secondary button (border, 44 pt), never bold text that reads as a heading in the light theme.
+        <View style={{ alignSelf: "flex-start" }}>
+          <ActionButton variant="secondary" label={t("designEditor.native.style.otherColour")} onPress={() => setTyping(true)} testID={`colour-other-${scheme}-${role}`} />
+        </View>
       )}
     </View>
   );

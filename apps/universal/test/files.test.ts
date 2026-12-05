@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { folderPick, written } from "./stubs/expo-file-system";
+import { folderPick, reads, written } from "./stubs/expo-file-system";
 
 const share = vi.hoisted(() => vi.fn());
 const platform = vi.hoisted(() => ({ OS: "ios" as "ios" | "android" }));
@@ -7,7 +7,7 @@ const picked = vi.hoisted(() => vi.fn());
 vi.mock("react-native", () => ({ Platform: platform, Share: { share, sharedAction: "sharedAction", dismissedAction: "dismissedAction" } }));
 vi.mock("expo-document-picker", () => ({ getDocumentAsync: picked }));
 
-afterEach(() => { vi.restoreAllMocks(); share.mockReset(); picked.mockReset(); written.clear(); folderPick.next = "folder"; platform.OS = "ios"; vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); share.mockReset(); picked.mockReset(); written.clear(); reads.length = 0; folderPick.next = "folder"; platform.OS = "ios"; vi.unstubAllGlobals(); });
 
 /** V47 · the phone gets a real .csv file, never the CSV pasted as the text of a message while the screen says «Archivo … listo» (PF-2). */
 describe("saveTextFile on the iPhone (V47 · a real file through the share sheet)", () => {
@@ -52,18 +52,38 @@ describe("saveTextFile on Android (V47 · saved in the folder the person chooses
 
 /** V46 · on the iPhone the host chooses the CSV with the system file picker; pasting text is no longer the only way in. */
 describe("pickTextFile on the phone (V46 · the system file picker)", () => {
-  it("offers the picker and reads the chosen CSV as text, with its name", async () => {
+  it("offers the picker and reads the chosen CSV with expo-file-system (never fetch of a file:// address), with its name", async () => {
     const files = await import("../src/platform/files");
     expect(files.canPickTextFile).toBe(true);
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    written.set("file:///cache/lista.csv", "name,email\nAna,ana@x.co");
     picked.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/lista.csv", name: "lista.csv", size: 24 }] });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("name,email\nAna,ana@x.co")));
-    expect(await files.pickTextFile()).toEqual({ name: "lista.csv", size: 24, text: "name,email\nAna,ana@x.co" });
+    expect(await files.pickTextFile(1_000_000)).toEqual({ name: "lista.csv", size: 24, text: "name,email\nAna,ana@x.co" });
+    expect(reads).toEqual(["file:///cache/lista.csv"]);
+    expect(fetched).not.toHaveBeenCalled();
     expect(picked).toHaveBeenCalledWith(expect.objectContaining({ type: expect.arrayContaining(["text/csv", "text/comma-separated-values"]), copyToCacheDirectory: true, multiple: false }));
+  });
+  it("a file over the limit is refused by its size before it is read: its content is never loaded", async () => {
+    const { pickTextFile } = await import("../src/platform/files");
+    written.set("file:///cache/grande.csv", "x");
+    picked.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/grande.csv", name: "grande.csv", size: 2_000_000 }] });
+    expect(await pickTextFile(1_000_000)).toEqual({ name: "grande.csv", size: 2_000_000, text: null });
+    expect(reads).toEqual([]);
+  });
+  it("when the picker gives no size, the size comes from the file itself, still before reading it", async () => {
+    const { pickTextFile } = await import("../src/platform/files");
+    written.set("file:///cache/sin-tamano.csv", "a,b,c");
+    picked.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/sin-tamano.csv", name: "sin-tamano.csv" }] });
+    expect(await pickTextFile(4)).toEqual({ name: "sin-tamano.csv", size: 5, text: null });
+    expect(reads).toEqual([]);
+    picked.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/sin-tamano.csv", name: "sin-tamano.csv" }] });
+    expect(await pickTextFile(5)).toEqual({ name: "sin-tamano.csv", size: 5, text: "a,b,c" });
   });
   it("a picker closed without a file is null", async () => {
     const { pickTextFile } = await import("../src/platform/files");
     picked.mockResolvedValueOnce({ canceled: true, assets: null });
-    expect(await pickTextFile()).toBeNull();
+    expect(await pickTextFile(1_000_000)).toBeNull();
   });
 });
 

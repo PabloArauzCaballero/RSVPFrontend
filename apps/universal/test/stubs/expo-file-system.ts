@@ -4,12 +4,22 @@
  */
 export const written = new Map<string, string>();
 export const folderPick: { next: "folder" | "cancel" | "fail" } = { next: "folder" };
+/** Every address whose content a test made the app read with `File.text()`. */
+export const reads: string[] = [];
 
 export class File {
   readonly uri: string;
   constructor(...parts: (string | File | Directory)[]) { this.uri = parts.map((part) => (typeof part === "string" ? part : part.uri)).join("/"); }
   create(): void { written.set(this.uri, ""); }
   write(content: string): void { written.set(this.uri, content); }
+  /** Bytes of what is in memory at that address (0 when nothing is), as the real `size` (0 when the file does not exist). */
+  get size(): number { return new TextEncoder().encode(written.get(this.uri) ?? "").length; }
+  async text(): Promise<string> {
+    const content = written.get(this.uri);
+    if (content === undefined) throw new Error(`no file at ${this.uri}`);
+    reads.push(this.uri);
+    return content;
+  }
 }
 
 export class Directory {

@@ -56,9 +56,9 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
 
   const choose = async (): Promise<void> => {
     let file: Awaited<ReturnType<typeof pickTextFile>>;
-    try { file = await pickTextFile(); } catch { setProblem(t("guests.import.fileUnreadable")); return; }
+    try { file = await pickTextFile(MAX_CSV_BYTES); } catch { setProblem(t("guests.import.fileUnreadable")); return; }
     if (!file) return;
-    if (file.size > MAX_CSV_BYTES) { setProblem(t("guests.import.fileTooBig")); return; }
+    if (file.text === null || file.size > MAX_CSV_BYTES) { setProblem(t("guests.import.fileTooBig")); return; }
     setProblem(""); setBadEmails([]); setCsv(file.text); setFileName(file.name);
   };
   const start = (): void => {

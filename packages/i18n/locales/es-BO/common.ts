@@ -78,7 +78,7 @@ export const esBO = {
     createTitle: "Nueva organización", nameLabel: "Nombre de la organización", nameHelp: "Hasta 120 caracteres.", create: "Crear organización", creating: "Creando…", created: "Organización creada.",
     plannerOnly: "Solo las cuentas de organizador de eventos pueden crear organizaciones.",
     listTitle: "Tus organizaciones", empty: "Todavía no perteneces a ninguna organización.", open: "Ver {{name}}", owner: "Propietario", retry: "Reintentar",
-    membersTitle: "Miembros de {{name}}", noMembers: "Aún no hay miembros.", memberHost: "Anfitrión", memberPlanner: "Organizador de eventos",
+    membersTitle: "Miembros de {{name}}", noMembers: "Aún no hay miembros.", memberHost: "Anfitrión", memberPlanner: "Organizador de eventos", memberYou: "Tú", memberNoEmail: "Persona sin correo visible",
     addTitle: "Invitar a una persona", emailLabel: "Correo de la persona", emailHelp: "Le llega una invitación por correo. Entra al equipo solo si la acepta; si aún no tiene cuenta, puede crearla desde el correo.", roleLabel: "Rol en la organización", add: "Enviar invitación", adding: "Enviando…", added: "Invitación enviada a {{email}}. Entra al equipo cuando la acepte.",
     ownerOnly: "Solo el propietario puede invitar a otras personas.",
     pendingTitle: "Invitaciones pendientes", pendingEmpty: "No hay invitaciones pendientes.", pendingRole: "{{role}} · vence el {{date}}", revoke: "Retirar", revoking: "Retirando…", revokeLabel: "Retirar la invitación de {{email}}", revoked: "Invitación retirada. El enlace ya no funciona.",

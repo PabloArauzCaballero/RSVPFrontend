@@ -166,7 +166,15 @@ describe("L4 · editor nativo en el teléfono", () => {
     expect(screen.queryByTestId("colour-light-accent")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Color de la paleta Marfil y oro para Acento" }));
     await waitFor(() => expect(saved(calls).at(-1)?.tokens.palettes.light.accent).toBe("#7A5230"));
-    fireEvent.click(screen.getByTestId("colour-other-light-accent"));
+    // V52 · «Otro color (código)» is a secondary button (a border and 44 pt), never bold text that reads as a heading.
+    const other = screen.getByTestId("colour-other-light-accent");
+    expect(other.getAttribute("role")).toBe("button");
+    expect(other.textContent).toBe("Otro color (código)");
+    const box = getComputedStyle(other.firstElementChild as HTMLElement);
+    expect(Number.parseFloat(box.borderTopWidth)).toBeGreaterThanOrEqual(1);
+    expect(box.borderTopStyle).toBe("solid");
+    expect(Number.parseFloat(box.minHeight)).toBeGreaterThanOrEqual(44);
+    fireEvent.click(other);
     const accent = screen.getByTestId("colour-light-accent");
     fireEvent.change(accent, { target: { value: "#12345" } });
     // A code being typed is not wrong yet: the error waits until the host leaves the field.

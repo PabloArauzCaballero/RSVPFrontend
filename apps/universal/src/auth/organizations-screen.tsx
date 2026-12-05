@@ -114,7 +114,7 @@ function Members({ organization, isOwner }: { readonly organization: Organizatio
       {detail.isSuccess ? detail.data.members.map((member) => (
         <View key={member.userId} style={styles.row}>
           {/* V60 · a member the contract sends without an address is named in words («Tú», «Persona sin correo visible»), never by its id. */}
-          <Text style={[styles.body, { flexShrink: 1 }]}>{member.email ?? t(member.userId === claims.userId ? "host.members.you" : "host.members.noEmail")}</Text>
+          <Text style={[styles.body, { flexShrink: 1 }]}>{member.email ?? t(member.userId === claims.userId ? "org.memberYou" : "org.memberNoEmail")}</Text>
           <Text style={styles.muted}>{t(member.role === "PLANNER" ? "org.memberPlanner" : "org.memberHost")}</Text>
         </View>
       )) : null}

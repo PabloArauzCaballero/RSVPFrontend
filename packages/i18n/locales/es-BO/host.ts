@@ -2,8 +2,6 @@
 export const hostEsBO = {
   /** V48 · a reservation whose gift is not in the list says so in words, never with a piece of its id. */
   giftInbox: { giftLoading: "Cargando el nombre del regalo…", giftUnknown: "Un regalo de tu lista", giftGone: "Un regalo que ya no está en tu lista", listFailed: "No pudimos cargar los nombres de tus regalos." },
-  /** V60 · a member without a visible address is named in words, never by its id. */
-  members: { you: "Tú", noEmail: "Persona sin correo visible" },
   common: {
     save: "Guardar", saving: "Guardando…", saved: "Cambios guardados.", retry: "Reintentar", reload: "Ver la versión nueva", cancel: "Cancelar", confirm: "Confirmar",
     back: "Atrás", next: "Siguiente", loading: "Cargando…", add: "Agregar", remove: "Quitar", moveUp: "Subir", moveDown: "Bajar",
@@ -304,7 +302,7 @@ export const hostEsBO = {
       endBeforeStart: "El último día no puede ser antes del primero.",
       day: "Día (opcional)"
     },
-    extra: { dressCode: "Código de vestimenta", faq: "Preguntas frecuentes", question: "Pregunta", answer: "Respuesta", addFaq: "Agregar pregunta", recommendations: "Recomendaciones", recommendationName: "Nombre", recommendationDescription: "Descripción", recommendationKind: "Tipo", kinds: { lodging: "Hospedaje", transport: "Transporte", other: "Otra" }, listingId: "Proveedor de DOne (opcional)", listingHelp: "Si la recomendación es un proveedor de DOne, elígelo: su enlace pasa por nuestro redirector.", listingNone: "Ninguno", listingSaved: "El proveedor que elegiste antes", listingFailed: "No pudimos cargar los proveedores. Puedes guardar sin elegir uno.", addRecommendation: "Agregar recomendación", item: "Elemento {{n}}" }
+    extra: { dressCode: "Código de vestimenta", faq: "Preguntas frecuentes", question: "Pregunta", answer: "Respuesta", addFaq: "Agregar pregunta", recommendations: "Recomendaciones", recommendationName: "Nombre", recommendationDescription: "Descripción", recommendationKind: "Tipo", kinds: { lodging: "Hospedaje", transport: "Transporte", other: "Otra" }, listingId: "Proveedor de DOne (opcional)", listingHelp: "Si la recomendación es un proveedor de DOne, elígelo: su enlace pasa por nuestro redirector.", listingNone: "Ninguno", listingSaved: "El proveedor que elegiste antes", listingShown: "Ves {{shown}} de {{total}} proveedores de la ciudad. Busca por nombre o carga más.", listingMore: "Cargar más proveedores", listingFailed: "No pudimos cargar los proveedores. Puedes guardar sin elegir uno.", addRecommendation: "Agregar recomendación", item: "Elemento {{n}}" }
   },
   gallery: {
     processing: "Preparando {{name}}… Aparecerá aquí cuando esté lista.", processingSlow: "{{name}} está tardando más de lo normal. Puedes comprobar de nuevo o eliminarla e intentar con otra foto.", checkAgain: "Comprobar de nuevo", rejected: "No pudimos preparar {{name}}. Elimina esta foto e intenta subir otra.", refreshFailedTitle: "No pudimos actualizar tus fotos",
@@ -392,7 +390,7 @@ export const hostEsBO = {
   },
   settings: {
     title: "Configuración", intro: "Idiomas y fecha límite de tu celebración.", general: "Idiomas", saved: "Configuración guardada.", languages: "Idiomas del sitio", defaultLanguage: "Idioma principal", timeZone: "Zona horaria", currency: "Moneda", more: "Más opciones", format: "Hora y moneda", formatHelp: "Ya vienen con lo habitual de tu zona. Cámbialas solo si tu celebración es en otro lugar.",
-    deadline: { label: "Fecha límite para confirmar", date: "Fecha", time: "Hora", help: "Hora local del evento ({{timeZone}}).", none: "Sin fecha límite: tus invitados responden cuando quieran.", clear: "Quitar fecha límite",
+    deadline: { label: "Fecha límite para confirmar", date: "Fecha", time: "Hora", help: "Escribe la fecha y la hora en la zona del evento: {{timeZone}}.", none: "Sin fecha límite: tus invitados responden cuando quieran.", clear: "Quitar fecha límite",
       past: "Esa fecha ya pasó: tus invitados ya no podrán responder ni cambiar su respuesta.", effect: "Tus invitados podrán responder hasta el {{date}} ({{zone}})." }
   },
   settingsExtra: {

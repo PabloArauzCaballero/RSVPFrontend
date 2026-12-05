@@ -58,9 +58,10 @@ export function PreviewStage({ theme, view, gallery, label, device, onDevice, sw
   const { width: windowWidth } = useWindowDimensions();
   const [own, setOwn] = useState<Device>("mobile");
   const offered = readableDevices(windowWidth);
-  // A size chosen on a wider window (or rotated) that this one cannot show readably falls back to the phone.
+  // With the switcher, a size chosen on a wider window (or rotated) that this one cannot show readably falls back to the phone. Without it the
+  // caller chose the size (the design editor's «Escritorio» canvas): that choice is shown as asked, scaled down, never swapped in silence.
   const wanted = device ?? own;
-  const current = offered.includes(wanted) ? wanted : "mobile";
+  const current = !switcher || offered.includes(wanted) ? wanted : "mobile";
   const choose = (next: Device): void => { setOwn(next); onDevice?.(next); };
   return (
     <View style={{ gap: 12 }}>

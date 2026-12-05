@@ -114,7 +114,8 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
           <View style={{ flexGrow: 1 }}><DateInput label={t("host.settings.deadline.date")} value={deadline.date} onChange={(date) => setDeadline((current) => ({ ...current, date }))} testID="deadline-date" /></View>
           <View style={{ flexGrow: 1 }}><TimeInput label={t("host.settings.deadline.time")} value={deadline.time} onChange={(time) => setDeadline((current) => ({ ...current, time }))} testID="deadline-time" /></View>
         </View>
-        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: zoneLabel(timeZone) })}</Text>
+        {/* One name for the zone on the whole card (help and effect); it becomes `timeZoneName` of @rsvp/i18n/format when FE #302 is merged. */}
+        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: zoneName(timeZone, locale) })}</Text>
         {entered ? <Notice>{t("host.settings.deadline.effect", { date: wallClockLabel(entered, locale), zone: zoneName(timeZone, locale) })}</Notice> : null}
         {deadlinePassed(entered, timeZone) ? <Notice kind="error">{t("host.settings.deadline.past")}</Notice> : null}
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}

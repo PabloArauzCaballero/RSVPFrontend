@@ -56,6 +56,8 @@ const compact = (items: readonly Row[], required: string): Row[] => items.filter
 /**
  * V49 · a recommendation links to a DOne provider by choosing it from the providers of the celebration's city, never by typing a «partner code».
  * The link still goes through `/r/{listingId}`. A provider saved before and no longer listed keeps its value and says so.
+ * Every provider of the city can be reached: the picker searches by name (above `SEARCH_THRESHOLD` options) among the pages already loaded,
+ * and «Cargar más» brings the next page of `useHostProviderSearch` until there are no more. The contract has no text search on `/providers`.
  */
 function ListingPicker({ celebration, value, onChange }: { readonly celebration: Celebration; readonly value: string; readonly onChange: (value: string) => void }): ReactNode {
   const t = useT();
@@ -73,10 +75,14 @@ function ListingPicker({ celebration, value, onChange }: { readonly celebration:
     options.push({ value: card.listingId, label: card.name !== business ? `${business} · ${card.name}` : business });
   }
   if (value && !seen.has(value)) options.push({ value, label: t("host.editor.extra.listingSaved") });
+  const total = search.data?.pages[0]?.total ?? 0;
+  const more = search.hasNextPage === true;
   return (
     <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
       <Text style={styles.label}>{t("host.editor.extra.listingId")}</Text>
       <FilterSelect label={t("host.editor.extra.listingId")} value={value} onChange={onChange} options={options} testID="recommendation-listing" />
+      {more ? <Text style={styles.muted}>{t("host.editor.extra.listingShown", { shown: seen.size, total })}</Text> : null}
+      {more ? <ActionButton variant="secondary" label={t("host.editor.extra.listingMore")} busy={search.isFetchingNextPage} onPress={() => { if (!search.isFetchingNextPage) void search.fetchNextPage(); }} testID="recommendation-listing-more" /> : null}
       {search.isError ? <Text style={styles.muted}>{t("host.editor.extra.listingFailed")}</Text> : null}
     </View>
   );

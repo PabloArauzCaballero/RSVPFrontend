@@ -13,12 +13,20 @@ export const canPickTextFile = true;
 /** CSV files come with different types depending on the app that made them (Numbers, Excel, Google Sheets, a file manager). */
 export const CSV_PICK_TYPES = ["text/csv", "text/comma-separated-values", "application/csv", "text/plain", "application/vnd.ms-excel"];
 
-export async function pickTextFile(): Promise<{ readonly name: string; readonly text: string; readonly size: number } | null> {
+/**
+ * The file chosen in the system picker. `text` is null when the file is over `maxBytes`: its size is looked at first and a file that big is
+ * never loaded into memory. Read with expo-file-system (`File.text()`): `fetch("file://…")` is not reliable on Android.
+ */
+export type PickedTextFile = { readonly name: string; readonly size: number; readonly text: string | null };
+
+export async function pickTextFile(maxBytes: number): Promise<PickedTextFile | null> {
   const result = await DocumentPicker.getDocumentAsync({ type: CSV_PICK_TYPES, copyToCacheDirectory: true, multiple: false });
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
-  const text = await (await fetch(asset.uri)).text();
-  return { name: asset.name, size: asset.size ?? text.length, text };
+  const file = new File(asset.uri);
+  const size = asset.size ?? file.size;
+  if (size > maxBytes) return { name: asset.name, size, text: null };
+  return { name: asset.name, size, text: await file.text() };
 }
 
 /**
