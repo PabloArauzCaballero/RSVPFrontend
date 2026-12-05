@@ -13,6 +13,9 @@ describe("the map page ↔ native app bridge", () => {
     expect(parseNativeToMap(wire({ type: "center", lat: -17.7, lng: -63.1, zoom: 99 }))).toEqual({ bridge: MAP_BRIDGE, type: "center", lat: -17.7, lng: -63.1 });
     expect(parseNativeToMap(wire({ type: "center", lat: 200, lng: 0 }))).toBeNull();
     expect(parseNativeToMap(wire({ type: "ready" }))).toBeNull();
+    // V12: the app asks the map to measure itself again when the web view changes size or the keyboard closes.
+    expect(parseNativeToMap(wire({ type: "resize" }))).toEqual({ bridge: MAP_BRIDGE, type: "resize" });
+    expect(parseNativeToMap(JSON.stringify({ bridge: "other", type: "resize" }))).toBeNull();
   });
 
   it("the page address carries only where the map opens, and a bad query opens on Bolivia", () => {
