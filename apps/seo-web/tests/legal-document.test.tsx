@@ -11,7 +11,7 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     const t = createTranslator("es-BO");
     const { container } = render(<LegalDocumentPage document="privacy" t={t} />);
     expect(screen.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeTruthy();
-    expect(screen.getByText("Versión 2026-12-01 · Vigente desde el 1 de diciembre de 2026")).toBeTruthy();
+    expect(screen.getByText("Versión 2026-12-04 · Vigente desde el 4 de diciembre de 2026")).toBeTruthy();
     expect(screen.queryByRole("note")).toBeNull();
     expect(container.textContent).not.toMatch(/borrador/i);
     const index = screen.getByRole("navigation", { name: "En esta página" });
