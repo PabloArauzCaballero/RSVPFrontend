@@ -28,7 +28,7 @@
 .agenda-day:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .agenda-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .agenda-bar h2 { margin: 0; }
-.agenda-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: .9rem; }
+.agenda-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: .75rem 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: .9rem; }
 
 /* Honeypot of the anonymous quote: out of sight and out of the tab order, but present for bots. */
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
