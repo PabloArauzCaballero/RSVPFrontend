@@ -14,10 +14,10 @@ Usa esta skill al cambiar pantallas, navegación, estilos, contenido indexable o
 
 ## Componente compartido: puerta visual completa en macOS
 
-Un PR que cambia un componente o una pieza compartida (`packages/ui`, `packages/forms`, `packages/celebration-theme`, `apps/universal/src/platform/`, `host/ui.tsx`, `host/shell.tsx`, o cualquier componente que use más de una pantalla) corre `yarn workspace @rsvp/universal test:visual --trace off` **completo** en macOS (Chrome real) antes de fusionar. No basta con `--grep` del área que se tocó: el componente aparece también en pantallas de otros roles.
+Un PR que cambia un componente o una pieza compartida (`packages/ui`, `packages/forms`, `packages/celebration-theme`, `apps/universal/src/platform/`, `host/ui.tsx`, `host/shell.tsx`, o cualquier componente que use más de una pantalla) corre `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --trace off` **completo** en macOS, con el Chrome del sistema (sin `CHROMIUM_PATH`, Playwright usa su propio Chromium, que no es con el que se generaron las referencias) antes de fusionar. No basta con `--grep` del área que se tocó: el componente aparece también en pantallas de otros roles.
 
-1. Las referencias de `apps/universal/e2e/__screenshots__/` son de macOS. En Linux las fuentes salen distintas: no se regeneran ni se comparan allí.
-2. Se mira cada imagen de diferencia. Si la única diferencia es el cambio querido, se regenera **solo esa pantalla** (`-g "<pantalla> " --update-snapshots`) y se pega la imagen nueva en el PR.
+1. Las referencias **sin sufijo** de `apps/universal/e2e/__screenshots__/` son de macOS. En Linux las fuentes salen distintas: esas referencias no se regeneran ni se comparan allí. Linux usa referencias aparte, con sufijo `-linux` (`VISUAL_PLATFORM=linux`), según `docs/runbooks/visual-baselines.md`.
+2. Se mira cada imagen de diferencia. Si la única diferencia es el cambio querido, se regenera **solo esa pantalla** (`CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual -g "<pantalla> " --update-snapshots`) y se pega la imagen nueva en el PR.
 3. Una pantalla que ya fallaba en la rama oficial no se regenera a ciegas: se cita su ID del catálogo (`bugs/catalogo` de RSVPBackend) o se registra uno nuevo.
 4. Se pega en el PR el resumen de la corrida completa (pasan, fallan y cuáles) con el sha y la fecha. Un fallo de tiempo intermitente se repite solo y se cita su ID; no se esconde con reintentos.
 
