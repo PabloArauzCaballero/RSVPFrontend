@@ -142,8 +142,8 @@ describe("W5-3 · a guest in pt-BR asks for a gift by WhatsApp", () => {
     expect(within(group).getByText("Mensagem do fornecedor")).toBeTruthy();
     expect(screen.getByTestId("provider-whatsapp-preview-note").textContent).toBe("No WhatsApp, a mensagem também cita a versão que você escolheu.");
     fireEvent.click(screen.getByTestId(`provider-whatsapp-choice-${W5_DONE_REF}`));
-    // The product's price in the guest's language (pt-BR writes it like es-BO), the units and the celebration, as /r fills them.
-    expect(screen.getByTestId("provider-whatsapp-preview").textContent).toBe("Hola Cerâmica Sol, vengo de DOne. Quiero regalar Vajilla de cerámica × 1, precio Bs 450, para Ana e Luis.");
+    // The provider's Portuguese text, with the product's price in the guest's language (pt-BR writes it like es-BO), the units and the celebration, as /r fills them.
+    expect(screen.getByTestId("provider-whatsapp-preview").textContent).toBe("Olá Cerâmica Sol, vim pela DOne. Quero presentear Vajilla de cerámica × 1, preço Bs 450, para Ana e Luis.");
     fireEvent.click(screen.getByRole("button", { name: "Abrir o WhatsApp para escrever para Cerâmica Sol" }));
     expect(await screen.findByText("Aberto no WhatsApp")).toBeTruthy();
     const url = new URL(String(launch.mock.calls[0]?.[0]));

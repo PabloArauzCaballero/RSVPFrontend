@@ -12,6 +12,17 @@ export const W5_OWN_REF = "own:0c000000-0000-4000-8000-000000000001";
 export const W5_DONE_REF = "done:done.provider.inbound.product.regalo";
 
 export function contactTemplatesBody(messageCase: "PROVIDER_INBOUND_PRODUCT" | "PROVIDER_INBOUND_SERVICE" | "PROVIDER_INBOUND_GENERAL" = "PROVIDER_INBOUND_PRODUCT", locale = "es-BO") {
+  // The provider wrote its texts in Portuguese too, so a pt-BR reader gets them (as /r would pick them).
+  if (locale === "pt-BR") {
+    return {
+      messageCase, locale,
+      default: { templateRef: null, text: "Olá {proveedor}, vim pela DOne. Tenho interesse em {producto} para {celebracion} em {fecha}." },
+      items: [
+        { templateRef: W5_OWN_REF, source: "own", name: "Pergunta rápida", text: "Olá {proveedor}, vocês têm {producto} disponível? É para {celebracion}." },
+        { templateRef: W5_DONE_REF, source: "done", name: "Para presentear", text: "Olá {proveedor}, vim pela DOne. Quero presentear {producto} × {cantidad}, preço {precio}, para {celebracion}." }
+      ]
+    };
+  }
   return {
     messageCase, locale,
     default: { templateRef: null, text: "Hola {proveedor}, vengo de DOne. Me interesa {producto} para {celebracion} el {fecha}." },

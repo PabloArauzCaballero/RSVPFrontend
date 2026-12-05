@@ -81,7 +81,8 @@ describe("W5-4 · the links the pages build", () => {
     expect(new URL(dropped, "https://done.example").searchParams.has("template")).toBe(false);
   });
 
-  it("W5-1 · the offer page's contact links carry the visitor's language (the WhatsApp message comes in it)", () => {
+  it("W5-1 · the offer page's contact links carry the visitor's language (the WhatsApp message comes in it), built like PartnerLink's", () => {
+    expect(contactHref(LISTING, "PHONE", { locale: "en-US" })).toBe(partnerRedirectHref(LISTING, { destination: "PHONE", surface: "PUBLIC_SITE", locale: "en-US" }));
     expect(Object.fromEntries(new URL(contactHref(LISTING, "PHONE", { locale: "en-US" }), "https://done.example").searchParams)).toEqual({ destination: "PHONE", surface: "PUBLIC_SITE", locale: "en-US" });
     expect(new URL(contactHref(LISTING, "OFFICIAL_SITE"), "https://done.example").searchParams.get("surface")).toBe("PUBLIC_SITE");
   });
