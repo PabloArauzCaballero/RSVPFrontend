@@ -46,6 +46,7 @@ Textos, Secciones y Publicar se revisaron a 375 y 390, claro y oscuro: sin corte
 | `preview-guest-parity.test.tsx` con `preview-receiver.tsx` de antes | 1 failed («Busca tu enlace personal» falta en la vista previa) |
 
 Capturas: `ronda2-invitado-v6-<tamaño>-light.png` (botones y V6, antes y después) y `ronda2-en-US-<tamaño>-light.png`.
+Estado final en oscuro (2026-12-05, cabeza `21d3c9e5`): `final-<tamaño>-dark-01-editor.png` (e2e `editor-nativo` con `EDITOR_SHOTS`) y `final-<tamaño>-dark-02-lugar.png` (`capturas.cjs`), con «Busca tu enlace personal» y «Ver regalos».
 
 ## No probado
 

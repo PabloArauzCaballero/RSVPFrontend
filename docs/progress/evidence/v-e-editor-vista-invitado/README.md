@@ -12,6 +12,22 @@ Fecha: 2026-12-04. Rama `fix/v-e-editor-vista-invitado` (base `chore/deploy-cont
 
 Tamaños: 390×844 (iPhone 13 a 16) y 375×667 (iPhone SE), en claro y oscuro.
 
+### Estado final en oscuro (cabeza `21d3c9e5`, mismo código que `8244469a`)
+
+Las tiras `antes-despues-*-dark.png` y `paneles-despues-*-dark.png` son de la ronda 1 (un solo botón abajo). Estas cuatro son del
+estado final, con los dos botones del invitado. Tomadas el 2026-12-05 (~06:53 UTC) en Linux, Chromium 1243, es-BO, con el mock (28300),
+Expo web (8310) y seo-web `next dev` (3000) de «Repetir». Las miré todas.
+
+| Archivo | Cómo salió | Qué muestra |
+|---|---|---|
+| `final-390x844-dark-01-editor.png` | e2e `editor-nativo` con `EDITOR_SHOTS` (9 passed) | Invitación de borde a borde en oscuro; abajo «Busca tu enlace personal» y «Ver regalos» (fijos y en «Confirma y elige tu regalo»); barra de 5 pestañas iguales. |
+| `final-375x667-dark-01-editor.png` | la misma e2e | Lo mismo en un iPhone SE. |
+| `final-390x844-dark-02-lugar.png` | `capturas.cjs <salida> 390x844-dark` con `TILE=` (gris liso) | El lugar en oscuro: «Ocultar mapa» abierto, «Cómo llegar», «Copiar dirección», mapa con pin y una sola atribución; abajo «Busca tu enlace personal» y «Ver regalos». |
+| `final-375x667-dark-02-lugar.png` | `capturas.cjs <salida> 375x667-dark` | Lo mismo en un iPhone SE. |
+
+La e2e solo guarda el lugar en claro (`*-light-10-lugar-mapa`), por eso el lugar en oscuro sale del script de capturas, que usa la
+misma ruta, el mismo mock y el mismo lugar. El círculo «N» sobre el primer botón es el indicador de desarrollo de Next.js.
+
 ## Cómo se tomaron (y qué NO prueban)
 
 - **Superficie:** la pantalla nativa del editor (`design-editor-screen.native.tsx` y `src/host/native-editor/`) dibujada por
