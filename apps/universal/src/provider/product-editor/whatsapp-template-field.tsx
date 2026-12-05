@@ -81,7 +81,7 @@ export function VariableButton({ variable, disabled, onPress }: { readonly varia
  * mensaje» fills the text from one of the provider's templates or DOne's. The preview is `renderMessage` of the shared core with sample
  * data. The server stays the judge (422 UNKNOWN_TEMPLATE_VARIABLE, CONTACT_IN_TEXT with {field, fragment}) and resolves it in `/r`.
  */
-export function WhatsappTemplateField({ own, value, fallback, fallbackIsProvider, fallbackLabel, sample, error, disabled = false, ownLabel, heading = true, title, messageCase = "PROVIDER_INBOUND_PRODUCT", bases, onOwn, onChange }: {
+export function WhatsappTemplateField({ own, value, fallback, fallbackIsProvider, fallbackLabel, sample, error, disabled = false, ownLabel, heading = true, title, messageCase = "PROVIDER_INBOUND_PRODUCT", bases, keptLocales = [], onOwn, onChange }: {
   readonly own: boolean; readonly value: string; readonly fallback: string; readonly fallbackIsProvider: boolean;
   /** W4-5: says where the fallback comes from («Tu mensaje por defecto: …»); without it the R2 wording. */
   readonly fallbackLabel?: string;
@@ -95,6 +95,11 @@ export function WhatsappTemplateField({ own, value, fallback, fallbackIsProvider
   readonly messageCase?: ListingMessageCase;
   /** W4-1: templates to start from (own and DOne's). Picking one switches the own message on with its text. */
   readonly bases?: readonly TemplateBase[];
+  /**
+   * The other languages (en-US, pt-BR) the stored message holds. The editor writes es-BO only and sends those back as they came, so
+   * switching the own message off keeps them for customers in those languages: the screen says so instead of hiding it.
+   */
+  readonly keptLocales?: readonly string[];
   readonly onOwn: (own: boolean) => void; readonly onChange: (value: string) => void;
 }): ReactNode {
   const t = useT();
@@ -124,6 +129,7 @@ export function WhatsappTemplateField({ own, value, fallback, fallbackIsProvider
     <View style={{ gap: spacing[3] }} testID="whatsapp-template">
       {heading ? <Text accessibilityRole="header" aria-level={2} style={styles.itemTitle}>{title ?? t("portal.product.whatsapp.title")}</Text> : null}
       <ToggleChip label={ownLabel ?? t("portal.product.whatsapp.useOwn")} on={own} disabled={disabled} onPress={() => onOwn(!own)} testID="template-own" />
+      {!own && keptLocales.length ? <Text style={styles.muted} testID="template-kept">{t("providerMessages.template.kept", { count: keptLocales.length, list: keptLocales.map((locale) => t(`providerMessages.template.inSentence.${locale}`)).join(t("providerMessages.template.and")) })}</Text> : null}
       {bases?.length ? (
         <View style={{ gap: spacing[1] }}>
           <Text style={styles.label}>{t("providerMessages.service.base")}</Text>

@@ -94,6 +94,13 @@ export const providerMessagesEnUS: DeepStrings<typeof providerMessagesEsBO> = {
     ciudad: "La Paz", entrega: "Delivery to Calle 21, Calacoto", servicio: "Venue decoration", cliente: "Ann", oferta: "Venue decoration", invitados: "120"
   },
   languages: { "es-BO": "Spanish", "en-US": "English", "pt-BR": "Portuguese" },
+  template: {
+    kept_one: "Your own message in {{list}} stays saved: customers who use that language will see it.",
+    kept_other: "Your own messages in {{list}} stay saved: customers who use those languages will see them.",
+    and: " and ",
+    /** Inside a sentence («en inglés»): lower case where the language writes it so. */
+    inSentence: { "es-BO": "Spanish", "en-US": "English", "pt-BR": "Portuguese" }
+  },
   service: {
     templateTitle: "WhatsApp message of the service",
     templateOwn: "Use a message of its own for this service",

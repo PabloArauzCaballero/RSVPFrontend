@@ -94,6 +94,13 @@ export const providerMessagesEsBO = {
     ciudad: "La Paz", entrega: "Entrega en Calle 21 de Calacoto", servicio: "Decoración de salón", cliente: "Ana", oferta: "Decoración de salón", invitados: "120"
   },
   languages: { "es-BO": "Español", "en-US": "Inglés", "pt-BR": "Portugués" },
+  template: {
+    kept_one: "Tu mensaje propio en {{list}} sigue guardado: lo verán los clientes que usan ese idioma.",
+    kept_other: "Tus mensajes propios en {{list}} siguen guardados: los verán los clientes que usan esos idiomas.",
+    and: " y ",
+    /** Inside a sentence («en inglés»): lower case where the language writes it so. */
+    inSentence: { "es-BO": "español", "en-US": "inglés", "pt-BR": "portugués" }
+  },
   service: {
     templateTitle: "Mensaje de WhatsApp del servicio",
     templateOwn: "Usar un mensaje propio para este servicio",

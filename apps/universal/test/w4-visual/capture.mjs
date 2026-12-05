@@ -28,6 +28,7 @@ const STATES = [
   { name: "cotizacion-sin-whatsapp", view: "quotes-none", steps: [tid("quote-toggle-q-1")], ready: tid("quote-no-whatsapp-q-1") },
   { name: "servicio-nuevo-mensaje", view: "services", steps: [tid("offer-new"), tid("template-own")], ready: tid("template-text") },
   { name: "servicio-editar-contacto", view: "services", steps: [tid("listing-contact-5e0f2d3d-0000-4000-8000-0000000000aa")], ready: tid("service-contact-5e0f2d3d-0000-4000-8000-0000000000aa") },
+  { name: "servicio-mensaje-otros-idiomas", view: "services-locales", steps: [tid("listing-contact-5e0f2d3d-0000-4000-8000-0000000000aa"), tid("template-own")], ready: tid("template-kept") },
   { name: "producto-vista-previa-mensaje", view: "product", ready: tid("preview-message") }
 ];
 const LOCALES = ["es-BO", "en-US"];

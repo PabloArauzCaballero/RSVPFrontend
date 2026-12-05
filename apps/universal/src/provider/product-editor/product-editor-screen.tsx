@@ -19,7 +19,7 @@ import { PortalErrorNotice, PortalErrorState } from "../errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader } from "../frame";
 import { RowsSkeleton } from "../parts";
 import {
-  createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepSteps, nextStep, patchBody, previousStep, STEP_SLUG, stepFromSlug, stepProblems, STEPS, stepsMissing,
+  createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepSteps, keptLocales, nextStep, patchBody, previousStep, STEP_SLUG, stepFromSlug, stepProblems, STEPS, stepsMissing,
   type EditorStep, type LocalProblem, type SheetDraft, type StepKey
 } from "./model";
 import { BasicStep, ContactStep, DeliveryStep, IdeasStep, PriceStep } from "./steps";
@@ -246,7 +246,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
     <WhatsappTemplateField own={draft.ownTemplate} value={draft.template} disabled={busy}
       fallback={fallback.text} fallbackIsProvider={fallback.source !== "done"} fallbackLabel={fallbackLabel(fallback, t)}
       bases={templateBases("PROVIDER_INBOUND_PRODUCT", templates.data, t("providerMessages.defaultDone"))}
-      sample={templateSample(draft, sheet, provider.name, locale)}
+      sample={templateSample(draft, sheet, provider.name, locale)} keptLocales={keptLocales(sheet?.whatsappTemplate)}
       onOwn={(ownTemplate) => set({ ownTemplate })} onChange={(value) => set({ template: value })} />
   );
 

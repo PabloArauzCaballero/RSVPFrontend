@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NewProductScreen, ProductEditorScreen } from "../src/provider/product-editor/product-editor-screen";
 import { ServicesScreen } from "../src/provider/services-screen";
 import { MessagesScreen } from "../src/provider/messages-screen";
-import { createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepStep, keepSteps, MISSING_STEP, patchBody, stepFromSlug, stepProblems, whatsappDestination, type SheetDraft } from "../src/provider/product-editor/model";
+import { createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepStep, keepSteps, keptLocales, MISSING_STEP, patchBody, stepFromSlug, stepProblems, whatsappDestination, type SheetDraft } from "../src/provider/product-editor/model";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 import { resetRouter, routerCalls, setSearchParams } from "./stubs/expo-router";
@@ -112,6 +112,9 @@ describe("model (pure)", () => {
     const loaded = { ...SHEET, whatsappTemplate: { "es-BO": "Hola", "en-US": "Hi {proveedor}" } } as never;
     expect(patchBody("contact", { ...EMPTY_DRAFT, ownTemplate: true, template: "Hola {proveedor}" }, loaded)).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}", "es-BO": "Hola {proveedor}" } });
     expect(patchBody("contact", { ...EMPTY_DRAFT, ownTemplate: false }, loaded)).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}" } });
+    // The field names the languages that stay when the own message is off (empty ones are not named).
+    expect(keptLocales({ "es-BO": "Hola", "en-US": "Hi {proveedor}", "pt-BR": " " })).toEqual(["en-US"]);
+    expect(keptLocales(null)).toEqual([]);
   });
   it("local rules of each step", () => {
     expect(stepProblems("basic", { ...EMPTY_DRAFT, title: "ab", category: "" }, { creating: true })).toEqual(["title", "category", "whatsapp"]);

@@ -18,7 +18,7 @@ declare const __GEIST__: string;
 /**
  * W4 · evidence harness: the real portal screens (Mis mensajes, Cotizaciones, Ofertas, the product summary) against the contract mock
  * (`@rsvp/testing/contract-mock`, provider-catalog 3.19.0 shapes). Sample data only: no real person, phone or link. Never the real backend.
- *   ?view=messages|messages-loading|messages-error|messages-empty|quotes|quotes-none|services|product&locale=es-BO|en-US&quoteLocale=es-BO|en-US|pt-BR
+ *   ?view=messages|messages-loading|messages-error|messages-empty|quotes|quotes-none|services|services-locales|product&locale=es-BO|en-US&quoteLocale=es-BO|en-US|pt-BR
  * The scheme comes from the browser (Playwright `colorScheme`), as the app reads it.
  */
 const params = new URLSearchParams(window.location.search);
@@ -80,7 +80,8 @@ const client: ApiClient = {
     if (bare === `/providers/${PID}`) return answer(profile);
     if (bare === `/providers/${PID}/listings`) return answer({ items: listings });
     if (bare === `/providers/${PID}/listings/${PRODUCT}`) return answer(sheet);
-    if (bare === `/providers/${PID}/listings/${LID}`) return answer({ ...listings[0], titles: {}, descriptions: {}, whatsappTemplate: null, photos: [], disclaimer: "", featured: false, missing: [] });
+    // services-locales: the service holds its own message in es-BO and en-US, so switching it off shows the «stays saved» note.
+    if (bare === `/providers/${PID}/listings/${LID}`) return answer({ ...listings[0], titles: {}, descriptions: {}, whatsappTemplate: view === "services-locales" ? { "es-BO": "Hola {proveedor}, consulto por {servicio}", "en-US": "Hi {proveedor}, I'm asking about {servicio}" } : null, photos: [], disclaimer: "", featured: false, missing: [] });
     if (bare === `/providers/${PID}/whatsapp-template`) return answer({ providerId: PID, template: null, defaultTemplate: { "es-BO": LIBRARY.find((item) => item.id === "done.provider.inbound.product.regalo")?.text["es-BO"] ?? "" }, variables: [] });
     if (bare === "/providers/geo") return answer({ country: "BO", items: [{ slug: "la-paz", name: "La Paz", department: "La Paz", departmentCode: "LP", capital: true }] });
     if (bare === "/providers/categories") return answer({ items: [{ code: "DECORATION", name: es ? "Decoración" : "Decoration", listingType: "SERVICE" }, { code: "TABLEWARE", name: es ? "Vajilla" : "Tableware", listingType: "PRODUCT" }] });
@@ -91,7 +92,7 @@ const client: ApiClient = {
 
 const screens: Record<string, () => JSX.Element> = {
   messages: () => <MessagesScreen />, "messages-loading": () => <MessagesScreen />, "messages-error": () => <MessagesScreen />, "messages-empty": () => <MessagesScreen />,
-  quotes: () => <QuotesScreen />, "quotes-none": () => <QuotesScreen />, services: () => <ServicesScreen />, product: () => <ProductEditorScreen />
+  quotes: () => <QuotesScreen />, "quotes-none": () => <QuotesScreen />, services: () => <ServicesScreen />, "services-locales": () => <ServicesScreen />, product: () => <ProductEditorScreen />
 };
 if (view === "product") setSearchParams({ lid: PRODUCT, paso: "resumen" });
 await writeLocal("rsvp.provider.u-host", PID);

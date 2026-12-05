@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05T19:01:46.156Z",
+  "date": "2026-12-05T19:50:37.966Z",
   "surface": "Expo web (react-native-web) en Chromium, contra el simulador de contratos",
   "reducedMotion": "reduce",
   "results": [
@@ -162,6 +162,19 @@
     {
       "name": "w4-servicio-editar-contacto-es-BO-light-390x844.png",
       "state": "servicio-editar-contacto",
+      "locale": "es-BO",
+      "quoteLocale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "seriousDetail": [],
+      "pageErrors": []
+    },
+    {
+      "name": "w4-servicio-mensaje-otros-idiomas-es-BO-light-390x844.png",
+      "state": "servicio-mensaje-otros-idiomas",
       "locale": "es-BO",
       "quoteLocale": "es-BO",
       "scheme": "light",
@@ -355,6 +368,19 @@
       "pageErrors": []
     },
     {
+      "name": "w4-servicio-mensaje-otros-idiomas-en-US-light-390x844.png",
+      "state": "servicio-mensaje-otros-idiomas",
+      "locale": "en-US",
+      "quoteLocale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "seriousDetail": [],
+      "pageErrors": []
+    },
+    {
       "name": "w4-producto-vista-previa-mensaje-en-US-light-390x844.png",
       "state": "producto-vista-previa-mensaje",
       "locale": "en-US",
@@ -537,6 +563,19 @@
       "pageErrors": []
     },
     {
+      "name": "w4-servicio-mensaje-otros-idiomas-es-BO-dark-390x844.png",
+      "state": "servicio-mensaje-otros-idiomas",
+      "locale": "es-BO",
+      "quoteLocale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "seriousDetail": [],
+      "pageErrors": []
+    },
+    {
       "name": "w4-producto-vista-previa-mensaje-es-BO-dark-390x844.png",
       "state": "producto-vista-previa-mensaje",
       "locale": "es-BO",
@@ -708,6 +747,19 @@
     {
       "name": "w4-servicio-editar-contacto-en-US-dark-390x844.png",
       "state": "servicio-editar-contacto",
+      "locale": "en-US",
+      "quoteLocale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "seriousDetail": [],
+      "pageErrors": []
+    },
+    {
+      "name": "w4-servicio-mensaje-otros-idiomas-en-US-dark-390x844.png",
+      "state": "servicio-mensaje-otros-idiomas",
       "locale": "en-US",
       "quoteLocale": "en-US",
       "scheme": "dark",

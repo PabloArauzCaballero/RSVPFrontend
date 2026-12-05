@@ -22,7 +22,7 @@ import { SheetErrorNotice } from "./product-editor/sheet-errors";
 import { PhotoUploader } from "./product-editor/photo-uploader";
 import type { AppLocale } from "@rsvp/i18n/server";
 import { PhoneField } from "../platform/phone-field";
-import { whatsappDestination } from "./product-editor/model";
+import { keptLocales, whatsappDestination } from "./product-editor/model";
 import { inboundFallback, templateBases, unknownVariables, WhatsappTemplateField } from "./product-editor/whatsapp-template-field";
 
 const MAX_TITLE = 120;
@@ -64,7 +64,7 @@ export function serviceTemplateProblem(own: boolean, text: string, t: Translate)
  * one `/r` falls back to (the provider's default for services, the business's general message, DOne's), with «Partir de un mensaje» and
  * a preview with the service's own name and price (W4-5).
  */
-function ServiceMessageField({ providerId, providerName, serviceName, price, own, value, disabled, error, onOwn, onChange }: { readonly providerId: string; readonly providerName: string; readonly serviceName: string; readonly price: string; readonly own: boolean; readonly value: string; readonly disabled: boolean; readonly error?: string | undefined; readonly onOwn: (own: boolean) => void; readonly onChange: (value: string) => void }): ReactNode {
+function ServiceMessageField({ providerId, providerName, serviceName, price, own, value, kept, disabled, error, onOwn, onChange }: { readonly providerId: string; readonly providerName: string; readonly serviceName: string; readonly price: string; readonly own: boolean; readonly value: string; readonly kept?: readonly string[]; readonly disabled: boolean; readonly error?: string | undefined; readonly onOwn: (own: boolean) => void; readonly onChange: (value: string) => void }): ReactNode {
   const t = useT();
   const locale = useLocale() as AppLocale;
   const client = useApiClient();
@@ -79,7 +79,7 @@ function ServiceMessageField({ providerId, providerName, serviceName, price, own
       fallbackLabel={fallback.name ? `${source}: «${fallback.name}»` : source}
       bases={templateBases("PROVIDER_INBOUND_SERVICE", templates.data, t("providerMessages.defaultDone"))}
       sample={{ producto: serviceName.trim() || t("providerMessages.sample.servicio"), version: "", precio: typeof minor === "number" ? formatMinor(minor, "BOB", locale) : "", proveedor: providerName }}
-      onOwn={onOwn} onChange={onChange} />
+      {...(kept ? { keptLocales: kept } : {})} onOwn={onOwn} onChange={onChange} />
   );
 }
 
@@ -103,6 +103,9 @@ function ServiceContactEditor({ provider, listing }: { readonly provider: Provid
   if (sheet.isPending) return <RowsSkeleton count={2} minHeight={64} trailing={false} />;
   if (sheet.isError) return <ErrorNotice error={sheet.error} onRetry={() => { void sheet.refetch(); }} />;
   const stored = ((sheet.data.whatsappTemplate ?? {}) as Readonly<Partial<Record<string, string>>>)["es-BO"] ?? "";
+  // The message map is replaced whole: the other languages it already holds go back as they came; switching it off leaves only those
+  // (the field says so under the switch).
+  const others = Object.fromEntries(Object.entries((sheet.data.whatsappTemplate ?? {}) as Record<string, string>).filter(([key]) => key !== "es-BO"));
   const ownNow = own ?? Boolean(stored);
   const textNow = text ?? stored;
   const saved = (listing.destinations ?? sheet.data.destinations ?? []).filter((destination) => destination === "WHATSAPP" || destination === "OFFICIAL_SITE");
@@ -122,8 +125,6 @@ function ServiceContactEditor({ provider, listing }: { readonly provider: Provid
     const destinations: Record<string, string> = {};
     if (number) destinations["WHATSAPP"] = number;
     if (site.trim()) destinations["OFFICIAL_SITE"] = site.trim();
-    // The message map is replaced whole: the other languages it already holds go back as they came; switching it off leaves only those.
-    const others = Object.fromEntries(Object.entries((sheet.data.whatsappTemplate ?? {}) as Record<string, string>).filter(([key]) => key !== "es-BO"));
     const merged = { ...others, ...(ownNow && textNow.trim() ? { "es-BO": textNow.trim() } : {}) };
     patch.mutate({ version, input: { ...(Object.keys(destinations).length ? { destinations } : {}), whatsappTemplate: Object.keys(merged).length ? merged : null } }, {
       onSuccess: () => { setWhatsapp(""); setSite(""); setOwn(null); setText(null); }
@@ -135,7 +136,7 @@ function ServiceContactEditor({ provider, listing }: { readonly provider: Provid
       {saved.length ? <Text style={styles.muted} testID={`service-contact-saved-${listing.id}`}>{t("providerMessages.service.savedContacts", { list: saved.map((destination) => t(`portal.destinations.destination.${destination}`)).join(" · ") })} {t("providerMessages.service.replaceNote")}</Text> : null}
       <PhoneField label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={(value) => change(() => setWhatsapp(value))} help={t("providerMessages.phone.stored")} editable={!patch.isPending} own testID={`service-whatsapp-${listing.id}`} />
       <Field label={t("providerMessages.service.site")} value={site} onChange={(value) => change(() => setSite(value))} keyboardType="url" editable={!patch.isPending} testID={`service-site-${listing.id}`} />
-      <ServiceMessageField providerId={provider.id} providerName={provider.name} serviceName={listing.title} price={typeof listing.priceFromMinor === "number" ? String(listing.priceFromMinor / 100) : ""} own={ownNow} value={textNow} disabled={patch.isPending}
+      <ServiceMessageField providerId={provider.id} providerName={provider.name} serviceName={listing.title} price={typeof listing.priceFromMinor === "number" ? String(listing.priceFromMinor / 100) : ""} own={ownNow} value={textNow} kept={keptLocales(others)} disabled={patch.isPending}
         onOwn={(next) => change(() => setOwn(next))} onChange={(value) => change(() => setText(value))} />
       {errors.length ? <Notice kind="error">{errors.map((message) => <Text key={message} style={styles.body}>{message}</Text>)}</Notice> : null}
       {patch.isSuccess ? <SuccessNote message={t("providerMessages.service.saved")} /> : null}

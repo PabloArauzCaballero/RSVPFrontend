@@ -7,7 +7,7 @@ import { createContractMock, MOCK_PROVIDER_ID, PROVIDER_CASE_VARIABLES, type Con
 import { MessagesScreen, caseLibrary, cleanTexts, draftProblems, effectiveDefault } from "../src/provider/messages-screen";
 import { QuotesScreen, replyChoices, replyLocale, replyValues } from "../src/provider/quotes-screen";
 import { ServicesScreen } from "../src/provider/services-screen";
-import { inboundFallback } from "../src/provider/product-editor/whatsapp-template-field";
+import { inboundFallback, WhatsappTemplateField } from "../src/provider/product-editor/whatsapp-template-field";
 import { previewMessage } from "../src/provider/product-editor/preview-card";
 import { portalNav, PORTAL_ROUTES } from "../src/provider/routes";
 import { writeLocal } from "../src/platform/local-store";
@@ -315,6 +315,36 @@ describe("W4-1, W4-2 and W4-5 · a service's contact and message", () => {
     expect(patch?.headers.get("if-match")).toBe("\"2\"");
     // No destinations: the catalog never returns them, so nothing typed means «keep». The en-US text goes back as it came.
     expect(patch?.body).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}", "es-BO": "Hola {proveedor}, consulto por {servicio}" } });
+  });
+
+  it("switching a service's own message off says the other languages stay saved, and sends them back as they came", async () => {
+    const mock = newMock();
+    const sheet = { ...LISTINGS[1], titles: { "es-BO": "Arreglos florales" }, descriptions: {}, whatsappTemplate: { "es-BO": "Hola {proveedor}", "en-US": "Hi {proveedor}" }, photos: [], disclaimer: "", featured: false, missing: [] };
+    const { client, calls } = portalClient(mock, {
+      [`GET /providers/${PID}/listings/${SID}`]: () => sheet,
+      [`PATCH /providers/${PID}/listings/${SID}`]: (call) => ({ ...sheet, version: 3, whatsappTemplate: (call.body as { whatsappTemplate: unknown }).whatsappTemplate })
+    });
+    renderApp(<ServicesScreen />, client, HOST);
+    fireEvent.click(await screen.findByTestId(`listing-contact-${SID}`));
+    const editor = await screen.findByTestId(`service-contact-${SID}`);
+    // On: no note (the es-BO text is the one being edited).
+    expect(within(editor).queryByTestId("template-kept")).toBeNull();
+    fireEvent.click(within(editor).getByTestId("template-own"));
+    // Off: the other language is named and goes back as it came.
+    expect(within(editor).getByTestId("template-kept").textContent).toBe("Tu mensaje propio en inglés sigue guardado: lo verán los clientes que usan ese idioma.");
+    fireEvent.click(within(editor).getByTestId(`service-contact-save-${SID}`));
+    expect(await within(editor).findByText("Contacto y mensaje guardados.")).toBeTruthy();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}" } });
+  });
+
+  it("the «stays saved» note names two languages in the plural and is not shown while the own message is on", () => {
+    const { client } = portalClient(newMock());
+    const field = (own: boolean) => <WhatsappTemplateField own={own} value="Hola" fallback="Hola {proveedor}" fallbackIsProvider={false} sample={{ producto: "Copas", version: "", precio: "", proveedor: "Dulce Sol" }} keptLocales={["en-US", "pt-BR"]} onOwn={() => undefined} onChange={() => undefined} />;
+    renderApp(field(false), client, HOST);
+    expect(screen.getByTestId("template-kept").textContent).toBe("Tus mensajes propios en inglés y portugués siguen guardados: los verán los clientes que usan esos idiomas.");
+    cleanup();
+    renderApp(field(true), client, HOST);
+    expect(screen.queryByTestId("template-kept")).toBeNull();
   });
 
   it("W4-5: the fallback is the one /r sends (provider default → business message → DOne's) and the card's preview uses the chosen template", () => {

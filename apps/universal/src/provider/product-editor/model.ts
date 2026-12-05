@@ -163,6 +163,9 @@ export const ideasAllowed = (ideas: readonly string[], allowed: readonly string[
 /** The texts a sheet already holds in languages other than es-BO (en-US): the portal edits es-BO only and must not erase the rest. */
 const otherLocales = (map: unknown): Record<string, string> => Object.fromEntries(Object.entries((map ?? {}) as Record<string, string>).filter(([locale]) => locale !== "es-BO"));
 
+/** The languages other than es-BO a stored WhatsApp message holds: they go back as they came, so switching the own message off keeps them. */
+export const keptLocales = (map: unknown): readonly string[] => Object.entries(otherLocales(map)).filter(([, value]) => typeof value === "string" && value.trim()).map(([locale]) => locale);
+
 /**
  * The PATCH of one step: only that step's fields, so a stale field of another step is never sent back. `variants[]` replaces the
  * list (kept ids keep their photos) and `priceMinor` follows the default variant, as §5.1 requires.
