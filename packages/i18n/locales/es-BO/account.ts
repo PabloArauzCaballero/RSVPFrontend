@@ -24,7 +24,7 @@ export const accountEsBO = {
       businessName: "Nombre comercial", businessNameHelp: "Como te conocen tus clientes. Hasta 120 caracteres.",
       category: "Categoría", department: "Departamento", city: "Ciudad", cityFirst: "Elige primero el departamento.",
       channel: "¿Cómo te contactamos?", whatsapp: "Número de WhatsApp", phone: "Número de teléfono",
-      phoneHelp: "Con código de país si no es de Bolivia, por ejemplo +591 70000000.",
+      phoneHelp: "El equipo te contacta a este número.",
       message: "Mensaje (opcional)", messageHelp: "Qué ofreces, desde cuándo y dónde trabajas. {{count}} de {{max}} caracteres.",
       consent: "Acepto que el equipo de DOne me contacte a este número por mi solicitud."
     },
@@ -32,7 +32,7 @@ export const accountEsBO = {
     channelNames: { WHATSAPP: "WhatsApp", PHONE: "teléfono" },
     codes: {
       REQUIRED: "Falta este dato.", TOO_LONG: "Es demasiado largo.", UNKNOWN_CATEGORY: "Esa categoría ya no está disponible. Elige otra.", UNKNOWN_DEPARTMENT: "Elige un departamento de la lista.",
-      UNKNOWN_CITY: "Elige una ciudad de la lista.", CITY_NOT_IN_DEPARTMENT: "Esa ciudad no es de ese departamento. Elige otra.", INVALID_PHONE: "Escribe solo el número, de 7 a 20 dígitos, con + opcional al inicio.",
+      UNKNOWN_CITY: "Elige una ciudad de la lista.", CITY_NOT_IN_DEPARTMENT: "Esa ciudad no es de ese departamento. Elige otra.", INVALID_PHONE: "Revisa el número: faltan o sobran dígitos.",
       INVALID_CHANNEL: "Elige WhatsApp o llamada.", CONSENT_REQUIRED: "Marca la casilla para que podamos contactarte.", INVALID: "Revisa este dato."
     },
     tooLong: { businessName: "Usa hasta 120 caracteres.", contactPhone: "Es demasiado largo: escribe solo el número.", message: "Usa hasta 1000 caracteres." },

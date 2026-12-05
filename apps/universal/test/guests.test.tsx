@@ -18,6 +18,7 @@ import { clipboard } from "./stubs/expo-clipboard";
 import { push } from "./stubs/expo-notifications";
 import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
 import { toApiError } from "@rsvp/api-client";
+import { createTranslator } from "@rsvp/i18n";
 import { QueryClient } from "@tanstack/react-query";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders } from "../src/platform/providers";
@@ -31,6 +32,7 @@ vi.mock("../src/platform/files", () => ({
 
 const NOW = new Date("2026-12-04T12:00:00Z");
 const navigate = vi.fn();
+const es = createTranslator("es-BO");
 const type = (label: string, value: string): void => { fireEvent.change(screen.getByLabelText(label), { target: { value } }); };
 
 function world(setup?: (mock: ContractMock) => void) {
@@ -112,7 +114,7 @@ describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, stat
 });
 
 describe("REQ-F16-02 · C20 add one guest", () => {
-  it("validates as you go, then POSTs the contract body and confirms", async () => {
+  it("V2: checks a field when you leave it, never on each key, then POSTs the contract body and confirms", async () => {
     const { mock, client, id } = world();
     renderApp(<GuestFormScreen celebrationId={id} onNavigate={navigate} />, client);
     await screen.findByTestId("guest-name");
@@ -122,6 +124,8 @@ describe("REQ-F16-02 · C20 add one guest", () => {
     expect(mock.listGuests()).toHaveLength(0);
     type("Nombre", "Luz Mamani");
     type("Correo electrónico", "luz@");
+    expect(screen.queryByText(/Escribe un correo válido/)).toBeNull();
+    fireEvent.blur(screen.getByLabelText("Correo electrónico"));
     expect(await screen.findByText(/Escribe un correo válido/)).toBeTruthy();
     type("Correo electrónico", "luz@example.com");
     type("Acompañantes permitidos", "2");
@@ -132,7 +136,7 @@ describe("REQ-F16-02 · C20 add one guest", () => {
     expect(mock.listGuests()[0]?.name).toBe("Luz Mamani");
   });
 
-  it("contract v1.9.0: a phone alone is enough (E.164, separators stripped); neither contact is refused before the call", async () => {
+  it("contract v1.9.0: a phone alone is enough; V4: 77377232 with Bolivia chosen is saved as +59177377232; V2: an incomplete number is flagged on leaving the field", async () => {
     const { mock, client, id } = world();
     renderApp(<GuestFormScreen celebrationId={id} onNavigate={navigate} />, client);
     await screen.findByTestId("guest-name");
@@ -140,12 +144,15 @@ describe("REQ-F16-02 · C20 add one guest", () => {
     fireEvent.click(screen.getByTestId("save-guest"));
     expect(await screen.findByText("Escribe un correo o un teléfono.")).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
-    type("Teléfono (WhatsApp)", "71234567");
-    expect(await screen.findByText(/Escribe el teléfono con código de país/)).toBeTruthy();
-    type("Teléfono (WhatsApp)", "+591 7123-4567");
+    expect(screen.getByRole("combobox", { name: "Código de país: Bolivia (+591)" })).toBeTruthy();
+    type("Teléfono (WhatsApp)", "7737723");
+    expect(screen.queryByText(es("guests.form.errors.phone"))).toBeNull();
+    fireEvent.blur(screen.getByLabelText("Teléfono (WhatsApp)"));
+    expect(await screen.findByText(es("guests.form.errors.phone"))).toBeTruthy();
+    type("Teléfono (WhatsApp)", "7737 7232");
     fireEvent.click(screen.getByTestId("save-guest"));
     expect(await screen.findByText(/ya está en tu lista/)).toBeTruthy();
-    expect(mock.state.log.find((call) => call.method === "POST")?.body).toMatchObject({ name: "Sin contacto", phone: "+59171234567" });
+    expect(mock.state.log.find((call) => call.method === "POST")?.body).toMatchObject({ name: "Sin contacto", phone: "+59177377232" });
     expect(mock.state.log.find((call) => call.method === "POST")?.body).not.toHaveProperty("email");
   });
 });
@@ -374,12 +381,19 @@ describe("REQ-F17-01/04/06 · C6 summary shows the backend numbers and how fresh
   it("empty celebration explains itself; error offers retry", async () => {
     const empty = world();
     const view = renderApp(<SummaryScreen celebrationId={empty.id} onNavigate={navigate} />, empty.client);
-    expect(await screen.findByText("Cuando agregues invitados verás aquí quién responde")).toBeTruthy();
+    // V22 · no guests: a plain sentence, what will show up here and «Agregar invitados»; nothing about processed data and no «Actualizar».
+    const answers = await screen.findByTestId("answers-empty");
+    expect(answers.textContent).toContain("Todavía no tienes invitados");
+    expect(answers.textContent).toContain("quién confirma, quién no puede ir y quién falta responder");
+    expect(screen.queryByText("Aún no hay datos procesados.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
+    fireEvent.click(screen.getByTestId("answers-empty-add"));
+    expect(navigate).toHaveBeenLastCalledWith(`/invitados/nuevo?c=${empty.id}`);
     view.unmount();
     const broken = world((m) => { m.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } }); });
     renderApp(<SummaryScreen celebrationId={broken.id} onNavigate={navigate} />, broken.client);
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("Cuando agregues invitados verás aquí quién responde")).toBeTruthy();
+    expect(await screen.findByTestId("answers-empty")).toBeTruthy();
   });
 
   it("the guest who confirms through the public link shows up in the host's count after a refresh (slice: confirm → count, no duplicates)", async () => {

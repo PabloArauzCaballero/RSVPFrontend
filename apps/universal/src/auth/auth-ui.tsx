@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, use
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
 import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
 import type { AppLocale } from "@rsvp/i18n";
+import { PhoneField, type PhoneFieldProps } from "../platform/phone-field";
 import { useLocalePreference, useT } from "../platform/providers";
 
 /**
@@ -184,6 +185,13 @@ export interface AuthFieldProps extends Pick<TextInputProps, "autoComplete" | "k
   readonly success?: string;
   /** The text field itself, so «Siguiente» on the keyboard can move the focus to it. */
   readonly inputRef?: Ref<TextInput>;
+}
+
+/** V1 · The sign-up's phone: the app's one phone field (country picker and number, saved in E.164) drawn with the sign-up's look. */
+export function AuthPhoneField({ hint, error, ...props }: Omit<PhoneFieldProps, "appearance" | "help" | "own"> & { readonly hint?: string }): ReactNode {
+  const authStyles = useAuthStyles();
+  const focusRing = useAuthFocusRing();
+  return <PhoneField {...props} own {...(error ? { error } : hint ? { help: hint } : {})} appearance={{ label: authStyles.label, input: [authStyles.input, focusRing], inputError: authStyles.inputError, help: authStyles.hint, error: authStyles.fieldError }} />;
 }
 
 /**

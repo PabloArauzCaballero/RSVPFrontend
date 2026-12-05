@@ -36,7 +36,8 @@ export function MapEmbed({ start, zoom, label, mode = "pick" }: { readonly start
       const from = event as MessageEvent<unknown>;
       if (!bridge() || (from.source && from.source !== window) || (from.origin && from.origin !== "null" && from.origin !== window.location.origin)) return;
       const message = parseNativeToMap(from.data);
-      if (message) map.current?.setView({ lat: message.lat, lng: message.lng }, message.zoom);
+      if (message?.type === "resize") map.current?.invalidateSize();
+      else if (message) map.current?.setView({ lat: message.lat, lng: message.lng }, message.zoom);
     };
     window.addEventListener("message", onMessage); document.addEventListener("message", onMessage);
     return () => { window.removeEventListener("message", onMessage); document.removeEventListener("message", onMessage); };
@@ -48,7 +49,7 @@ export function MapEmbed({ start, zoom, label, mode = "pick" }: { readonly start
     <div className="map-embed" data-testid="map-embed">
       {config ? <LeafletMap handle={map} point={start} zoom={zoom} mode={mode} config={config} label={label} onCenter={(point) => send({ type: "moved", lat: point.lat, lng: point.lng })} onUnavailable={() => send({ type: "unavailable" })} className="map-embed-canvas" /> : null}
       {/* The pin never moves: its tip marks the middle of the map, which is the point that will be saved. */}
-      {mode === "pick" ? <span className="map-embed-pin" aria-hidden="true" /> : null}
+      {mode === "pick" ? <span className="map-embed-pin celebration-map-pin" aria-hidden="true"><span /></span> : null}
     </div>
   );
 }

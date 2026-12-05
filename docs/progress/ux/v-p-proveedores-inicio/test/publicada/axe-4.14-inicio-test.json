@@ -1,0 +1,473 @@
+{
+  "date": "2026-12-05T03:07:55.224Z",
+  "app": "http://localhost:8093",
+  "stub": false,
+  "axeCore": "4.14.0",
+  "failures": [],
+  "results": [
+    {
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y bocaditos 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Pastelería 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Hospedaje 1 proveedor",
+              "description": "Desliza para ver más"
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y bocaditos 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Pastelería 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Hospedaje 1 proveedor",
+              "description": ""
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y bocaditos 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Pastelería 1 proveedor",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Hospedaje 1 proveedor",
+              "description": "Desliza para ver más"
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y bocaditos 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Pastelería 1 proveedor",
+              "description": ""
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Hospedaje 1 proveedor",
+              "description": ""
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Music & DJ 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoration 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Cakes and pastries 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Accommodation 1 provider",
+              "description": "Swipe to see more"
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Music & DJ 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoration 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Cakes and pastries 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Accommodation 1 provider",
+              "description": ""
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Music & DJ 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoration 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Cakes and pastries 1 provider",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Accommodation 1 provider",
+              "description": "Swipe to see more"
+            }
+          ]
+        },
+        "featured": null
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Music & DJ 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECORATION",
+              "ariaLabel": null,
+              "text": "Decoration 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-PASTRY",
+              "ariaLabel": null,
+              "text": "Cakes and pastries 1 provider",
+              "description": ""
+            },
+            {
+              "id": "home-category-ACCOMMODATION",
+              "ariaLabel": null,
+              "text": "Accommodation 1 provider",
+              "description": ""
+            }
+          ]
+        },
+        "featured": null
+      }
+    }
+  ]
+}
