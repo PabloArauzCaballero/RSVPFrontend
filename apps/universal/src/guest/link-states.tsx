@@ -34,10 +34,14 @@ export function InvalidLink(): ReactNode {
   return <LinkState illustration="linkExpired" title={t("rsvp.invite.invalidTitle")} body={t("rsvp.invite.invalidBody")} action={t("rsvp.invite.invalidAction")} />;
 }
 
+/**
+ * Two different failures, two pictures (V23): no connection is the crossed-out wifi; `unavailable` (403, 429, 5xx, the
+ * client's deadline) is the server's fault, so it never tells the guest that their own connection failed.
+ */
 export function OfflineState({ onRetry, unavailable = false, children }: PropsWithChildren<{ readonly onRetry: () => void; readonly unavailable?: boolean }>): ReactNode {
   const t = useT();
   return (
-    <LinkState illustration="offline" title={unavailable ? t("rsvp.invite.unavailableTitle") : t("rsvp.invite.offlineTitle")} body={unavailable ? t("rsvp.invite.unavailableBody") : t("rsvp.invite.offlineBody")}>
+    <LinkState illustration={unavailable ? "serverError" : "offline"} title={unavailable ? t("rsvp.invite.unavailableTitle") : t("rsvp.invite.offlineTitle")} body={unavailable ? t("rsvp.invite.unavailableBody") : t("rsvp.invite.offlineBody")}>
       <ActionButton icon="refresh" label={t("rsvp.invite.retry")} onPress={onRetry} testID="guest-retry" />
       {children}
     </LinkState>

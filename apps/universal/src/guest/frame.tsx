@@ -45,7 +45,7 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: P
   const size = compact ? 40 : 56;
   return (
     <ActionDock inset={spacing[4]}>
-    <ScrollView ref={scrollRef} role="main" tabIndex={0} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef} role="main" tabIndex={0} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
       <View style={s.inner} testID="guest-column">
         <View style={s.head}>
           <View style={s.top}><Logo tone="auto" height={26} /></View>
