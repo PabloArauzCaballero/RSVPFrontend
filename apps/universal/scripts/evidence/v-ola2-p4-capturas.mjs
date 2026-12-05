@@ -54,9 +54,19 @@ const nativeEditor = (document) => [
   patch(/^\/media\/celebrations\/[^/]+\/design$/, () => record(document))
 ];
 
+// V49 · a celebration with one recommendation, in a city with 15 DOne providers: the first page (12) and «Cargar más» for the rest.
+const PROVIDERS = Array.from({ length: 15 }, (_, index) => {
+  const n = String(index + 1).padStart(2, "0");
+  return { listingId: `7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b${n}`, providerId: `p-${n}`, providerSlug: `proveedor-${n}`, providerName: `Hospedaje ${n}`, name: `Habitación ${n}`, category: "LODGING", city: "La Paz", department: "La Paz", verified: true, sponsored: false, summary: null, priceFrom: null, imageUrl: null };
+});
+const manyProviders = [
+  patch(new RegExp(`/celebrations/${CID}$`), (body) => ({ ...body, content: { ...(body.content ?? {}), recommendations: [{ id: "r-1", kind: "lodging", name: "Dónde dormir" }] } })),
+  patch(/^\/providers\?/, (_body) => ({ items: PROVIDERS.slice(0, 12), total: PROVIDERS.length, page: 1, pageSize: 12 }))
+];
+
 /** Screen, path, variants, the state it needs, the taps that open the part to look at, and the testID brought into view before the picture. */
 const SHOTS = [
-  { name: "configuracion", path: `/configuracion${C}`, variants: ["390-claro"], ids: "V50" },
+  { name: "configuracion-plazo", path: `/configuracion${C}`, variants: ["390-claro"], scrollTo: "deadline-time", ids: "V50" },
   { name: "configuracion-formato", path: `/configuracion${C}`, variants: ["390-claro"], taps: ["more-settings"], scrollTo: "settings-time-zone", ids: "V50" },
   { name: "configuracion-equipo", path: `/configuracion${C}`, variants: ["390-claro"], patches: [withCollaborators], taps: ["more-settings"], scrollTo: "add-member", ids: "V45" },
   { name: "invitados-importar", path: `/invitados/importar${C}`, variants: ["390-claro", "390-letra-grande"], ids: "V46" },
@@ -73,6 +83,7 @@ const SHOTS = [
   { name: "organizaciones", path: "/organizaciones", variants: ["390-claro"], patches: organizations, taps: [`org-${ORG}`], scrollTo: "org-member-email", ids: "V60" },
   { name: "editor-nativo-colores", path: `/editor-nativo${C}`, variants: ["390-claro"], patches: nativeEditor(DOCUMENT), taps: ["tool-style"], scrollTo: /^Acento$/, ids: "V52" },
   { name: "editor-nativo-sin-textos", path: `/editor-nativo${C}`, variants: ["390-oscuro"], patches: nativeEditor({ ...DOCUMENT, blocks: [] }), taps: ["tool-texts"], ids: "V54" },
+  { name: "editor-secciones-proveedor", path: `/editor/secciones${C}`, variants: ["390-claro"], patches: manyProviders, scrollTo: "recommendation-listing-more", ids: "V49" },
   { name: "permisos-push-envios", path: `/permisos-push${C}`, variants: ["390-claro"], patches: [deliveryWithError], taps: ["push-more"], scrollTo: "refresh-deliveries", ids: "V61" }
 ];
 const only = process.env["SOLO"]?.split(",").filter(Boolean) ?? [];

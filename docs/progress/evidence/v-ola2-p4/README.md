@@ -28,18 +28,18 @@ Medidas (UUID visibles, claves i18n crudas, axe `wcag2a/2aa/21a/21aa` crítico/s
 | V46 | iPhone: sin selector de archivo; encabezado técnico y «groupId es opcional»; lista vacía con enlace subrayado | «Elegir archivo CSV» con el selector del sistema (`expo-document-picker`), «Archivo elegido: …», columnas en palabras; la primera fila técnica solo viaja en la plantilla copiada; lista vacía con botón | `test/v-ola2-p4-anfitrion.test.tsx` › V46; `test/files.test.ts` › pickTextFile |
 | V47 | iPhone: comparte el CSV como texto del mensaje y dice «Archivo … listo» (PF-2) | Escribe un `.csv` real (BOM UTF-8) con `expo-file-system`; iOS comparte el archivo, Android lo guarda en la carpeta elegida; el aviso dice qué pasó (descargado, compartido o guardado) | `test/files.test.ts` (iOS/Android, cancelación y fallo) y › V47 |
 | V48 | «Regalo: g-3» (pedazo del id) | «Un regalo que ya no está en tu lista» / «Un regalo de tu lista» + reintentar / «Cargando el nombre del regalo…» | › V48 |
-| V49 | «Código de partner (opcional)» como texto libre | Selector «Proveedor de DOne (opcional)» con los proveedores de la ciudad (`view=host`); el enlace sigue por `/r/{listingId}` | `test/host-requirements.test.tsx` › C11 |
-| V50 | «America/La Paz», «(America/La_Paz)», «hasta el 2026-12-10 18:00» | «La Paz», «(La Paz)», «hasta el 10 de diciembre de 2026, 14:00 (hora de Bolivia)» | › V50 y `test/host-requirements.test.tsx` › C10 |
+| V49 | «Código de partner (opcional)» como texto libre | Selector «Proveedor de DOne (opcional)» con los proveedores de la ciudad (`view=host`), con búsqueda por nombre y «Cargar más proveedores» hasta la última página («Ves 12 de 15…»); el enlace sigue por `/r/{listingId}` | `test/host-requirements.test.tsx` › C11; › V49 (15 proveedores: página 2, elegir y guardar el 14; búsqueda) |
+| V50 | «America/La Paz», «(America/La_Paz)», «hasta el 2026-11-09 14:00» | Editor: «La Paz». Plazo: «Escribe la fecha y la hora en la zona del evento: hora de Bolivia.» y «hasta el 9 de noviembre de 2026, 14:00 (hora de Bolivia)», el mismo nombre en las dos líneas. **La función única `timeZoneName` espera a FE #302** | › V50 (tarjeta del plazo) y `test/host-requirements.test.tsx` › C10 |
 | V51 | «Idioma: es-BO» | «Idioma: Español» | › V51 |
-| V52 | Solo se escribe `#RRGGBB` | Muestras para tocar (colores de las paletas curadas, nombradas por su paleta, radios con nombre); el código queda tras «Otro color (código)» | `test/native-design-editor.test.tsx` › Estilo y › V52 |
+| V52 | Solo se escribe `#RRGGBB` | Muestras para tocar (colores de las paletas curadas, nombradas por su paleta, radios con nombre); el código queda tras el botón secundario «Otro color (código)» (borde y 44 pt) | `test/native-design-editor.test.tsx` › Estilo (rol, borde, 44 px) y › V52 |
 | V53 | «El servidor no aceptó el diseño para publicar (CÓDIGO)» | La frase del editor para ese código o «Todavía no se puede publicar este diseño…»; nunca el código | `test/native-design-editor.test.tsx` › V53 |
 | V54 | «Sin textos» negro sobre negro en oscuro (axe `color-contrast` serio) | Con `palette.text` | › V54 (claro y oscuro) |
 | V55 | «Desde (hora, 0–23)» con teclado numérico | Selector de las 24 horas («22:00»); misma hora en ambos = sin horario, dicho en pantalla | `test/guests.test.tsx` › REQ-F18-06 y › V55 |
 | V56 | «Volver» de la ficha pierde categoría y ciudad | La dirección de la ficha lleva `categoria` y `ciudad`; «Volver» las devuelve | `test/host-providers.test.tsx` › P2 y › V56 |
-| V57 | «Móvil · 360 px / Tableta · 768 px / Escritorio · 1280 px»; escritorio al 27 %; «Personalizar» fijo abajo bajo la barra fija | «Teléfono / Tableta» en un teléfono (lo que no se lee al ≥ 40 % no se ofrece, con una frase); «Personalizar» en el flujo, sobre la invitación | `test/host.test.tsx` › REQ-F12-03 y › V57 |
+| V57 | «Móvil · 360 px / Tableta · 768 px / Escritorio · 1280 px»; escritorio al 27 %; «Personalizar» fijo abajo bajo la barra fija | «Teléfono / Tableta» en un teléfono (lo que no se lee al ≥ 40 % no se ofrece, con una frase); «Personalizar» en el flujo, sobre la invitación. Sin selector (lienzo «Computadora» del editor de diseño) se muestra el tamaño pedido | `test/host.test.tsx` › REQ-F12-03 y › V57 (ventana de 390, con y sin selector) |
 | V58 | Aviso rojo de error «Hay cambios sin reflejar…» y «Actualizar» subrayado | Aviso informativo con frase tranquila y botón «Actualizar» | `test/guests.test.tsx` › C6 |
 | V59 | — | **No se reproduce:** `PressFeedback` ya da 44 pt (`minTarget`); medido 44 px antes y después | medidas `previewToggleHeight` |
-| V60 | Miembro sin correo como UUID | «Persona sin correo visible»; uno mismo, «Tú» | › V60 |
+| V60 | Miembro sin correo como UUID | «Persona sin correo visible»; uno mismo, «Tú» (claves `org.memberYou` y `org.memberNoEmail`, en es-BO, en-US y pt-BR) | › V60 |
 | V61 | «Detalle: DeviceNotRegistered: "ExponentPushToken[…]"…» | «Este teléfono ya no está registrado…» o una frase general | › V61 |
 | V62 | «Filtrar por precio» texto subrayado | Botón con borde, 44 pt y chevron dibujado; «Quitar filtros» también botón | capturas `proveedores--390-*` |
 
@@ -50,8 +50,62 @@ textos i18n de esta rama por el enlace del workspace).
 Además: los botones de paleta, pares de letras y familias del editor nativo usaban `aria-selected` en un `button` (axe `aria-allowed-attr`
 en la captura «antes»); ahora `aria-pressed`.
 
-## No probado
+## Corrección del veredicto 18401d4 (commit 81bb4c29 y siguiente)
 
-- iPhone y Android reales: selector de archivo, hoja de compartir con el archivo, carpeta de Android, Dynamic Type. Falta en dispositivo.
-- Backend real: todo contra el simulador de contratos y pruebas con cliente falso.
+Capturas nuevas, mismo método (`SOLO=… node apps/universal/scripts/evidence/v-ola2-p4-capturas.mjs … despues`), medidas en
+`medidas-despues-correccion.json` (sin UUID, sin claves crudas, axe sin críticos ni serios):
+
+- `editor-secciones-proveedor--390-claro--despues.png` (V49): 15 proveedores en la ciudad, «Ves 12 de 15…» y «Cargar más proveedores».
+  No hay «antes»: en la base el campo era texto libre (ver la fila V49).
+- `editor-nativo-colores--390-claro--despues.png` (V52): «Otro color (código)» como botón secundario con borde.
+- `configuracion-plazo--390-claro--despues.png` (V50): un solo nombre de zona en la tarjeta del plazo.
+- Quité `configuracion--390-claro--antes.png` y `--despues.png`: eran el mismo archivo byte a byte porque la parte de arriba de
+  Configuración no cambia (V45 sigue bloqueado). La toma del plazo los reemplaza.
+
+En las capturas de la vista previa y del editor nativo el simulador responde «No pudimos cargar la vista previa», antes y después: la
+invitación misma no se ve en esa evidencia (registrado como V101). Lo que sí se ve es lo que rodea a la vista previa.
+
+## No probado (y cómo probarlo en el Mac)
+
+- Backend real: todo contra el simulador de contratos y pruebas con cliente falso (TEST da 403 desde la nube; Docker prohibido).
 - pt-BR: los espacios de nombres `host`, `guests` y `design-editor` no existen en pt-BR (el anfitrión no está en portugués, L7).
+  Organizaciones sí está en pt-BR y sus dos textos nuevos también.
+- Zona horaria: la función única `timeZoneName` de `@rsvp/i18n/format` llega con FE #302. Cuando esté fusionado:
+  `git merge origin/chore/deploy-contabo-coolify` (sin rebase), borrar `zoneName` de `settings-screen.tsx`, usar `timeZoneName` en el
+  plazo y en la ayuda del horario del editor, y repetir lint, typecheck, unitarias y la puerta visual.
+
+### Pasos exactos para Claude en el Mac
+
+1. Rama y dependencias:
+   ```
+   git fetch origin fix/v-ola2-p4-anfitrion && git checkout fix/v-ola2-p4-anfitrion && git pull --ff-only
+   export COREPACK_NPM_REGISTRY=https://registry.npmjs.org && yarn install --immutable
+   ```
+2. Puerta visual de las pantallas del anfitrión, con Chrome real:
+   ```
+   CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --project authed --project authed-dark -g "host-"
+   ```
+   Si solo difieren las 8 referencias que se regeneraron en Linux (`host-invitados-importar-{390,768,1440}`,
+   `host-vista-previa-{390,768,1440}`, `host-configuracion-1440` y `host-configuracion-dark-1440`), regenerarlas mirando cada imagen antes de aceptarla:
+   ```
+   CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --project authed --project authed-dark -g "host-(invitados-importar|vista-previa|configuracion)" --update-snapshots
+   ```
+   Después, la puerta completa: `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual`.
+   Cualquier otra diferencia es un hallazgo, no se regenera.
+3. iPhone (con la build de desarrollo de DOne ya instalada en el teléfono o en el simulador de Xcode; luego `yarn workspace @rsvp/universal ios`, que corre `expo start --ios`):
+   - V46: Invitados › Importar › «Elegir archivo CSV». Elegir un CSV exportado de Numbers y otro de Excel, desde Archivos y desde iCloud
+     Drive: debe decir «Archivo elegido: …» y mostrar las filas. Cerrar el selector sin elegir: no pasa nada. Elegir un archivo que no es
+     CSV (un PDF): no se importa. Elegir un CSV de más de 1 MB: «El archivo supera 1 MB.».
+   - V47: Respuestas › «Exportar CSV»: la hoja de compartir ofrece un **archivo** `.csv`. «Guardar en Archivos», abrirlo en Numbers y
+     comprobar los acentos. Cerrar la hoja sin elegir: no sale ningún aviso.
+   - V52: editor nativo › Estilo: tocar muestras, deshacer; «Otro color (código)» se ve como botón con borde.
+   - V54: editor nativo › Textos en modo oscuro con un diseño sin textos: el aviso se lee.
+   - V57: Vista previa: «Personalizar» visible y no tapado por la barra fija.
+   - V62: Proveedores con Dynamic Type al máximo (Ajustes › Accesibilidad › Pantalla y tamaño de texto › Texto más grande).
+   - V50 y V55 en Hermes: el plazo dice «(hora de Bolivia)» y nunca `America/La_Paz`; el horario de silencio dice «22:00» en español y
+     «10:00 PM» en inglés (la rama `catch` de `clockLabel` solo se probó en Node y Chromium).
+4. Android (con la build de desarrollo instalada en el emulador o el teléfono; luego `yarn workspace @rsvp/universal android`):
+   - V47: «Exportar CSV» › elegir una carpeta: aviso «Guardamos … en la carpeta que elegiste» y el archivo está ahí. Repetir y cancelar
+     el selector de carpeta: ningún aviso de éxito.
+   - V46: elegir un CSV desde Descargas (se lee con `expo-file-system`, no con `fetch`).
+5. Anotar el resultado de cada paso (pasa o no, con captura) en un comentario de FE #304.
