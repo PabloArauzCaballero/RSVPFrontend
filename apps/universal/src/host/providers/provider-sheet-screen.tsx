@@ -7,6 +7,7 @@ import { CheckMark } from "@rsvp/ui";
 import { partnerRedirectUrl } from "../../platform/partner-link";
 import { PlaceView } from "../../platform/place-view";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
+import { useHostRoute } from "../../platform/route";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { hostProviderQuotePath, hostProvidersListPath, withCelebration } from "../routes";
 import { ActionButton, useCompact, useStyles } from "../ui";
@@ -102,6 +103,13 @@ function SheetBody({ partner, categoryNames }: { readonly partner: Partner; read
   );
 }
 
+/** The list's filters as the sheet's address carries them (`?categoria=`, `?ciudad=`); `ciudad=bolivia` stays «toda Bolivia» (an empty city). */
+export function listFilters(params: Readonly<Record<string, string | undefined>>): { readonly category?: string; readonly city?: string } {
+  const category = params["categoria"];
+  const city = params["ciudad"];
+  return { ...(category ? { category } : {}), ...(city ? { city: city === "bolivia" ? "" : city } : {}) };
+}
+
 export function HostProviderSheetScreen(props: ProviderSheetProps): ReactNode {
   const t = useT();
   const locale = useLocale();
@@ -112,7 +120,9 @@ export function HostProviderSheetScreen(props: ProviderSheetProps): ReactNode {
   const data = context.data;
   const partner = data?.state === "ok" ? data.partner : data?.state === "unavailable" ? data.partner : undefined;
   const canQuote = data?.state === "ok";
-  const back = { label: t("host.providers.sheet.back"), accessibilityLabel: t("host.providers.sheet.backLabel"), onPress: () => props.onNavigate(hostProvidersListPath(props.celebrationId)) };
+  // V56 · back to the list with the category and city it had (the list put them in this address); none when the sheet was opened from elsewhere.
+  const { params } = useHostRoute();
+  const back = { label: t("host.providers.sheet.back"), accessibilityLabel: t("host.providers.sheet.backLabel"), onPress: () => props.onNavigate(hostProvidersListPath(props.celebrationId, listFilters(params))) };
   return (
     <CelebrationScreen {...props} current="providers" back={back} title={partner?.name ?? t("host.providers.list.title")}
       actions={canQuote ? <ActionButton icon="arrow" label={t("host.providers.sheet.quote")} onPress={() => props.onNavigate(withCelebration(hostProviderQuotePath(props.slug), props.celebrationId))} testID="host-provider-quote" /> : undefined}>

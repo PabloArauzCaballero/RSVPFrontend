@@ -15,7 +15,8 @@ export function pickTextFile(): Promise<{ readonly name: string; readonly text: 
   });
 }
 
-export type SaveOutcome = "downloaded" | "shared" | "failed";
+/** Same outcomes as native (`files.ts`); the web only ever downloads or fails. */
+export type SaveOutcome = "downloaded" | "shared" | "saved" | "dismissed" | "failed";
 /** Web: a Blob download. UTF-8 BOM so Excel reads accents correctly. */
 export async function saveTextFile(name: string, text: string): Promise<SaveOutcome> {
   try {

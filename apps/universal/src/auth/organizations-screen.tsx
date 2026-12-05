@@ -90,6 +90,7 @@ function PendingInvitations({ organizationId }: { readonly organizationId: strin
 function Members({ organization, isOwner }: { readonly organization: OrganizationSummary; readonly isOwner: boolean }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const claims = useClaims();
   const client = useApiClient();
   const detail = useOrganizationDetail(client, organization.id);
   const invite = useInviteToOrganization(client, organization.id);
@@ -112,7 +113,8 @@ function Members({ organization, isOwner }: { readonly organization: Organizatio
       {detail.isSuccess && !detail.data.members.length ? <Text style={styles.muted}>{t("org.noMembers")}</Text> : null}
       {detail.isSuccess ? detail.data.members.map((member) => (
         <View key={member.userId} style={styles.row}>
-          <Text style={[styles.body, { flexShrink: 1 }]}>{member.email ?? member.userId}</Text>
+          {/* V60 · a member the contract sends without an address is named in words («Tú», «Persona sin correo visible»), never by its id. */}
+          <Text style={[styles.body, { flexShrink: 1 }]}>{member.email ?? t(member.userId === claims.userId ? "host.members.you" : "host.members.noEmail")}</Text>
           <Text style={styles.muted}>{t(member.role === "PLANNER" ? "org.memberPlanner" : "org.memberHost")}</Text>
         </View>
       )) : null}

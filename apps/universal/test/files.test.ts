@@ -1,16 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { folderPick, written } from "./stubs/expo-file-system";
 
 const share = vi.hoisted(() => vi.fn());
-vi.mock("react-native", () => ({ Share: { share, sharedAction: "sharedAction", dismissedAction: "dismissedAction" } }));
+const platform = vi.hoisted(() => ({ OS: "ios" as "ios" | "android" }));
+const picked = vi.hoisted(() => vi.fn());
+vi.mock("react-native", () => ({ Platform: platform, Share: { share, sharedAction: "sharedAction", dismissedAction: "dismissedAction" } }));
+vi.mock("expo-document-picker", () => ({ getDocumentAsync: picked }));
 
-afterEach(() => { vi.restoreAllMocks(); share.mockReset(); });
+afterEach(() => { vi.restoreAllMocks(); share.mockReset(); picked.mockReset(); written.clear(); folderPick.next = "folder"; platform.OS = "ios"; vi.unstubAllGlobals(); });
 
-describe("saveTextFile on the device (m2 · the system share sheet)", () => {
-  it("says shared only when the sheet sent the text somewhere", async () => {
+/** V47 · the phone gets a real .csv file, never the CSV pasted as the text of a message while the screen says «Archivo … listo» (PF-2). */
+describe("saveTextFile on the iPhone (V47 · a real file through the share sheet)", () => {
+  it("writes the file with one byte order mark and shares the file itself, not its text", async () => {
     const { saveTextFile } = await import("../src/platform/files");
     share.mockResolvedValueOnce({ action: "sharedAction" });
     expect(await saveTextFile("leads-2026-11.csv", "a,b")).toBe("shared");
-    expect(share).toHaveBeenCalledWith({ title: "leads-2026-11.csv", message: "a,b" });
+    expect(written.get("file:///cache/leads-2026-11.csv")).toBe("\uFEFFa,b");
+    expect(share).toHaveBeenCalledWith({ url: "file:///cache/leads-2026-11.csv", title: "leads-2026-11.csv" });
+    expect(share.mock.calls[0]?.[0]).not.toHaveProperty("message");
   });
   it("a sheet closed without choosing is dismissed, not shared, so no screen announces a file that went nowhere", async () => {
     const { saveTextFile } = await import("../src/platform/files");
@@ -21,6 +28,42 @@ describe("saveTextFile on the device (m2 · the system share sheet)", () => {
     const { saveTextFile } = await import("../src/platform/files");
     share.mockRejectedValueOnce(new Error("no sheet"));
     expect(await saveTextFile("leads.csv", "a")).toBe("failed");
+  });
+});
+
+describe("saveTextFile on Android (V47 · saved in the folder the person chooses)", () => {
+  it("creates the .csv in the chosen folder and says saved", async () => {
+    platform.OS = "android";
+    const { saveTextFile } = await import("../src/platform/files");
+    expect(await saveTextFile("rsvp.csv", "x")).toBe("saved");
+    expect(written.get("content://downloads/rsvp.csv")).toBe("\uFEFFx");
+    expect(share).not.toHaveBeenCalled();
+  });
+  it("closing the folder picker is dismissed and writes nothing; any other failure is failed", async () => {
+    platform.OS = "android";
+    const { saveTextFile } = await import("../src/platform/files");
+    folderPick.next = "cancel";
+    expect(await saveTextFile("rsvp.csv", "x")).toBe("dismissed");
+    folderPick.next = "fail";
+    expect(await saveTextFile("rsvp.csv", "x")).toBe("failed");
+    expect(written.size).toBe(0);
+  });
+});
+
+/** V46 · on the iPhone the host chooses the CSV with the system file picker; pasting text is no longer the only way in. */
+describe("pickTextFile on the phone (V46 · the system file picker)", () => {
+  it("offers the picker and reads the chosen CSV as text, with its name", async () => {
+    const files = await import("../src/platform/files");
+    expect(files.canPickTextFile).toBe(true);
+    picked.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/lista.csv", name: "lista.csv", size: 24 }] });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("name,email\nAna,ana@x.co")));
+    expect(await files.pickTextFile()).toEqual({ name: "lista.csv", size: 24, text: "name,email\nAna,ana@x.co" });
+    expect(picked).toHaveBeenCalledWith(expect.objectContaining({ type: expect.arrayContaining(["text/csv", "text/comma-separated-values"]), copyToCacheDirectory: true, multiple: false }));
+  });
+  it("a picker closed without a file is null", async () => {
+    const { pickTextFile } = await import("../src/platform/files");
+    picked.mockResolvedValueOnce({ canceled: true, assets: null });
+    expect(await pickTextFile()).toBeNull();
   });
 });
 

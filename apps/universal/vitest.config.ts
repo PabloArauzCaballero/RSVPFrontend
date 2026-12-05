@@ -35,6 +35,8 @@ export default defineConfig({
       // https://regex101.com/?regex=%5Eexpo-image-picker%24&testString=expo-image-picker
       { find: /^expo-image-picker$/, replacement: stub("expo-image-picker") },
       { find: /^expo-document-picker$/, replacement: stub("expo-document-picker") },
+      // Exact module id only: the real package needs the native FileSystem module (V47 writes a real CSV file on the phone).
+      { find: /^expo-file-system$/, replacement: stub("expo-file-system") },
       // Exact module id only: matches "expo-router", rejects "expo-router/entry".
       // https://regex101.com/?regex=%5Eexpo-router%24&testString=expo-router
       { find: /^expo-router$/, replacement: stub("expo-router") },

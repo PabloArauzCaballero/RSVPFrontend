@@ -161,6 +161,12 @@ describe("L4 · editor nativo en el teléfono", () => {
     const sample = screen.getByTestId("font-heading-great-vibes");
     expect(within(sample).getByText("Great Vibes").style.fontFamily).toContain("Great Vibes");
     fireEvent.click(sample);
+    // V52 · the colours are tapped, not typed: the accent of «Salvia» is a named swatch, chosen; the code waits behind «Otro color».
+    expect(screen.getByRole("radio", { name: "Color de la paleta Salvia para Acento" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByTestId("colour-light-accent")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Color de la paleta Marfil y oro para Acento" }));
+    await waitFor(() => expect(saved(calls).at(-1)?.tokens.palettes.light.accent).toBe("#7A5230"));
+    fireEvent.click(screen.getByTestId("colour-other-light-accent"));
     const accent = screen.getByTestId("colour-light-accent");
     fireEvent.change(accent, { target: { value: "#12345" } });
     // A code being typed is not wrong yet: the error waits until the host leaves the field.
@@ -197,6 +203,18 @@ describe("L4 · editor nativo en el teléfono", () => {
     expect(await screen.findByText("Publicada la versión 2.")).toBeTruthy();
     const order = calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path} ${call.headers.get("if-match")}`);
     expect(order).toEqual(['PUT /media/designs/d-1/draft "4"', 'POST /media/designs/d-1/publish "5"']);
+  });
+
+  it("V53 · Publicar: si el servidor no lo acepta, lo dice en palabras y nunca muestra su código", async () => {
+    let code = "DESIGN_TOO_LARGE";
+    await openNative({ "POST /media/designs/d-1/publish": () => new HttpFailure(422, { code }) });
+    tool("publish");
+    fireEvent.click(screen.getByTestId("publish-action"));
+    expect(await screen.findByText("El diseño es demasiado grande para guardarlo. Quita imágenes o elementos que no necesites.")).toBeTruthy();
+    code = "SOMETHING_NEW";
+    fireEvent.click(screen.getByTestId("publish-action"));
+    expect(await screen.findByText("Todavía no se puede publicar este diseño. Revisa los avisos del editor e inténtalo de nuevo.")).toBeTruthy();
+    expect(screen.queryByText(/DESIGN_TOO_LARGE|SOMETHING_NEW|servidor no aceptó/)).toBeNull();
   });
 
   it("si el servidor rechaza el guardado lo dice, deja reintentar y atrás pregunta antes de perder cambios", async () => {
