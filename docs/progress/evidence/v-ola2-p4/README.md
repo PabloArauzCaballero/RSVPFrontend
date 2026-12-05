@@ -29,7 +29,7 @@ Medidas (UUID visibles, claves i18n crudas, axe `wcag2a/2aa/21a/21aa` crítico/s
 | V47 | iPhone: comparte el CSV como texto del mensaje y dice «Archivo … listo» (PF-2) | Escribe un `.csv` real (BOM UTF-8) con `expo-file-system`; iOS comparte el archivo, Android lo guarda en la carpeta elegida; el aviso dice qué pasó (descargado, compartido o guardado) | `test/files.test.ts` (iOS/Android, cancelación y fallo) y › V47 |
 | V48 | «Regalo: g-3» (pedazo del id) | «Un regalo que ya no está en tu lista» / «Un regalo de tu lista» + reintentar / «Cargando el nombre del regalo…» | › V48 |
 | V49 | «Código de partner (opcional)» como texto libre | Selector «Proveedor de DOne (opcional)» con los proveedores de la ciudad (`view=host`), con búsqueda por nombre y «Cargar más proveedores» hasta la última página («Ves 12 de 15…»); el enlace sigue por `/r/{listingId}` | `test/host-requirements.test.tsx` › C11; › V49 (15 proveedores: página 2, elegir y guardar el 14; búsqueda) |
-| V50 | «America/La Paz», «(America/La_Paz)», «hasta el 2026-11-09 14:00» | Editor: «La Paz». Plazo: «Escribe la fecha y la hora en la zona del evento: hora de Bolivia.» y «hasta el 9 de noviembre de 2026, 14:00 (hora de Bolivia)», el mismo nombre en las dos líneas. **La función única `timeZoneName` espera a FE #302** | › V50 (tarjeta del plazo) y `test/host-requirements.test.tsx` › C10 |
+| V50 | «America/La Paz», «(America/La_Paz)», «hasta el 2026-11-09 14:00» | Con la función única `timeZoneName` de `@rsvp/i18n` (FE #302). Editor y registro guiado: «Escribe las horas en la zona del evento: hora de Bolivia.». Plazo: «Escribe la fecha y la hora en la zona del evento: hora de Bolivia.» y «hasta el 9 de noviembre de 2026, 14:00 (hora de Bolivia)», el mismo nombre en las dos líneas. Los selectores de zona siguen listando ciudades (`zoneLabel`, como en la base; pregunta abierta al integrador en FE #288) | › V50 (tarjeta del plazo) y `test/host-requirements.test.tsx` › C10 |
 | V51 | «Idioma: es-BO» | «Idioma: Español» | › V51 |
 | V52 | Solo se escribe `#RRGGBB` | Muestras para tocar (colores de las paletas curadas, nombradas por su paleta, radios con nombre); el código queda tras el botón secundario «Otro color (código)» (borde y 44 pt) | `test/native-design-editor.test.tsx` › Estilo (rol, borde, 44 px) y › V52 |
 | V53 | «El servidor no aceptó el diseño para publicar (CÓDIGO)» | La frase del editor para ese código o «Todavía no se puede publicar este diseño…»; nunca el código | `test/native-design-editor.test.tsx` › V53 |
@@ -50,7 +50,7 @@ textos i18n de esta rama por el enlace del workspace).
 Además: los botones de paleta, pares de letras y familias del editor nativo usaban `aria-selected` en un `button` (axe `aria-allowed-attr`
 en la captura «antes»); ahora `aria-pressed`.
 
-## Corrección del veredicto 18401d4 (commit 81bb4c29 y siguiente)
+## Corrección del veredicto 18401d4 (commits 81bb4c29, c9e2a7e7, merge 77fe9c90 con FE #302 y b1c42e6c)
 
 Capturas nuevas, mismo método (`SOLO=… node apps/universal/scripts/evidence/v-ola2-p4-capturas.mjs … despues`), medidas en
 `medidas-despues-correccion.json` (sin UUID, sin claves crudas, axe sin críticos ni serios):
@@ -59,6 +59,7 @@ Capturas nuevas, mismo método (`SOLO=… node apps/universal/scripts/evidence/v
   No hay «antes»: en la base el campo era texto libre (ver la fila V49).
 - `editor-nativo-colores--390-claro--despues.png` (V52): «Otro color (código)» como botón secundario con borde.
 - `configuracion-plazo--390-claro--despues.png` (V50): un solo nombre de zona en la tarjeta del plazo.
+- `editor-general--390-claro--despues.png` (V50), retomada: la ayuda del horario con `timeZoneName`.
 - Quité `configuracion--390-claro--antes.png` y `--despues.png`: eran el mismo archivo byte a byte porque la parte de arriba de
   Configuración no cambia (V45 sigue bloqueado). La toma del plazo los reemplaza.
 
@@ -70,9 +71,8 @@ invitación misma no se ve en esa evidencia (registrado como V101). Lo que sí s
 - Backend real: todo contra el simulador de contratos y pruebas con cliente falso (TEST da 403 desde la nube; Docker prohibido).
 - pt-BR: los espacios de nombres `host`, `guests` y `design-editor` no existen en pt-BR (el anfitrión no está en portugués, L7).
   Organizaciones sí está en pt-BR y sus dos textos nuevos también.
-- Zona horaria: la función única `timeZoneName` de `@rsvp/i18n/format` llega con FE #302. Cuando esté fusionado:
-  `git merge origin/chore/deploy-contabo-coolify` (sin rebase), borrar `zoneName` de `settings-screen.tsx`, usar `timeZoneName` en el
-  plazo y en la ayuda del horario del editor, y repetir lint, typecheck, unitarias y la puerta visual.
+- Selectores de zona: siguen listando la ciudad («La Paz», `zoneLabel`, que ya existía en `onboarding.tsx`) hasta que el integrador
+  responda en FE #288 si deben usar `timeZoneName` o una función de ciudad compartida.
 
 ### Pasos exactos para Claude en el Mac
 
