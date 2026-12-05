@@ -71,6 +71,14 @@ En esta sesión `apps/universal/.expo/types` no existe y typecheck/lint pasaron 
 - Pruebas existentes actualizadas al comportamiento nuevo, sin debilitar aserciones: `apps/universal/test/{guest-gifts-mirror,guest-gifts-r5,guest-no-marketplace,host-providers}.test.tsx` y `apps/seo-web/tests/{gifts-r5,gifts-r7,gifts-sold-out-held,gifts,partner}.test.tsx`. El cambio de fondo es que WhatsApp ahora pasa por el selector; `host-providers` invertía una aserción («sin c-1») que W5-2 vuelve obligatoria.
 - Arneses de evidencia: `apps/universal/test/w5-visual/**` y `apps/seo-web/tests/w5-visual/**` (solo pruebas; la app no los importa).
 
+## Corrección del VEREDICTO `bf788ae` (2026-12-05, correctora automática)
+
+- **Oficial con P4:** `git merge origin/chore/deploy-contabo-coolify` (`75ccc1fa`, FE #304), sin rebase y sin conflictos (commit `91691fe6`). `git merge-base --is-ancestor 75ccc1fa HEAD` → verdadero.
+- **Sobre el árbol fusionado** (Linux, nube, sin Docker): `corepack yarn lint` 19/19, `corepack yarn typecheck` 19/19, `check:generated` 8 contratos en `ab4c7f0ba7b0`, `corepack yarn test` 33/33 (universal 1900 ✓ + 1 omitida preexistente, seo-web 464, query-hooks 411, i18n 74, ui-web 26, forms 242, contracts 10).
+- **Archivos fuera de §3.2:** la aceptación del integrador sigue pendiente (pedida en FE #296 a las 19:11 y recordada por la correctora). El código no cambia hasta que decida.
+- **Choques** (orden escrito por la orquestadora en FE #296 y en cada PR, 19:45 UTC): orden P5 #303 → W4 #305 → W5 #306 → W6 #307. W5 resuelve #303 × #306 (`apps/universal/src/partner/partner-screens.tsx`, `packages/i18n/src/server.ts`) y #305 × #306 (`packages/contracts/backend.lock.json`) cuando entren esos PRs; W6 (#307) resuelve #306 × #307 (`apps/universal/src/messages/message-picker.tsx` y el lock), conservando `opener`/`ownHeading`/`previewNote`/`fallbackNotes` de W5 y probando W1, W5 y W6.
+- **Puerta visual de piezas compartidas:** el PR cambia `message-picker.tsx`, `platform/whatsapp-fallback.tsx`, `platform/partner-link.ts` y `PartnerLink` de `packages/ui-web`; los pasos del Mac incluyen ahora `test:visual` completo de `@rsvp/universal` además del de `@rsvp/seo-web`.
+
 ## Reversión
 
 `git revert` del merge del PR. No hay migraciones ni datos. La copia de contratos vuelve a la del commit anterior.
