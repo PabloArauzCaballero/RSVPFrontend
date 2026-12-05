@@ -70,6 +70,6 @@ Con el build de TestFlight que incluya este PR, en un iPhone 13–16 (390×844) 
 4. **Arrastre sobre el mapa (V28 del barrido, no es de este PR):** con el mapa abierto, arrastrar con un dedo sobre él mueve el mapa y no
    la página. Anotar si molesta en un iPhone SE; el arreglo va en `packages/celebration-theme/src/map/leaflet-map.tsx`, coordinado con FE #291.
 5. Repetir 1 y 2 con el iPhone en inglés (Ajustes › General › Idioma): «Find your personal link» y «See gifts».
-6. gitleaks 8.24.3 en la rama: `gitleaks git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" .` y pegar la salida en el PR.
+6. gitleaks 8.24.3 en la rama: `gitleaks git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" .`. Hecho sobre `8244469a` (Claude en el Mac, darwin_arm64, y la correctora, linux_x64): «4 commits scanned, no leaks found». Hay que repetirlo sobre la cabeza final.
 7. Líneas base visuales de macOS (las referencias sin sufijo; sin `VISUAL_PLATFORM`, que buscaría archivos `-darwin.png` que no existen): `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --trace off`. Este PR ya no toca el renderizador
    de la invitación pública, así que no deberían moverse; si alguna cambia, **mirarla** antes de regenerarla.
