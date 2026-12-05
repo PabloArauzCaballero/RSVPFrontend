@@ -6,8 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@rsvp/api-client";
 import { Chip, StepTransition, pressVisual, useColors, useReducedMotion } from "@rsvp/ui";
 import {
-  fetchGiftIdeas, msUntilLeadContextRenewal, newIdempotencyKey, useCreateProduct, useDuplicateListing, useGiftIdeas, useLeadContext, useListingSheet, usePatchListing, useProductCategories, useProviderGeo, usePublishListing, useWhatsappTemplate,
-  type LeadContext, type ProductSheet, type Provider
+  fetchGiftIdeas, msUntilLeadContextRenewal, newIdempotencyKey, useCreateProduct, useDuplicateListing, useGiftIdeas, useLeadContext, useListingSheet, usePatchListing, useProductCategories, useProviderGeo, useProviderMessageTemplates, usePublishListing, useWhatsappTemplate,
+  type LeadContext, type MessageTemplateList, type ProductSheet, type Provider, type WhatsappTemplateView
 } from "@rsvp/query-hooks";
 import type { AppLocale } from "@rsvp/i18n/server";
 import { formatMinor } from "@rsvp/i18n";
@@ -25,9 +25,9 @@ import {
 import { BasicStep, ContactStep, DeliveryStep, IdeasStep, PriceStep } from "./steps";
 import { MissingList } from "./missing-list";
 import { PhotoUploader } from "./photo-uploader";
-import { PreviewCard, type PreviewDestination, type PreviewLinks } from "./preview-card";
+import { PreviewCard, previewMessage, type PreviewDestination, type PreviewLinks } from "./preview-card";
 import { SheetErrorNotice } from "./sheet-errors";
-import { WhatsappTemplateField } from "./whatsapp-template-field";
+import { inboundFallback, templateBases, WhatsappTemplateField, type InboundFallback } from "./whatsapp-template-field";
 
 const ALL_STEPS: readonly EditorStep[] = [...STEPS, "summary"];
 const MIN_TOUCH = 44;
@@ -91,6 +91,12 @@ function templateSample(draft: SheetDraft, sheet: ProductSheet | undefined, prov
   return { producto: draft.title.trim() || sheet?.title || "", version: chosen?.label.trim() ?? "", precio: minor ? formatMinor(minor, "BOB", locale) : "", proveedor: providerName };
 }
 
+/** W4-5: where the message comes from when the product has none of its own, named for the provider. */
+function fallbackLabel(fallback: InboundFallback, t: ReturnType<typeof useT>): string {
+  const source = t(`providerMessages.preview.source.${fallback.source}`);
+  return fallback.name ? `${source}: «${fallback.name}»` : source;
+}
+
 interface EditorProps { readonly provider: Provider; readonly listingId: string | undefined; readonly initialStep: EditorStep; readonly duplicated: boolean; /** Tells the screen a save is in flight, so the way back in the header waits (leaving mid-create would orphan the draft). */ readonly onBusyChange?: (busy: boolean) => void }
 
 /**
@@ -110,6 +116,8 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   const categories = useProductCategories(client, locale);
   const geo = useProviderGeo(client);
   const template = useWhatsappTemplate(client, creating ? undefined : provider.id);
+  // W4-5: the provider's default per case and DOne's library, so the fallback shown is the one `/r` sends.
+  const templates = useProviderMessageTemplates(client, creating ? undefined : provider.id);
   const create = useCreateProduct(client, provider.id, locale);
   const patch = usePatchListing(client, provider.id, listingId ?? "", locale);
   const publish = usePublishListing(client, provider.id, locale);
@@ -233,10 +241,11 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   const announce = step === "summary" ? stepName : t("portal.product.steps.position", { n: stepIndex + 1, total: STEPS.length, name: stepName });
   const stepProps = { draft, set, problems, disabled: busy };
   const categoriesError = categories.isError ? <PortalErrorNotice error={categories.error} onRetry={() => { void categories.refetch(); }} /> : null;
-  const providerTemplate = template.data?.template?.["es-BO"];
+  const fallback = inboundFallback("PROVIDER_INBOUND_PRODUCT", templates.data, template.data);
   const templateField = (
     <WhatsappTemplateField own={draft.ownTemplate} value={draft.template} disabled={busy}
-      fallback={providerTemplate ?? template.data?.defaultTemplate["es-BO"] ?? ""} fallbackIsProvider={Boolean(providerTemplate)}
+      fallback={fallback.text} fallbackIsProvider={fallback.source !== "done"} fallbackLabel={fallbackLabel(fallback, t)}
+      bases={templateBases("PROVIDER_INBOUND_PRODUCT", templates.data, t("providerMessages.defaultDone"))}
       sample={templateSample(draft, sheet, provider.name, locale)}
       onOwn={(ownTemplate) => set({ ownTemplate })} onChange={(value) => set({ template: value })} />
   );
@@ -249,7 +258,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
       case "price": return <PriceStep {...stepProps} />;
       case "delivery": return <DeliveryStep {...stepProps} cities={geo.data?.items} citiesError={geo.isError ? <PortalErrorNotice error={geo.error} onRetry={() => { void geo.refetch(); }} /> : null} />;
       case "contact": return <ContactStep {...stepProps} saved={(sheet?.destinations ?? []).filter((destination) => destination === "WHATSAPP" || destination === "PRODUCT_PAGE").map((destination) => t(`portal.destinations.destination.${destination}`))} template={templateField} />;
-      case "summary": return sheet ? <Summary sheet={sheet} provider={provider} published={published} onOpen={open} /> : null;
+      case "summary": return sheet ? <Summary sheet={sheet} provider={provider} published={published} onOpen={open} templates={templates.data} business={template.data} /> : null;
     }
   })();
 
@@ -330,17 +339,19 @@ function usePreviewLinks(sheet: ProductSheet, providerId: string): PreviewLinks 
 }
 
 /** Resumen: the card as the guest sees it, the state, and what is still missing, each item a link to its step. */
-function Summary({ sheet, provider, published, onOpen }: { readonly sheet: ProductSheet; readonly provider: Provider; readonly published: boolean; readonly onOpen: (step: EditorStep) => void }): ReactNode {
+function Summary({ sheet, provider, published, onOpen, templates, business }: { readonly sheet: ProductSheet; readonly provider: Provider; readonly published: boolean; readonly onOpen: (step: EditorStep) => void; readonly templates: MessageTemplateList | undefined; readonly business: WhatsappTemplateView | undefined }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const client = useApiClient();
+  const locale = useLocale() as AppLocale;
   const geo = useProviderGeo(client);
   const missing = sheet.missing ?? [];
   const links = usePreviewLinks(sheet, provider.id);
+  const message = previewMessage(sheet, inboundFallback("PROVIDER_INBOUND_PRODUCT", templates, business), provider.name, locale, t);
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t("portal.product.summary.intro")}</Text>
-      <PreviewCard sheet={sheet} providerName={provider.name} cities={geo.data?.items} {...(links ? { links } : {})} />
+      <PreviewCard sheet={sheet} providerName={provider.name} cities={geo.data?.items} {...(links ? { links } : {})} {...(message ? { message } : {})} />
       {sheet.completeness === "HIDDEN_BY_ADMIN" ? <Notice kind="error">{sheet.adminHiddenReason ? t("portal.product.summary.hidden", { reason: sheet.adminHiddenReason }) : t("portal.product.summary.hiddenNoReason")}</Notice> : null}
       {published ? <SuccessNote message={t("portal.product.summary.published")} detail={t("portal.product.summary.publishedDetail")} />
         : sheet.published && sheet.completeness === "COMPLETE" ? <Text style={styles.muted} testID="summary-published">{t("portal.product.summary.isPublished")}</Text>

@@ -3,12 +3,13 @@ import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { useConfigureLeads, type Destination, type LeadConfig, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
-import { ChoiceGroup, Field, Notice, Section, ToggleChip, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, Field, Notice, Section, ToggleChip, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PortalScreen, usePortalHeader } from "./frame";
 import { useSingleMutation } from "../platform/single-flight";
 import { MoreToggle } from "./parts";
-import { BusinessTemplateSection } from "./business-template-section";
+import { useRouter, type Href } from "expo-router";
+import { PORTAL_ROUTES } from "./routes";
 
 const DESTINATIONS: readonly Destination[] = ["OFFICIAL_SITE", "LANDING", "WHATSAPP", "PHONE", "EMAIL", "INSTAGRAM", "PRODUCT_PAGE"];
 const UTM = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -18,6 +19,7 @@ const MAX_CAP = 1_000_000;
 
 /** D7 · Redirect destinations and UTM. At least one destination is mandatory (REQ-F28-04); the UTM fields follow the contract's pattern. */
 function Destinations({ provider }: { readonly provider: Provider }): ReactNode {
+  const router = useRouter();
   const t = useT();
   const styles = useStyles();
   const client = useApiClient();
@@ -71,7 +73,13 @@ function Destinations({ provider }: { readonly provider: Provider }): ReactNode 
       {errors.length ? <Notice kind="error">{errors.map((message) => <Text key={message} style={styles.body}>{message}</Text>)}</Notice> : null}
       {save.isSuccess ? <Notice kind="success">{t("portal.destinations.saved")}</Notice> : null}
       <ErrorNotice error={save.error} onRetry={submit} />
-      <BusinessTemplateSection provider={provider} />
+      {/* W4-3: the WhatsApp messages (the business's general one included, unchanged) moved to «Mis mensajes». */}
+      <Section title={t("providerMessages.title")}>
+        <View style={{ gap: spacing[3] }} testID="destinations-messages">
+          <Text style={styles.body}>{t("providerMessages.intro")}</Text>
+          <View style={{ alignSelf: "flex-start" }}><ActionButton variant="secondary" icon="arrow" label={t("providerMessages.nav")} onPress={() => router.push(PORTAL_ROUTES.messages as Href)} testID="destinations-open-messages" /></View>
+        </View>
+      </Section>
     </View>
   );
 }

@@ -7,7 +7,7 @@ import type { NavItem } from "../host/shell";
  * `/portal/perfil` stays the public business page (the microsite), as before.
  */
 export const PORTAL_ROUTES = {
-  home: "/portal", onboarding: "/portal/alta", services: "/portal/servicios", products: "/portal/productos", delivery: "/portal/entrega", destinations: "/portal/destinos", agenda: "/portal/agenda", quotes: "/portal/cotizaciones", leads: "/portal/leads", metrics: "/portal/metricas", microsite: "/portal/perfil", documents: "/portal/documentos",
+  home: "/portal", onboarding: "/portal/alta", services: "/portal/servicios", products: "/portal/productos", delivery: "/portal/entrega", destinations: "/portal/destinos", agenda: "/portal/agenda", quotes: "/portal/cotizaciones", leads: "/portal/leads", metrics: "/portal/metricas", microsite: "/portal/perfil", documents: "/portal/documentos", messages: "/portal/mensajes",
   account: "/portal/cuenta", accountDetails: "/portal/cuenta/datos", accountPassword: "/portal/cuenta/contrasena", accountDevices: "/portal/cuenta/dispositivos", accountDelete: "/portal/cuenta/eliminar-cuenta"
 } as const;
 export type PortalRoute = keyof typeof PORTAL_ROUTES;
@@ -26,9 +26,12 @@ const NAV: readonly { readonly key: string; readonly tabs: readonly PortalRoute[
   { key: "offers", tabs: ["services"] },
   { key: "agenda", tabs: ["agenda"] },
   { key: "clients", tabs: ["quotes", "leads", "metrics"] },
-  { key: "business", tabs: ["microsite", "documents", "destinations"], viaAccount: true },
+  { key: "business", tabs: ["microsite", "documents", "destinations", "messages"], viaAccount: true },
   { key: "profile", tabs: ["account"], account: true }
 ];
+
+/** W4-3: «Mis mensajes» names itself in its own namespace (`providerMessages`); every other tab is `portal.nav.<key>`. */
+const TAB_LABEL: Partial<Record<PortalRoute, string>> = { messages: "providerMessages.nav" };
 
 /** P1: «Eventos de mis clientes», the celebrations an organizer runs for its clients (the host screens it keeps through PLANNER). */
 export const CLIENT_EVENTS_ROUTE = "/celebraciones";
@@ -39,7 +42,7 @@ export const CLIENT_EVENTS_ROUTE = "/celebraciones";
  */
 export const portalNav = (t: Translate, options: { readonly organizer?: boolean } = {}): NavItem[] => {
   const items: NavItem[] = NAV.map((destination) => {
-    const tabs = destination.tabs.map((key) => ({ key, label: t(`portal.nav.${key}`), href: PORTAL_ROUTES[key] }));
+    const tabs = destination.tabs.map((key) => ({ key, label: t(TAB_LABEL[key] ?? `portal.nav.${key}`), href: PORTAL_ROUTES[key] }));
     return { key: destination.key, label: t(`portal.dest.${destination.key}`), href: tabs[0]?.href ?? PORTAL_ROUTES.home, tabs, ...(destination.account ? { account: true } : {}), ...(destination.viaAccount ? { viaAccount: true } : {}) };
   });
   if (!options.organizer) return items;

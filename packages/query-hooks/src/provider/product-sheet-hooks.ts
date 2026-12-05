@@ -145,3 +145,6 @@ export function useSaveWhatsappTemplate(client: ApiClient, providerId: string) {
     onSuccess: (view) => { queryClient.setQueryData(productSheetKeys.whatsappTemplate(providerId), view); }
   });
 }
+
+/** W4-3: the provider's own message templates (provider-catalog 3.19.0) live in their own module; re-exported here, the client side of the barrel. */
+export * from "./message-templates.js";
