@@ -168,7 +168,21 @@ function useSummary(celebrationId: string | undefined, status: Celebration["stat
 }
 type SummaryState = ReturnType<typeof useSummary>;
 
+/**
+ * Inicio: the guests' panel and, below it, «Proveedores para tu evento». The providers show ALWAYS (decision of Pablo, 2026-12-04): draft or published, with or
+ * without guests, and also while the guests' panel loads or fails, because they do not depend on it.
+ */
 function SummaryBody({ celebration, state, onNavigate }: { readonly celebration: Celebration; readonly state: SummaryState; readonly onNavigate: (href: string) => void }): ReactNode {
+  const compact = useCompact();
+  return (
+    <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
+      <GuestsPanel celebration={celebration} state={state} onNavigate={onNavigate} />
+      <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
+    </View>
+  );
+}
+
+function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration: Celebration; readonly state: SummaryState; readonly onNavigate: (href: string) => void }): ReactNode {
   const styles = useStyles();
   const { scheme } = useTheme();
   const t = useT();
@@ -210,16 +224,29 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
               <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("guests.summary.progressTitle")}</Text>
               {data.total > 0 ? <TextAction label={t("guests.summary.viewGuests")} onPress={go(HOST_ROUTES.guests)} /> : null}
             </View>
-            <Text testID="step-answers" style={[styles.label, { fontSize: 16 }]}>{data.total > 0 ? t("guests.summary.steps.answersSome", { answered, total: data.total }) : t("guests.summary.steps.answersNone")}</Text>
-            {data.total > 0 ? <ResponseBar confirmed={data.confirmed} declined={data.declined} total={data.total} /> : null}
+            {data.total > 0 ? (
+              <>
+                <Text testID="step-answers" style={[styles.label, { fontSize: 16 }]}>{t("guests.summary.steps.answersSome", { answered, total: data.total })}</Text>
+                <ResponseBar confirmed={data.confirmed} declined={data.declined} total={data.total} />
+              </>
+            ) : (
+              /* V22 · no guests yet: say it plainly, what will show up here, and the one way forward. No «datos procesados» or «Actualizar»: there is nothing to refresh. */
+              <View testID="answers-empty" style={{ gap: spacing[2] }}>
+                <Text style={[styles.itemTitle, { fontSize: 16 }]}>{t("guests.summary.steps.answersEmptyTitle")}</Text>
+                <Text style={styles.muted}>{t("guests.summary.steps.answersEmptyBody")}</Text>
+                <View style={{ paddingTop: spacing[2], alignSelf: compact ? "stretch" : "flex-start" }}>
+                  <ActionButton icon="plus" variant="secondary" label={t("guests.summary.steps.answersEmptyAction")} onPress={go(HOST_ROUTES.guestNew)} testID="answers-empty-add" />
+                </View>
+              </View>
+            )}
             {/* The small print belongs together: one block with tight lines, set apart from the numbers above it. */}
             <View style={{ gap: spacing[1], paddingTop: spacing[2] }}>
               <Text style={styles.muted}>{deadlineLine(celebration, t, Date.now())}</Text>
               {open && step?.kind !== "requests" ? <Text testID="open-requests" style={styles.muted}>{t("guests.summary.openRequests", { count: open })}</Text> : null}
-              <FreshnessLine freshness={data.freshness} timeZone={celebration.timeZone} onRefresh={() => { void summary.refetch(); }} />
+              {/* With guests, or with changes still on their way (a guest just added may not be counted yet), the freshness line stays. */}
+              {data.total > 0 || data.freshness.pendingEvents > 0 || data.freshness.stale ? <FreshnessLine freshness={data.freshness} timeZone={celebration.timeZone} onRefresh={() => { void summary.refetch(); }} /> : null}
             </View>
           </View>
-          <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
         </>
       )}
     </View>

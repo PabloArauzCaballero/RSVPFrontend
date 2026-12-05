@@ -67,7 +67,9 @@ export function SettingsRow({ label, hint, icon, onPress, kind = "link", tone = 
   );
   if (!onPress) return <View testID={testID}>{body}</View>;
   return (
-    <PressFeedback hoverTint accessibilityRole={kind === "link" ? "link" : "button"} accessibilityLabel={hint ? `${label}. ${hint}` : label} onPress={onPress} testID={testID} style={ring(palette.primary)}>
+    // No accessibilityLabel: the name is the row's own visible text (label, then hint), so it can never differ from what is on screen (WCAG 2.5.3,
+    // axe label-content-name-mismatch). iOS and Android read the texts of the pressable in order, as the web does.
+    <PressFeedback hoverTint accessibilityRole={kind === "link" ? "link" : "button"} onPress={onPress} testID={testID} style={ring(palette.primary)}>
       {body}
     </PressFeedback>
   );
