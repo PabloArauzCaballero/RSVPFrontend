@@ -1,12 +1,12 @@
 # V-P · Proveedores en Inicio del anfitrión (V16–V22)
 
-Plan visual 04-12 (issue #288). Rama `fix/v-p-proveedores-inicio`, sale de `chore/deploy-contabo-coolify` (`a022252e`). Fecha: 2026-12-04.
+Plan visual 04-12 (issue #288). Rama `fix/v-p-proveedores-inicio`, sale de `chore/deploy-contabo-coolify` (`a022252e`). Fecha: 2026-12-04. **Al día con la oficial `4bc2f93b`** (FE #289 y FE #291 ya fusionados) por merge en `984a59d0` (2026-12-05). Copia de contratos en `40f14d20` (provider-catalog 3.18.1).
 
 ## Qué se vio en la captura de Pablo
 
 En Inicio, la tarjeta «Proveedores para tu evento» tenía tarjetas de categoría de alto desigual, nada indicaba que la fila se desliza, «Ver todos los proveedores» y «Mis cotizaciones» eran palabras subrayadas, no había ningún proveedor con foto y, cuando la ciudad no tenía proveedores, había que tocar «Ver en todo el país» para ver algo. Encima, la tarjeta «Cómo vas» decía «Cuando agregues invitados verás aquí quién responde» junto a «Aún no hay datos procesados · Actualizar», que no tiene sentido sin invitados.
 
-## Backend: BE #223 (provider-catalog 3.17.1), va antes de este PR
+## Backend: BE #223 (provider-catalog 3.18.1), fusionado (`40f14d20`) y desplegado en TEST el 2026-12-05
 
 Decisión 3 de Pablo (2026-12-04, #288): la foto de una oferta es solo una portada subida como archivo. Hasta 3.17.0 el catálogo devolvía, cuando no había portada subida, la dirección escrita a mano guardada antes de las subidas, y la app no puede distinguirla. **BE #223** (`fix/v-p-solo-fotos-subidas`) hace que ninguna lectura la devuelva (búsqueda en todas sus vistas, `view=host` incluida; `GET /listings`; `GET /listings/{id}`; ofertas del dueño). No se borra nada en la base. Contrato 3.17.1, compatible (solo descripciones). Se fusiona antes que este PR.
 
@@ -77,8 +77,27 @@ Cómo se hicieron (rondas 2 y 3): `expo start --web` de `apps/universal` con `EX
 
 ## Lo que no se probó
 
-- **Backend real (TEST) con Playwright y Chrome:** no hay acceso a TEST desde esta sesión. Pasos exactos en el cuerpo de FE #292, para Claude en el Mac, después de desplegar BE #223 en TEST.
+- TEST con la web desplegada, después de fusionar este PR (no bloquea): repetir el recorrido de abajo con `APP=https://dev.doneapp.events`.
 - **iPhone y Android:** no hay simulador aquí. La pista nativa se comprueba con el prop que recibe `Pressable`, no en un dispositivo. Pasos en el PR.
 - **Letra grande:** la web no reproduce el tamaño de letra del sistema.
-- **Línea base visual** (`e2e/__screenshots__/authed*/host-resumen-*`): la de 390 muestra solo la parte de arriba de Inicio, que no cambia. No se regeneró.
+- **Línea base visual:** ver «Comparación visual en macOS» abajo. `host-resumen-*` pasa sin regenerar nada.
 - **pt-BR:** no aplica. Por la decisión L7 (`packages/i18n/src/server.ts`), pt-BR es idioma del invitado y las pantallas del anfitrión no tienen `host.ts` ni `guests.ts` en pt-BR.
+
+
+## Ronda del Mac (2026-12-05, Claude, cabeza `984a59d0`)
+
+### Backend real en TEST (paso 1)
+
+La web exportada de `984a59d0` con `EXPO_PUBLIC_API_URL=/api` se sirve con `docs/progress/evidence/v-m-mapa/test-real/proxy-test.mjs` (`/api/*` → `https://api.dev.doneapp.events`, como el nginx de la imagen). TEST tiene BE #223 desplegado (`40f14d20`). Se entra con el login de la app, como el anfitrión de prueba.
+
+- `v-p-home-axe.mjs`, celebración **publicada** (`4abeb0a3…`) → `OK: 8 pages, 0 critical/serious, hint only where the row slides`. Salida en `ux/v-p-proveedores-inicio/test/publicada/axe-4.14-inicio-test.json`.
+- Lo mismo con una celebración **en borrador** (`11d4751d…`) → `OK: 8 pages …`. Salida en `ux/v-p-proveedores-inicio/test/borrador/`. La sección aparece en las dos.
+- 390: 5 categorías, la fila se desliza y lleva la pista. 1280: entran sin pista. «Destacados» no aparece. **Es lo correcto:** `GET /providers?view=host&groupBy=provider` en TEST devuelve, con `country=BO`, 2 proveedores; con `city=santa-cruz`, 2; con `city=la-paz`, 1; con `city=cochabamba`, 0. Ninguno tiene `sponsored: true`, y todas las `imageUrl` salen del almacenamiento propio (`rsvp-api…sslip.io`).
+- Capturas de 390×844 (es-BO y en-US, claro y oscuro) en `ux/v-p-proveedores-inicio/test/{publicada,borrador}/`. El texto dice «Proveedores de toda Bolivia» porque la celebración de prueba no tiene ciudad.
+
+### Comparación visual en macOS (paso 2)
+
+`test:visual --trace off` sobre `984a59d0`: 229 pasan y 38 fallan, con la máquina ocupada por el recorrido de TEST. Repetidas solas, las pantallas que fallaron dan 24 fallos en este PR y 28 en la oficial `4bc2f93b`.
+- **`host-resumen-*` (Inicio, lo único que cambia este PR) pasa en todas las corridas.** No hubo que regenerar ninguna referencia.
+- 21 fallan igual en la oficial (`auth-registro`, `host-invitado-nuevo`, `host-editor-traducciones`, `host-configuracion`, `portal-metricas`, …). No son de este PR. `auth-registro` y `host-invitado-nuevo` son las pantallas del campo de teléfono de FE #289, cuyas referencias no se regeneraron allí: va en un PR aparte.
+- 3 fallan solo aquí y otras 7 solo en la oficial (`admin-resumen`, `portal-inicio`, `host-celebraciones`, `host-editor-galeria`, `portal-agenda`). Ninguna la toca este PR y cambian de una corrida a otra: son intermitentes.
