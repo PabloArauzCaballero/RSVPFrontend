@@ -6,11 +6,11 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { toWallClock, wallClockAt } from "./content-draft";
 import { CURRENCIES, TIME_ZONES, zoneLabel } from "./onboarding";
-import { wallClockLabel } from "./local-time";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
 import { spacing } from "@rsvp/design-tokens";
+import { formatWallClock } from "@rsvp/ui";
 import { MoreOptions } from "./more-options";
 import { ActionButton, ChoiceGroup, DateInput, FilterSelect, Notice, Section, TimeInput, ToggleChip, useStyles } from "./ui";
 
@@ -107,7 +107,7 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
         </View>
         {/* V50 · one name for the zone on the whole card (help and effect): the shared `timeZoneName` of @rsvp/i18n. */}
         <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: timeZoneName(timeZone, locale) })}</Text>
-        {entered ? <Notice>{t("host.settings.deadline.effect", { date: wallClockLabel(entered, locale), zone: timeZoneName(timeZone, locale) })}</Notice> : null}
+        {entered ? <Notice>{t("host.settings.deadline.effect", { date: formatWallClock(entered, locale), zone: timeZoneName(timeZone, locale) })}</Notice> : null}
         {deadlinePassed(entered, timeZone) ? <Notice kind="error">{t("host.settings.deadline.past")}</Notice> : null}
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}

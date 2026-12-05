@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
-import type { PublishOutcome, RestoreDraftResult, VersionSummary } from "@rsvp/design-editor/core";
+import { refusalWords, type PublishOutcome, type RestoreDraftResult, type VersionSummary } from "@rsvp/design-editor/core";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Input, NavIcon, useColors } from "@rsvp/ui";
 import { useLocale, useT } from "../../platform/providers";
@@ -14,18 +14,6 @@ import { SheetGroup, SheetStatus, smallText, TOUCH } from "./parts";
 const LABEL_MAX = 80;
 const UNSAVED_KINDS: ReadonlySet<string> = new Set(["retrying", "conflict", "rejected"]);
 
-/**
- * V53 · why the server refused to publish, in the host's words: the editor's own sentence for a code it knows (the same ones the save notice
- * uses), otherwise a general one. The server's code never reaches the screen.
- */
-function rejectedText(code: string | undefined, t: ReturnType<typeof useT>): string {
-  for (const wanted of code ? [`designEditor.notice.code.${code}`, `designEditor.refusal.${code}`] : []) {
-    const text = t(wanted);
-    if (text !== wanted) return text;
-  }
-  return t("designEditor.native.publish.notPublishable");
-}
-
 /** The words of each publishing outcome: the same messages the web editor shows. */
 export function outcomeText(outcome: PublishOutcome, t: ReturnType<typeof useT>): string {
   switch (outcome.kind) {
@@ -35,7 +23,7 @@ export function outcomeText(outcome: PublishOutcome, t: ReturnType<typeof useT>)
     case "conflict": return t("designEditor.publish.conflict");
     case "signIn": return t("designEditor.publish.signIn");
     case "forbidden": return t("designEditor.publish.forbidden");
-    case "rejected": return rejectedText(outcome.code, t);
+    case "rejected": return refusalWords(outcome.code, t, "designEditor.publish.notPublishable"); // V53, the same words as the web editor
     case "failed": return t("designEditor.publish.failed");
   }
 }

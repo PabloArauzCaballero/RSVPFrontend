@@ -8,7 +8,7 @@ import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { ReportScreen } from "../src/host/guests/report-screen";
 import { GiftInboxScreen } from "../src/host/gifts/inbox-screen";
 import { languageName } from "../src/host/guests/guest-detail-screen";
-import { clockLabel, wallClockLabel } from "../src/host/local-time";
+import { formatClock, formatWallClock } from "@rsvp/ui";
 import { zoneLabel } from "../src/host/onboarding";
 import { colourSwatches } from "../src/host/native-editor/style-tool";
 import { TextsTool } from "../src/host/native-editor/texts-tool";
@@ -171,9 +171,9 @@ describe("V50 · zonas y fechas en palabras, no en formato técnico", () => {
   it("la zona por su ciudad y la fecha límite como se dice", () => {
     expect(zoneLabel("America/La_Paz")).toBe("La Paz");
     expect(zoneLabel("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
-    expect(wallClockLabel("2026-12-10T18:00", "es-BO")).toBe("10 de diciembre de 2026, 18:00");
-    expect(wallClockLabel("2026-12-10T18:00", "en-US")).toBe("December 10, 2026, 6:00 PM");
-    expect(wallClockLabel("no es fecha", "es-BO")).toBe("no es fecha");
+    expect(formatWallClock("2026-12-10T18:00", "es-BO")).toBe("10 de diciembre de 2026, 18:00");
+    expect(formatWallClock("2026-12-10T18:00", "en-US")).toBe("December 10, 2026, 6:00 PM");
+    expect(formatWallClock("no es fecha", "es-BO")).toBe("no es fecha");
   });
 
   it("la tarjeta del plazo nombra la zona una sola vez y de la misma forma en sus dos líneas (nunca «La Paz» arriba y «hora de Bolivia» abajo)", async () => {
@@ -288,8 +288,8 @@ describe("V61 · envíos push: el error del servicio nunca llega a la pantalla",
 
 describe("V55 · horas del horario de silencio", () => {
   it("se leen como en los campos de hora de la app", () => {
-    expect(clockLabel(22, 0, "es-BO")).toBe("22:00");
-    expect(clockLabel(8, 0, "es-BO")).toBe("08:00");
-    expect(clockLabel(22, 0, "en-US")).toBe("10:00 PM");
+    expect(formatClock("22:00", "es-BO")).toBe("22:00");
+    expect(formatClock("08:00", "es-BO")).toBe("08:00");
+    expect(formatClock("22:00", "en-US")).toBe("10:00 PM");
   });
 });

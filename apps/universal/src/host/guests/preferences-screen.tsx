@@ -2,14 +2,13 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { useHostNotificationPreferences, useUpdateHostNotificationPreferences, type NotificationChannel, type NotificationPreferences } from "@rsvp/query-hooks";
-import { SwitchRow } from "@rsvp/ui";
+import { SwitchRow, formatClock } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, FilterSelect, Notice, OverflowMenu, Section, useStyles } from "../ui";
 import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton } from "./parts";
-import { clockLabel } from "../local-time";
 
 /**
  * Preferences (REQ-F18-03/04/06): per channel, per event type and the quiet-hours window (contract 1.4.0). Each change is saved to
@@ -20,6 +19,8 @@ export const CHANNELS: readonly NotificationChannel[] = ["EMAIL", "WHATSAPP", "S
 /** Template keys a host can mute (contract 1.4.0 `EventTypePreferences`). Unlisted types are enabled. */
 export const HOST_EVENT_TYPES = ["celebrationPublished", "companionRequested", "giftRequested", "leadCapReached"] as const;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+/** An hour of the quiet window as the time fields read it (V55): «22:00» in es-BO, «10:00 PM» in en-US. */
+const hourLabel = (hour: number, locale: string): string => formatClock(`${String(hour).padStart(2, "0")}:00`, locale);
 
 /** V55 · the quiet window is chosen from the 24 hours of a day («22:00»), never typed as a number (the contract takes whole hours, 0–23). */
 function QuietHours({ quiet, busy, onSave, error, saved }: { readonly quiet: NotificationPreferences["quietHours"]; readonly busy: boolean; readonly saved: boolean; readonly onSave: (value: { start: number; end: number } | null) => void; readonly error: boolean }): ReactNode {
@@ -28,12 +29,12 @@ function QuietHours({ quiet, busy, onSave, error, saved }: { readonly quiet: Not
   const locale = useLocale();
   const [start, setStart] = useState(String(quiet.start));
   const [end, setEnd] = useState(String(quiet.end));
-  const options = HOURS.map((hour) => ({ value: String(hour), label: clockLabel(hour, 0, locale) }));
+  const options = HOURS.map((hour) => ({ value: String(hour), label: hourLabel(hour, locale) }));
   return (
     <View style={[styles.card, { gap: spacing[4] }]}>
       <Text style={styles.body}>{t("guests.preferences.quietIntro")}</Text>
       <Text testID="quiet-current" style={styles.label}>
-        {quiet.start === quiet.end ? t("guests.preferences.quietOff") : t("guests.preferences.quietCurrent", { start: clockLabel(quiet.start, 0, locale), end: clockLabel(quiet.end, 0, locale) })} · {quiet.source === "DEFAULT" ? t("guests.preferences.quietSourceDefault") : t("guests.preferences.quietSourceMine")}
+        {quiet.start === quiet.end ? t("guests.preferences.quietOff") : t("guests.preferences.quietCurrent", { start: hourLabel(quiet.start, locale), end: hourLabel(quiet.end, locale) })} · {quiet.source === "DEFAULT" ? t("guests.preferences.quietSourceDefault") : t("guests.preferences.quietSourceMine")}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[3] }}>
         <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: spacing[1], alignItems: "flex-start" }}>

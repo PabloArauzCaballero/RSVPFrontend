@@ -66,6 +66,16 @@ Capturas nuevas, mismo método (`SOLO=… node apps/universal/scripts/evidence/v
 En las capturas de la vista previa y del editor nativo el simulador responde «No pudimos cargar la vista previa», antes y después: la
 invitación misma no se ve en esa evidencia (registrado como V101). Lo que sí se ve es lo que rodea a la vista previa.
 
+## Corrección del veredicto 6d7aba1
+
+- V53 completo: el editor web tampoco muestra el código del servidor. `refusalWords` (`packages/design-editor/src/save/refusal-words.ts`)
+  es la única función que convierte un rechazo en palabras y la usan el aviso de guardado y la publicación del editor web y la
+  publicación del editor nativo. La clave `designEditor.publish.notPublishable` ya no lleva `({{code}})` en es-BO ni en en-US, y la
+  clave aparte del editor nativo se quitó. Prueba: `packages/design-editor/src/test/versions.test.tsx` › V53 (falla sin el arreglo:
+  la web mostraba «GIFTS_BLOCK_COVERED»).
+- Sin copias: se borró `apps/universal/src/host/local-time.ts`. El plazo usa `formatWallClock` y el horario de silencio usa
+  `formatClock`, los dos de `packages/ui/src/date-format.ts` (exportados por `@rsvp/ui`), con su prueba en `date-format.test.ts`.
+
 ## No probado (y cómo probarlo en el Mac)
 
 - Backend real: todo contra el simulador de contratos y pruebas con cliente falso (TEST da 403 desde la nube; Docker prohibido).
@@ -98,12 +108,18 @@ invitación misma no se ve en esa evidencia (registrado como V101). Lo que sí s
      CSV (un PDF): no se importa. Elegir un CSV de más de 1 MB: «El archivo supera 1 MB.».
    - V47: Respuestas › «Exportar CSV»: la hoja de compartir ofrece un **archivo** `.csv`. «Guardar en Archivos», abrirlo en Numbers y
      comprobar los acentos. Cerrar la hoja sin elegir: no sale ningún aviso.
+   - V49: Editor › Secciones › Recomendaciones › «Proveedor de DOne». Buscar un proveedor por su nombre y ver que la lista se acota;
+     borrar la búsqueda y tocar «Cargar más proveedores» hasta que el botón desaparezca (llega al final); elegir un proveedor que solo
+     aparece en la página 2; guardar, abrir la invitación y tocar la recomendación: abre `/r/{listingId}` de ese proveedor.
    - V52: editor nativo › Estilo: tocar muestras, deshacer; «Otro color (código)» se ve como botón con borde.
+   - V53: editor nativo › Publicar con un diseño que el servidor rechace (por ejemplo, el botón de regalos tapado): sale la frase del
+     editor, nunca el código del servidor entre paréntesis. Lo mismo en el editor web.
    - V54: editor nativo › Textos en modo oscuro con un diseño sin textos: el aviso se lee.
    - V57: Vista previa: «Personalizar» visible y no tapado por la barra fija.
    - V62: Proveedores con Dynamic Type al máximo (Ajustes › Accesibilidad › Pantalla y tamaño de texto › Texto más grande).
    - V50 y V55 en Hermes: el plazo dice «(hora de Bolivia)» y nunca `America/La_Paz`; el horario de silencio dice «22:00» en español y
-     «10:00 PM» en inglés (la rama `catch` de `clockLabel` solo se probó en Node y Chromium).
+     «10:00 PM» en inglés (`formatClock` y `formatWallClock` de `@rsvp/ui`, la misma función que los campos de hora; su rama `catch`
+     solo se probó en Node y Chromium).
 4. Android (con la build de desarrollo instalada en el emulador o el teléfono; luego `yarn workspace @rsvp/universal android`):
    - V47: «Exportar CSV» › elegir una carpeta: aviso «Guardamos … en la carpeta que elegiste» y el archivo está ahí. Repetir y cancelar
      el selector de carpeta: ningún aviso de éxito.
