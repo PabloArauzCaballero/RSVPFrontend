@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, useSheetBottom, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
@@ -123,7 +123,7 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   tabText: { color: palette.textMuted, fontSize: 12, lineHeight: 14, fontWeight: "500", fontFamily, textAlign: "center", paddingHorizontal: 2 },
   tabTextActive: { color: palette.text, fontWeight: "600" },
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: palette.scrim },
-  sheet: { backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[4], paddingBottom: spacing[6], ...(Platform.OS === "web" ? ({ paddingBottom: "max(24px, env(safe-area-inset-bottom))" } as object) : null), gap: spacing[1], maxHeight: "85%" },
+  sheet: { backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[4], gap: spacing[1], maxHeight: "85%" },
   grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: palette.border, marginBottom: spacing[3] },
   sheetItem: { minHeight: 52, justifyContent: "center", paddingHorizontal: spacing[3], borderRadius: radius.md },
   sheetItemActive: { backgroundColor: palette.surfaceMuted },
@@ -277,6 +277,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
   const confirmSignOut = useConfirmSignOut();
   const moreButton = useRef<View>(null);
   const s = useThemedStyles(createShellStyles);
+  const sheetBottom = useSheetBottom();
   const palette = useColors();
   const tabRing = ring(palette.primary);
   const t = useT();
@@ -338,7 +339,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
       ) : null}
       <Modal visible={open} accessibilityLabel={t("common.more")} transparent animationType={overlayAnimation("slide")} onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel={t("common.close")} style={s.overlay} onPress={() => setOpen(false)}>
-          <OverlayEnter from="down"><Pressable accessibilityViewIsModal style={s.sheet} onPress={(event) => event.stopPropagation()}>
+          <OverlayEnter from="down"><Pressable accessibilityViewIsModal style={[s.sheet, { paddingBottom: sheetBottom }]} onPress={(event) => event.stopPropagation()}>
             <View style={s.grabber} />
             <ScrollView>
               {rest.map((item) => {

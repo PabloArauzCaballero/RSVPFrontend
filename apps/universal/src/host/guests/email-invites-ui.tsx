@@ -1,8 +1,7 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
-import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
+import { NavIcon, OverlayEnter, overlayAnimation, useColors, useSheetBottom, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
   isEmailLimitReached, isEmailNotPublished, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
@@ -23,14 +22,10 @@ export const SUMMARY_RECIPIENT_CAP = 50;
 const WIDE = 720;
 
 /**
- * Room under the sheet's buttons when it rises from the bottom edge (V39): its usual padding, plus the home indicator of an iPhone or the
- * gesture bar of an Android phone, so «Enviar» is never drawn on top of it. Native reads the device's safe area; the web asks the browser.
+ * Room under the sheet's buttons when it rises from the bottom edge (V39): at least 20, and 12 over the home indicator of an iPhone or the
+ * gesture bar of an Android phone, so «Enviar» is never drawn on top of it. The calculation is `useSheetBottom` from `@rsvp/ui`, the only copy.
  */
-function useSheetBottomPadding(): number {
-  const insets = useContext(SafeAreaInsetsContext);
-  if (Platform.OS === "web") return `max(${spacing[5]}px, calc(${spacing[3]}px + env(safe-area-inset-bottom)))` as unknown as number;
-  return Math.max(spacing[5], (insets?.bottom ?? 0) + spacing[3]);
-}
+const SHEET_BOTTOM = { min: spacing[5], gap: spacing[3] } as const;
 
 /** One delivery state: icon AND word (never colour alone). */
 export function EmailStatusBadge({ status }: { readonly status: EmailDeliveryStatus }): ReactNode {
@@ -209,7 +204,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onPub
   const client = useApiClient();
   const { width, height } = useWindowDimensions();
   const centered = width >= WIDE;
-  const sheetBottom = useSheetBottomPadding();
+  const sheetBottom = useSheetBottom(SHEET_BOTTOM);
   const preview = useEmailInvitationPreview(client, celebrationId, target);
   const send = useSendEmailInvitations(client, celebrationId);
   const waitLabel = useWaitLabel();
