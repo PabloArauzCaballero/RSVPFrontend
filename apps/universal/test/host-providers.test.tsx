@@ -295,7 +295,8 @@ describe("P2 · the full screen", () => {
     await waitFor(() => expect(searches().at(-1)?.maxPriceMinor).toBe("250000"));
     expect(screen.getByTestId("host-providers-price-toggle").textContent).toMatch(/^Precio hasta Bs/);
     fireEvent.click(within(card).getByTestId("host-view-provider-foto-andina"));
-    expect(navigate).toHaveBeenCalledWith("/evento/proveedores/foto-andina?c=c-1");
+    // V56 · the sheet's address carries the list's category and city, so «Volver» lands on the same list.
+    expect(navigate).toHaveBeenCalledWith("/evento/proveedores/foto-andina?c=c-1&categoria=fotografia&ciudad=cochabamba");
   });
 
   it("nothing in the city: offers the whole country; nothing at all: says so and clears the filters", async () => {

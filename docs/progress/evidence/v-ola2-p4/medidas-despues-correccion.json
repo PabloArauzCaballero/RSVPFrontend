@@ -1,0 +1,52 @@
+[
+ {
+  "shot": "organizaciones",
+  "ids": "V60",
+  "variant": "390-claro",
+  "file": "organizaciones--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-nativo-colores",
+  "ids": "V52",
+  "variant": "390-claro",
+  "file": "editor-nativo-colores--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-secciones-proveedor",
+  "ids": "V49",
+  "variant": "390-claro",
+  "file": "editor-secciones-proveedor--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "configuracion-plazo",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "configuracion-plazo--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-general",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "editor-general--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ }
+]

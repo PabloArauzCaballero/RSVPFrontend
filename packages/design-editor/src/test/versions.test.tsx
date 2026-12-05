@@ -133,11 +133,18 @@ describe("publish and versions (P15)", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it("shows the server's code when it refuses to publish (422) and a friendly message on network failure", async () => {
+  it("V53 · a refused publish (422) says why in the host's words and never shows the server's code; a network failure says so too", async () => {
     open(gateway({ publish: async () => { throw failure(422, "GIFTS_BLOCK_COVERED"); } }));
     await screen.findByText("Versión 1");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publicar" })); });
-    await waitFor(() => expect(screen.getByText(/GIFTS_BLOCK_COVERED/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Otro elemento quedaría encima del botón de regalos: el botón siempre tiene que poder tocarse.")).toBeTruthy());
+    expect(screen.queryByText(/GIFTS_BLOCK_COVERED/)).toBeNull();
+    cleanup();
+    open(gateway({ publish: async () => { throw failure(422, "SOMETHING_NEW"); } }));
+    await screen.findByText("Versión 1");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publicar" })); });
+    await waitFor(() => expect(screen.getByText("Todavía no se puede publicar este diseño. Revisa los avisos del editor e inténtalo de nuevo.")).toBeTruthy());
+    expect(screen.queryByText(/SOMETHING_NEW|servidor no aceptó|\(\)/)).toBeNull();
     cleanup();
     open(gateway({ publish: async () => { throw new TypeError("offline"); } }));
     await screen.findByText("Versión 1");

@@ -4659,6 +4659,7 @@ __metadata:
     expo-constants: "npm:~18.0.0"
     expo-device: "npm:~8.0.10"
     expo-document-picker: "npm:~14.0.7"
+    expo-file-system: "npm:~19.0.24"
     expo-font: "npm:~14.0.0"
     expo-image-picker: "npm:~17.0.8"
     expo-linking: "npm:~8.0.0"
