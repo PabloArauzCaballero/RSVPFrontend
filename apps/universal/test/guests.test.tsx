@@ -375,7 +375,9 @@ describe("REQ-F17-01/04/06 · C6 summary shows the backend numbers and how fresh
     view.unmount();
     const stale = world((m) => { m.addGuest({ name: "A" }); m.state.pendingEvents = 3; m.state.stale = true; });
     renderApp(<SummaryScreen celebrationId={stale.id} onNavigate={navigate} />, stale.client);
-    expect(await screen.findByText(/Hay cambios sin reflejar desde hace 12 s/)).toBeTruthy();
+    // V58 · a lag of a few seconds is normal: said calmly in an information notice, never the red error one.
+    const notice = await screen.findByText(/Todavía estamos sumando los últimos cambios \(hace 12 s\)/);
+    expect(notice.closest("[role=alert]")).toBeNull();
   });
 
   it("empty celebration explains itself; error offers retry", async () => {
@@ -514,7 +516,7 @@ describe("REQ-F17-02/05 · C24 report and safe CSV export", () => {
     expect(csv).toContain("\"Ana, la \"\"novia\"\"\"");
     // No cell may start with a formula character.
     for (const line of lines.slice(1)) expect(line).not.toMatch(/(^|,)[=+@-]/);
-    expect(await screen.findByText(/Archivo rsvp-ana-y-luis-2026-12-04\.csv listo\./)).toBeTruthy();
+    expect(await screen.findByText(/Archivo rsvp-ana-y-luis-2026-12-04\.csv descargado\./)).toBeTruthy();
   });
 
   it("REQ-F17-05 · the caterer's file comes from the catering report: no names, e-mails or phones", async () => {
@@ -639,15 +641,16 @@ describe("REQ-F18 · notifications center and preferences", () => {
     const { mock, client, id } = world();
     renderApp(<PreferencesScreen celebrationId={id} onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("prefs-more"));
-    expect((await screen.findByTestId("quiet-current")).textContent).toContain("Silencio de 22:00 a 8:00 · Horario del servicio");
-    fireEvent.change(screen.getByLabelText("Desde (hora, 0–23)"), { target: { value: "23" } });
-    fireEvent.change(screen.getByLabelText("Hasta (hora, 0–23)"), { target: { value: "25" } });
-    fireEvent.click(screen.getByTestId("quiet-save"));
-    expect(await screen.findByText("Escribe horas enteras entre 0 y 23.")).toBeTruthy();
+    expect((await screen.findByTestId("quiet-current")).textContent).toContain("Silencio de 22:00 a 08:00 · Horario del servicio");
+    // V55 · hours are chosen from the 24 of a day, never typed: there is no field that could take «25».
+    const pick = (field: string, hour: number): void => { fireEvent.click(screen.getByTestId(field)); fireEvent.click(screen.getByTestId(`${field}-option-${hour}`)); };
+    pick("quiet-start", 23);
+    pick("quiet-end", 23);
+    expect(await screen.findByText("Con la misma hora en los dos, no hay horario de silencio.")).toBeTruthy();
     expect(mock.state.log.some((call) => call.method === "PATCH")).toBe(false);
-    fireEvent.change(screen.getByLabelText("Hasta (hora, 0–23)"), { target: { value: "7" } });
+    pick("quiet-end", 7);
     fireEvent.click(screen.getByTestId("quiet-save"));
-    await waitFor(() => expect(screen.getByTestId("quiet-current").textContent).toContain("Silencio de 23:00 a 7:00 · Horario tuyo"));
+    await waitFor(() => expect(screen.getByTestId("quiet-current").textContent).toContain("Silencio de 23:00 a 07:00 · Horario tuyo"));
     expect(mock.state.log.find((call) => call.method === "PATCH")?.body).toEqual({ quietHours: { start: 23, end: 7 } });
     fireEvent.click(screen.getByTestId("quiet-default"));
     await waitFor(() => expect(screen.getByTestId("quiet-current").textContent).toContain("Horario del servicio"));

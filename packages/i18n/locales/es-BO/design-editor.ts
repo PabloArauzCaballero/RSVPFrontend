@@ -18,7 +18,7 @@ export const designEditorEsBO = {
     tools: { label: "Herramientas", templates: "Plantillas", texts: "Textos", sections: "Secciones", style: "Estilo", publish: "Publicar", close: "Cerrar {{tool}}" },
     templates: { hint: "Toca una para probarla con tus datos. Puedes deshacerlo." },
     sections: { hint: "Enciende, apaga y ordena las partes de tu invitación.", visible: "Se ve", hidden: "Oculta", giftsLocked: "El botón de regalos siempre está en tu invitación: puedes moverlo, pero no quitarlo.", moved: "{{section}} quedó en el lugar {{position}} de {{total}}." },
-    style: { colours: "Tus colores", scheme: "Tema", hexLabel: "{{role}}, código del color", hexInvalid: "Escribe un color como #A1B2C3.", fontsTitle: "Letras", heading: "Títulos", body: "Texto", fontUse: "Usar {{name}} para {{role}}", sample: "Aa", allFonts: "Ver todas las letras" },
+    style: { colours: "Tus colores", scheme: "Tema", hexLabel: "{{role}}, código del color", hexInvalid: "Escribe un color como #A1B2C3.", otherColour: "Otro color (código)", currentColour: "Color actual", swatchUse: "{{colour}} para {{role}}", paletteColour: "Color de la paleta {{palette}}", fontsTitle: "Letras", heading: "Títulos", body: "Texto", fontUse: "Usar {{name}} para {{role}}", sample: "Aa", allFonts: "Ver todas las letras" },
     publish: { body: "Tus invitados ven la última versión que publiques. Mientras tanto, cada cambio se guarda solo como borrador.", blockedHint: "Primero hay que resolver el guardado." }
   },
   mode: { label: "Nivel del editor", basic: "Básico", advanced: "Avanzado" },
@@ -121,7 +121,7 @@ export const designEditorEsBO = {
     conflict: "Otra pestaña o persona guardó un borrador más nuevo, así que no se publicó. Carga la versión del servidor y vuelve a publicar.",
     signIn: "Tu sesión terminó, así que no se publicó. Vuelve a iniciar sesión (tu borrador sigue en esta pantalla) y reintenta.",
     forbidden: "No tienes permiso para publicar este diseño.",
-    notPublishable: "El servidor no aceptó el diseño para publicar ({{code}}).",
+    notPublishable: "Todavía no se puede publicar este diseño. Revisa los avisos del editor e inténtalo de nuevo.",
     reload: "Cargar la versión del servidor",
     history: "Versiones publicadas",
     listLoading: "Cargando versiones…",

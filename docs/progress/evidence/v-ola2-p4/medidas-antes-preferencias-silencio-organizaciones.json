@@ -1,0 +1,19 @@
+[
+ {
+  "shot": "preferencias-silencio",
+  "ids": "V55",
+  "variant": "390-claro",
+  "file": "preferencias-silencio--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "organizaciones",
+  "ids": "V60",
+  "variant": "390-claro",
+  "fail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('org-77777777-7777-4777-8777-777777777771')\u001b[22m\n",
+  "errors": []
+ }
+]

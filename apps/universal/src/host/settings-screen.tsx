@@ -1,21 +1,20 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { guestLocales } from "@rsvp/i18n";
+import { guestLocales, timeZoneName } from "@rsvp/i18n";
 import { useEditCelebration, useUpdateSettings, type Celebration } from "@rsvp/query-hooks";
-import { useApiClient, useT } from "../platform/providers";
+import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { toWallClock, wallClockAt } from "./content-draft";
-import { CURRENCIES, TIME_ZONES } from "./onboarding";
+import { CURRENCIES, TIME_ZONES, zoneLabel } from "./onboarding";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
 import { spacing } from "@rsvp/design-tokens";
+import { formatWallClock } from "@rsvp/ui";
 import { MoreOptions } from "./more-options";
 import { ActionButton, ChoiceGroup, DateInput, FilterSelect, Notice, Section, TimeInput, ToggleChip, useStyles } from "./ui";
 
 /** C17 · Languages, time zone, currency and RSVP deadline, with a preview of the effect (REQ-F13-01/06). */
-
-const ZONE_NAME_PART = "timeZoneName";
 
 /** "Now" as the wall clock of the celebration zone (YYYY-MM-DDTHH:mm), formatted by Intl: no offset arithmetic. */
 export function nowInZone(timeZone: string, now: Date = new Date()): string {
@@ -39,13 +38,10 @@ export function deadlineClock(celebration: Pick<Celebration, "localTimes" | "set
   return { date, time };
 }
 
-function zoneName(timeZone: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((part) => part.type === ZONE_NAME_PART)?.value ?? timeZone;
-}
-
 function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: { readonly celebration: Celebration; readonly refetch: () => void; readonly onSaved: (message: string | null) => void; readonly moreOpen: boolean; readonly onMoreOpen: (open: boolean) => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const locale = useLocale();
   const client = useApiClient();
   const once = useSingleFlight();
   const edit = useEditCelebration(client, celebration.id);
@@ -109,8 +105,9 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
           <View style={{ flexGrow: 1 }}><DateInput label={t("host.settings.deadline.date")} value={deadline.date} onChange={(date) => setDeadline((current) => ({ ...current, date }))} testID="deadline-date" /></View>
           <View style={{ flexGrow: 1 }}><TimeInput label={t("host.settings.deadline.time")} value={deadline.time} onChange={(time) => setDeadline((current) => ({ ...current, time }))} testID="deadline-time" /></View>
         </View>
-        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone })}</Text>
-        {entered ? <Notice>{t("host.settings.deadline.effect", { date: entered.replace("T", " "), zone: zoneName(timeZone, celebration.defaultLocale) })}</Notice> : null}
+        {/* V50 · one name for the zone on the whole card (help and effect): the shared `timeZoneName` of @rsvp/i18n. */}
+        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: timeZoneName(timeZone, locale) })}</Text>
+        {entered ? <Notice>{t("host.settings.deadline.effect", { date: formatWallClock(entered, locale), zone: timeZoneName(timeZone, locale) })}</Notice> : null}
         {deadlinePassed(entered, timeZone) ? <Notice kind="error">{t("host.settings.deadline.past")}</Notice> : null}
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}
@@ -121,7 +118,7 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
           <Text style={styles.muted}>{t("host.settings.formatHelp")}</Text>
           <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
             <Text style={styles.label}>{t("host.settings.timeZone")}</Text>
-            <FilterSelect label={t("host.settings.timeZone")} value={timeZone} onChange={setTimeZone} options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} testID="settings-time-zone" />
+            <FilterSelect label={t("host.settings.timeZone")} value={timeZone} onChange={setTimeZone} options={zones.map((zone) => ({ value: zone, label: zoneLabel(zone) }))} testID="settings-time-zone" />
           </View>
           <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
             <Text style={styles.label}>{t("host.settings.currency")}</Text>

@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { useHostNotificationPreferences, useUpdateHostNotificationPreferences, type NotificationChannel, type NotificationPreferences } from "@rsvp/query-hooks";
-import { SwitchRow } from "@rsvp/ui";
-import { useApiClient, useT } from "../../platform/providers";
+import { SwitchRow, formatClock } from "@rsvp/ui";
+import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
-import { ActionButton, Field, Notice, OverflowMenu, Section, useStyles } from "../ui";
+import { ActionButton, FilterSelect, Notice, OverflowMenu, Section, useStyles } from "../ui";
 import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton } from "./parts";
 
 /**
@@ -18,31 +18,37 @@ import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton } from "./parts"
 export const CHANNELS: readonly NotificationChannel[] = ["EMAIL", "WHATSAPP", "SMS", "PUSH"];
 /** Template keys a host can mute (contract 1.4.0 `EventTypePreferences`). Unlisted types are enabled. */
 export const HOST_EVENT_TYPES = ["celebrationPublished", "companionRequested", "giftRequested", "leadCapReached"] as const;
-const HOUR = /^(?:[0-9]|1[0-9]|2[0-3])$/;
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+/** An hour of the quiet window as the time fields read it (V55): «22:00» in es-BO, «10:00 PM» in en-US. */
+const hourLabel = (hour: number, locale: string): string => formatClock(`${String(hour).padStart(2, "0")}:00`, locale);
 
+/** V55 · the quiet window is chosen from the 24 hours of a day («22:00»), never typed as a number (the contract takes whole hours, 0–23). */
 function QuietHours({ quiet, busy, onSave, error, saved }: { readonly quiet: NotificationPreferences["quietHours"]; readonly busy: boolean; readonly saved: boolean; readonly onSave: (value: { start: number; end: number } | null) => void; readonly error: boolean }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const locale = useLocale();
   const [start, setStart] = useState(String(quiet.start));
   const [end, setEnd] = useState(String(quiet.end));
-  const [invalid, setInvalid] = useState(false);
-  const save = (): void => {
-    if (!HOUR.test(start.trim()) || !HOUR.test(end.trim())) { setInvalid(true); return; }
-    setInvalid(false);
-    onSave({ start: Number(start), end: Number(end) });
-  };
+  const options = HOURS.map((hour) => ({ value: String(hour), label: hourLabel(hour, locale) }));
   return (
     <View style={[styles.card, { gap: spacing[4] }]}>
       <Text style={styles.body}>{t("guests.preferences.quietIntro")}</Text>
       <Text testID="quiet-current" style={styles.label}>
-        {quiet.start === quiet.end ? t("guests.preferences.quietOff") : t("guests.preferences.quietCurrent", { start: quiet.start, end: quiet.end })} · {quiet.source === "DEFAULT" ? t("guests.preferences.quietSourceDefault") : t("guests.preferences.quietSourceMine")}
+        {quiet.start === quiet.end ? t("guests.preferences.quietOff") : t("guests.preferences.quietCurrent", { start: hourLabel(quiet.start, locale), end: hourLabel(quiet.end, locale) })} · {quiet.source === "DEFAULT" ? t("guests.preferences.quietSourceDefault") : t("guests.preferences.quietSourceMine")}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[3] }}>
-        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}><Field label={t("guests.preferences.quietStart")} value={start} onChange={setStart} keyboardType="number-pad" testID="quiet-start" /></View>
-        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}><Field label={t("guests.preferences.quietEnd")} value={end} onChange={setEnd} keyboardType="number-pad" testID="quiet-end" error={invalid ? t("guests.preferences.quietInvalid") : undefined} /></View>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: spacing[1], alignItems: "flex-start" }}>
+          <Text style={styles.label}>{t("guests.preferences.quietStart")}</Text>
+          <FilterSelect label={t("guests.preferences.quietStart")} value={start} onChange={setStart} options={options} testID="quiet-start" />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: spacing[1], alignItems: "flex-start" }}>
+          <Text style={styles.label}>{t("guests.preferences.quietEnd")}</Text>
+          <FilterSelect label={t("guests.preferences.quietEnd")} value={end} onChange={setEnd} options={options} testID="quiet-end" />
+        </View>
       </View>
+      {start === end ? <Text style={styles.muted}>{t("guests.preferences.quietSameHour")}</Text> : null}
       <View style={styles.row}>
-        <ActionButton icon="check" label={t("guests.preferences.quietSave")} onPress={save} busy={busy} testID="quiet-save" />
+        <ActionButton icon="check" label={t("guests.preferences.quietSave")} onPress={() => onSave({ start: Number(start), end: Number(end) })} busy={busy} testID="quiet-save" />
         <ActionButton icon="check" variant="secondary" label={t("guests.preferences.quietDefault")} onPress={() => onSave(null)} disabled={busy || quiet.source === "DEFAULT"} testID="quiet-default" />
       </View>
       {saved ? <Notice kind="success">{t("guests.preferences.saved")}</Notice> : null}
