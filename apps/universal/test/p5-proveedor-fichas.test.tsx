@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@rsvp/api-client";
+import { contrastRatio } from "@rsvp/celebration-theme/model";
+import { agendaDayTokens, colors } from "@rsvp/design-tokens";
 import { createTranslator } from "@rsvp/i18n/server";
 import * as queryHooks from "@rsvp/query-hooks";
 import { hoursLines, weekdayShort } from "@rsvp/query-hooks";
@@ -317,13 +319,27 @@ describe("V69, V70, V74, V79 · public microsite", () => {
   });
 
   it("dayLook: blocked and full differ in shape, not only in colour", () => {
-    const palette = { surface: "#fff", canvas: "#fafafa", surfaceMuted: "#eee", border: "#ccc", text: "#111", textMuted: "#666" };
+    const palette = colors.light;
     const blocked = dayLook("blocked", palette);
     const full = dayLook("full", palette);
     expect(blocked.cell).toMatchObject({ borderStyle: "dashed" });
     expect(blocked.text).toMatchObject({ textDecorationLine: "line-through" });
     expect(full.cell).toMatchObject({ borderStyle: "solid" });
     expect(full.text).toMatchObject({ textDecorationLine: "none" });
+  });
+
+  it.each(["light", "dark"] as const)("V74 · dayLook paints the roles of agendaDayTokens; every sample stands apart from the page at 3:1 (WCAG 1.4.11), %s", (scheme) => {
+    const palette = colors[scheme];
+    for (const kind of ["free", "blocked", "full"] as const) {
+      const look = agendaDayTokens[kind];
+      const { cell, text, mark } = dayLook(kind, palette) as { cell: { borderColor: string; backgroundColor: string }; text: { color: string }; mark: { backgroundColor: string } };
+      expect(cell, kind).toMatchObject({ borderColor: palette[look.edge], backgroundColor: palette[look.ground] });
+      expect(text.color, kind).toBe(palette[look.ink]);
+      expect(cell.borderColor, `${kind} is never outlined with the decorative divider`).not.toBe(palette.border);
+      for (const ground of [palette.canvas, palette.surface]) expect(contrastRatio(cell.borderColor, ground), `${scheme} ${kind} edge`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(text.color, cell.backgroundColor), `${scheme} ${kind} number`).toBeGreaterThanOrEqual(4.5);
+      if (kind === "full") expect(contrastRatio(mark.backgroundColor, cell.backgroundColor), `${scheme} full bar`).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

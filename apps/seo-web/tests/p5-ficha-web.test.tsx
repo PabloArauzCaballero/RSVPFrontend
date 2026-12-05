@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { agendaDayTokens } from "@rsvp/design-tokens";
 import { createTranslator } from "@rsvp/i18n/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PartnerMicrosite } from "../components/partner-microsite";
@@ -90,6 +91,30 @@ describe("V74 and V74-b · the web's public agenda", () => {
     expect(rule('.agenda-legend li[data-state="blocked"]::before')).toContain("dashed");
     expect(rule('.agenda-legend li[data-state="full"]::before')).toContain("linear-gradient");
     expect(rule('.agenda-day[data-state="blocked"]')).not.toBe(rule('.agenda-day[data-state="full"]'));
+  });
+
+  it("V74 · the day and its sample paint the roles of agendaDayTokens (3:1 edge, WCAG 1.4.11), never the decorative --border", () => {
+    const css = readFileSync(STYLESHEET, "utf8");
+    const rule = (selector: string): string => { const at = css.indexOf(`${selector} {`); expect(at, selector).toBeGreaterThanOrEqual(0); return css.slice(at, css.indexOf("}", at)); };
+    const token = (name: string): string => `var(--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)})`;
+    for (const [kind, look] of Object.entries(agendaDayTokens)) {
+      const cell = rule(`.agenda-day[data-state="${kind}"]`);
+      const sample = rule(`.agenda-legend li[data-state="${kind}"]::before`);
+      for (const [name, body] of [["cell", cell], ["sample", sample]] as const) {
+        expect(body, `${kind} ${name} edge`).toContain(`border-color: ${token(look.edge)}`);
+        expect(body, `${kind} ${name} ground`).toContain(`background-color: ${token(look.ground)}`);
+      }
+      expect(cell, `${kind} number`).toContain(`color: ${token(look.ink)}`);
+      if ("mark" in look) expect(sample, `${kind} sample repeats the mark`).toContain(`linear-gradient(${token(look.mark)}, ${token(look.mark)})`);
+    }
+    expect(rule('.agenda-day[data-state="full"]::after')).toContain(`background: ${token(agendaDayTokens.full.mark)}`);
+    // Negative: no agenda rule draws a day with the 1.2:1 divider or a palette copy, and no scheme overrides a role.
+    const agendaRules = [...css.matchAll(/([^{}]*\.agenda-(?:day|legend)[^{}]*)\{([^}]*)\}/g)];
+    for (const [, selector, body] of agendaRules) {
+      if (selector!.includes("[data-state=")) expect(body, selector).not.toContain("var(--border)");
+      expect(body, selector).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
+      expect(selector, selector).not.toMatch(/data-theme|prefers-color-scheme/);
+    }
   });
 });
 

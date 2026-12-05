@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatars, chips, colors, illustrationGrounds, illustrationTokens, tones, type ColorToken } from './colors';
+import { agendaDayTokens, agendaGrounds, avatars, chips, colors, illustrationGrounds, illustrationTokens, tones, type ColorToken } from './colors';
 
 const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16) / 255;
 const linear = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -70,5 +70,21 @@ describe.each(['light', 'dark'] as const)('illustration contact shadow, %s (L16)
   });
   it('the disc itself is visible on every ground', () => {
     for (const ground of illustrationGrounds) expect(contrast(palette[illustrationTokens.ground], palette[ground]), `${scheme} disc on ${ground}`).toBeGreaterThan(1);
+  });
+});
+
+// V74: a day of the public agenda and its legend sample are graphical objects that carry meaning, so their outline and their mark
+// need 3:1 (WCAG 1.4.11) and the number 4.5:1. Before, blocked was a dashed `border` edge on the canvas: 1.2:1 on light, 1.4:1 on dark.
+describe.each(['light', 'dark'] as const)('agenda day kinds, %s (V74)', (scheme) => {
+  const palette = colors[scheme];
+  it.each(Object.entries(agendaDayTokens))('%s: the edge stands apart from every ground the agenda sits on', (kind, look) => {
+    for (const ground of agendaGrounds) expect(contrast(palette[look.edge], palette[ground]), `${scheme} ${kind} edge on ${ground}`).toBeGreaterThanOrEqual(COMPONENT);
+  });
+  it.each(Object.entries(agendaDayTokens))('%s: the number is readable and the mark is visible on the cell', (kind, look) => {
+    expect(contrast(palette[look.ink], palette[look.ground]), `${scheme} ${kind} number`).toBeGreaterThanOrEqual(TEXT);
+    if ('mark' in look) expect(contrast(palette[look.mark], palette[look.ground]), `${scheme} ${kind} mark`).toBeGreaterThanOrEqual(COMPONENT);
+  });
+  it('never outlines a day with the decorative divider', () => {
+    for (const look of Object.values(agendaDayTokens)) expect(look.edge).not.toBe('border');
   });
 });
