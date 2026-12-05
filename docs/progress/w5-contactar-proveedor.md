@@ -38,7 +38,7 @@ Quien toca «Escribir por WhatsApp» (micrositio, ficha de oferta, ficha del pro
 | `RSVP_BACKEND_REPO=../RSVPBackend corepack yarn workspace @rsvp/contracts check:source` | exit 0 |
 | `corepack yarn harness:validate` | exit 0 |
 | `corepack yarn next build` (seo-web, producción) | exit 0 |
-| gitleaks **8.24.3** oficial (`linux_x64`, sha256 `9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c` comprobado con `sha256sum -c`) `git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" --redact --exit-code 1 .` | exit 0, «no leaks found» (4 commits) |
+| gitleaks **8.24.3** oficial (`linux_x64`, sha256 `9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c` comprobado con `sha256sum -c`) `git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" --redact --exit-code 1 .` | exit 0, «no leaks found» (5 commits, cabeza `5d090dd5`) |
 
 En esta sesión `apps/universal/.expo/types` no existe y typecheck/lint pasaron igual (V44-c no se manifestó); no se generó.
 
