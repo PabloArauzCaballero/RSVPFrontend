@@ -1,8 +1,8 @@
 # W5 · Contactar al proveedor por WhatsApp (Plan WhatsApp 04-12, issue FE #296)
 
 - **Rama:** `feat/w5-contactar-proveedor`, creada desde `origin/chore/deploy-contabo-coolify` @ `cda68b49` (2026-12-05).
-- **Arranque:** por la [decisión del integrador](https://github.com/PabloArauzCaballero/RSVPFrontend/issues/296) del 05-12 («W4, W5 y W6 arrancan ahora»). W1 FE, FE #292, FE #293 (P3), P1 (#300) y P2 (#302) ya están en la oficial. **W2 (BE #233) sigue sin fusionar** (cabeza `9232fb58`) y **P4 (FE #304) sigue abierto**.
-- **Contratos:** W4 no había subido su copia, así que W5 la regeneró con `generate --ref 9232fb586aec06ecd3bc2a7ba05418e30557ee4e` (provider-catalog **3.19.0**, guest-rsvp 1.16.0 porque `9232fb58` ya trae W3; fixture de paridad sin cambios, `82c7c882…`). Cuando W2 se fusione, hay que regenerar con el sha fusionado y hacer `git merge origin/chore/deploy-contabo-coolify` (sin rebase).
+- **Arranque:** por la [decisión del integrador](https://github.com/PabloArauzCaballero/RSVPFrontend/issues/296) del 05-12 («W4, W5 y W6 arrancan ahora»). W1 FE, FE #292, FE #293 (P3), P1 (#300) y P2 (#302) ya estaban en la oficial. **P4 (FE #304) sigue abierto**: W5 solo tocó `host/providers/provider-sheet-screen.tsx` de esa carpeta (exclusivo de W5); cuando P4 entre, se trae la oficial con `git merge`.
+- **Contratos:** primero se generó con `generate --ref 9232fb58` (W2 en revisión). **W2 (BE #233) se fusionó a las 18:54 UTC en `ab4c7f0b`**, y la copia se volvió a generar con `generate --ref ab4c7f0ba7b064a688f522c2638468c02f90837e`: provider-catalog **3.19.0**, guest-rsvp 1.16.0 (W3 ya estaba en la oficial), fixture de paridad sin cambios (`82c7c882…`). Los specs son idénticos a los de `9232fb58`; solo cambia la referencia del lock. `check:generated` y `check:source` en 0. La oficial del FE no se movió desde `cda68b49`, así que no hizo falta `git merge`.
 - **Plataforma verificada:** web (Chromium de Playwright, react-native-web para la app). **iOS, Android, TEST y el backend real: NOT VERIFIED** (ver «Pasos para Claude en el Mac» del PR).
 
 ## Resultado observable
@@ -34,11 +34,11 @@ Quien toca «Escribir por WhatsApp» (micrositio, ficha de oferta, ficha del pro
 | `corepack yarn lint` (eslint `--max-warnings 0` + `turbo run lint`, 19 paquetes) | exit 0 |
 | `corepack yarn typecheck` (19 paquetes) | exit 0 |
 | `corepack yarn test --concurrency=2` | exit 0, 33/33 tareas. universal 1869 ✓ (1 omitida, preexistente), seo-web 464 ✓, query-hooks 411 ✓, ui-web 26 ✓, i18n 74 ✓, forms 242 ✓ |
-| `corepack yarn workspace @rsvp/contracts check:generated` | exit 0 (8 contratos y 1 fixture en `9232fb58`) |
+| `corepack yarn workspace @rsvp/contracts check:generated` | exit 0 (8 contratos y 1 fixture; primero en `9232fb58`, después en `ab4c7f0b`) |
 | `RSVP_BACKEND_REPO=../RSVPBackend corepack yarn workspace @rsvp/contracts check:source` | exit 0 |
 | `corepack yarn harness:validate` | exit 0 |
 | `corepack yarn next build` (seo-web, producción) | exit 0 |
-| gitleaks **8.24.3** oficial (sha256 `9991e0b2…e29c` verificado) `git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" --redact --exit-code 1 .` | ver el PR |
+| gitleaks **8.24.3** oficial (`linux_x64`, sha256 `9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c` comprobado con `sha256sum -c`) `git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" --redact --exit-code 1 .` | exit 0, «no leaks found» (4 commits) |
 
 En esta sesión `apps/universal/.expo/types` no existe y typecheck/lint pasaron igual (V44-c no se manifestó); no se generó.
 
