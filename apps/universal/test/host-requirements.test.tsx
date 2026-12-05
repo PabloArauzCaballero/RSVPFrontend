@@ -80,7 +80,9 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByLabelText("Actividad 1");
     expect(field("Actividad").value).toBe("Ceremonia");
-    expect(screen.getByText(/America\/La_Paz/)).toBeTruthy();
+    // V50 · the zone by its city, never the IANA name.
+    expect(screen.getByText("Escribe las horas en la zona del evento: hora de Bolivia.")).toBeTruthy();
+    expect(screen.queryByText(/America\//)).toBeNull();
     fireEvent.click(screen.getByText("Agregar actividad"));
     const titles = screen.getAllByLabelText("Actividad");
     expect(titles).toHaveLength(2);
@@ -162,8 +164,10 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(first.getByRole("button", { name: /^Día \(opcional\):/ })).toBeTruthy();
   });
 
-  it("C11 sections: dress code, FAQ and recommendations (with partner code) are saved together", async () => {
-    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+  it("C11 sections: dress code, FAQ and recommendations (with a DOne provider chosen from a list) are saved together", async () => {
+    // V49 · the provider is chosen among the city's DOne providers (provider-catalog `view=host`), never typed as a «partner code».
+    const hotel = { listingId: "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11", providerId: "p-1", providerSlug: "hotel-partner", providerName: "Hotel Partner", name: "Habitación doble", category: "LODGING", city: "La Paz", department: "La Paz", verified: true, sponsored: false, summary: null, priceFrom: null, imageUrl: null };
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }), "GET /providers": () => ({ items: [hotel], total: 1, page: 1, pageSize: 12 }) });
     renderApp(<ContentEditorScreen section="secciones" celebrationId="c-1" onNavigate={navigate} />, client);
     type((await screen.findAllByLabelText("Código de vestimenta"))[0] ? "Código de vestimenta" : "", "Formal");
     fireEvent.click(screen.getByText("Agregar pregunta"));
@@ -171,7 +175,10 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     type("Respuesta", "Sí.");
     fireEvent.click(screen.getByText("Agregar recomendación"));
     type("Nombre", "Hotel Partner");
-    type("Código de partner (opcional)", "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11");
+    expect(screen.queryByLabelText("Código de partner (opcional)")).toBeNull();
+    const picker = screen.getByRole("combobox", { name: "Proveedor de DOne (opcional)" }) as HTMLSelectElement;
+    await waitFor(() => expect(Array.from(picker.options).map((option) => option.textContent)).toEqual(["Ninguno", "Hotel Partner · Habitación doble"]));
+    fireEvent.change(picker, { target: { value: hotel.listingId } });
     fireEvent.click(screen.getByRole("radio", { name: "Hospedaje" }));
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));

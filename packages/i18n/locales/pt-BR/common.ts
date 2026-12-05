@@ -85,7 +85,7 @@ export const ptBR: DeepStrings<typeof esBO> = {
     createTitle: "Nova organização", nameLabel: "Nome da organização", nameHelp: "Até 120 caracteres.", create: "Criar organização", creating: "Criando…", created: "Organização criada.",
     plannerOnly: "Só contas de organizador de eventos podem criar organizações.",
     listTitle: "Suas organizações", empty: "Você ainda não faz parte de nenhuma organização.", open: "Ver {{name}}", owner: "Proprietário", retry: "Tentar de novo",
-    membersTitle: "Membros de {{name}}", noMembers: "Ainda não há membros.", memberHost: "Anfitrião", memberPlanner: "Organizador de eventos",
+    membersTitle: "Membros de {{name}}", noMembers: "Ainda não há membros.", memberHost: "Anfitrião", memberPlanner: "Organizador de eventos", memberYou: "Você", memberNoEmail: "Pessoa sem e-mail visível",
     addTitle: "Convidar uma pessoa", emailLabel: "E-mail da pessoa", emailHelp: "A pessoa recebe um convite por e-mail e só entra na equipe se aceitar; se ainda não tiver conta, pode criar pelo e-mail.", roleLabel: "Função na organização", add: "Enviar convite", adding: "Enviando…", added: "Convite enviado para {{email}}. A pessoa entra na equipe quando aceitar.",
     ownerOnly: "Só o proprietário pode convidar outras pessoas.",
     pendingTitle: "Convites pendentes", pendingEmpty: "Nenhum convite pendente.", pendingRole: "{{role}} · expira em {{date}}", revoke: "Retirar", revoking: "Retirando…", revokeLabel: "Retirar o convite de {{email}}", revoked: "Convite retirado. O link não funciona mais.",

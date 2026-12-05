@@ -49,10 +49,12 @@ function TextRow({ entry, session }: { readonly entry: TextField; readonly sessi
 /** «Textos»: the texts of the design's own blocks (titles, buttons, quotes). The celebration's data is edited with the celebration. */
 export function TextsTool({ session }: { readonly session: DesignSession }): ReactNode {
   const t = useT();
+  // V54 · with the theme's ink: an unstyled <Text> is black, unreadable on the dark sheet.
+  const styles = useStyles();
   const texts = editableTexts(session.document);
   return (
     <SheetGroup hint={t("designEditor.basic.texts.celebrationData")}>
-      {texts.length === 0 ? <Text>{t("designEditor.basic.texts.none")}</Text> : texts.map((entry) => <TextRow key={`${entry.blockId}-${entry.field}`} entry={entry} session={session} />)}
+      {texts.length === 0 ? <Text style={styles.body}>{t("designEditor.basic.texts.none")}</Text> : texts.map((entry) => <TextRow key={`${entry.blockId}-${entry.field}`} entry={entry} session={session} />)}
     </SheetGroup>
   );
 }

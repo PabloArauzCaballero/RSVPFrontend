@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock, formatDay, todayIn } from './date-format';
+import { formatClock, formatDay, formatWallClock, todayIn } from './date-format';
 
 describe('E6 · a chosen day and time read as people say them, in the zone of nobody', () => {
   it('formats the day in es-BO and en-US without moving it with any zone', () => {
@@ -16,6 +16,12 @@ describe('E6 · a chosen day and time read as people say them, in the zone of no
     expect(formatDay('', 'es-BO')).toBe('');
     expect(formatDay('18/12/2026', 'es-BO')).toBe('');
     expect(formatClock('25:00', 'es-BO')).toBe('');
+  });
+  it('V50 · a wall-clock moment reads with the same day and clock as the fields, and an unreadable one only loses the «T»', () => {
+    expect(formatWallClock('2026-12-10T18:00', 'es-BO')).toBe('10 de diciembre de 2026, 18:00');
+    expect(formatWallClock('2026-12-10T18:00', 'en-US').replace(/\s/g, ' ')).toBe('December 10, 2026, 6:00 PM');
+    expect(formatWallClock('2026-12-10T24:00', 'es-BO')).toBe('2026-12-10 24:00');
+    expect(formatWallClock('no es fecha', 'es-BO')).toBe('no es fecha');
   });
   it('today is the day of the celebration zone, not the phone', () => {
     const lateInLaPaz = new Date('2026-12-19T03:30:00Z'); // 23:30 on the 18th in La Paz, already the 19th in UTC.

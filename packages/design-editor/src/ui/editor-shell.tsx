@@ -9,6 +9,7 @@ import { ContrastPanel } from "./contrast-panel.js";
 import { PublishPanel, type VersionsApi, type VersionsList } from "./publish-panel.js";
 import type { PublishOutcome, VersionsGateway } from "../save/versions.js";
 import { publishDraft, restoreDraft } from "../save/publish.js";
+import { refusalWords } from "../save/refusal-words.js";
 import { EditorProvider, type FocusTarget, type Translate } from "./editor-context.js";
 import { CustomCodePanel } from "./custom-code-panel.js";
 import { ImagePanel } from "./image-panel.js";
@@ -211,14 +212,9 @@ function Wireframe({ document, canvas, scheme, t }: { readonly document: design.
   );
 }
 
-/** Why the last save was refused, in the host's words; the server's code only as a reference for support. */
+/** Why the last save was refused, in the host's words (V53: the server's code never reaches the screen). */
 function rejectedText(status: Extract<SaveStatus, { kind: "rejected" }>, t: Translate): string {
-  const code = status.status === TOO_LARGE ? "DESIGN_TOO_LARGE" : status.code ?? "";
-  for (const wanted of [key(`notice.code.${code}`), key(`refusal.${code}`)]) {
-    const text = t(wanted);
-    if (code !== "" && text !== wanted) return text;
-  }
-  return t(key("notice.rejected.body"));
+  return refusalWords(status.status === TOO_LARGE ? "DESIGN_TOO_LARGE" : status.code, t, key("notice.rejected.body"));
 }
 
 interface NoticeProps {
@@ -389,7 +385,7 @@ export function EditorShell({ design: source, gateway, t, onReload, signInHref, 
         : outcome.kind === "conflict" ? t(key("publish.conflict"))
         : outcome.kind === "signIn" ? t(key("publish.signIn"))
         : outcome.kind === "forbidden" ? t(key("publish.forbidden"))
-        : outcome.kind === "rejected" ? t(key("publish.notPublishable"), { code: outcome.code })
+        : outcome.kind === "rejected" ? refusalWords(outcome.code, t, key("publish.notPublishable"))
         : t(key("publish.failed"));
       setMessage({ kind: outcome.kind === "published" || outcome.kind === "unchanged" ? "ok" : "error", text, ...(outcome.kind === "conflict" ? { reload: true } : {}) });
       setBusy(null);

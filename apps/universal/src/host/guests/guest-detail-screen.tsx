@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { Avatar, fonts } from "@rsvp/ui";
-import { formatCelebrationDate } from "@rsvp/i18n";
+import { formatCelebrationDate, type Translate } from "@rsvp/i18n";
 import { personalLinkPath } from "@rsvp/auth";
 import { ApiError } from "@rsvp/api-client";
 import { isEmailVerificationRequired } from "@rsvp/auth";
@@ -19,6 +19,15 @@ import { FailureNotice, RetryNotice, StatusBadge, BlockSkeleton, useGuestsBack }
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { GuestWhatsappPicker, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
 import type { GuestListItem, HostMessageCase } from "@rsvp/query-hooks";
+
+/**
+ * V51 · «Español», not «es-BO»: a guest's language is one of the languages of the site (the import and the form only take those), said by
+ * its own name. Anything else stays as it came: Hermes has no Intl.DisplayNames to name it (guard in packages/i18n/test/list.test.ts).
+ */
+const KNOWN_LANGUAGES: readonly string[] = ["es-BO", "en-US", "pt-BR"];
+export function languageName(code: string, t: Translate): string {
+  return KNOWN_LANGUAGES.includes(code) ? t(`celebration.language.${code}`) : code;
+}
 
 /**
  * C23 · Guest detail and personal link. The secret exists only in this component's state, once, and is never
@@ -208,7 +217,7 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onPublish }: { 
           {row ? <View style={{ alignSelf: "flex-start" }}><StatusBadge status={row.status} /></View> : null}
           {data.email ? <Text style={styles.body}>{t("guests.detail.email")}: {data.email}</Text> : null}
           {data.phone ? <Text style={styles.body}>{t("guests.detail.phone")}: {data.phone}</Text> : null}
-          <Text style={styles.muted}>{t("guests.detail.companions")}: {data.allowedCompanions} · {t("guests.detail.locale")}: {data.locale}</Text>
+          <Text style={styles.muted}>{t("guests.detail.companions")}: {data.allowedCompanions} · {t("guests.detail.locale")}: {languageName(data.locale, t)}</Text>
           <Text style={styles.muted}>{t("guests.detail.consent", { date: formatCelebrationDate(data.consentGivenAt, { locale, timeZone: celebration.timeZone }) })}</Text>
         </View>
       </View>
