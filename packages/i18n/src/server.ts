@@ -41,6 +41,7 @@ import { rsvpPtBR } from "../locales/pt-BR/rsvp.js";
 import { giftsPtBR } from "../locales/pt-BR/gifts.js";
 import { moderationPtBR } from "../locales/pt-BR/moderation.js";
 import { directoryPtBR } from "../locales/pt-BR/directory.js";
+import { partnerRedirectPtBR } from "../locales/pt-BR/partner.js";
 import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.js";
 
 /**
@@ -62,6 +63,8 @@ const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrati
 const ptBR = {
   ...esBO, ...ptBRCommon, celebration: celebrationPtBR, rsvp: rsvpPtBR, directory: directoryPtBR,
   gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin },
+  // V35 · the error page of the partner redirector (`/r/{id}`) is reached by guests: only `partner.redirect` is Portuguese, the microsite stays es-BO.
+  partner: { ...partnerEsBO, redirect: partnerRedirectPtBR },
   // The site's frame around a pt-BR invitation (header, footer, legal links): the page around it must not read Spanish (review of #266).
   landing: { ...landingEsBO, ...landingChromePtBR }, legal: { ...legalEsBO, links: legalLinksPtBR }
 };
