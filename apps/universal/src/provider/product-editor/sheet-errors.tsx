@@ -17,6 +17,16 @@ export const SHEET_CODES = [
   "INVALID_DESTINATION", "DESTINATION_REQUIRED", "IMAGE_URL_NOT_ALLOWED", "INVALID_LISTING", "MEDIA_IN_USE", "MICROSITE_MEDIA_NOT_FOUND"
 ] as const;
 const RELOAD_CODES = new Set(["VERSION_CONFLICT", "IF_MATCH_REQUIRED"]);
+/** The reasons the media pipeline gives for a photo it refused (`rejectReason`); each has its own sentence under `portal.product.photos.reject`. */
+export const PHOTO_REJECT_REASONS = ["UNREADABLE", "HEIC_UNSUPPORTED", "TOO_MANY_PIXELS", "PROCESSING_FAILED"] as const;
+
+/**
+ * V64 · the server took the file and then refused it (status REJECTED, with its `rejectReason`). It is not a network failure: the person
+ * reads why and what to do, the same sentence the product sheet shows next to a rejected photo.
+ */
+export class PhotoRejectedError extends Error {
+  constructor(readonly reason: string | null | undefined) { super(`Photo rejected: ${reason ?? "unknown"}`); this.name = "PhotoRejectedError"; }
+}
 const PHOTO_PUT_FORBIDDEN = 403;
 
 /** Pure: the sentence for a sheet failure, or null when the portal's generic notice words it better (network, 5xx, 401…). */
@@ -25,6 +35,7 @@ export function sheetErrorMessage(error: unknown, t: Translate): string | null {
   if (error instanceof PhotoInputError) return t(error.code === "PHOTO_TYPE" ? "portal.product.photos.typeError" : "portal.product.photos.sizeError");
   if (error instanceof PhotoUploadError) return t(error.status === PHOTO_PUT_FORBIDDEN ? "portal.product.errors.PHOTO_MISMATCH" : "portal.product.photos.putFailed");
   if (error instanceof PhotoTimeoutError) return t("portal.product.photos.timeout");
+  if (error instanceof PhotoRejectedError) return t(`portal.product.photos.reject.${(PHOTO_REJECT_REASONS as readonly string[]).includes(error.reason ?? "") ? error.reason : "PROCESSING_FAILED"}`);
   if (!(error instanceof ApiError)) return null;
   const code = error.problem?.code ?? "";
   if (!(SHEET_CODES as readonly string[]).includes(code)) return null;

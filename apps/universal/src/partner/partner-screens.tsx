@@ -5,7 +5,7 @@ import { spacing, radius } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
 import { formatMinor } from "@rsvp/i18n";
 import {
-  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
+  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, timeZoneCity, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
 import { ActionDock, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
@@ -13,11 +13,13 @@ import { LanguageSwitch } from "../auth/auth-ui";
 import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
+import { AppLanguageOnly } from "../guest/guest-language";
 import { currentQuoteOrigin, readMarketplaceOrigin } from "../guest/marketplace-origin";
 import { partnerRedirectUrl } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { PhoneField } from "../platform/phone-field";
+import { monthLabel as monthName } from "../provider/lead-report-view";
 
 /**
  * B5–B11 in the app, the mirror of the partner microsite: `/p/{slug}` (who, offers, coverage, contact after the platform
@@ -121,7 +123,7 @@ function Contact({ partner, listingId, destinations }: { readonly partner: Partn
 }
 
 /** B5 · the microsite home. */
-export function PartnerScreen({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
+function PartnerScreenView({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
   return <WithPartner slug={slug} onNavigate={onNavigate}>{({ partner }) => <PartnerBody partner={partner} onNavigate={onNavigate} />}</WithPartner>;
 }
 
@@ -135,6 +137,7 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
   const here = base(partner.slug);
+  const hours = hoursLines(partner.businessHours ?? partner.hours, locale);
   const heroImage = partner.logoUrl ?? partner.imageUrl;
   const heroAlt = partner.logoUrl ? t("partner.logoAlt", { name: partner.name }) : t("partner.imageAlt", { name: partner.name, category, city: partner.city });
   // Came from «Proveedores para mi evento»: the way back to that invitation (the address is a validated slug from memory, never a guest or a link).
@@ -188,8 +191,15 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
         <Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("partner.coverage")}</Text>
         <Text style={s.lead} testID="partner-zones">{partner.coverage.length ? partner.coverage.map(zoneName).join(" · ") : t("partner.noCoverage", { city: partner.city })}</Text>
         {partner.address || partner.point ? <PlaceView name={partner.name} address={partner.address} point={partner.point} /> : null}
-        {partner.hours.map((line) => <Text key={line} style={s.lead}>{line}</Text>)}
       </View>
+
+      {hours.length ? (
+        <View style={{ gap: spacing[2] }} testID="partner-hours">
+          {/* V70 · the hours are not coverage: their own heading, and the days in the reader's language. */}
+          <Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("partner.hours")}</Text>
+          {hours.map((line) => <Text key={line} style={s.lead}>{line}</Text>)}
+        </View>
+      ) : null}
 
       <Contact partner={partner} listingId={partner.primaryListingId} destinations={partner.destinations} />
     </Page>
@@ -197,7 +207,7 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
 }
 
 /** B6 · the catalogue. */
-export function CatalogScreen({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
+function CatalogScreenView({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
   const t = useT();
   const s = useSearchStyles();
   return (
@@ -206,7 +216,9 @@ export function CatalogScreen({ slug, onNavigate }: { readonly slug: string } & 
         <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("partner.services") }]} title={t("catalog.title", { name: partner.name })} lead={t("catalog.intro")} onNavigate={onNavigate} />
         {partner.listings.length === 0 ? <Text role="status" style={s.lead}>{t("catalog.empty")}</Text> : partner.listings.map((listing) => (
           <View key={listing.listingId} style={[s.card, { flexDirection: "column", gap: spacing[2] }]} testID={`offer-${listing.listingId}`}>
-            <Text accessibilityRole="header" aria-level={2} style={[s.h2, { fontSize: 18 }]}>{listing.summary ?? listing.name}</Text>
+            {/* V79 · the offer's name is its title; the summary (a sentence) reads under it. */}
+            <Text accessibilityRole="header" aria-level={2} style={[s.h2, { fontSize: 18 }]}>{listing.name}</Text>
+            {listing.summary ? <Text style={s.lead}>{listing.summary}</Text> : null}
             <Money card={listing} />
             {listing.fulfillment ? <Text style={s.lead}>{t(`fulfillment.responsibleValue.${listing.fulfillment.responsible === "CUSTOMER" ? "CUSTOMER" : "PROVIDER"}`)} · {listing.fulfillment.coverageZones.map(zoneName).join(", ")}</Text> : null}
             <ActionButton icon="arrow" variant="secondary" label={t("catalog.open")} onPress={() => onNavigate(`${base(slug)}/catalogo/${encodeURIComponent(listing.listingId)}`)} />
@@ -239,7 +251,7 @@ function FulfillmentNotice({ fulfillment, currency }: { readonly fulfillment: Di
   );
 }
 
-export function OfferScreen({ slug, sku, onNavigate }: { readonly slug: string; readonly sku: string } & DirectoryProps): ReactNode {
+function OfferScreenView({ slug, sku, onNavigate }: { readonly slug: string; readonly sku: string } & DirectoryProps): ReactNode {
   const t = useT();
   return (
     <WithPartner slug={slug} onNavigate={onNavigate}>{({ partner }) => {
@@ -248,7 +260,7 @@ export function OfferScreen({ slug, sku, onNavigate }: { readonly slug: string; 
       const destinations = listing.destinations?.length ? listing.destinations : ["OFFICIAL_SITE"];
       return (
         <Page testID="offer-screen">
-          <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("partner.services"), href: `${base(slug)}/catalogo` }, { label: listing.summary ?? listing.name }]} title={listing.summary ?? listing.name} lead={listing.name} onNavigate={onNavigate} />
+          <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("partner.services"), href: `${base(slug)}/catalogo` }, { label: listing.name }]} title={listing.name} {...(listing.summary ? { lead: listing.summary } : {})} onNavigate={onNavigate} />
           <Money card={listing} />
           <FulfillmentNotice fulfillment={listing.fulfillment} currency={listing.priceFrom?.currency ?? "BOB"} />
           <View style={{ gap: spacing[2] }}>
@@ -262,10 +274,23 @@ export function OfferScreen({ slug, sku, onNavigate }: { readonly slug: string; 
   );
 }
 
+type DayKind = "free" | "blocked" | "full";
+type DayPalette = { readonly surface: string; readonly canvas: string; readonly surfaceMuted: string; readonly border: string; readonly text: string; readonly textMuted: string };
+/**
+ * V74 · how each kind of day looks, in the grid and in its legend. Free: the surface with a solid edge. Blocked (the provider closed it): an
+ * empty, dashed cell with the number struck through. Full (no slot left): a filled cell with a bar under the number. Never colour alone.
+ */
+export function dayLook(kind: DayKind, palette: DayPalette): { readonly cell: object; readonly text: object; readonly mark: object } {
+  const mark = { position: "absolute", bottom: 6, width: 14, height: 2, borderRadius: 1, backgroundColor: palette.textMuted } as const;
+  if (kind === "free") return { cell: { borderWidth: 1, borderStyle: "solid", borderColor: palette.border, backgroundColor: palette.surface }, text: { color: palette.text, textDecorationLine: "none" }, mark };
+  if (kind === "blocked") return { cell: { borderWidth: 1, borderStyle: "dashed", borderColor: palette.border, backgroundColor: palette.canvas }, text: { color: palette.textMuted, textDecorationLine: "line-through" }, mark };
+  return { cell: { borderWidth: 1, borderStyle: "solid", borderColor: palette.surfaceMuted, backgroundColor: palette.surfaceMuted }, text: { color: palette.textMuted, textDecorationLine: "none" }, mark };
+}
+
 type Outcome = { readonly kind: "requested" | "blocked" | "full" | "signin" | "generic"; readonly text: string };
 
 /** B10/B11 · free days in the provider's time zone; 422 (blocked day) and 409 (last slot gone) read differently (REQ-F26-05). */
-export function AgendaScreen({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
+function AgendaScreenView({ slug, onNavigate }: { readonly slug: string } & DirectoryProps): ReactNode {
   return <WithPartner slug={slug} needsProfile onNavigate={onNavigate}>{(context) => context.state === "ok" ? <AgendaBody slug={slug} partner={context.partner} providerId={context.profile.id} timeZone={context.profile.timeZone} onNavigate={onNavigate} /> : null}</WithPartner>;
 }
 
@@ -279,7 +304,8 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const calendar = useMonthCalendar(client, providerId, month);
   const book = useBookDate(client, providerId);
-  const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  // Only the first letter is raised («Noviembre de 2026»): `textTransform: "capitalize"` raised every word («Noviembre De 2026»).
+  const monthLabel = monthName(month, locale);
   const dateLabel = (iso: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))));
   const days = calendar.data?.days ?? [];
@@ -304,9 +330,9 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const cell = `${100 / 7}%` as const;
   return (
     <Page testID="agenda-screen">
-      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: calendar.data?.timeZone ?? timeZone })} onNavigate={onNavigate} />
+      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: timeZoneCity(calendar.data?.timeZone ?? timeZone) })} onNavigate={onNavigate} />
       {/* The month on its own line and the two buttons in a row that may wrap: at 360 px the three never fit side by side. */}
-      <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={[s.h2, { textTransform: "capitalize" }]} testID="agenda-month">{monthLabel}</Text>
+      <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={s.h2} testID="agenda-month">{monthLabel}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing[2] }}>
         <ActionButton icon="back" variant="secondary" label={t("agenda.prev")} onPress={() => move(-1)} testID="agenda-prev" />
         <ActionButton icon="arrow" variant="secondary" label={t("agenda.next")} onPress={() => move(1)} testID="agenda-next" />
@@ -329,19 +355,31 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
             {days.map((day) => {
               const state = dayState(day);
               const chosen = picked === day.date;
-              const label = t("agenda.dayLabel", { date: dateLabel(day.date), state: state === "free" ? t("agenda.free") : state === "full" ? t("agenda.full") : t("agenda.blocked") });
+              const label = t("agenda.dayLabel", { date: dateLabel(day.date), state: t(`agenda.${state}`) });
               return (
                 <View key={day.date} style={{ width: cell, padding: 2 }}>
                   <Pressable accessibilityRole="button" accessibilityLabel={label} aria-pressed={chosen} accessibilityState={{ selected: chosen, disabled: state !== "free" }} disabled={state !== "free"}
                     onPress={() => { setPicked(day.date); setOutcome(null); }} testID={`day-${day.date}`}
-                    style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: chosen ? 2 : 1, borderColor: chosen ? s.palette.text : s.palette.border, backgroundColor: state === "free" ? s.palette.surface : s.palette.canvas }}>
-                    <Text style={{ color: state === "free" ? s.palette.text : s.palette.textMuted, fontFamily: fonts.sans, fontWeight: chosen ? "700" : "400", textDecorationLine: state === "free" ? "none" : "line-through" }}>{Number(day.date.slice(8))}</Text>
+                    style={[{ minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md }, dayLook(state, s.palette).cell, chosen ? { borderWidth: 2, borderStyle: "solid", borderColor: s.palette.text } : null]}>
+                    <Text style={[{ fontFamily: fonts.sans, fontWeight: chosen ? "700" : "400" }, dayLook(state, s.palette).text]}>{Number(day.date.slice(8))}</Text>
+                    {state === "full" ? <View aria-hidden style={dayLook(state, s.palette).mark} /> : null}
                   </Pressable>
                 </View>
               );
             })}
           </View>
-          <Text style={[s.lead, { fontSize: 13, marginTop: spacing[2] }]}>{`${t("agenda.free")} · ${t("agenda.blocked")} · ${t("agenda.full")}`}</Text>
+          {/* V74 · a legend with a sample of each kind of day: blocked and full differ in shape (dashed and struck through, or filled with a bar), not only in colour. */}
+          <View role="list" aria-label={t("agenda.legend")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[3], marginTop: spacing[2] }} testID="agenda-legend">
+            {(["free", "blocked", "full"] as const).map((kind) => (
+              <View key={kind} role="listitem" style={{ flexDirection: "row", alignItems: "center", gap: spacing[1] }} testID={`agenda-legend-${kind}`}>
+                <View aria-hidden style={[{ width: 24, height: 24, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" }, dayLook(kind, s.palette).cell]}>
+                  <Text style={[{ fontFamily: fonts.sans, fontSize: 11 }, dayLook(kind, s.palette).text]}>8</Text>
+                  {kind === "full" ? <View style={[dayLook(kind, s.palette).mark, { width: 10, bottom: 3 }]} /> : null}
+                </View>
+                <Text style={[s.lead, { fontSize: 13 }]}>{t(`agenda.${kind}`)}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
       <View accessibilityLiveRegion="polite" testID="agenda-outcome">
@@ -367,7 +405,7 @@ type Draft = Readonly<Record<Exclude<QuoteField, "listingIds">, string>>;
 const EMPTY: Draft = { eventDate: "", guestCount: "", budget: "", eventCity: "", name: "", email: "", phone: "", message: "" };
 
 /** B8/B9 · the quote cart and its sent confirmation. The form keeps what was typed after any error. */
-export function QuoteScreen({ slug, preselected, onNavigate }: { readonly slug: string; readonly preselected?: string } & DirectoryProps): ReactNode {
+function QuoteScreenView({ slug, preselected, onNavigate }: { readonly slug: string; readonly preselected?: string } & DirectoryProps): ReactNode {
   return <WithPartner slug={slug} needsProfile onNavigate={onNavigate}>{(context) => context.state === "ok" ? <QuoteBody slug={slug} partner={context.partner} providerId={context.profile.id} timeZone={context.profile.timeZone} {...(preselected ? { preselected } : {})} onNavigate={onNavigate} /> : null}</WithPartner>;
 }
 
@@ -455,3 +493,14 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
     </Page>
   );
 }
+
+/**
+ * V68 · the provider's microsite (`/p/**`: profile, catalogue, offer, agenda, quote) is not offered in Portuguese (L7, `partnerRedirectPtBR`):
+ * it speaks the app's language from top to bottom, even inside the guest area whose frame follows a Portuguese phone, and its language
+ * switch offers and marks only the app's languages (V26). Before, the shared words came out in Portuguese and the microsite's own in Spanish.
+ */
+export function PartnerScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><PartnerScreenView {...props} /></AppLanguageOnly>; }
+export function CatalogScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><CatalogScreenView {...props} /></AppLanguageOnly>; }
+export function OfferScreen(props: { readonly slug: string; readonly sku: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><OfferScreenView {...props} /></AppLanguageOnly>; }
+export function AgendaScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><AgendaScreenView {...props} /></AppLanguageOnly>; }
+export function QuoteScreen(props: { readonly slug: string; readonly preselected?: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><QuoteScreenView {...props} /></AppLanguageOnly>; }
