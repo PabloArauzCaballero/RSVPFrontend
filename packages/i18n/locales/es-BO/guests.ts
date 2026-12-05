@@ -3,7 +3,7 @@ export const guestsEsBO = {
   more: "Más opciones",
   loading: "Cargando…",
   errors: {
-    invalid: "Revisa este dato y vuelve a intentarlo.", invalidField: { name: "Revisa este dato: el nombre debe tener entre 1 y 200 caracteres.", email: "Revisa este dato: escribe un correo válido.", phone: "Revisa este dato: escribe el teléfono con código de país.", contact: "Revisa este dato: falta un correo o un teléfono.", allowedCompanions: "Revisa este dato: los acompañantes son un número entero, de 0 en adelante.", groupId: "Revisa este dato: ese grupo ya no existe.", locale: "Revisa este dato: el idioma no es válido.", retentionDays: "Revisa este dato: los días van de 1 a 36500.", csv: "Revisa este dato: el archivo no tiene el formato esperado." },
+    invalid: "Revisa este dato y vuelve a intentarlo.", invalidField: { name: "Revisa este dato: el nombre debe tener entre 1 y 200 caracteres.", email: "Revisa este dato: escribe un correo válido.", phone: "Revisa este dato: el número de teléfono no es válido.", contact: "Revisa este dato: falta un correo o un teléfono.", allowedCompanions: "Revisa este dato: los acompañantes son un número entero, de 0 en adelante.", groupId: "Revisa este dato: ese grupo ya no existe.", locale: "Revisa este dato: el idioma no es válido.", retentionDays: "Revisa este dato: los días van de 1 a 36500.", csv: "Revisa este dato: el archivo no tiene el formato esperado." },
     rateLimited: "Hay demasiadas solicitudes seguidas. Espera un momento y vuelve a intentarlo.",
     rateLimitedWait: "Hay demasiadas solicitudes seguidas. Vuelve a intentarlo en {{seconds}} s.",
     unavailable: "El servicio no está disponible por ahora. Lo que escribiste sigue aquí: inténtalo de nuevo en unos minutos.",
@@ -44,7 +44,7 @@ export const guestsEsBO = {
     steps: {
       published: "Invitación publicada", publishedDone: "Tus invitados ya pueden abrirla", publishedTodo: "Todavía es un borrador",
       guests: "Invitados en tu lista", guestsNone: "Aún no hay nadie", guestsSome: "Ya puedes darles su enlace",
-      answers: "Respuestas", answersNone: "Cuando agregues invitados verás aquí quién responde", answersSome: "{{answered}} de {{total}} ya respondieron"
+      answers: "Respuestas", answersEmptyTitle: "Todavía no tienes invitados", answersEmptyBody: "Cuando los agregues y les compartas su enlace, aquí verás quién confirma, quién no puede ir y quién falta responder.", answersEmptyAction: "Agregar invitados", answersSome: "{{answered}} de {{total}} ya respondieron"
     },
     next: {
       publish: { title: "Publica tu invitación", body: "Sin publicar, tus invitados no pueden abrirla ni responder.", action: "Publicar" },
@@ -75,8 +75,8 @@ export const guestsEsBO = {
     duplicateTitle: "¿Agregar de todos modos?", duplicateBody: "Ya hay un invitado con este mismo contacto: {{name}}. Si lo agregas, tendrás dos fichas y dos enlaces distintos.", duplicateConfirm: "Agregar de todos modos",
     group: "Grupo familiar", noGroup: "Sin grupo", save: "Agregar a mi lista", saving: "Agregando…", saved: "{{name}} ya está en tu lista.", savedDetail: "Puede tardar unos segundos en verse en la lista. Escribe al siguiente cuando quieras.", back: "Volver a la lista",
     firstTitle: "Ya tienes a tu primer invitado", firstBody: "Ahora dale su enlace personal para que responda en un toque.", firstAction: "Ver mi lista",
-    phone: "Teléfono (WhatsApp)", phoneHelp: "Opcional si escribes un correo. Con código de país.",
-    errors: { contact: "Escribe un correo o un teléfono.", phone: "Escribe el teléfono con código de país, por ejemplo +59171234567.", companions: "Escribe un número entero, de 0 en adelante.", tooLong: "El texto es demasiado largo.", required: "Este campo es obligatorio.", email: "Escribe un correo válido, por ejemplo nombre@correo.com." }
+    phone: "Teléfono (WhatsApp)", phoneHelp: "Opcional si escribes un correo.",
+    errors: { contact: "Escribe un correo o un teléfono.", phone: "Revisa el número: faltan o sobran dígitos.", companions: "Escribe un número entero, de 0 en adelante.", tooLong: "El texto es demasiado largo.", required: "Este campo es obligatorio.", email: "Escribe un correo válido, por ejemplo nombre@correo.com." }
   },
   import: {
     title: "Importar invitados", intro: "Trae tu lista de una vez desde un archivo CSV.", steps: "La primera fila debe ser:", header: "name,email,phone,locale,allowedCompanions,groupId",

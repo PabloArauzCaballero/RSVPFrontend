@@ -139,7 +139,7 @@ export const adminEsBO = {
     },
     fields: {
       name: "Nombre comercial", slug: "Dirección del micrositio", slugHelp: "Se verá en /p/{{slug}}. Minúsculas, números y guiones.", categories: "Categorías", categoriesHelp: "Elige de una a diez.", description: "Descripción", plan: "Plan",
-      whatsapp: "WhatsApp", phone: "Teléfono", phoneHelp: "Con código de país si no es de Bolivia, por ejemplo +591 70000000.", publicEmail: "Correo público", website: "Sitio web", websiteHelp: "La dirección completa, con https://.", social: "Redes sociales", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok",
+      whatsapp: "WhatsApp", phone: "Teléfono", phoneHelp: "Donde los clientes escriben al negocio.", publicEmail: "Correo público", website: "Sitio web", websiteHelp: "La dirección completa, con https://.", social: "Redes sociales", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok",
       department: "Departamento", city: "Ciudad", cityFirst: "Elige primero el departamento.", zones: "Ciudades que atiende", zonesHelp: "Solo ciudades de la geografía de la plataforma.",
       personType: "Tipo de persona", legalName: "Razón social", legalNameNatural: "Nombre completo", nit: "NIT", nitHelp: "Solo números, de 7 a 12 dígitos.", seprec: "Matrícula SEPREC", seprecDate: "Fecha de la matrícula",
       companyType: "Tipo societario", companyTypeHelp: "Por ejemplo SRL o SA.", addressLine: "Dirección legal",
@@ -159,7 +159,7 @@ export const adminEsBO = {
     },
     codes: {
       REQUIRED: "Falta este dato.", TOO_LONG: "Es demasiado largo.", INVALID_SLUG: "Usa de 3 a 60 caracteres: minúsculas, números y guiones sueltos.", SLUG_TAKEN: "Esa dirección ya la usa otro partner. Elige otra.", TOO_MANY: "Elige como máximo diez.",
-      UNKNOWN_CATEGORY: "Esa categoría ya no existe. Elige otra.", INVALID_PLAN: "Elige un plan de la lista.", INVALID_PHONE: "Escribe solo números (de 7 a 20), con + opcional al inicio.", INVALID_EMAIL: "Escribe un correo válido, por ejemplo nombre@dominio.bo.",
+      UNKNOWN_CATEGORY: "Esa categoría ya no existe. Elige otra.", INVALID_PLAN: "Elige un plan de la lista.", INVALID_PHONE: "Revisa el número: faltan o sobran dígitos.", INVALID_EMAIL: "Escribe un correo válido, por ejemplo nombre@dominio.bo.",
       INVALID_URL: "Escribe la dirección completa, empezando con https://.", UNKNOWN_DEPARTMENT: "Elige un departamento de la lista.", UNKNOWN_CITY: "Elige una ciudad de la lista.", CITY_NOT_IN_DEPARTMENT: "Esa ciudad no es de ese departamento.",
       UNKNOWN_ZONE: "Alguna ciudad elegida ya no existe. Revísalas.", INVALID_PERSON_TYPE: "Elige el tipo de persona.", INVALID_NIT: "El NIT lleva solo números, de 7 a 12 dígitos.", INVALID_SEPREC: "Usa letras, números y guiones (hasta 40).",
       INVALID_DATE: "Elige una fecha válida.", DATE_IN_FUTURE: "La fecha no puede ser futura.", INVALID_CI: "El CI lleva solo números, de 4 a 10 dígitos.", INVALID_CI_EXTENSION: "Elige la extensión de la lista.", INVALID_CI_COMPLEMENT: "El complemento tiene 1 o 2 letras o números.",

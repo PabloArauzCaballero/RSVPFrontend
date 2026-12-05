@@ -217,7 +217,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(screen.queryByLabelText("Enlace del mapa")).toBeNull();
     expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-venue-search"));
-    fireEvent.click(await screen.findByRole("button", { name: "Salón Las Palmas, Santa Cruz, Bolivia" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Salón Las Palmas\s*Santa Cruz, Bolivia$/ }));
     expect(screen.getByText(/Punto marcado cerca de/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-next"));
     fireEvent.click(screen.getByTestId("onboarding-create"));

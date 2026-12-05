@@ -31,6 +31,11 @@ describe('REQ-F16-02 · guest schema (contract v1.9.0: email or phone, E.164)', 
     expect(issues(guestSchema.safeParse({ name: 'Luz', allowedCompanions: 0 }))).toEqual(['email:contact']);
     expect(issues(guestSchema.safeParse({ name: 'Luz', email: '', phone: '71234567', allowedCompanions: 0 }))).toEqual(['phone:phone']);
   });
+  it('V4: a Bolivian number needs its 8 digits after +591', () => {
+    expect(guestSchema.parse({ name: 'Luz', phone: '+59177377232', allowedCompanions: 0 }).phone).toBe('+59177377232');
+    expect(issues(guestSchema.safeParse({ name: 'Luz', phone: '+5917737723', allowedCompanions: 0 }))).toEqual(['phone:phone']);
+    expect(issues(guestSchema.safeParse({ name: 'Luz', phone: '+591773772321', allowedCompanions: 0 }))).toEqual(['phone:phone']);
+  });
 });
 
 describe('guest e-mail rule shared by the form and the CSV pre-check', () => {

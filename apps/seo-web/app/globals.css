@@ -627,10 +627,15 @@ body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-fo
 .rsvp-legal { margin: -.25rem 0 0; font-size: .95rem; }
 .rsvp-legal a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; min-height: 44px; display: inline-flex; align-items: center; }
 
-/* The map page of the native host editor: the whole screen is the map, with the pin fixed in the middle. */
-.map-embed { position: fixed; inset: 0; z-index: 50; background: #e8e6e1; }
-.map-embed-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
-.map-embed-pin { position: absolute; left: 50%; top: 50%; z-index: 1000; width: 26px; height: 26px; margin: -40px 0 0 -13px; border-radius: 50%; background: #302c28; border: 2px solid #fffbf4; pointer-events: none; }
-.map-embed-pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 3px; height: 14px; margin-left: -1.5px; background: #302c28; border-radius: 0 0 2px 2px; }
+/*
+ * The map page of the native app (`/mapa/incrustado`): the whole web view is the map, with the pin fixed in the middle.
+ * V12: the canvas also carries `.celebration-map`, whose height is the invitation's (clamp(14rem, 55vw, 20rem)); with the same weight the
+ * stylesheet loaded last won, the map painted only its top part and the pin (the middle of the page) was not over the centre the app
+ * saves. The two-class selector wins whatever the order, so the canvas always fills the page.
+ */
+.map-embed { position: fixed; inset: 0; z-index: 50; background: #e8e6e1; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.map-embed > .map-embed-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
+/* V15: the invitation's pin (`.celebration-map-pin`, 22 × 32 px); its tip, the bottom of the stem, is exactly the middle of the map. */
+.map-embed > .map-embed-pin { position: absolute; left: 50%; top: 50%; z-index: 1000; width: 22px; height: 32px; margin: -32px 0 0 -11px; pointer-events: none; }
 /* The place of a partner is drawn by the invitation's LocationView, which reads --celebration-* tokens; outside an invitation they come from the site's own. */
 .partner-location { --celebration-accent: var(--text); --celebration-surface: var(--surface); --celebration-text: var(--text); --celebration-muted: var(--text-muted); --celebration-radius: var(--radius-cell, 12px); }

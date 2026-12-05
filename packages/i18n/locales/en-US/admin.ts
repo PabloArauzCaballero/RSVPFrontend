@@ -142,7 +142,7 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
     },
     fields: {
       name: "Business name", slug: "Microsite address", slugHelp: "It will be /p/{{slug}}. Lowercase letters, numbers and hyphens.", categories: "Categories", categoriesHelp: "Choose one to ten.", description: "Description", plan: "Plan",
-      whatsapp: "WhatsApp", phone: "Phone", phoneHelp: "With the country code if it is not Bolivian, e.g. +591 70000000.", publicEmail: "Public e-mail", website: "Website", websiteHelp: "The full address, with https://.", social: "Social networks", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok",
+      whatsapp: "WhatsApp", phone: "Phone", phoneHelp: "Where customers message the business.", publicEmail: "Public e-mail", website: "Website", websiteHelp: "The full address, with https://.", social: "Social networks", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok",
       department: "Department", city: "City", cityFirst: "Choose the department first.", zones: "Cities served", zonesHelp: "Only cities of the platform's geography.",
       personType: "Person type", legalName: "Legal name", legalNameNatural: "Full name", nit: "NIT", nitHelp: "Digits only, 7 to 12.", seprec: "SEPREC registration", seprecDate: "Registration date",
       companyType: "Company type", companyTypeHelp: "For example SRL or SA.", addressLine: "Legal address",
@@ -162,7 +162,7 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
     },
     codes: {
       REQUIRED: "This is missing.", TOO_LONG: "It is too long.", INVALID_SLUG: "Use 3 to 60 characters: lowercase letters, numbers and single hyphens.", SLUG_TAKEN: "Another partner already uses that address. Choose another one.", TOO_MANY: "Choose ten at most.",
-      UNKNOWN_CATEGORY: "That category no longer exists. Choose another one.", INVALID_PLAN: "Choose a plan from the list.", INVALID_PHONE: "Use digits only (7 to 20), with an optional leading +.", INVALID_EMAIL: "Enter a valid e-mail, e.g. name@domain.bo.",
+      UNKNOWN_CATEGORY: "That category no longer exists. Choose another one.", INVALID_PLAN: "Choose a plan from the list.", INVALID_PHONE: "Check the number: digits are missing or there are too many.", INVALID_EMAIL: "Enter a valid e-mail, e.g. name@domain.bo.",
       INVALID_URL: "Enter the full address, starting with https://.", UNKNOWN_DEPARTMENT: "Choose a department from the list.", UNKNOWN_CITY: "Choose a city from the list.", CITY_NOT_IN_DEPARTMENT: "That city is not in that department.",
       UNKNOWN_ZONE: "A chosen city no longer exists. Check them.", INVALID_PERSON_TYPE: "Choose the person type.", INVALID_NIT: "The NIT has digits only, 7 to 12.", INVALID_SEPREC: "Use letters, numbers and hyphens (up to 40).",
       INVALID_DATE: "Choose a valid date.", DATE_IN_FUTURE: "The date cannot be in the future.", INVALID_CI: "The ID card number has digits only, 4 to 10.", INVALID_CI_EXTENSION: "Choose the extension from the list.", INVALID_CI_COMPLEMENT: "The complement has 1 or 2 letters or digits.",

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { spacing, radius } from "@rsvp/design-tokens";
-import { isFutureDate, quoteSchema, toMinor } from "@rsvp/forms";
+import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
 import { formatMinor } from "@rsvp/i18n";
 import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
@@ -17,6 +17,7 @@ import { currentQuoteOrigin, readMarketplaceOrigin } from "../guest/marketplace-
 import { partnerRedirectUrl } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
+import { PhoneField } from "../platform/phone-field";
 
 /**
  * B5–B11 in the app, the mirror of the partner microsite: `/p/{slug}` (who, offers, coverage, contact after the platform
@@ -384,6 +385,8 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
   const [receipt, setReceipt] = useState<QuoteReceipt | null>(null);
   const set = (key: keyof Draft) => (value: string): void => setDraft((current) => ({ ...current, [key]: value }));
   const err = (field: QuoteField): string | undefined => (errors[field] ? t(`quote.errors.${errors[field]}`) : undefined);
+  /** V2: the phone is checked on leaving it (and on sending), never on each key. */
+  const checkPhone = (): void => { if (draft.phone && !isValidPhone(draft.phone)) setErrors((current) => ({ ...current, phone: "phone" })); };
   const status = quote.error instanceof ApiError ? quote.error.status : undefined;
 
   const submit = (): void => {
@@ -439,7 +442,7 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
       <Select label={`${t("quote.city")} ${t("quote.optional")}`} value={draft.eventCity} onChange={set("eventCity")} options={[{ label: t("directory.filters.any"), value: "" }, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
       <Field label={t("quote.name")} value={draft.name} onChange={set("name")} error={err("name")} testID="quote-name" />
       <Field label={t("quote.email")} value={draft.email} onChange={set("email")} keyboardType="email-address" error={err("email")} testID="quote-email" />
-      <Field label={`${t("quote.phone")} ${t("quote.optional")}`} value={draft.phone} onChange={set("phone")} keyboardType="phone-pad" testID="quote-phone" />
+      <PhoneField label={`${t("quote.phone")} ${t("quote.optional")}`} value={draft.phone} onChange={(phone) => { set("phone")(phone); setErrors((current) => { const next = { ...current }; delete next.phone; return next; }); }} onBlur={checkPhone} error={err("phone")} own testID="quote-phone" />
       <Field label={`${t("quote.message")} ${t("quote.optional")}`} value={draft.message} onChange={set("message")} multiline maxLength={2000} testID="quote-message" />
       {status === 401 ? (
         <Notice kind="info">
