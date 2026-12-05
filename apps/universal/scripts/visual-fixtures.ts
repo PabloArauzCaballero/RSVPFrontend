@@ -53,10 +53,21 @@ const categories = [
   { code: "BOOKS_STATIONERY", slug: "books-stationery", names: { "es-BO": "Libros y papelería", "en-US": "Books and stationery" }, listingType: "PRODUCT" }
 ] as const;
 const query = (path: string): URLSearchParams => new URLSearchParams(path.split("?")[1] ?? "");
+/**
+ * With `view=host` or `view=marketplace` the catalogue answers only the categories that have providers, each with its 1-based `order` for the event
+ * type and its `count` (both required there, `HostProviderCategory`): without them Inicio drew the raw key `host.providers.home.count` (V44).
+ */
+const VIEW_COUNTS: Readonly<Record<string, number>> = { FOTOGRAFIA: 3, CATERING: 2, DECORATION: 1 };
 const categoryList = (path: string) => {
   const params = query(path);
   const type = params.get("type");
+  const view = params.get("view");
   const locale = params.get("locale") === "en-US" ? "en-US" : "es-BO";
+  if (view === "host" || view === "marketplace") {
+    return categories
+      .filter((category) => VIEW_COUNTS[category.code] !== undefined)
+      .map(({ names, ...category }, index) => ({ ...category, name: names[locale], names, order: index + 1, count: VIEW_COUNTS[category.code] }));
+  }
   return categories
     .filter((category) => !type || category.listingType === null || category.listingType === type)
     .map(({ names, ...category }) => ({ ...category, name: names[locale], names }));
@@ -74,7 +85,28 @@ const gifts = [
 const reservations = [
   { id: "r-1", itemId: "g-3", celebrationId: MOCK_CELEBRATION_ID, guestId: "x", guestDisplayName: "Marta Quispe", message: "¡Con cariño!", status: "PENDING_REVIEW", requestedAt: NOW, resolvedAt: null, resolvedBy: null }
 ];
-const card = { listingId: L1, providerSlug: "foto-altiplano", name: "Cobertura de boda", category: "FOTOGRAFIA", city: "La Paz", department: "La Paz", verified: true, providerId: P, providerName: "Foto Altiplano", destinations: [], summary: "Dos fotógrafos, entrega en 15 días.", priceFrom: { amountMinor: 450000, currency: "BOB" } };
+/** A provider with a paid plan and an uploaded cover (`sponsored`, `imageUrl`): the «Destacados» row of Inicio shows only those (V19, V44). */
+const card = { listingId: L1, providerSlug: "foto-altiplano", name: "Cobertura de boda", category: "FOTOGRAFIA", city: "La Paz", department: "La Paz", verified: true, sponsored: true, imageUrl: pastel("#D9E4DD"), providerId: P, providerName: "Foto Altiplano", destinations: [], summary: "Dos fotógrafos, entrega en 15 días.", priceFrom: { amountMinor: 450000, currency: "BOB" } };
+/** GET /providers/{id}/leads/report (provider-catalog 3.10.0, `LeadReport`): the month of «Métricas», per product and button. No guest data (PF-1). */
+const noInvalid = { dup: 0, bot: 0, PREVIEW: 0, NOT_ELIGIBLE: 0, PROVIDER_SELF: 0, HOST_OR_PLANNER: 0, OTHER: 0 };
+const leadReport = (path: string) => ({
+  month: query(path).get("month") ?? "2026-11",
+  providers: [{ providerId: P, providerName: "Foto Altiplano", billingModel: "CPC", monthlyCap: 0, validLeads: 14, invalidLeads: 2, invalidByReason: { ...noInvalid, dup: 1, bot: 1 }, billableLeads: 14 }],
+  rows: [
+    { providerId: P, providerName: "Foto Altiplano", listingId: L1, listingTitle: "Cobertura de boda", destination: "WHATSAPP", validLeads: 9, invalidLeads: 1, invalidByReason: { ...noInvalid, dup: 1 }, billableLeads: 9 },
+    { providerId: P, providerName: "Foto Altiplano", listingId: L2, listingTitle: "Álbum de 40 páginas", destination: "PRODUCT_PAGE", validLeads: 5, invalidLeads: 1, invalidByReason: { ...noInvalid, bot: 1 }, billableLeads: 5 }
+  ]
+});
+/** GET /providers/admin/moderation/listings (`ModerationInbox`, R8b): the products an administrator reviews, with their price and currency. */
+const moderationInbox = (path: string) => {
+  const hidden = query(path).get("view") === "HIDDEN";
+  const base = { providerId: P, providerName: "Foto Altiplano", providerStatus: "VERIFIED", currency: "BOB", published: true, publishedAt: NOW, featured: false, ownCatalog: false, adminHiddenAt: null, adminHiddenBy: null };
+  const items = hidden
+    ? [{ ...base, listingId: L2, category: "BOOKS_STATIONERY", title: "Álbum de 40 páginas", priceMinor: 90000, completeness: "HIDDEN_BY_ADMIN", hidden: true, adminHiddenReason: "Foto de otra tienda", adminHiddenAt: NOW }]
+    : [{ ...base, listingId: L2, category: "BOOKS_STATIONERY", title: "Álbum de 40 páginas", priceMinor: 90000, completeness: "COMPLETE", featured: true, hidden: false, adminHiddenReason: null },
+      { ...base, listingId: "55555555-5555-4555-8555-555555555555", category: "TABLEWARE", title: "Juego de copas de cristal", priceMinor: 18000, completeness: "INCOMPLETE", hidden: false, adminHiddenReason: null }];
+  return { view: hidden ? "HIDDEN" : "RECENT", days: Number(query(path).get("days") ?? 7), since: "2026-10-28T15:00:00.000Z", counts: { recent: 2, hidden: 1 }, nextCursor: null, items };
+};
 const days = Array.from({ length: 30 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, weekday: (i + 6) % 7, available: i % 7 !== 0, remaining: 2 }));
 
 const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
@@ -86,7 +118,9 @@ const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
   [new RegExp(`^/providers/${P}/whatsapp-template`), () => ok({ providerId: P, template: null, defaultTemplate: { "es-BO": "Hola {proveedor}, vengo de DOne. Quiero regalar {producto} ({version}) × {cantidad}, precio {precio}, para {celebracion} el {fecha} en {ciudad}. {entrega}" }, variables: ["producto", "version", "precio", "cantidad", "celebracion", "fecha", "ciudad", "entrega", "proveedor"] })],
   [/^\/providers\/gift-ideas(\?.*)?$/, () => ok({ items: giftIdeas })],
   [/^\/providers\/geo(\?.*)?$/, () => ok(geo)],
-  [new RegExp(`^/providers/${P}/leads`), () => ok({ total: 2, items: [{ id: "ld-1", listingId: L1, kind: "FORM", valid: true, billable: true, occurredAt: NOW }, { id: "ld-2", listingId: L1, kind: "REDIRECT", destination: "WHATSAPP", valid: false, invalidReason: "dup", occurredAt: NOW }] })],
+  // The report first: the list's pattern used to catch `/leads/report` too and answer the list's shape, so «Métricas» broke (V44).
+  [new RegExp(`^/providers/${P}/leads/report(\\?.*)?$`), (request) => ok(leadReport(request.path))],
+  [new RegExp(`^/providers/${P}/leads(\\?.*)?$`), () => ok({ total: 2, items: [{ id: "ld-1", listingId: L1, kind: "FORM", valid: true, billable: true, occurredAt: NOW }, { id: "ld-2", listingId: L1, kind: "REDIRECT", destination: "WHATSAPP", valid: false, invalidReason: "dup", occurredAt: NOW }] })],
   [new RegExp(`^/providers/${P}/metrics`), () => ok({ providerId: P, from: "2026-10-07", to: "2026-11-06", totals: { impressions: 1240, clicks: 96, validLeads: 14, invalidLeads: 2, ctr: 0.077 }, rows: [] })],
   [new RegExp(`^/providers/${P}/availability`), () => ok({ providerId: P, timeZone: "America/La_Paz", capacityPerDay: 2, rules: [{ weekdays: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" }], blackouts: [], version: 1 })],
   [new RegExp(`^/providers/${P}/calendar`), () => ok({ providerId: P, timeZone: "America/La_Paz", month: "2026-11", days })],
@@ -98,6 +132,7 @@ const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
   [/^\/listings/, (request) => ok({ items: listings.filter((l) => [null, l.type].includes(query(request.path).get("type"))).map((l) => ({ id: l.id, providerId: P, title: l.title, type: l.type, category: l.category, published: l.published, providerStatus: "VERIFIED", priceFromMinor: l.priceFromMinor, currency: "BOB" })) })],
   // Admin
   [/^\/providers\/admin\/verification-queue/, () => ok({ items: [{ providerId: "p-2", name: "Catering Sol", category: "CATERING", city: "Santa Cruz", submittedAt: "2026-11-02T15:00:00Z", status: "PENDING" }, { providerId: "p-3", name: "DJ Andino", category: "MUSICA", city: "Cochabamba", submittedAt: "2026-11-03T15:00:00Z", status: "PENDING" }] })],
+  [/^\/providers\/admin\/moderation\/listings(\?.*)?$/, (request) => ok(moderationInbox(request.path))],
   [/^\/providers\/admin\/moderation/, () => ok({ items: [{ id: "m-1", kind: "MICROSITE", title: "Sitio de Foto Altiplano", url: "https://example.com/foto", submittedBy: "foto@example.com", submittedAt: NOW, status: "PENDING" }, { id: "g-1", kind: "EXTERNAL_GIFT", title: "Licuadora en tienda externa", submittedBy: "ana@example.com", submittedAt: NOW, status: "PENDING" }] })],
   [/^\/providers\/admin\/metrics\/leads/, () => ok({ groupBy: "partner", from: "2026-10-07", to: "2026-11-06", total: 12, items: [{ key: "p-1", label: "Foto Altiplano", leads: 8, quotes: 5, bookings: 2 }, { key: "p-2", label: "Catering Sol", leads: 4, quotes: 1, bookings: 0 }] })],
   [/^\/providers\/admin\/categories/, () => ok({ items: [{ code: "CATERING", names: { "es-BO": "Catering", "en-US": "Catering" }, active: true }, { code: "FOTOGRAFIA", names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true }] })],

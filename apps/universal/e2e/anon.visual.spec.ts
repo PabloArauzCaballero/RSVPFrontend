@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { VISUAL_NOW } from "./clock";
-import { ANON_SCREENS, WIDTHS } from "./screens";
+import { ANON_SCREENS, WIDTHS, VISUAL_CONTEXT } from "./screens";
+
+// es-BO and La Paz on every run, whatever the machine (V44).
+test.use(VISUAL_CONTEXT);
 
 // Visual gate of the Expo app (anon session). Baselines are machine output until a person reviews them in the PR
 // (see docs/runbooks/visual-baselines.md). A green run means "unchanged since the baseline", not "approved".

@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type PropsWithChildren, type ReactNode, type Ref } from "react";
-import { Dimensions, Modal, Pressable, StyleSheet, Text, View, type KeyboardTypeOptions, type TextInput } from "react-native";
+import { Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type KeyboardTypeOptions, type TextInput, type TextInputProps } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
 import { Button, CheckMark, DatePicker, Enter, fonts, Input, NoticeMark, OverlayEnter, overlayAnimation, pressVisual, TimePicker, useColors, useReducedMotion, useTheme } from "@rsvp/ui";
@@ -124,14 +124,45 @@ export interface FieldProps {
   readonly mono?: boolean;
   /** Leaving the field: the moment a form shows what is wrong with it, never on each key (V2). */
   readonly onBlur?: () => void;
+  /**
+   * What the field holds, so the phone and the browser can offer the saved value (V43): `"name"`, `"given-name"`, `"email"`, `"tel"`,
+   * `"url"`, `"street-address"`… Email, web address and phone keyboards get theirs by default; a name field must say so.
+   */
+  readonly autoComplete?: TextInputProps["autoComplete"];
+  /** iOS' own name for the same thing (`"name"`, `"emailAddress"`, `"URL"`…); defaults like `autoComplete`. */
+  readonly textContentType?: TextInputProps["textContentType"];
+  /** Overrides the capitalisation the keyboard picks (V43): email and web addresses never start with a capital; a name uses `"words"`. */
+  readonly autoCapitalize?: TextInputProps["autoCapitalize"];
 }
 
-export function Field({ label, value, onChange, help, error, multiline, placeholder, keyboardType, testID, onSubmit, trailing, inputRef, maxLength, editable = true, mono = false, onBlur }: FieldProps): ReactNode {
+/**
+ * What a keyboard type implies for the field (V43): an email or a web address is typed as is (no capital, no correction) and the device
+ * may offer the saved one; a phone number may be filled in too. An explicit prop on `Field` always wins.
+ */
+const KEYBOARD_DEFAULTS: Readonly<Partial<Record<KeyboardTypeOptions, Pick<TextInputProps, "autoComplete" | "textContentType" | "autoCapitalize" | "autoCorrect">>>> = {
+  "email-address": { autoComplete: "email", textContentType: "emailAddress", autoCapitalize: "none", autoCorrect: false },
+  url: { autoComplete: "url", textContentType: "URL", autoCapitalize: "none", autoCorrect: false },
+  "phone-pad": { autoComplete: "tel", textContentType: "telephoneNumber" }
+};
+
+/** The typing props `Field` hands to its input: the keyboard's defaults, then what the caller states. Exported for its unit test. */
+export function fieldTyping({ keyboardType, autoComplete, textContentType, autoCapitalize }: Pick<FieldProps, "keyboardType" | "autoComplete" | "textContentType" | "autoCapitalize">): Pick<TextInputProps, "autoComplete" | "textContentType" | "autoCapitalize" | "autoCorrect"> {
+  const defaults = (keyboardType ? KEYBOARD_DEFAULTS[keyboardType] : undefined) ?? {};
+  return {
+    ...defaults,
+    ...(autoComplete ? { autoComplete } : {}),
+    ...(textContentType ? { textContentType } : {}),
+    ...(autoCapitalize ? { autoCapitalize } : {})
+  };
+}
+
+export function Field({ label, value, onChange, help, error, multiline, placeholder, keyboardType, testID, onSubmit, trailing, inputRef, maxLength, editable = true, mono = false, onBlur, autoComplete, textContentType, autoCapitalize }: FieldProps): ReactNode {
   const styles = useStyles();
+  const typing = fieldTyping({ keyboardType, autoComplete, textContentType, autoCapitalize });
   return (
     <View style={{ gap: spacing[1] }}>
       <Input inputRef={inputRef} label={label} accessibilityHint={help} value={value} onChangeText={onChange} {...(onBlur ? { onBlur } : {})} placeholder={placeholder} keyboardType={keyboardType} testID={testID} error={error} state={editable ? "default" : "disabled"} trailing={trailing}
-        multiline={multiline} maxLength={maxLength} autoCapitalize={keyboardType === "email-address" ? "none" : undefined} autoCorrect={keyboardType === "email-address" ? false : undefined} onSubmitEditing={multiline ? undefined : onSubmit} returnKeyType={onSubmit && !multiline ? "go" : undefined} style={[multiline ? { minHeight: MULTILINE_HEIGHT, paddingVertical: spacing[2], textAlignVertical: "top" as const } : null, mono ? { fontFamily: fonts.mono } : null]} />
+        multiline={multiline} maxLength={maxLength} {...typing} onSubmitEditing={multiline ? undefined : onSubmit} returnKeyType={onSubmit && !multiline ? "go" : undefined} style={[multiline ? { minHeight: MULTILINE_HEIGHT, paddingVertical: spacing[2], textAlignVertical: "top" as const } : null, mono ? { fontFamily: fonts.mono } : null]} />
       {help ? <Text style={styles.muted}>{help}</Text> : null}
     </View>
   );
@@ -238,8 +269,9 @@ export function errorMessage(error: unknown, t: ReturnType<typeof useT>): string
     [STATUS_CONFLICT]: () => t("host.common.conflict"),
     [STATUS_FORBIDDEN]: () => t("host.common.forbidden"),
     [STATUS_NOT_FOUND]: () => t("host.common.notFound"),
-    [STATUS_INVALID]: () => t("host.common.invalid", { detail: error.problem?.title ?? "" }),
-    [STATUS_BAD_REQUEST]: () => t("host.common.invalid", { detail: error.problem?.title ?? "" }),
+    // Never the server's `title`: it is English for developers ("Validation failed"), not for the host (V40). A known code was mapped above.
+    [STATUS_INVALID]: () => t("host.errors.save.INVALID"),
+    [STATUS_BAD_REQUEST]: () => t("host.errors.save.BAD_REQUEST"),
     [STATUS_TOO_MANY]: () => (error.retryAfterSeconds ? t("errors.tooManyWait", { seconds: Math.ceil(error.retryAfterSeconds) }) : t("errors.tooMany"))
   };
   return byStatus[error.status]?.() ?? t("host.common.error");
@@ -280,7 +312,10 @@ export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel,
   const t = useT();
   return (
     <Modal visible={visible} accessibilityLabel={title} transparent animationType={still ? "none" : overlayAnimation("fade")} onDismiss={onDismiss} onRequestClose={busy ? () => undefined : onCancel}>
-      <View style={styles.overlay}>
+      {/* A dialog with a field (duplicate, unpublish with a reason, a code): the keyboard shrinks the room and the dialog scrolls in what is left,
+          so its buttons are never under the keyboard (V38). iOS pads the bottom; Android resizes the window, so it lowers the height. */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.overlay, { padding: 0 }]}>
+        <ScrollView testID="confirm-dialog-scroll" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing[4] }} keyboardShouldPersistTaps="handled">
         <OverlayEnter from="none"><View accessibilityViewIsModal accessibilityRole="alert" style={styles.dialog}>
           <Text accessibilityRole="header" style={styles.subtitle}>{title}</Text>
           <Text style={styles.body}>{body}</Text>
@@ -290,7 +325,8 @@ export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel,
             <ActionButton icon="close" label={cancelLabel ?? t("host.common.cancel")} variant="secondary" disabled={busy} onPress={onCancel} {...(cancelTestID ? { testID: cancelTestID } : {})} />
           </View>
         </View></OverlayEnter>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

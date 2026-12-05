@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { VISUAL_NOW } from "./clock";
-import { DARK_ANON_SCREENS, DARK_WIDTHS } from "./screens";
+import { DARK_ANON_SCREENS, DARK_WIDTHS, VISUAL_CONTEXT } from "./screens";
+
+// es-BO and La Paz on every run, whatever the machine (V44).
+test.use(VISUAL_CONTEXT);
 
 // Dark scheme of the visual gate (anon session): a subset of routes at phone and desktop width. The scheme comes from the system
 // (`colorScheme: dark`), the way a person with a dark device meets the app. Baselines are machine output until a person reviews them in the PR.

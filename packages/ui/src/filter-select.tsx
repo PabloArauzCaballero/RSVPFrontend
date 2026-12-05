@@ -1,6 +1,7 @@
 import { createElement, useState } from 'react';
-import { Modal, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SearchableSelect } from './searchable-select';
+import { sheetMaxHeight, useSheetBottom } from './sheet-room';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { useTheme } from './theme';
@@ -57,6 +58,8 @@ const text = (option: FilterOption): string => (option.count === undefined ? opt
 export function FilterSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false }: FilterSelectProps<T>) {
   const { palette, scheme } = useTheme();
   const [open, setOpen] = useState(false);
+  const { height } = useWindowDimensions();
+  const sheetBottom = useSheetBottom();
   const current = options.find((option) => option.value === value) ?? options[0];
   if (!current) return null;
   if (options.length > SEARCH_THRESHOLD) return <SearchableSelect label={label} options={options} value={value} onChange={onChange} compactOnDesktop={compactOnDesktop} sheetTitle={sheetTitle} {...(testID ? { testID } : {})} />;
@@ -91,7 +94,9 @@ export function FilterSelect<T extends string = string>({ label, options, value,
       </Pressable>
       <Modal transparent visible={open} animationType="none" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel={label} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: palette.scrim }} onPress={() => setOpen(false)}>
-          <View role="radiogroup" accessibilityLabel={label} style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[3], paddingBottom: spacing[6] }}>
+          {/* Capped at 80 % of the window: the rows scroll inside it and the last one clears the home indicator (V37). A press inside never reaches the scrim. */}
+          <Pressable accessible={false} onPress={(event) => event.stopPropagation()} {...(testID ? { testID: `${testID}-sheet` } : {})} style={{ maxHeight: sheetMaxHeight(height), backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, paddingTop: spacing[3], paddingBottom: sheetBottom }}>
+            <ScrollView role="radiogroup" accessibilityLabel={label} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: spacing[3] }}>
             {options.map((option) => {
               const on = option.value === value;
               return (
@@ -100,7 +105,8 @@ export function FilterSelect<T extends string = string>({ label, options, value,
                 </Pressable>
               );
             })}
-          </View>
+            </ScrollView>
+          </Pressable>
         </Pressable>
       </Modal>
     </View>

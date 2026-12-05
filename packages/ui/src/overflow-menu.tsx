@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { radius, shadow, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
+import { sheetMaxHeight, useSheetBottom } from './sheet-room';
 import { useTheme } from './theme';
 
 export interface OverflowMenuItem {
@@ -36,6 +37,8 @@ type Focusable = { focus?: () => void } | null;
 export function OverflowMenu({ items, label, testID }: OverflowMenuProps) {
   const { palette, strings } = useTheme();
   const [open, setOpen] = useState(false);
+  const { height } = useWindowDimensions();
+  const sheetBottom = useSheetBottom();
   const trigger = useRef<Focusable>(null);
   const refs = useRef<Focusable[]>([]);
   const menu = useRef<{ contains?: (node: Node) => boolean } | null>(null);
@@ -130,7 +133,10 @@ export function OverflowMenu({ items, label, testID }: OverflowMenuProps) {
       ) : (
         <Modal transparent visible={open} animationType="none" onRequestClose={() => close(true)}>
           <Pressable accessibilityLabel={strings.close} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: palette.scrim }} onPress={() => close(true)}>
-            <View role="menu" accessibilityLabel={name} style={{ backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[3], paddingBottom: spacing[6] }}>{list}</View>
+            {/* Capped at 80 % of the window: the items scroll inside it and the last one clears the home indicator (V37). A press inside never reaches the scrim. */}
+            <Pressable accessible={false} onPress={(event) => event.stopPropagation()} {...(testID ? { testID: `${testID}-sheet` } : {})} style={{ maxHeight: sheetMaxHeight(height), backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, paddingTop: spacing[3], paddingBottom: sheetBottom }}>
+              <ScrollView role="menu" accessibilityLabel={name} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: spacing[3] }}>{list}</ScrollView>
+            </Pressable>
           </Pressable>
         </Modal>
       )}

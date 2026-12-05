@@ -34,7 +34,8 @@ describe("Screen · the standard way back", () => {
     );
     const back = screen.getByTestId("screen-back");
     expect(back.getAttribute("role")).toBe("link");
-    expect(back.getAttribute("aria-label")).toBe("Volver a la lista");
+    // V4-c: the accessible name starts with the words on screen (WCAG 2.5.3), then says where it goes.
+    expect(back.getAttribute("aria-label")).toBe("Quién viene, volver a la lista");
     expect(back.textContent).toBe("Quién viene");
     expect(precedes(back, heading())).toBe(true);
     // The destination's tabs stay, under the title, with the parent marked as the current section.
@@ -80,7 +81,7 @@ describe("guest screens under «Quién viene» go back by the header", () => {
     renderApp(render(mock.celebrationId, go), client);
     const back = await screen.findByTestId("screen-back");
     expect(back.textContent).toBe(es("host.tabs.guests"));
-    expect(back.getAttribute("aria-label")).toBe(es("guests.form.back"));
+    expect(back.getAttribute("aria-label")).toBe(`${es("host.tabs.guests")}, ${es("guests.form.back").charAt(0).toLocaleLowerCase()}${es("guests.form.back").slice(1)}`);
     expect(screen.getByRole("tablist")).toBeTruthy();
     // The old text link under the sticky button is gone: the back control is the only way back.
     expect(screen.queryAllByText(es("guests.form.back"))).toHaveLength(0);

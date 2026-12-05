@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { VISUAL_NOW } from "./clock";
-import { AUTHED_SCREENS, WIDTHS } from "./screens";
+import { AUTHED_SCREENS, WIDTHS, VISUAL_CONTEXT } from "./screens";
+
+// es-BO and La Paz on every run, whatever the machine (V44).
+test.use(VISUAL_CONTEXT);
 
 // Visual gate of the Expo app (authed session). Baselines are machine output until a person reviews them in the PR
 // (see docs/runbooks/visual-baselines.md). A green run means "unchanged since the baseline", not "approved".
@@ -21,6 +24,14 @@ for (const screen of AUTHED_SCREENS) {
       await expect(page.locator("[role=main], [role=alert], [role=status]").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expect(page).toHaveScreenshot(`${screen.name}-${width}.png`);
+      // What lies below the first view and the gate must also see (V44): brought into view, then a second picture.
+      if (screen.below) {
+        const part = page.getByTestId(screen.below.testID);
+        await part.scrollIntoViewIfNeeded();
+        await expect(part).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 30_000 });
+        await expect(page).toHaveScreenshot(`${screen.name}-${screen.below.name}-${width}.png`);
+      }
       // Accessibility on the phone and the desktop layouts: no critical or serious WCAG 2.1 A/AA violations.
       if (width !== 768) {
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
