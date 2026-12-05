@@ -173,7 +173,7 @@ describe("DPA-10 · sending", () => {
     await fill();
     type("Número de WhatsApp", "700 12");
     submit();
-    expect(screen.getByText("Escribe solo el número, de 7 a 20 dígitos, con + opcional al inicio.")).toBeTruthy();
+    expect(screen.getByText("Revisa el número: faltan o sobran dígitos.")).toBeTruthy();
     expect(posts(calls)).toHaveLength(0);
   });
 

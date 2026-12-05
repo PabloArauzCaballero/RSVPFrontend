@@ -20,6 +20,8 @@ import { MISSING_STEP } from "./product-editor/model";
 import { SheetErrorNotice } from "./product-editor/sheet-errors";
 import { PhotoUploader } from "./product-editor/photo-uploader";
 import type { AppLocale } from "@rsvp/i18n/server";
+import { PhoneField } from "../platform/phone-field";
+import { waLink } from "./product-editor/model";
 
 const MAX_TITLE = 120;
 const HTTPS = /^https:\/\/[^\s]+$/i;
@@ -151,7 +153,9 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
     if (!category) return;
     const found: string[] = [];
     const destinations: Record<string, string> = {};
-    if (whatsapp.trim()) destinations["WHATSAPP"] = whatsapp.trim();
+    // V1: the WhatsApp is a phone (country and number), turned into the wa.me link the catalog stores.
+    const whatsappLink = whatsapp ? waLink(whatsapp) : null;
+    if (whatsappLink) destinations["WHATSAPP"] = whatsappLink;
     if (site.trim()) destinations["OFFICIAL_SITE"] = site.trim();
     const zones = [...coverage];
     const priceMinor = price.trim() ? parseMinor(price) : undefined;
@@ -159,7 +163,8 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
     const leadDays = Number(lead);
     if (!name.trim()) found.push(t("portal.services.errors.name"));
     else if (name.trim().length > MAX_TITLE) found.push(t("portal.services.errors.nameLong"));
-    if (Object.keys(destinations).length === 0) found.push(t("portal.services.errors.destination"));
+    if (whatsapp && !whatsappLink) found.push(t("portal.services.errors.whatsapp"));
+    else if (Object.keys(destinations).length === 0) found.push(t("portal.services.errors.destination"));
     else if (Object.values(destinations).some((url) => !HTTPS.test(url))) found.push(t("portal.services.errors.url"));
     if (zones.length === 0) found.push(t("portal.services.errors.coverage"));
     if (priceMinor === null || transportMinor === null) found.push(t("portal.services.errors.price"));
@@ -207,7 +212,7 @@ function NewOffer({ providerId, onClose, onCreated }: { readonly providerId: str
         )}
       </View>
       <Field label={t("portal.services.new.price")} value={price} onChange={setPrice} help={t("portal.services.new.priceHelp")} keyboardType="decimal-pad" testID="listing-price" />
-      <Field label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={setWhatsapp} help={t("portal.services.new.destinationsHelp")} keyboardType="url" testID="listing-whatsapp" />
+      <PhoneField label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={setWhatsapp} help={t("portal.services.new.destinationsHelp")} own testID="listing-whatsapp" />
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.services.new.fulfillmentTitle")}</Text>
       <CoveragePicker cities={cities} value={coverage} onChange={setCoverage} label={t("portal.services.new.coverage")} help={t("portal.services.new.coverageHelp")} failed={geo.isError} />
       {geo.isError ? <ErrorNotice error={geo.error} onRetry={() => { void geo.refetch(); }} /> : null}

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Platform, Text, View, findNodeHandle } from "react-n
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@rsvp/api-client";
 import { spacing } from "@rsvp/design-tokens";
-import { isFutureDate, quoteSchema, toMinor } from "@rsvp/forms";
+import { isFutureDate, isValidPhone, normalizePhone, quoteSchema, toMinor } from "@rsvp/forms";
 import { formatMinor } from "@rsvp/i18n";
 import {
   hostQuoteDefaults, MY_QUOTES_KEY, PROVIDER_CITIES, quoteFailureMessage, todayIn, useGuestSummary, useMe, usePartnerContext, useQuote, zoneName,
@@ -16,6 +16,7 @@ import { HOST_ROUTES, hostProviderPath, hostProvidersListPath, withCelebration }
 import { ActionButton, Field, Notice, useStyles } from "../ui";
 import { celebrationCity, Placeholder, StateBlock } from "./parts";
 import { clearQuoteDraft, quoteDraftKey, readQuoteDraft, saveQuoteDraft, shouldKeepQuoteDraft } from "./quote-draft";
+import { PhoneField } from "../../platform/phone-field";
 
 /**
  * P2 · «Pedir cotización» from the host's app: POST /providers/{id}/quotes with the host's own session. The event's date (in the celebration's zone), city and an
@@ -49,7 +50,7 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
   const fullName = [me?.profile.givenName, me?.profile.familyName].filter(Boolean).join(" ");
   const prefilled: Readonly<Record<Key, string>> = {
     eventDate: defaults.eventDate ?? "", guestCount: defaults.guestCount ? String(defaults.guestCount) : "", eventCity: defaults.eventCity ?? "", budget: "",
-    name: fullName, email: me?.email ?? "", phone: me?.profile.phone ?? "", message: ""
+    name: fullName, email: me?.email ?? "", phone: normalizePhone(me?.profile.phone), message: ""
   };
   // Only what the host changed is kept here; every other field shows the default as it arrives (no effect copies data into state).
   const [draft, setDraft] = useState<Draft>(() => (kept?.fields ?? {}) as Draft);
@@ -62,6 +63,8 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
   const [errors, setErrors] = useState<Partial<Record<QuoteField, string>>>({});
   const [receipt, setReceipt] = useState<{ readonly receipt: QuoteReceipt; readonly email: string } | null>(null);
   const err = (field: QuoteField): string | undefined => (errors[field] ? t(`quote.errors.${errors[field]}`) : undefined);
+  /** V2: the phone is checked on leaving it (and on sending), never on each key. */
+  const checkPhone = (): void => { const phone = value("phone"); if (phone && !isValidPhone(phone)) setErrors((current) => ({ ...current, phone: "phone" })); };
   const status = quote.error instanceof ApiError ? quote.error.status : undefined;
   // «Future» is the celebration's calendar (AGENTS.md: dates in the celebration's zone), not the provider's.
   const today = todayIn(celebration.timeZone).date;
@@ -159,7 +162,7 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
         <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("host.providers.quote.contactSection")}</Text>
         <Field label={t("quote.name")} value={value("name")} onChange={set("name")} error={err("name")} testID="host-quote-name" />
         <Field label={t("quote.email")} value={value("email")} onChange={set("email")} keyboardType="email-address" error={err("email")} testID="host-quote-email" />
-        <Field label={`${t("quote.phone")} ${t("quote.optional")}`} value={value("phone")} onChange={set("phone")} keyboardType="phone-pad" testID="host-quote-phone" />
+        <PhoneField label={`${t("quote.phone")} ${t("quote.optional")}`} value={value("phone")} onChange={(phone) => { set("phone")(phone); setErrors((current) => { const next = { ...current }; delete next.phone; return next; }); }} onBlur={checkPhone} error={err("phone")} own testID="host-quote-phone" />
       </View>
 
       {/* A 401 never reaches here: the API client refreshes the session or ends it; the route guard sends the host to sign in with this screen as returnTo, and the draft kept for this user comes back. */}

@@ -438,9 +438,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     back: "Back to profile",
     details: {
       title: "Personal details", intro: "This is how your team and the providers you talk to see you. Your e-mail can't be changed here.",
-      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "With the country code, for example +591 71234567.", city: "City", country: "Country",
+      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "We use it for important notices.", city: "City", country: "Country",
       save: "Save changes", saving: "Saving…", saved: "Your details are saved.", unchanged: "There are no changes to save.",
-      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: include the country code, for example +591 71234567.",
+      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: digits are missing or there are too many.",
       invalid: "Check «{{field}}»: we couldn't save it like that."
     },
     password: {

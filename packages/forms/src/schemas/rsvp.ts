@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPhone } from '../phone.js';
 
 /** Limits copied from guest-rsvp.openapi.json v1.8.0 (RsvpResponse, UnregisteredConfirmation, RegisterGuest). */
 export const RSVP_LIMITS = { dietaryNotes: 1000, message: 2000, name: 200, email: 254, companions: 2147483647 } as const;
@@ -27,9 +28,8 @@ export const unregisteredRsvpSchema = z.object({
 });
 export type UnregisteredRsvpInput = z.infer<typeof unregisteredRsvpSchema>;
 
-/** E.164 as the contract defines it; separators typed by people are stripped first, like the backend does. */
-const E164 = /^\+[1-9][0-9]{7,14}$/;
-const phone = z.string().trim().transform((value) => value.replace(/[\s.()-]/g, '')).refine((value) => value === '' || E164.test(value), 'phone');
+/** E.164 as the contract defines it (separators typed by people are stripped first, like the backend does), with the national length where it is known (Bolivia: 8 digits). */
+const phone = z.string().trim().transform((value) => value.replace(/[\s.()-]/g, '')).refine((value) => value === '' || isValidPhone(value), 'phone');
 
 /**
  * The guest's optional e-mail, mirroring `normalizeEmail` of guest-rsvp (apps/guest-rsvp-service/src/domain/model/email-address.ts): what the SERVER accepts is

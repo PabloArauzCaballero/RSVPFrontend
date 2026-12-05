@@ -206,15 +206,16 @@ describe("MV-D2 · steps 2 and 3", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Organizo una celebración/ }));
     expect(screen.queryByTestId("register-planner-notice")).toBeNull();
   });
-  it("step 3 asks for mobile and city; the prefix alone, a number without country code and an empty other city are refused", async () => {
+  it("step 3 asks for mobile and city; empty, an incomplete number and an empty other city are refused; V4: a local number takes the chosen +591", async () => {
     setup(); await verified(); fillAccount(); await screen.findByText("¿Cómo te contactamos?");
     expect(step()).toBe("3");
+    expect(screen.getByRole("combobox", { name: "Código de país: Bolivia (+591)" })).toBeTruthy();
     press("Siguiente");
     expect(await screen.findByText("Falta este dato.")).toBeTruthy();
-    type("Celular", "71234567"); press("Siguiente");
-    expect(await screen.findByText("Revisa el celular: escribe el código de país, por ejemplo +591 71234567.")).toBeTruthy();
+    type("Celular", "7123456"); press("Siguiente");
+    expect(await screen.findByText("Revisa el celular: faltan o sobran dígitos.")).toBeTruthy();
     choose(screen.getByRole("combobox", { name: /^Ciudad/ }), "OTHER", "Otra ciudad");
-    type("Celular", "+59171234567"); press("Siguiente");
+    type("Celular", "71234567"); press("Siguiente");
     expect(await screen.findByText("Falta este dato.")).toBeTruthy();
     expect(step()).toBe("3");
     type("¿En qué ciudad estás?", "Montero"); press("Siguiente");
