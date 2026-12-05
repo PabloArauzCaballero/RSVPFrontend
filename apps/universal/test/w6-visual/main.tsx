@@ -1,0 +1,58 @@
+import { createRoot } from "react-dom/client";
+import { QueryClient } from "@tanstack/react-query";
+import { createApiClient } from "@rsvp/api-client";
+import { LIBRARY, caseVariables, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
+import { MOCK_HOST_JWT, MOCK_VALID_TOKEN, createContractMock } from "@rsvp/testing/contract-mock";
+import { GuestRsvpScreen } from "../../src/guest/rsvp-screen";
+import { GuestDetailScreen } from "../../src/host/guests/guest-detail-screen";
+import { GuestListScreen } from "../../src/host/guests/guest-list-screen";
+import { HostMessagesScreen } from "../../src/host/guests/messages-screen";
+import { AppProviders } from "../../src/platform/providers";
+
+/** The folder of the Geist faces the app ships (`@expo-google-fonts/geist`), served by Vite (vite.config.ts). */
+declare const __GEIST__: string;
+
+// W6 · evidence harness: ?view=detail|detail-nophone|detail-notpublished|list|messages|rsvp&locale=es-BO|en-US|pt-BR
+// The screens run against the contract simulator with the shared WhatsApp core injected. Sample data only: no real person, phone or link.
+const params = new URLSearchParams(window.location.search);
+const view = params.get("view") ?? "detail";
+const locale = (params.get("locale") ?? "es-BO") as "es-BO" | "en-US";
+for (const [weight, file] of [[400, "400Regular/Geist_400Regular"], [500, "500Medium/Geist_500Medium"], [600, "600SemiBold/Geist_600SemiBold"]] as const) {
+  const face = new FontFace("Geist", `url(${__GEIST__}${file}.ttf)`, { weight: String(weight) });
+  document.fonts.add(face);
+  void face.load();
+}
+document.documentElement.lang = locale;
+// The harness never leaves the page: «Abrir WhatsApp» is handed to a stub (react-native-web's Linking calls window.open).
+window.open = () => null;
+
+const mock = createContractMock({ now: () => new Date(), deadline: view === "rsvp" ? "2026-12-01T03:59:00.000Z" : undefined, webOrigin: "https://done.example", whatsapp: { library: LIBRARY, variables: caseVariables as never, render: renderMessage as never, link: whatsappLink } });
+const ANA = "00000000-0000-4000-8000-000000000101";
+mock.addGuest({ name: locale === "en-US" ? "Ann Parker" : "Ana Pérez", phone: view === "detail-nophone" ? null : "+59170000000", email: view === "detail-nophone" ? "ana@example.com" : null, id: ANA, locale });
+mock.addGuest({ name: "Beto Ramos", email: "beto@example.com", id: "00000000-0000-4000-8000-000000000102" });
+mock.addGuest({ name: "Carla Vega", phone: "+59170000001", id: "00000000-0000-4000-8000-000000000103" });
+mock.addGuest({ name: "Dani Flores", phone: "+59170000002", status: "CONFIRMED", id: "00000000-0000-4000-8000-000000000104" });
+mock.addGuest({ name: "Marta Quispe", token: MOCK_VALID_TOKEN, status: "CONFIRMED", version: 1, id: "00000000-0000-4000-8000-000000000105" });
+const carla = mock.state.guests.get("00000000-0000-4000-8000-000000000103");
+if (carla) carla.whatsappStatus = { status: "OPENED_IN_WHATSAPP", lastCase: "HOST_INVITATION", openedAt: "2026-12-04T22:15:00.000Z" };
+if (view === "detail-notpublished") mock.state.whatsapp.published = false;
+if (view === "messages") {
+  mock.state.whatsapp.templates.set("00000000-0000-4000-8000-000000003001", { id: "00000000-0000-4000-8000-000000003001", case: "HOST_INVITATION", name: locale === "en-US" ? "My invitation" : "Mi invitación", texts: { "es-BO": "¡Hola {nombre}! Te esperamos en {celebracion} el {fecha} a las {hora}. Confirma aquí: {enlace}", "en-US": "Hi {nombre}! We hope to see you at {celebracion} on {fecha} at {hora}. RSVP here: {enlace}" }, version: 1, createdAt: "2026-12-04T12:00:00.000Z", updatedAt: "2026-12-04T12:00:00.000Z" });
+  mock.state.whatsapp.defaults["HOST_INVITATION"] = "own:00000000-0000-4000-8000-000000003001";
+}
+const host = { getAccessToken: async () => (view === "rsvp" ? null : MOCK_HOST_JWT), getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined };
+const client = createApiClient({ baseUrl: "http://gw.test", fetchFn: mock.fetch, tokenStore: host, refreshSession: { refresh: async () => { throw new Error("none"); } } });
+const claims = view === "rsvp" ? { userId: "u-guest", roles: ["GUEST"], organizationIds: [] } : { userId: "u-host", roles: ["HOST"], organizationIds: [] };
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+const noop = () => undefined;
+
+function Harness() {
+  if (view === "list") return <GuestListScreen celebrationId={mock.celebrationId} onNavigate={noop} />;
+  if (view === "messages") return <HostMessagesScreen celebrationId={mock.celebrationId} onNavigate={noop} />;
+  if (view === "rsvp") return <GuestRsvpScreen slug={mock.slug} token={MOCK_VALID_TOKEN} />;
+  return <GuestDetailScreen celebrationId={mock.celebrationId} guestId={ANA} onNavigate={noop} />;
+}
+
+createRoot(document.getElementById("root") as HTMLElement).render(
+  <AppProviders client={client} claims={claims as never} locale={locale} queryClient={queryClient}><Harness /></AppProviders>
+);

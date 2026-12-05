@@ -20,7 +20,6 @@ import { BlockSkeleton, RetryNotice, StatusFilter, TextAction, useGuestsBack } f
  * variables, and the host may write contact details (they write from their own WhatsApp). The preview uses sample data: the real text is
  * the one guest-rsvp confirms when WhatsApp opens.
  */
-export const HOST_MESSAGES_PATH = "/invitados/mensajes";
 
 type Draft = { readonly id: string | null; readonly version: number; readonly name: string; readonly texts: Readonly<Record<MessageLocale, string>> };
 /** The sample values of the preview (never a real guest's data); `{enlace}` is shown masked, as guest-rsvp shows it. */

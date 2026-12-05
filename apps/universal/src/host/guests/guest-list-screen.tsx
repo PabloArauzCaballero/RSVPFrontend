@@ -13,7 +13,6 @@ import { lastPageOffset } from "./paging";
 import { notYetListed } from "./recent-guests";
 import { RowEmailFooter, SelectBox, SelectionBar, SendEmailSheet } from "./email-invites-ui";
 import { GuestWhatsappPicker, WhatsappQueueSheet, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
-import { HOST_MESSAGES_PATH } from "./messages-screen";
 
 
 /** C19 · Guest list: server-side search, status filter and paging, so 500 guests stay as light as 5 (REQ-F16-01). */
@@ -169,10 +168,16 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
           <ActionButton icon="invitation" variant="secondary" label={t("guests.email.action")} onPress={() => { setSentNote(null); setSheet({ target: null }); }} testID="send-email" />
         </View>
       )}
-      {empty || !summary || summary.pending === 0 ? null : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-queue-actions">
-          <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.invite")} onPress={() => setQueue("HOST_INVITATION")} testID="whatsapp-queue-invite" />
-          <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.remind")} onPress={() => setQueue("HOST_REMINDER")} testID="whatsapp-queue-remind" />
+      {empty ? null : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-actions">
+          {summary && summary.pending > 0 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-queue-actions">
+              <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.invite")} onPress={() => setQueue("HOST_INVITATION")} testID="whatsapp-queue-invite" />
+              <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.remind")} onPress={() => setQueue("HOST_REMINDER")} testID="whatsapp-queue-remind" />
+            </View>
+          ) : null}
+          {/* W6-3 · the host's WhatsApp messages, next to the actions that use them. */}
+          <TextAction label={t("hostMessages.messages.entry")} onPress={go(HOST_ROUTES.guestMessages)} testID="guest-messages" />
         </View>
       )}
       {chatProblem ? (
@@ -261,8 +266,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[
           { key: "import", label: t("guests.list.import"), onPress: go(HOST_ROUTES.guestImport, celebration.id) },
           { key: "groups", label: t("guests.list.groups"), onPress: go(HOST_ROUTES.guestGroups, celebration.id) },
-          { key: "settings", label: t("guests.list.settings"), testID: "guest-settings", onPress: go(GUEST_SETTINGS_PATH, celebration.id) },
-          { key: "messages", label: t("hostMessages.messages.entry"), testID: "guest-messages", onPress: go(HOST_MESSAGES_PATH, celebration.id) }
+          { key: "settings", label: t("guests.list.settings"), testID: "guest-settings", onPress: go(GUEST_SETTINGS_PATH, celebration.id) }
         ]} />
       )}>
       {({ celebration }) => <ListBody celebrationId={celebration.id} timeZone={celebration.timeZone} onNavigate={props.onNavigate} />}
