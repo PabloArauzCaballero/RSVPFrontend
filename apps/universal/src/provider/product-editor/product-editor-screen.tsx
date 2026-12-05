@@ -14,7 +14,7 @@ import { formatMinor } from "@rsvp/i18n";
 import { parseMinor } from "../../host/gifts/money";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { portalRedirectUrl } from "../../platform/partner-link";
-import { ActionButton, EmptyState, Notice, ScreenActions, Section, SuccessNote, useStyles, type ScreenBack } from "../../host/ui";
+import { ActionButton, EmptyState, Notice, ScreenActions, Section, SuccessNote, useScreenActionsInHeader, useStyles, type ScreenBack } from "../../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "../errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader } from "../frame";
 import { RowsSkeleton } from "../parts";
@@ -98,11 +98,7 @@ interface EditorProps { readonly provider: Provider; readonly listingId: string 
  * the guest sees it. Each step saves only its own fields (PATCH with If-Match = the loaded version); a 409 reloads the sheet and keeps
  * what was typed in the open step. A new product is created on Básico (POST with one Idempotency-Key per draft), because photos need it.
  */
-/** The width from which a screen's actions sit in its header (`ACTIONS_IN_HEADER` of host/shell.tsx). */
-const ACTIONS_IN_HEADER_WIDTH = 960;
-
 function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyChange }: EditorProps): ReactNode {
-  const { width: windowWidth } = useWindowDimensions();
   const t = useT();
   const styles = useStyles();
   const locale = useLocale();
@@ -258,8 +254,8 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   })();
 
   const back = previousStep(step);
-  // From this width `ScreenActions` sits in the header (`ACTIONS_IN_HEADER` of host/shell.tsx), where «Atrás» covers nothing.
-  const backInHeader = windowWidth >= ACTIONS_IN_HEADER_WIDTH;
+  // Where the shell draws `ScreenActions` (its header from `ACTIONS_IN_HEADER`), «Atrás» sits beside them and covers nothing.
+  const backInHeader = useScreenActionsInHeader();
   const backButton = !creating && back ? <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" /> : null;
   return (
     <View style={{ gap: spacing[5] }}>
