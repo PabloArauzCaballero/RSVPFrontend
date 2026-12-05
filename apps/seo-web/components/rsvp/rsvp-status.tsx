@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCelebrationDate } from '@rsvp/i18n/format';
+import { formatCelebrationDate, timeZoneName } from '@rsvp/i18n/format';
 import type { GuestLocale, Translate } from '@rsvp/i18n/server';
 import type { GuestCover, HostContact } from '@rsvp/celebration-theme';
 import { nearCountdown, type Countdown as CountdownValue, type RsvpState } from '@rsvp/query-hooks';
@@ -139,7 +139,7 @@ export function Countdown({ deadline, t }: { deadline: string | null; t: Transla
 
 export function DeadlineLine({ state, locale, t }: { state: RsvpState; locale: GuestLocale; t: Translate }): ReactNode {
   if (!state.deadline) return <p className="rsvp-hint">{t('rsvp.invite.deadlineNone')}</p>;
-  return <p className="rsvp-hint">{t('rsvp.invite.deadlineOpen', { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), timeZone: state.timeZone })}</p>;
+  return <p className="rsvp-hint">{t('rsvp.invite.deadlineOpen', { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), zone: timeZoneName(state.timeZone, locale) })}</p>;
 }
 
 const CHIP_TONE = { CONFIRMED: 'yes', DECLINED: 'no', PENDING: 'wait' } as const;
@@ -178,7 +178,7 @@ export function ClosedView({ info, state, cover, hosts, contact, locale, t, chil
   const deadline = info.deadline ?? state?.deadline ?? undefined;
   const timeZone = info.timeZone ?? state?.timeZone;
   const when = info.deadlineLocal ?? (deadline && timeZone ? formatCelebrationDate(deadline, { locale, timeZone }) : undefined);
-  const lead = when && timeZone ? t('rsvp.invite.closedOn', { date: when, timeZone }) : t('rsvp.invite.closedGeneric');
+  const lead = when && timeZone ? t('rsvp.invite.closedOn', { date: when, zone: timeZoneName(timeZone, locale) }) : t('rsvp.invite.closedGeneric');
   return (
     <GuestState id="rsvp-closed-title" cover={cover} art={<DeadlineClosedArt className="state__art" />} title={t('rsvp.invite.closedTitle')} body={`${lead} ${t('rsvp.invite.closedHelp')}`}>
       <HostContactLines contact={contact} hosts={hosts} locale={locale} t={t} />

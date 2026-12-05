@@ -8,7 +8,7 @@ import { guestCover, readContent, type HostContact, type PublicCelebrationView }
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
 import { rsvpSchema, unregisteredRsvpSchema } from "@rsvp/forms";
-import { joinList, formatCelebrationDate, type GuestLocale, type Translate } from "@rsvp/i18n";
+import { joinList, formatCelebrationDate, timeZoneName, type GuestLocale, type Translate } from "@rsvp/i18n";
 import {
   classifyRsvpError, guestVisible, nearCountdown, newIdempotencyKey, rsvpFailureNotice, rsvpIssueKeys, rsvpScreenFor, rsvpSubmitKey, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type Countdown as CountdownValue, type RsvpFailure, type RsvpState
@@ -87,7 +87,7 @@ function DeadlineLine({ state }: { readonly state: RsvpState }): ReactNode {
   const t = useT();
   const locale = useGuestLocale();
   if (!state.deadline) return <Text style={styles.muted}>{t("rsvp.invite.deadlineNone")}</Text>;
-  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), timeZone: state.timeZone })}</Text>;
+  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), zone: timeZoneName(state.timeZone, locale) })}</Text>;
 }
 
 function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
@@ -129,7 +129,7 @@ function Closed({ info, state, cover, hosts, contact, children }: { readonly inf
   const deadline = info.deadline ?? state?.deadline ?? undefined;
   const timeZone = info.timeZone ?? state?.timeZone;
   const when = info.deadlineLocal ?? (deadline && timeZone ? formatCelebrationDate(deadline, { locale, timeZone }) : undefined);
-  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, timeZone }) : t("rsvp.invite.closedGeneric");
+  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, zone: timeZoneName(timeZone, locale) }) : t("rsvp.invite.closedGeneric");
   return (
     <LinkState illustration="deadlineClosed" frame={cover} title={t("rsvp.invite.closedTitle")} body={`${lead} ${t("rsvp.invite.closedHelp")}`}>
       <HostContactLines hosts={hosts} contact={contact} />
@@ -363,7 +363,8 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
         </View>
         {receipt.link ? (
           <View style={{ gap: spacing[3] }}>
-            <Field label={t("rsvp.invite.open.linkLabel")} value={receipt.link} onChange={() => undefined} />
+            {/* V31: the link is to keep, not to type: read only (the web uses `readOnly`), in the face for data. */}
+            <Field label={t("rsvp.invite.open.linkLabel")} value={receipt.link} onChange={() => undefined} editable={false} mono testID="rsvp-personal-link" />
             <ActionButton icon="copy" label={t("rsvp.invite.open.copyLink")} onPress={() => { void copyText(receipt.link ?? "").then(setCopied); }} testID="rsvp-copy-link" />
             {copied ? <Notice kind="success">{t("rsvp.invite.open.copied")}</Notice> : null}
           </View>
@@ -381,8 +382,8 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
         <Text style={styles.body}>{t("rsvp.invite.open.lead")}</Text>
       </View>
       <View style={{ gap: spacing[5] }}>
-        <Field label={t("rsvp.invite.open.name")} value={draft.name} onChange={(name) => change({ name })} error={errors.name} testID="rsvp-name" />
-        <Field label={t("rsvp.invite.open.email")} keyboardType="email-address" help={t("rsvp.invite.open.emailHelp")} value={draft.email} onChange={(email) => change({ email })} error={errors.email} testID="rsvp-email" />
+        <Field label={t("rsvp.invite.open.name")} value={draft.name} onChange={(name) => change({ name })} error={errors.name} autoComplete="name" textContentType="name" autoCapitalize="words" testID="rsvp-name" />
+        <Field label={t("rsvp.invite.open.email")} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" help={t("rsvp.invite.open.emailHelp")} value={draft.email} onChange={(email) => change({ email })} error={errors.email} testID="rsvp-email" />
         <CompanionsStepper value={draft.requestedCompanions} onChange={(requestedCompanions) => change({ requestedCompanions })} allowed={undefined} error={errors.requestedCompanions} />
         <ExtrasFields dietaryNotes={draft.dietaryNotes} message={draft.message} onChange={change} errors={errors} />
         <Checkbox label={t("rsvp.invite.open.consent")} value={draft.consent} onChange={(consent) => change({ consent })} />
