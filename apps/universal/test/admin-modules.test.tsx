@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CategoriesScreen, GeographyScreen } from "../src/admin/catalog";
+import { CategoriesScreen, GeographyScreen, inRange, parseCoordinate } from "../src/admin/catalog";
 import { MetricsScreen, OrganizationsScreen, UsersScreen } from "../src/admin/insight";
 import { ModerationScreen, VerificationScreen } from "../src/admin/queues";
 import { DashboardScreen } from "../src/admin/other-screens";
@@ -45,6 +45,14 @@ describe("REQ-F14-03 · verification queue", () => {
     renderApp(<VerificationScreen onNavigate={navigate} />, client, ADMIN);
     expect(await screen.findByText(/^Loza del catálogo · La Paz · /)).toBeTruthy();
     expect(screen.queryByText(/TABLEWARE/)).toBeNull();
+  });
+
+  it("names each row's city as the catalog's geography does, never its code (V90); an unknown code stays as it comes", async () => {
+    const { client } = fakeClient({ ...queue([{ ...PROVIDERS[0], city: "santa-cruz" }, { ...PROVIDERS[1], city: "pueblo-nuevo" }]), "GET /providers/geo": () => ({ country: "BO", items: [{ slug: "santa-cruz", name: "Santa Cruz de la Sierra", department: "Santa Cruz", departmentCode: "SC" }] }) });
+    renderApp(<VerificationScreen onNavigate={navigate} />, client, ADMIN);
+    expect(await screen.findByText(/ · Santa Cruz de la Sierra · /)).toBeTruthy();
+    expect(screen.queryByText(/ · santa-cruz · /)).toBeNull();
+    expect(screen.getByText(/ · pueblo-nuevo · /)).toBeTruthy();
   });
 
   it("rejecting needs a reason: empty is refused in place, then the reason is sent", async () => {
@@ -132,7 +140,9 @@ describe("REQ-F14-04 · moderation of microsites and external gifts", () => {
     first.unmount();
     const missing = fakeClient({});
     renderApp(<ModerationScreen onNavigate={navigate} />, missing.client, ADMIN);
-    expect(await screen.findByText(/todavía no está disponible en el servidor/)).toBeTruthy();
+    // V86 · a 404 says the item may no longer exist, never that a «module is not available on the server».
+    expect(await screen.findByText("No encontramos lo que buscas: puede que ya no exista. Recarga la lista.")).toBeTruthy();
+    expect(screen.queryByText(/módulo|servidor/)).toBeNull();
   });
 });
 
@@ -217,6 +227,30 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ kind: "CITY", parentCode: "SC", names: { "es-BO": "Santa Cruz" }, latitude: -17.78, longitude: -63.18 });
   });
 
+  it("V84 · a coordinate reads as a phone types it: decimal comma, typographic minus; garbage is not a number", () => {
+    expect(parseCoordinate("-17,7833")).toBe(-17.7833);
+    expect(parseCoordinate(" \u221263.1821 ")).toBe(-63.1821);
+    expect(parseCoordinate("-16.5")).toBe(-16.5);
+    for (const wrong of ["", "abc", "1,2,3", "-", "1e2", "--1"]) expect(Number.isNaN(parseCoordinate(wrong))).toBe(true);
+    expect(inRange("-17,78", 90)).toBe(true);
+    expect(inRange("200", 90)).toBe(false);
+  });
+
+  it("V84 · on the web the coordinate fields are plain text (the iPhone's decimal pad has no minus); a comma is saved as a point", async () => {
+    const { client, calls } = fakeClient({ "GET /providers/admin/geography": () => ({ items: [{ code: "BO", kind: "COUNTRY", parentCode: null, names: { "es-BO": "Bolivia" }, active: true }, { code: "SC", kind: "REGION", parentCode: "BO", names: { "es-BO": "Santa Cruz (departamento)" }, active: true }] }), "PUT /providers/admin/geography/santa-cruz": (call) => call.body });
+    renderApp(<GeographyScreen onNavigate={navigate} />, client, ADMIN);
+    await screen.findByRole("button", { name: "Editar Bolivia" });
+    fireEvent.click(screen.getByTestId("new-geo"));
+    for (const id of ["geo-latitude", "geo-longitude"]) expect(screen.getByTestId(id).getAttribute("inputmode")).toBeNull();
+    expect(screen.getByText(/punto o coma para los decimales/)).toBeTruthy();
+    type("Nombre en Español", "Santa Cruz");
+    type("Código", "santa-cruz");
+    fireEvent.change(screen.getByLabelText("Pertenece a"), { target: { value: "SC" } });
+    type("Latitud", "-17,7833"); type("Longitud", "\u221263,1821");
+    fireEvent.click(screen.getByTestId("save-geo"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ latitude: -17.7833, longitude: -63.1821 }));
+  });
+
   it("geography: a city's coordinates can be marked on the map (the numbers stay as the exact alternative)", async () => {
     const { client, calls } = fakeClient({ "GET /providers/admin/geography": () => ({ items: [{ code: "BO", kind: "COUNTRY", parentCode: null, names: { "es-BO": "Bolivia" }, active: true }, { code: "SC", kind: "REGION", parentCode: "BO", names: { "es-BO": "Santa Cruz (departamento)" }, active: true }] }), "PUT /providers/admin/geography/santa-cruz": (call) => call.body });
     renderApp(<GeographyScreen onNavigate={navigate} />, client, ADMIN);
@@ -250,7 +284,9 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     const { client, calls } = fakeClient({ "GET /identity/admin/users": () => ({ items: [{ id: "u-1", email: "ana@example.com", roles: ["HOST"], status: "ACTIVE", createdAt: "2026-10-01T12:00:00Z" }] }) });
     renderApp(<UsersScreen onNavigate={navigate} />, client, ADMIN);
     expect(await screen.findByText("ana@example.com")).toBeTruthy();
-    expect(screen.getByText("HOST")).toBeTruthy();
+    // V81 · roles in words, never the contract's code.
+    expect(screen.getByText("Anfitrión")).toBeTruthy();
+    expect(screen.queryByText("HOST")).toBeNull();
     type("Buscar usuario", "ana");
     fireEvent.click(screen.getByTestId("users-search-go"));
     await waitFor(() => expect(calls.length).toBe(2));
@@ -262,24 +298,34 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     expect(await screen.findByTestId("admin-retry")).toBeTruthy();
   });
 
-  it("organizations: looks one up by id through the published endpoint, even when the list is missing", async () => {
-    const org = { id: "11111111-1111-4111-8111-111111111111", name: "Eventos Andinos", ownerUserId: "u-9", members: [{ userId: "u-9", role: "PLANNER" }] };
-    const { client } = fakeClient({ [`GET /identity/organizations/${org.id}`]: () => org });
-    renderApp(<OrganizationsScreen onNavigate={navigate} />, client, ADMIN);
-    type("Identificador de la organización", org.id);
-    fireEvent.click(screen.getByTestId("org-lookup"));
-    expect(await screen.findByText("Eventos Andinos")).toBeTruthy();
-    expect(screen.getByText("u-9 · PLANNER")).toBeTruthy();
-    expect(screen.getByTestId("admin-retry")).toBeTruthy();
-  });
-
-  it("organizations: lists and shows 404 on a lookup that does not exist", async () => {
-    const { client } = fakeClient({ "GET /identity/admin/organizations": () => ({ items: [{ id: "o-1", name: "Bodas La Paz", ownerUserId: "u-1", members: [] }] }) });
+  it("organizations: every organization with its owner and members by e-mail and role in words, never an id (V82)", async () => {
+    const owner = "11111111-1111-4111-8111-111111111111";
+    const member = "22222222-2222-4222-8222-222222222222";
+    const { client, calls } = fakeClient({ "GET /identity/admin/organizations": () => ({ items: [{ id: "o-1", name: "Bodas La Paz", ownerUserId: owner, members: [{ userId: owner, email: "ana@bodas.bo", role: "PLANNER" }, { userId: member, email: "luis@bodas.bo", role: "HOST" }] }] }) });
     renderApp(<OrganizationsScreen onNavigate={navigate} />, client, ADMIN);
     expect(await screen.findByText("Bodas La Paz")).toBeTruthy();
-    type("Identificador de la organización", "nope");
-    fireEvent.click(screen.getByTestId("org-lookup"));
-    expect(await screen.findByText(/todavía no está disponible en el servidor/)).toBeTruthy();
+    expect(screen.getByText("Responsable: ana@bodas.bo · Miembros: 2")).toBeTruthy();
+    expect(screen.getByText("ana@bodas.bo · Organizador")).toBeTruthy();
+    expect(screen.getByText("luis@bodas.bo · Anfitrión")).toBeTruthy();
+    expect(screen.getByTestId("organization-o-1").textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    // Nothing asks for an organization's id: the admin list already holds every organization.
+    expect(screen.queryByTestId("org-lookup")).toBeNull();
+    expect(calls.map((call) => call.path)).toEqual(["/identity/admin/organizations"]);
+  });
+
+  it("organizations: a member without e-mail reads as such, and a missing list offers a retry", async () => {
+    const { client } = fakeClient({ "GET /identity/admin/organizations": () => ({ items: [{ id: "o-1", name: "Eventos Andinos", ownerUserId: "u-9", members: [{ userId: "u-9", role: "PLANNER" }] }] }) });
+    const first = renderApp(<OrganizationsScreen onNavigate={navigate} />, client, ADMIN);
+    expect(await screen.findByText("Responsable: Cuenta sin correo · Miembros: 1")).toBeTruthy();
+    expect(screen.getByText("Cuenta sin correo · Organizador")).toBeTruthy();
+    expect(screen.queryByText(/u-9/)).toBeNull();
+    first.unmount();
+    // The owner is a member by contract; if the list lacks them, the card says the data is missing, not that the account has no e-mail.
+    const orphan = renderApp(<OrganizationsScreen onNavigate={navigate} />, fakeClient({ "GET /identity/admin/organizations": () => ({ items: [{ id: "o-2", name: "Sin dueño", ownerUserId: "u-8", members: [] }] }) }).client, ADMIN);
+    expect(await screen.findByText("Responsable no encontrado en la lista · Miembros: 0")).toBeTruthy();
+    orphan.unmount();
+    renderApp(<OrganizationsScreen onNavigate={navigate} />, fakeClient({}).client, ADMIN);
+    expect(await screen.findByTestId("admin-retry")).toBeTruthy();
   });
 });
 
@@ -299,7 +345,7 @@ describe("E1 · platform summary on the dashboard", () => {
     expect(screen.getByLabelText("Leads válidos (30 días): 12")).toBeTruthy();
     expect(screen.getByLabelText("Reservas confirmadas: 5")).toBeTruthy();
     expect(await screen.findByLabelText("Cuentas: 25")).toBeTruthy();
-    expect(screen.getByLabelText("Cuentas con rol HOST: 20")).toBeTruthy();
+    expect(screen.getByLabelText("Cuentas con el rol de Anfitrión: 20")).toBeTruthy();
     expect(screen.getByLabelText("Organizaciones: 3")).toBeTruthy();
     expect(calls.filter((call) => call.path.endsWith("/summary")).map((call) => call.path).sort()).toEqual(["/identity/admin/summary", "/providers/admin/summary"]);
   });

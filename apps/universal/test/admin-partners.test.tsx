@@ -89,9 +89,11 @@ describe("A24 · Partners tab", () => {
     const list = await screen.findByRole("list", { name: "Partners" });
     const row = within(within(list).getByRole("listitem"));
     expect(await row.findByText("ana@sol.bo")).toBeTruthy();
-    for (const value of ["Flores Sol", "/p/flores-sol", "Backoffice", "Verificado", "KYP por vencer", "Flores · La Paz", "Gratis", "3 ofertas", /^Alta: /, /^Mod: /]) {
+    for (const value of ["Flores Sol", "/p/flores-sol", "Backoffice", "Verificado", "Documentos por vencer", "Flores · La Paz", "Gratis", "3 ofertas", /^Alta: /, /^Mod: /]) {
       expect(row.getByText(value)).toBeTruthy();
     }
+    // V85 · the name and the page link are tap targets of 44 pt, not the height of their text.
+    for (const target of ["partner-open-p-1", "partner-microsite-link-p-1"]) expect(parseFloat(getComputedStyle(screen.getByTestId(target)).minHeight)).toBeGreaterThanOrEqual(44);
     expect(screen.getByTestId("partners-total").textContent).toBe("1 partner");
     expect(sent(calls, "GET", "/identity/admin/users").map((call) => call.url)).toEqual([`/identity/admin/users?ids=${OWNER.id}&page=0&size=1`]);
     expect(screen.getByRole("button", { name: "Alta, descendente" }).getAttribute("aria-pressed")).toBe("true");
@@ -180,16 +182,16 @@ describe("A24 · Partners tab", () => {
     expect(filtersFromParams(paramsFromFilters({ page: 1, pageSize: 50, sort: "-kypStatus" }))).toEqual({ page: 1, pageSize: 50, sort: "-kypStatus" });
   });
 
-  it("the row menu offers every action; with EXPO_PUBLIC_PARTNER_OWNER_CHANGE off, changing the owner is visible but disabled; suspending asks for a reason", async () => {
+  it("the row menu offers every action; with EXPO_PUBLIC_PARTNER_OWNER_CHANGE off, changing the owner is not offered (V89); suspending asks for a reason", async () => {
     vi.stubEnv("EXPO_PUBLIC_PARTNER_OWNER_CHANGE", "false");
     const { client, calls } = fakeClient(base({ "POST /providers/admin/partners/p-1/suspend": () => ({ ...DETAIL, status: "SUSPENDED" }) }));
     renderApp(<Harness />, client, ADMIN);
     fireEvent.click(await screen.findByTestId("partner-menu-p-1"));
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Ver detalle", "Editar", "Suspender", "Completar KYP", "Revisar documentos", "Ver micrositio", "Copiar ID", "Cambiar dueño · Disponible cuando exista la revocación de roles (F4)"]);
-    expect(screen.getByTestId("partner-owner-p-1").getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(screen.getByTestId("partner-owner-p-1"));
-    expect(screen.queryByText("Cambiar el dueño de Flores Sol")).toBeNull();
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Ver detalle", "Editar", "Suspender", "Completar documentos", "Revisar documentos", "Ver micrositio", "Copiar ID"]);
+    // V89 · no item names an internal phase («F4»): an action the platform cannot run is simply not in the menu.
+    expect(screen.queryByTestId("partner-owner-p-1")).toBeNull();
+    expect(within(menu).queryByText(/F4|revocación/)).toBeNull();
     fireEvent.click(screen.getByTestId("partner-suspend-p-1"));
     expect(await screen.findByText("Suspender a Flores Sol")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Suspender" }));
@@ -284,7 +286,7 @@ describe("A24 · «Crear partner» dialog", () => {
     renderApp(<Harness />, client, ADMIN);
     fireEvent.click(await screen.findByTestId("draft-continue-i-1"));
     await screen.findByDisplayValue("Flores Sol");
-    for (const label of ["Paso 3 de 6: Contacto", "Paso 4 de 6: Cobertura", "Paso 5 de 6: KYP", "Paso 6 de 6: Resumen"]) {
+    for (const label of ["Paso 3 de 6: Contacto", "Paso 4 de 6: Cobertura", "Paso 5 de 6: Documentos", "Paso 6 de 6: Resumen"]) {
       await advanceTo(label);
     }
     expect(sent(calls, "PATCH", "/providers/admin/intakes/i-1").map((call) => Object.keys(call.body as object))).toEqual([["identity"], ["contact"], ["coverage"], ["kyp", "representativeInRegistration"]]);
@@ -304,7 +306,7 @@ describe("A24 · «Crear partner» dialog", () => {
     next();
     expect(await screen.findByText("Marca la casilla para confirmar que revisaste los documentos.")).toBeTruthy();
     expect(order).toEqual([]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     // A double press sends one sequence (useSingleFlightGate).
     act(() => { next(); next(); });
     const created = await screen.findByTestId("partner-created");
@@ -322,7 +324,7 @@ describe("A24 · «Crear partner» dialog", () => {
       "PUT /identity/users/11111111-1111-1111-1111-111111111111/roles/PROVIDER": () => new HttpFailure(503, { code: "UNAVAILABLE" }),
       "POST /providers/admin/intakes/i-1/commit": () => DETAIL
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     next();
     expect(await screen.findByText("No se pudo dar el rol PROVIDER al dueño, así que el partner no se creó. Vuelve a intentarlo.")).toBeTruthy();
     expect(sent(calls, "POST", "/providers/admin/intakes/i-1/commit")).toHaveLength(0);
@@ -334,9 +336,9 @@ describe("A24 · «Crear partner» dialog", () => {
       "PUT /identity/users/11111111-1111-1111-1111-111111111111/roles/PROVIDER": () => OWNER,
       "POST /providers/admin/intakes/i-1/commit": () => new HttpFailure(422, { code: "KYP_INCOMPLETE", details: { missing: ["kyp.nit", "documents.POWER_OF_ATTORNEY"] } })
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     next();
-    await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: KYP"));
+    await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: Documentos"));
     expect(screen.getByText("Hay 2 datos por corregir. Te llevamos al primer paso donde están.")).toBeTruthy();
     expect(screen.getByText("Falta o no es válido: revísalo.")).toBeTruthy();
     expect((screen.getByLabelText("NIT") as HTMLInputElement).value).toBe("1234567");
@@ -474,7 +476,7 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     renderApp(<Harness />, client, ADMIN);
     fireEvent.click(await screen.findByTestId("draft-continue-i-1"));
     await screen.findByDisplayValue("Flores Sol");
-    for (const label of ["Paso 3 de 6: Contacto", "Paso 4 de 6: Cobertura", "Paso 5 de 6: KYP"]) {
+    for (const label of ["Paso 3 de 6: Contacto", "Paso 4 de 6: Cobertura", "Paso 5 de 6: Documentos"]) {
       await advanceTo(label);
     }
     return calls;
@@ -488,7 +490,7 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     next();
     // Held once on step 5 to read the warning.
     const notice = await screen.findByTestId("nit-in-use");
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: KYP");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: Documentos");
     expect(within(notice).getByText("Este NIT ya lo usa otro partner:")).toBeTruthy();
     fireEvent.click(within(notice).getByTestId("nit-in-use-p-9"));
     expect(await screen.findByText("Flores del Valle (/p/flores-valle)")).toBeTruthy();
@@ -498,7 +500,7 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     next();
     await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 6 de 6: Resumen"));
     expect(within(screen.getByTestId("partner-summary")).getByTestId("nit-in-use")).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     next();
     expect(await screen.findByText("Marca la casilla para continuar con un NIT que ya está en uso.")).toBeTruthy();
     expect(sent(calls, "POST", "/providers/admin/intakes/i-1/commit")).toHaveLength(0);
@@ -517,7 +519,7 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 6 de 6: Resumen"));
     expect(screen.queryByTestId("nit-in-use")).toBeNull();
     expect(screen.queryByRole("checkbox", { name: ACK })).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     next();
     await screen.findByTestId("partner-created");
     expect(sent(calls, "POST", "/providers/admin/intakes/i-1/commit")[0]?.body).toEqual({ confirmReviewed: true });
@@ -531,9 +533,9 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     }, (body) => ({ ...COMPLETE_INTAKE, ...body, fieldErrors: EMPTY_ERRORS }));
     next();
     await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 6 de 6: Resumen"));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos KYP" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo que revisé los documentos de identidad" }));
     next();
-    await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: KYP"));
+    await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Paso 5 de 6: Documentos"));
     expect(within(screen.getByTestId("nit-in-use")).getByText("Flores del Valle (/p/flores-valle)")).toBeTruthy();
     expect(screen.queryByText("Otra persona ya resolvió este elemento. Recarga la lista para ver el estado actual.")).toBeNull();
     next();
@@ -553,7 +555,7 @@ describe("A24 · duplicate NIT (warnings.nitInUse, 409 NIT_IN_USE)", () => {
     fireEvent.click(await screen.findByTestId("partner-menu-p-1"));
     fireEvent.click(await screen.findByTestId("partner-edit-p-1"));
     await screen.findByTestId("partner-wizard");
-    for (const label of ["Paso 2 de 4: Contacto", "Paso 3 de 4: Cobertura", "Paso 4 de 4: KYP"]) {
+    for (const label of ["Paso 2 de 4: Contacto", "Paso 3 de 4: Cobertura", "Paso 4 de 4: Documentos"]) {
       next();
       await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(label));
     }

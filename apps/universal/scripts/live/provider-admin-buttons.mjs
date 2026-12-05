@@ -930,10 +930,10 @@ async function admin() {
       await openGrantMenu(page, `grant-PLANNER-${target.id}`); await id(page, `grant-PLANNER-${target.id}`).waitFor();
       const puts = counter(page, "PUT", /roles\//);
       await click(page, `grant-PLANNER-${target.id}`);
-      await dialogButton(page, `¿Dar el rol PLANNER a ${target.email}?`, "Cancelar").click(); await sleep(300);
+      await dialogButton(page, `¿Dar el rol de Organizador a ${target.email}?`, "Cancelar").click(); await sleep(300);
       assert.equal(puts.length, 0);
       await click(page, `grant-PLANNER-${target.id}`);
-      await dialogButton(page, `¿Dar el rol PLANNER a ${target.email}?`, "Dar rol PLANNER").last().click();
+      await dialogButton(page, `¿Dar el rol de Organizador a ${target.email}?`, "Dar el rol de Organizador").last().click();
       await text(page, "Rol otorgado.").waitFor();
       assert.equal(puts.length, 1);
       assert.deepEqual((await rolesOf()).sort(), ["HOST", "PLANNER"]);
@@ -943,7 +943,7 @@ async function admin() {
     });
     await step("Usuarios", "grant-{ROLE}-{id}", "ERROR red caida", async () => {
       await click(page, `grant-PROVIDER-${target.id}`);
-      await offline(page, /roles\/PROVIDER/, async () => { await dialogButton(page, `¿Dar el rol PROVIDER a ${target.email}?`, "Dar rol PROVIDER").last().click(); await text(page, /No hay conexión con el servidor/).waitFor(); });
+      await offline(page, /roles\/PROVIDER/, async () => { await dialogButton(page, `¿Dar el rol de Proveedor a ${target.email}?`, "Dar el rol de Proveedor").last().click(); await text(page, /No hay conexión con el servidor/).waitFor(); });
       assert.ok(!(await rolesOf()).includes("PROVIDER"));
       return "aviso; GET: sin PROVIDER";
     });
@@ -1099,12 +1099,16 @@ async function admin() {
       return `GET total=${api.total}, ${api.items.length} partners`;
     });
     await go(page, "/admin/organizaciones");
-    await id(page, "org-lookup").waitFor();
-    await step("Organizaciones", "org-lookup", "ERROR 404 id inexistente y LIMITE id vacio deshabilitado", async () => {
-      assert.equal(await isDisabled(id(page, "org-lookup")), true);
-      await fill(page, "org-id", "00000000-0000-0000-0000-000000000000"); await click(page, "org-lookup");
-      await text(page, /ya no existe|no está disponible/).waitFor();
-      return "GET /identity/organizations/{id} 404 -> mensaje; vacio deshabilitado";
+    await step("Organizaciones", "(lista)", "VALIDO responsable y miembros por correo, nunca por id (V82)", async () => {
+      const api = (await http("GET", "/identity/admin/organizations", { token: adminToken })).json;
+      if (api.items.length === 0) { await text(page, /Todavía no hay organizaciones/).waitFor(); return "GET /identity/admin/organizations: 0 -> vacio"; }
+      const first = api.items[0];
+      const owner = first.members.find((member) => member.userId === first.ownerUserId);
+      await text(page, new RegExp(`Responsable: ${(owner?.email ?? "Cuenta sin correo").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`)).first().waitFor();
+      const shown = await page.locator("body").innerText();
+      assert.ok(!shown.includes(first.ownerUserId), "el id del responsable aparece en pantalla");
+      assert.equal(await id(page, "org-lookup").count(), 0);
+      return `GET /identity/admin/organizations ${api.items.length} -> correos; sin campo de id`;
     });
     blocked("Organizaciones", "crear organizacion / agregar miembro", "BRECHA-UI", "identity tiene POST /organizations y /organizations/{id}/members, pero son acciones del anfitrion/planner (no del admin de plataforma); la pantalla admin es de consulta");
     await go(page, "/admin");
@@ -1130,7 +1134,9 @@ async function admin() {
       return "aviso + reintento; HOST -> 403";
     });
     await step("Operacion", "(salud)", "ERROR template-media caido se reporta como 'no disponible', no rompe la pantalla", async () => {
-      await text(page, /template-media-service: .*(no responde|caído|no disponible|Sin respuesta)/i).waitFor().catch(async () => { assert.match(await page.locator("body").innerText(), /template-media-service/); });
+      // V91 · the service is named by what it serves, never by its container name.
+      await text(page, /Plantillas, fotos y música: No responde/).waitFor();
+      assert.doesNotMatch(await page.locator("body").innerText(), /-service/);
       return "estado del servicio visible";
     });
   }

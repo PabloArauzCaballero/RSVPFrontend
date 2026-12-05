@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View, type KeyboardTypeOptions } from "react-native";
 import { supportedLocales } from "@rsvp/i18n";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Chip, PressFeedback, useColors } from "@rsvp/ui";
@@ -162,7 +162,17 @@ function GeographyHeader({ onNew }: { readonly onNew: () => void }): null {
 
 const KINDS: readonly GeoKind[] = ["REGION", "CITY"];
 const KIND_ORDER: Readonly<Record<GeoKind, number>> = { COUNTRY: 0, REGION: 1, CITY: 2 };
-export const inRange = (value: string, limit: number): boolean => value.trim() !== "" && Number.isFinite(Number(value)) && Math.abs(Number(value)) <= limit;
+/**
+ * V84 · a coordinate as a person types it on a phone: a decimal comma («-17,78») or point, and the typographic minus some keyboards insert.
+ * Anything else (letters, two separators) is not a number.
+ */
+export const parseCoordinate = (value: string): number => {
+  const clean = value.trim().replace(/[\u2212\u2013]/g, "-").replace(",", ".");
+  return clean === "" || !/^[-+]?\d+(\.\d+)?$/.test(clean) ? Number.NaN : Number(clean);
+};
+export const inRange = (value: string, limit: number): boolean => { const number = parseCoordinate(value); return Number.isFinite(number) && Math.abs(number) <= limit; };
+/** The iPhone's decimal pad has no minus sign and Bolivia is south and west of zero: iOS gets numbers with punctuation, Android its numeric pad (which has the minus); the web, a plain text field. */
+const COORDINATE_KEYBOARD = Platform.select<KeyboardTypeOptions>({ android: "numeric", default: "numbers-and-punctuation" });
 
 export function GeoEditor({ initial, places, onClose, onSaved }: { readonly initial: GeoEntry | null; readonly places: readonly GeoEntry[]; readonly onClose: () => void; readonly onSaved: () => void }): ReactNode {
   const t = useT();
@@ -194,7 +204,7 @@ export function GeoEditor({ initial, places, onClose, onSaved }: { readonly init
     if (readOnly) return;
     if (!codeOk || Object.keys(cleanNames).length === 0 || !parent.trim() || !coordsOk) { setInvalid(true); return; }
     setInvalid(false);
-    saveOnce({ code: cleanCode, kind, parentCode: parent.trim().toUpperCase(), names: cleanNames, active, ...(isCity && hasCoords ? { latitude: Number(latitude), longitude: Number(longitude) } : {}) }, { onSuccess: onSaved });
+    saveOnce({ code: cleanCode, kind, parentCode: parent.trim().toUpperCase(), names: cleanNames, active, ...(isCity && hasCoords ? { latitude: parseCoordinate(latitude), longitude: parseCoordinate(longitude) } : {}) }, { onSuccess: onSaved });
   };
   return (
     <EditorDialog title={initial ? t("admin.common.editItem", { name: display(initial.names, initial.code) }) : t("admin.geography.new")} saveLabel={t("admin.common.save")} saveTestID="save-geo" busy={save.isPending} canSave={!readOnly} onSave={submit} onClose={onClose}>
@@ -218,13 +228,13 @@ export function GeoEditor({ initial, places, onClose, onSaved }: { readonly init
       ) : null}
       {isCity ? (
         <View style={[styles.row, { alignItems: "flex-start" }]}>
-          <View style={{ flexGrow: 1, flexBasis: 160 }}><Field label={t("admin.geography.latitude")} value={latitude} onChange={setLatitude} keyboardType="decimal-pad" testID="geo-latitude" /></View>
-          <View style={{ flexGrow: 1, flexBasis: 160 }}><Field label={t("admin.geography.longitude")} value={longitude} onChange={setLongitude} keyboardType="decimal-pad" testID="geo-longitude" {...(invalid && !coordsOk ? { error: t("admin.geography.coordsRequired") } : {})} /></View>
+          <View style={{ flexGrow: 1, flexBasis: 160 }}><Field label={t("admin.geography.latitude")} help={t("admin.geography.coordsHelp")} value={latitude} onChange={setLatitude} keyboardType={COORDINATE_KEYBOARD} testID="geo-latitude" /></View>
+          <View style={{ flexGrow: 1, flexBasis: 160 }}><Field label={t("admin.geography.longitude")} value={longitude} onChange={setLongitude} keyboardType={COORDINATE_KEYBOARD} testID="geo-longitude" {...(invalid && !coordsOk ? { error: t("admin.geography.coordsRequired") } : {})} /></View>
         </View>
       ) : null}
       {readOnly ? null : <ActiveChoice value={active} onChange={setActive} />}
       <AdminErrorNotice error={save.error} onRetry={submit} />
-      {picking ? <MapPicker initial={inRange(latitude, MAX_LAT) && inRange(longitude, MAX_LNG) ? { lat: Number(latitude), lng: Number(longitude) } : null} query={display(names, "")} onClose={() => setPicking(false)} onPick={(point) => { setLatitude(point.lat.toFixed(6)); setLongitude(point.lng.toFixed(6)); setPicking(false); }} /> : null}
+      {picking ? <MapPicker initial={inRange(latitude, MAX_LAT) && inRange(longitude, MAX_LNG) ? { lat: parseCoordinate(latitude), lng: parseCoordinate(longitude) } : null} query={display(names, "")} onClose={() => setPicking(false)} onPick={(point) => { setLatitude(point.lat.toFixed(6)); setLongitude(point.lng.toFixed(6)); setPicking(false); }} /> : null}
     </EditorDialog>
   );
 }

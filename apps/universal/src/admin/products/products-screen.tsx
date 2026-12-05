@@ -3,9 +3,9 @@ import { Image, Text, View, useWindowDimensions } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
 import { Chip, FilterSelect, PressFeedback, SwitchRow, useColors } from "@rsvp/ui";
-import { useProductCategories } from "@rsvp/query-hooks";
+import { categoryLabel, useOfferCategories, useProductCategories } from "@rsvp/query-hooks";
 import {
-  HIDE_REASON_MAX, HIDE_REASON_MIN, MODERATION_COMPLETENESS, MODERATION_DAYS, MODERATION_DEFAULT_DAYS, moderationCounts, useHideListing, useProductModerationInbox, useSetListingFeatured, useShowListing,
+  HIDE_REASON_MAX, HIDE_REASON_MIN, MODERATION_COMPLETENESS, MODERATION_DAYS, MODERATION_DEFAULT_DAYS, moderationCounts, useAdminPartners, useHideListing, useProductModerationInbox, useSetListingFeatured, useShowListing,
   type ModerationCompleteness, type ModerationFilters, type ModerationListing, type ModerationView
 } from "@rsvp/query-hooks/admin";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -21,20 +21,20 @@ import { AdminErrorNotice, QueryBoundary, ReasonDialog, Stack, useStamp } from "
  * The inbox carries ids and catalog text only (PF-1): there is no guest, no owner contact and no lead here.
  */
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** One line of plain text: the server refuses control characters and line/paragraph separators (422 INVALID_REASON: \p{Cc}, \p{Zl}, \p{Zp}), so a pasted line break becomes a space. */
 const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 const oneLine = (raw: string): string => raw.replace(CONTROL, " ");
 type Featured = "any" | "on" | "off";
 type Done = { readonly kind: "hidden" | "shown" | "featuredOn" | "featuredOff"; readonly replayed: boolean };
 
-interface Draft { readonly days: number; readonly providerId: string; readonly category: string; readonly featured: Featured; readonly completeness: ModerationCompleteness | "" }
-const NO_FILTERS: Draft = { days: MODERATION_DEFAULT_DAYS, providerId: "", category: "", featured: "any", completeness: "" };
+/** The provider filter keeps the name it was chosen by, so the chip reads «Solo productos de Foto Altiplano», never an id. */
+interface Draft { readonly days: number; readonly providerId: string; readonly providerName: string; readonly category: string; readonly featured: Featured; readonly completeness: ModerationCompleteness | "" }
+const NO_FILTERS: Draft = { days: MODERATION_DEFAULT_DAYS, providerId: "", providerName: "", category: "", featured: "any", completeness: "" };
 
 function toFilters(view: ModerationView, draft: Draft, locale: string): ModerationFilters {
   return {
     view, locale, days: draft.days,
-    ...(draft.providerId.trim() ? { providerId: draft.providerId.trim() } : {}),
+    ...(draft.providerId ? { providerId: draft.providerId } : {}),
     ...(draft.category ? { category: draft.category } : {}),
     ...(draft.featured !== "any" ? { featured: draft.featured === "on" } : {}),
     ...(view === "RECENT" && draft.completeness ? { completeness: draft.completeness } : {})
@@ -70,15 +70,64 @@ function Tabs({ view, counts, onChange }: { readonly view: ModerationView; reado
   return <View role="tablist" aria-label={t("admin.products.views.label")} style={styles.row} {...({ onKeyDown } as object)}>{tab("RECENT")}{tab("HIDDEN")}</View>;
 }
 
+const PROVIDER_RESULTS = 5;
+
+/** The matches of one search. Mounted only once there is something to search, so opening the filters asks the server for nothing. */
+function ProviderResults({ query, onPick }: { readonly query: string; readonly onPick: (id: string, name: string) => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const palette = useColors();
+  const found = useAdminPartners(useApiClient(), { q: query, pageSize: PROVIDER_RESULTS, sort: "name" });
+  if (found.error) return <AdminErrorNotice error={found.error} onRetry={() => { void found.refetch(); }} />;
+  if (!found.data) return null;
+  if (found.data.items.length === 0) return <Text role="status" style={styles.muted} testID="products-provider-none">{t("admin.products.filters.providerNone", { query })}</Text>;
+  return (
+    <View role="list" aria-label={t("admin.products.filters.providerResults")} style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 8 }}>
+      {found.data.items.map((partner, index) => (
+        <View key={partner.id} role="listitem" style={{ borderTopWidth: index === 0 ? 0 : 1, borderTopColor: palette.border }}>
+          <PressFeedback accessibilityRole="button" accessibilityLabel={t("admin.products.filters.providerPick", { name: partner.name })} onPress={() => onPick(partner.id, partner.name)}
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing[3], paddingVertical: spacing[2] }} testID={`products-provider-option-${partner.id}`}>
+            <Text style={[styles.body, { overflowWrap: "anywhere" } as object]}>{partner.name}</Text>
+          </PressFeedback>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * V83 · the provider is found by name, legal name or NIT, as in Partners: Provider Catalog searches (`q`, server side) and the administrator
+ * picks one of the first results. The inbox is then filtered by that provider's id, which the administrator never sees or types.
+ */
+function ProviderFilter({ draft, onChange }: { readonly draft: Draft; readonly onChange: (next: Draft) => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
+  const search = (): void => setQuery(text.trim());
+  if (draft.providerId) {
+    return (
+      <View style={[styles.row, { alignItems: "center", flexGrow: 3, flexBasis: 280 }]} testID="products-provider-chosen">
+        <Text style={[styles.body, { flexShrink: 1, overflowWrap: "anywhere" } as object]}>{t("admin.products.filters.providerChosen", { name: draft.providerName })}</Text>
+        <ActionButton variant="secondary" label={t("admin.products.filters.providerRemove")} onPress={() => onChange({ ...draft, providerId: "", providerName: "" })} testID="products-provider-remove" />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: spacing[2], flexGrow: 3, flexBasis: 280 }}>
+      <Field label={t("admin.products.filters.provider")} help={t("admin.products.filters.providerHelp")} value={text} onChange={setText} onSubmit={search} testID="products-provider"
+        trailing={<ActionButton icon="search" variant="secondary" label={t("admin.common.search")} accessibilityLabel={t("admin.products.filters.providerSearch")} onPress={search} disabled={!text.trim()} testID="products-provider-search" />} />
+      {query ? <ProviderResults query={query} onPick={(providerId, providerName) => { setText(""); setQuery(""); onChange({ ...draft, providerId, providerName }); }} /> : null}
+    </View>
+  );
+}
+
 function Filters({ view, draft, onChange, categories }: { readonly view: ModerationView; readonly draft: Draft; readonly onChange: (next: Draft) => void; readonly categories: readonly { readonly code: string; readonly name: string }[] }): ReactNode {
   const t = useT();
   const styles = useStyles();
-  const [provider, setProvider] = useState(draft.providerId);
-  const providerInvalid = provider.trim() !== "" && !UUID.test(provider.trim());
   const { width } = useWindowDimensions();
   const cell = { flexGrow: 1, flexBasis: 150, gap: spacing[1] } as const;
   const active = draft.providerId !== "" || draft.category !== "" || draft.featured !== "any" || (view === "RECENT" && draft.completeness !== "") || (view === "RECENT" && draft.days !== MODERATION_DEFAULT_DAYS);
-  const submitProvider = (): void => { if (!providerInvalid) onChange({ ...draft, providerId: provider.trim() }); };
   // On a phone the filters start folded so the products are on the first screen; wide screens and an active filter keep them open.
   const [open, setOpen] = useState(width === 0 || width >= 640 || active);
   const count = [draft.providerId !== "", draft.category !== "", draft.featured !== "any", view === "RECENT" && draft.completeness !== "", view === "RECENT" && draft.days !== MODERATION_DEFAULT_DAYS].filter(Boolean).length;
@@ -101,9 +150,8 @@ function Filters({ view, draft, onChange, categories }: { readonly view: Moderat
         ) : null}
       </View>
       <View style={[styles.row, { alignItems: "flex-end" }]}>
-        <View style={{ flexGrow: 3, flexBasis: 280 }}><Field label={t("admin.products.filters.provider")} help={t("admin.products.filters.providerHelp")} value={provider} onChange={setProvider} onSubmit={submitProvider} testID="products-provider" {...(providerInvalid ? { error: t("admin.products.filters.providerInvalid") } : {})} /></View>
-        <ActionButton icon="search" variant="secondary" label={t("admin.products.filters.apply")} onPress={submitProvider} disabled={providerInvalid} testID="products-provider-apply" />
-        {active ? <ActionButton variant="secondary" label={t("admin.products.filters.clear")} onPress={() => { setProvider(""); onChange(NO_FILTERS); }} testID="products-clear" /> : null}
+        <ProviderFilter draft={draft} onChange={onChange} />
+        {active ? <ActionButton variant="secondary" label={t("admin.products.filters.clear")} onPress={() => onChange(NO_FILTERS)} testID="products-clear" /> : null}
       </View>
       </> : null}
     </View>
@@ -115,7 +163,7 @@ const RECENT_COMPLETENESS = MODERATION_COMPLETENESS.filter((state) => state !== 
 
 const COMPLETENESS_TONE = { COMPLETE: "yes", INCOMPLETE: "maybe", HIDDEN_BY_ADMIN: "no" } as const;
 
-function ProductRow({ item, busy, onHide, onShow, onFeatured }: { readonly item: ModerationListing; readonly busy: boolean; readonly onHide: () => void; readonly onShow: () => void; readonly onFeatured: (featured: boolean) => void }): ReactNode {
+function ProductRow({ item, categoryName, busy, onHide, onShow, onFeatured }: { readonly item: ModerationListing; /** V83 · the category in words (see `categoryLabel`). */ readonly categoryName: string; readonly busy: boolean; readonly onHide: () => void; readonly onShow: () => void; readonly onFeatured: (featured: boolean) => void }): ReactNode {
   const t = useT();
   const locale = useLocale();
   const stamp = useStamp();
@@ -129,7 +177,7 @@ function ProductRow({ item, busy, onHide, onShow, onFeatured }: { readonly item:
         <View style={{ flex: 1, flexShrink: 1, gap: spacing[1] }}>
           <Text accessibilityRole="header" style={[styles.subtitle, { overflowWrap: "anywhere" } as object]}>{item.title}</Text>
           <Text style={styles.muted}>{t("admin.products.row.provider", { name: item.providerName })}</Text>
-          <Text style={styles.muted}>{[item.category, item.priceMinor === null ? t("admin.products.row.noPrice") : formatMinor(item.priceMinor, item.currency, locale), item.published && item.publishedAt ? t("admin.products.row.published", { when: stamp(item.publishedAt) }) : t("admin.products.row.unpublished")].join(" · ")}</Text>
+          <Text style={styles.muted}>{[categoryName, item.priceMinor === null ? t("admin.products.row.noPrice") : formatMinor(item.priceMinor, item.currency, locale), item.published && item.publishedAt ? t("admin.products.row.published", { when: stamp(item.publishedAt) }) : t("admin.products.row.unpublished")].join(" · ")}</Text>
         </View>
       </View>
       <View style={styles.row}>
@@ -172,6 +220,9 @@ function ProductsScreenContent({ onNavigate }: { readonly onNavigate: (href: str
   const showOnce = useSingleMutation(show);
   const featureOnce = useSingleMutation(feature);
   const items = useMemo(() => inbox.data?.pages.flatMap((page) => page.items) ?? [], [inbox.data]);
+  // V83 · a product's category is named by the catalog (product categories first, then the offer ones), else by the app's own words: never its code.
+  const offerCategories = useOfferCategories(client, locale);
+  const categoryNames = useMemo(() => Object.fromEntries([...(offerCategories.data?.items ?? []), ...(categories.data?.items ?? [])].map((category) => [category.code, category.name] as const)), [categories.data, offerCategories.data]);
   // The tab counters belong to the whole inbox, not to the filter being loaded: keep the last known ones while the next read is pending (no jump). The tab has no `aria-label`: its name is its own text («Recientes 12»), so the visible label is always part of the accessible name (WCAG 2.5.3).
   const fresh = moderationCounts(inbox.data?.pages);
   const [known, setKnown] = useState(fresh);
@@ -198,7 +249,7 @@ function ProductsScreenContent({ onNavigate }: { readonly onNavigate: (href: str
           {() => (
             <>
               {items.map((item) => (
-                <ProductRow key={item.listingId} item={item} busy={busyId === item.listingId}
+                <ProductRow key={item.listingId} item={item} categoryName={categoryLabel(item.category, t, categoryNames)} busy={busyId === item.listingId}
                   onHide={() => { reset(); setAsking(item); }}
                   onShow={() => { setDone(null); showOnce({ listingId: item.listingId }, finish("shown")); }}
                   onFeatured={(featured) => { setDone(null); featureOnce({ listingId: item.listingId, featured }, finish(featured ? "featuredOn" : "featuredOff")); }} />
