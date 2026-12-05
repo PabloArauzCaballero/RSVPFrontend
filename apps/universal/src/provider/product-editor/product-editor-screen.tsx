@@ -269,6 +269,13 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
           <>
             {versionLost ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="sheet-no-version"><Text style={styles.body}>{t("portal.product.errors.noVersion")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.product.actions.reload")} onPress={() => { setVersionLost(false); reload(); }} testID="sheet-reload" /></View></Notice> : null}
             {ideasFailed ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="ideas-load-error"><Text style={styles.body}>{t("portal.product.errors.ideasLoad")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.errors.retry")} onPress={() => save("basic")} testID="ideas-load-retry" /></View></Notice> : null}
+            {/* V63 · the fixed bar holds ONE button: with «Atrás» stacked under it, the bar and the tab bar covered all but two lines of the step at
+                375×667 and with large text. «Atrás» reads at the end of the step, in the flow (leaving a new sheet is the header's way back to Ofertas). */}
+            {!creating && back ? (
+              <View style={{ alignItems: "flex-start" }}>
+                <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" />
+              </View>
+            ) : null}
             <SheetErrorNotice error={create.error ?? patch.error ?? duplicate.error} onReload={reload} onRetry={() => { if (duplicate.error && !create.error && !patch.error) duplicateNow(); else if (step !== "photos") save(step); else if (failedOrder) reorder(failedOrder); }} />
             <ScreenActions label={t("common.actions")} ground="surface">
               {step === "photos" ? (
@@ -276,10 +283,6 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
               ) : (
                 <ActionButton icon="arrow" label={creating ? (create.isPending ? t("portal.product.actions.creating") : t("portal.product.actions.create")) : patch.isPending ? t("portal.product.actions.saving") : t("portal.product.actions.next")} busy={create.isPending || patch.isPending} disabled={busy} onPress={() => save(step)} testID="step-next" />
               )}
-              {/* Leaving a new sheet is the header's way back to Ofertas; the bar keeps one primary and, from step two, «Atrás». */}
-              {!creating && back ? (
-                <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" />
-              ) : null}
             </ScreenActions>
           </>
         )}

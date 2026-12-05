@@ -4,7 +4,8 @@ import { spacing } from "@rsvp/design-tokens";
 import { Button, Chip, Stagger, useColors } from "@rsvp/ui";
 import { ApiError } from "@rsvp/api-client";
 import { formatCelebrationDate } from "@rsvp/i18n";
-import { useAvailability, useDecideBooking, useProviderBookings, useSetAvailability, type Blackout, type Provider } from "@rsvp/query-hooks";
+import { timeZoneName, useAvailability, useDecideBooking, useProviderBookings, useSetAvailability, type Blackout, type Provider } from "@rsvp/query-hooks";
+import type { Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, ConfirmDialog, DateInput, EmptyState, Field, TimeInput, OverflowMenu, PageIntro, Notice, Section, ToggleChip, useStyles } from "../host/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
@@ -16,6 +17,13 @@ import { RowsSkeleton } from "./parts";
 
 /** A calendar day (YYYY-MM-DD, no zone) as people read it: «lunes, 30 de noviembre de 2026». */
 const dayLabel = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+
+/** A blocked day or span as people read it (V73): «24 dic 2026» or «Del 24 dic 2026 al 31 dic 2026», never «2026-12-24 → 2026-12-31». */
+const shortDay = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+export function blackoutLabel(item: Blackout, locale: string, t: Translate): string {
+  const span = item.end && item.end !== item.start ? t("portal.agenda.blackoutRange", { from: shortDay(item.start, locale), to: shortDay(item.end, locale) }) : shortDay(item.start, locale);
+  return item.reason ? `${span} · ${item.reason}` : span;
+}
 
 /** D9/D10 · Availability rules and blackouts (the public calendar is computed from them), and the date requests received. */
 function Agenda({ provider }: { readonly provider: Provider }): ReactNode {
@@ -88,7 +96,7 @@ function Agenda({ provider }: { readonly provider: Provider }): ReactNode {
   const listFailed = bookings.isError && !bookings.isFetchNextPageError;
   return (
     <View style={{ gap: spacing[8] }}>
-      <PageIntro>{t("portal.agenda.intro", { zone: provider.timeZone })}</PageIntro>
+      <PageIntro>{t("portal.agenda.intro", { zone: timeZoneName(provider.timeZone, locale) })}</PageIntro>
       {notice ? <Notice kind={notice.kind}>{notice.text}</Notice> : null}
       <View style={{ gap: spacing[1] }}><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{pending > 0 ? pendingTitle : t("portal.agenda.bookings")}</Text>
         {bookings.isPending ? <RowsSkeleton count={2} minHeight={120} trailing /> : listFailed ? <ErrorNotice error={bookings.error} onReload={() => { void bookings.refetch(); }} /> : shownBookings.length === 0 ? <EmptyState illustration="freeAgenda" title={t("portal.agenda.bookingsEmptyTitle")} body={t("portal.agenda.bookingsEmpty")} /> : <Stagger>{[...shownBookings].sort((a, b) => Number(b.status === "REQUESTED") - Number(a.status === "REQUESTED")).map((booking) => {
@@ -121,7 +129,7 @@ function Agenda({ provider }: { readonly provider: Provider }): ReactNode {
         <View style={[styles.row, { alignItems: "flex-start" }]}><View style={{ flexGrow: 1, flexBasis: 150 }}><TimeInput label={t("portal.agenda.start")} value={start} onChange={setStart} testID="agenda-start" /></View><View style={{ flexGrow: 1, flexBasis: 150 }}><TimeInput label={t("portal.agenda.end")} value={end} onChange={setEnd} testID="agenda-end" /></View></View>
         <Text accessibilityRole="header" aria-level={2} style={[styles.subtitle, { marginTop: spacing[6] }]}>{t("portal.agenda.blackouts")}</Text>
         {blackouts.map((item, index) => (
-          <View key={`${item.start}-${index}`} style={styles.row} testID={`blackout-${item.start}`}><Text style={styles.body}>{item.start}{item.end && item.end !== item.start ? ` → ${item.end}` : ""}{item.reason ? ` · ${item.reason}` : ""}</Text><Button variant="ghost" accessibilityLabel={t("portal.agenda.removeBlackout")} state="default" onPress={() => setBlackouts((current) => current.filter((_, position) => position !== index))} testID={`blackout-remove-${item.start}`}>{t("portal.agenda.removeBlackout")}</Button></View>
+          <View key={`${item.start}-${index}`} style={styles.row} testID={`blackout-${item.start}`}><Text style={[styles.body, { flexShrink: 1 }]}>{blackoutLabel(item, locale, t)}</Text><Button variant="ghost" accessibilityLabel={t("portal.agenda.removeBlackout")} state="default" onPress={() => setBlackouts((current) => current.filter((_, position) => position !== index))} testID={`blackout-remove-${item.start}`}>{t("portal.agenda.removeBlackout")}</Button></View>
         ))}
         <View style={[styles.row, { alignItems: "flex-start" }]}><View style={{ flexGrow: 1, flexBasis: 160 }}><DateInput label={t("portal.agenda.blackoutDate")} value={newDate} onChange={setNewDate} testID="blackout-date" /></View><View style={{ flexGrow: 1, flexBasis: 160 }}><DateInput label={t("portal.agenda.blackoutEnd")} value={newEnd} onChange={setNewEnd} testID="blackout-end" /></View><Field label={t("portal.agenda.blackoutReason")} value={newReason} onChange={setNewReason} testID="blackout-reason" /></View>
         <ActionButton icon="plus" variant="secondary" label={t("portal.agenda.addBlackout")} onPress={addBlackout} testID="blackout-add" />

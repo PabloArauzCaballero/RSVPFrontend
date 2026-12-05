@@ -32,6 +32,15 @@ export function failureKind(error: unknown): FailureKind {
   return "other";
 }
 
+const STATUS_NOT_FOUND = 404;
+/** V76 · the statuses the shared notice words about a celebration, and the portal's own sentence for each (null: the shared notice is right). */
+export function portalStatusKey(error: unknown): "notFound" | "forbidden" | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.status === STATUS_NOT_FOUND) return "notFound";
+  if (error.status === STATUS_FORBIDDEN) return "forbidden";
+  return null;
+}
+
 /** Whether trying the same request again can succeed without the person changing anything. */
 export const isRetryable = (kind: FailureKind): boolean => kind === "network" || kind === "rateLimited" || kind === "unavailable" || kind === "server";
 
@@ -51,6 +60,16 @@ export function PortalErrorNotice({ error, onReload, onRetry }: { readonly error
   const styles = useStyles();
   if (!error) return null;
   const kind = failureKind(error);
+  // V76 · the host's notice words 404 and 403 about a celebration («No encontramos esta celebración…»): the portal says it about its own things.
+  const own = kind === "other" ? portalStatusKey(error) : null;
+  if (own) {
+    return (
+      <Notice kind="error">
+        <Text style={styles.body}>{t(`portal.errors.${own}`)}</Text>
+        {own === "notFound" && onReload ? <ActionButton icon="refresh" variant="secondary" label={t("host.common.reload")} onPress={onReload} testID="error-reload" /> : null}
+      </Notice>
+    );
+  }
   if (kind === "other") return <ErrorNotice error={error} {...(onReload ? { onReload } : {})} />;
   const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
   const message = kind === "rateLimited" ? (seconds ? t("portal.errors.rateLimited", { seconds }) : t("portal.errors.rateLimitedNoWait")) : t(`portal.errors.${kind}`);

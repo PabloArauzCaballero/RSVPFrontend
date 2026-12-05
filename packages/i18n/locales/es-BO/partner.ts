@@ -14,6 +14,7 @@ export const partnerEsBO = {
   imageAlt: "{{name}}, {{category}} en {{city}}",
   noSummary: "Este proveedor todavía no ha agregado una descripción.",
   coverage: "Zona de cobertura",
+  hours: "Horario de atención",
   noCoverage: "Atiende en {{city}}. Consulta con el proveedor si llega a otras zonas.",
   services: "Lo que ofrece",
   catalogLink: "Ver el catálogo completo",

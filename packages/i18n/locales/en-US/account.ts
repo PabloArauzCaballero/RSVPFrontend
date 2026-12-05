@@ -16,7 +16,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
       title: "How it works",
       send: "You send us this request with your business details.",
       call: "The team reviews it and contacts you on WhatsApp or by phone.",
-      kyp: "Then we ask for the KYP documents (tax ID, identity card and proof of address) to verify your business and create your partner account."
+      documents: "Then we ask for your business documents (tax ID, identity card and proof of address) to verify it and create your partner account."
     },
     noEmail: "We don't send e-mail updates yet: come back to this page to see how your request is going.",
     formLabel: "Partner request",
@@ -62,7 +62,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
     statusBody: {
       OPEN: "We received it on {{date}}. The team will review it and contact you on {{channel}} at {{phone}}.",
       IN_REVIEW: "The team is reviewing it and will contact you on {{channel}} at {{phone}}.",
-      CONVERTED: "The team approved your request and is setting up your partner account. They will ask for the KYP documents to finish; once it's ready, sign in again to see your portal.",
+      CONVERTED: "The team approved your request and is setting up your partner account. They will ask for your business documents (tax ID, identity card and proof of address) to finish; once it's ready, sign in again to see your portal.",
       REJECTED: "The team couldn't approve it. Reason: {{reason}}",
       WITHDRAWN: "You withdrew it on {{date}}."
     },
