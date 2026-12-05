@@ -26,6 +26,20 @@ export function formatClock(value: string | undefined, locale: string): string {
   } catch { return value ?? ''; }
 }
 
+const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
+
+/**
+ * A wall-clock moment of the celebration (`YYYY-MM-DDTHH:MM`, no zone of its own) as people say it: «10 de diciembre de 2026, 18:00»
+ * in es-BO, «December 10, 2026, 6:00 PM» in en-US. The same day and clock as the fields, so a date never reads two ways. A value it
+ * cannot read stays as it came, without the «T».
+ */
+export function formatWallClock(value: string, locale: string): string {
+  const match = WALL_CLOCK.exec(value);
+  const day = formatDay(match?.[1], locale);
+  const clock = formatClock(match?.[2], locale);
+  return day && clock ? `${day}, ${clock}` : value.replace('T', ' ');
+}
+
 /** Today's calendar day (`YYYY-MM-DD`) in an IANA zone; the device's day when the zone is unknown. */
 export function todayIn(timeZone: string | undefined, now: Date = new Date()): string {
   try {

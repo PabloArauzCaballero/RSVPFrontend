@@ -32,6 +32,7 @@ export { ButtonAlignContext, pressVisual } from './press-visual';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';
 export { defaultStrings, stringsFor, type UiStrings } from './strings';
+export { formatClock, formatDay, formatWallClock } from './date-format';
 
 export type State = 'default' | 'loading' | 'error' | 'empty' | 'disabled';
 export const componentStates: State[] = ['default', 'loading', 'error', 'empty', 'disabled'];
