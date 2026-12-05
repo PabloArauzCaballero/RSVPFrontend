@@ -58,6 +58,7 @@ export const hostMessagesEsBO = {
     failedFor: "No pudimos abrir WhatsApp para {{name}}. Copia el mensaje o inténtalo de nuevo.",
     next: "Siguiente: {{name}}",
     skip: "Saltar",
+    summary: "Ver el resumen",
     finish: "Terminar",
     done: "Listo. Abriste WhatsApp para {{opened}} de {{total}} invitados.",
     none: "No hay invitados pendientes con número de WhatsApp.",

@@ -56,6 +56,7 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     failedFor: "Não conseguimos abrir o WhatsApp para {{name}}. Copie a mensagem ou tente de novo.",
     next: "Próximo: {{name}}",
     skip: "Pular",
+    summary: "Ver o resumo",
     finish: "Terminar",
     done: "Pronto. Você abriu o WhatsApp para {{opened}} de {{total}} convidados.",
     none: "Não há convidados pendentes com número de WhatsApp.",

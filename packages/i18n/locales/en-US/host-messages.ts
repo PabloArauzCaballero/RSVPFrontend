@@ -56,6 +56,7 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     failedFor: "We could not open WhatsApp for {{name}}. Copy the message or try again.",
     next: "Next: {{name}}",
     skip: "Skip",
+    summary: "See the summary",
     finish: "Finish",
     done: "Done. You opened WhatsApp for {{opened}} of {{total}} guests.",
     none: "No pending guests with a WhatsApp number.",

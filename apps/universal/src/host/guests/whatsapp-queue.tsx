@@ -318,7 +318,7 @@ function QueueBody({ queue, last, back, nextButton, onOpen, onNext, onFinish }: 
       ) : null}
       {opened ? null : <SheetButton icon="share" label={t("hostMessages.queue.openFor", { name })} hint={t("whatsapp.open.hint")} onPress={onOpen} testID="whatsapp-queue-open" />}
       {opened || back ? (
-        <SheetButton buttonRef={nextButton} icon="arrow" label={following ? t("hostMessages.queue.next", { name: following.item.displayName }) : t("hostMessages.queue.finish")} onPress={() => (following ? onNext(false) : onFinish())} testID="whatsapp-queue-next" />
+        <SheetButton buttonRef={nextButton} icon="arrow" label={following ? t("hostMessages.queue.next", { name: following.item.displayName }) : t("hostMessages.queue.summary")} onPress={() => onNext(false)} testID="whatsapp-queue-next" />
       ) : null}
       {following && !opened ? <SheetButton variant="secondary" icon="arrow" label={t("hostMessages.queue.skip")} onPress={() => onNext(true)} testID="whatsapp-queue-skip" /> : null}
       {leftOut}
