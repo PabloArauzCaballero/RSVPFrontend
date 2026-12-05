@@ -19,9 +19,14 @@ const THUMB_MAX = 232;
 /** A phone's proportions (360 × 560 frame), so the cover reads as in the real invitation. */
 const THUMB_RATIO = 0.64;
 const NAME_LINE = 18;
-export const thumbSize = (windowHeight: number): { readonly width: number; readonly height: number } => {
+/**
+ * V-E · The narrowest picture: wide enough for the longest word of a template's name («Inauguración», 14 pt semibold) on one line, so
+ * no name breaks inside a word («Minimalis-ta» on an iPhone SE). It grows with the system text size, so larger text never breaks it either.
+ */
+const THUMB_MIN_WIDTH = 116;
+export const thumbSize = (windowHeight: number, fontScale = 1): { readonly width: number; readonly height: number } => {
   const height = Math.round(Math.min(THUMB_MAX, Math.max(THUMB_MIN, windowHeight * THUMB_SHARE)));
-  return { width: Math.round(height * THUMB_RATIO), height };
+  return { width: Math.max(Math.round(height * THUMB_RATIO), Math.round(THUMB_MIN_WIDTH * Math.max(1, fontScale))), height };
 };
 
 /**
@@ -42,7 +47,8 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
   const styles = useStyles();
   const palette = useColors();
   const [load, retry] = useSourceList(sources.templates);
-  const size = thumbSize(useWindowDimensions().height);
+  const window = useWindowDimensions();
+  const size = thumbSize(window.height, window.fontScale);
   if (load.state !== "ready") return load.state === "loading" ? <SheetStatus busy text={t("designEditor.basic.template.loading")} /> : <SheetStatus text={t("designEditor.basic.template.failed")} retry={retry} retryLabel={t("designEditor.basic.retry")} />;
   if (load.items.length === 0) return <SheetStatus text={t("designEditor.basic.template.none")} />;
   return (

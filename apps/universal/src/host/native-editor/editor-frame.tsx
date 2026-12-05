@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 import { spacing, typography } from "@rsvp/design-tokens";
 import { NavIcon, useColors } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
@@ -59,16 +59,26 @@ export function EditorHeader({ onBack, status, statusTone = "muted", right }: { 
  * unsaved edits. It is shown only while its route is the one in front. No opening motion (the app's decision for overlays).
  */
 export function EditorFrame({ visible, onBack, children }: PropsWithChildren<{ readonly visible: boolean; readonly onBack: () => void }>): ReactNode {
+  return (
+    <Modal visible={visible} animationType="none" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onBack} supportedOrientations={["portrait", "landscape"]}>
+      {/* V-E · A full-screen modal is a window of its own: its safe area (status bar, notch, home indicator) is measured on it, as the
+          library asks for modals, starting from the window's values so the first frame does not jump. The bottom bar reads it. */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <FrameBody>{children}</FrameBody>
+      </SafeAreaProvider>
+    </Modal>
+  );
+}
+
+function FrameBody({ children }: PropsWithChildren): ReactNode {
   const palette = useColors();
   const insets = useInsets();
   return (
-    <Modal visible={visible} animationType="none" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onBack} supportedOrientations={["portrait", "landscape"]}>
-      <View style={{ flex: 1, backgroundColor: palette.canvas, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }} testID="design-editor-native">
-        {/* iOS does not resize the window for the keyboard: the editor makes room itself so the field being typed stays in view. */}
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-          {children}
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+    <View style={{ flex: 1, backgroundColor: palette.canvas, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }} testID="design-editor-native">
+      {/* iOS does not resize the window for the keyboard: the editor makes room itself so the field being typed stays in view. */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        {children}
+      </KeyboardAvoidingView>
+    </View>
   );
 }

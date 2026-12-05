@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent } from "react";
-import { CelebrationRenderer, fontStylesheet, parsePreviewMessage, parsePreviewPayload, PREVIEW_BRIDGE, PREVIEW_READY, type PreviewPayload } from "@rsvp/celebration-theme";
+import { CelebrationRenderer, fontStylesheet, MapsOpenByDefault, parsePreviewMessage, parsePreviewPayload, PREVIEW_BRIDGE, PREVIEW_READY, type PreviewPayload } from "@rsvp/celebration-theme";
 import { createTranslator } from "@rsvp/i18n/server";
 import { guestApiBase } from "../lib/guest-client";
+import { guestReplyLinks } from "../lib/guest-reply";
 import { uiLocale } from "../lib/locale";
 
 declare global {
@@ -63,7 +64,11 @@ export function PreviewReceiver({ origins }: { readonly origins: readonly string
           (the admin's templates, the host's «how guests see it») keep them, as the guest will see them. */}
       {payload.chrome === "bare" ? <span hidden data-bare-chrome="" /> : null}
       {fonts ? <link rel="stylesheet" href={fonts} precedence="default" /> : null}
-      <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} basePath={`/c/${view.slug}`} mapConfigUrl={`${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`} />
+      {/* V-E: the editors ask for the places' maps already open (the host sees the pin); every other preview draws them as guests see them. */}
+      <MapsOpenByDefault.Provider value={payload.maps === "open"}>
+        {/* V-E: the same reply the guest sees (dock and reply block), from the same helper as the public page. Inert, like every link here. */}
+        <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} basePath={`/c/${view.slug}`} {...guestReplyLinks(view.slug)} mapConfigUrl={`${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`} />
+      </MapsOpenByDefault.Provider>
     </div>
   );
 }

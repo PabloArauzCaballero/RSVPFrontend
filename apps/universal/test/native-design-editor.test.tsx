@@ -9,6 +9,8 @@ import { PreviewFrame } from "../src/host/preview-stage";
 import { DesignEditorScreen as NativeEditor } from "../src/host/design-editor-screen.native";
 import { DesignEditorScreen as WebEditor } from "../src/host/design-editor-screen";
 import { catalogueStylesheetUrl, fontFileFromCss } from "../src/host/native-editor/catalogue-fonts-model";
+import { thumbSize } from "../src/host/native-editor/templates-tool";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { baseHandlers, fakeClient, HttpFailure, renderApp, TEMPLATES, type Call, type Handler } from "./support";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
 import { previewSeenBy } from "./preview-frame";
@@ -471,5 +473,60 @@ describe("L4 · letras reales del catálogo en el teléfono", () => {
     expect(fontFileFromCss("src: url(https://fonts.gstatic.com/s/x/a.woff2) format('woff2');")).toBeNull();
     expect(fontFileFromCss("src: url(https://evil.example/a.ttf) format('truetype');")).toBeNull();
     expect(fontFileFromCss("src: url(http://fonts.gstatic.com/a.ttf);")).toBeNull();
+  });
+});
+
+describe("V-E · «Tu invitación» es la invitación como la ve el invitado", () => {
+  it("la vista previa va de borde a borde, sin marco ni escala, desde el sitio público (publicSiteOrigin), con los mapas abiertos y sin cabecera", async () => {
+    // Two different origins, as in TEST: the personal links' app and the public site. The preview must load the site.
+    vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", "https://app.example.test");
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://site.example.test");
+    try {
+      await openNative();
+      const area = screen.getByTestId("editor-preview");
+      const fill = await within(area).findByTestId("preview-fill");
+      // No device frame: no 360 px box with a border and a scale, the page takes the area itself.
+      expect(within(area).queryByTestId("preview-mobile")).toBeNull();
+      expect(fill.getAttribute("aria-label")).toBe("Vista previa de tu invitación");
+      expect(within(fill).getByTestId("preview-frame-mobile")).toBeTruthy();
+      expect(webViews.byId.get("preview-frame-mobile")?.source?.uri).toBe("https://site.example.test/vista-previa");
+      const sent = JSON.parse(previewSeenBy("preview-frame-mobile"));
+      expect(sent.chrome).toBe("bare");
+      expect(sent.maps).toBe("open");
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("las miniaturas de Plantillas no piden mapas: son una imagen para elegir", async () => {
+    await openNative();
+    tool("templates");
+    await screen.findByRole("button", { name: "Usar la plantilla Minimalista" });
+    // The last frame created is a thumbnail's (they share the phone canvas id): its payload has no map.
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile"))).not.toHaveProperty("maps");
+  });
+
+  it("la barra de herramientas respeta la zona del indicador de inicio y cada pestaña reparte el ancho por igual", async () => {
+    const api = fakeClient(handlers());
+    renderApp(<SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 34, left: 0, right: 0 }}><NativeEditor celebrationId="c-1" onNavigate={vi.fn()} debounceMs={20} /></SafeAreaInsetsContext.Provider>, api.client);
+    await screen.findByTestId("tool-templates");
+    const bar = screen.getByTestId("editor-toolbar");
+    expect(getComputedStyle(bar).paddingBottom).toBe("34px");
+    expect(getComputedStyle(screen.getByTestId("design-editor-native")).paddingTop).toBe("47px");
+    for (const tab of within(bar).getAllByRole("tab")) {
+      const style = getComputedStyle(tab);
+      // Equal columns: every tab starts from zero and takes the same share, whatever its label says.
+      expect(style.flexGrow).toBe("1");
+      expect(style.flexBasis).toMatch(/^0(px|%)?$/);
+      expect(Number.parseFloat(style.minHeight)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("las tarjetas de Plantillas tienen ancho para la palabra más larga de un nombre, también con letra grande", () => {
+    // iPhone SE (667 pt): before, 77 pt, and «Minimalista» broke inside the word.
+    expect(thumbSize(667).width).toBeGreaterThanOrEqual(116);
+    expect(thumbSize(667).height).toBe(120);
+    expect(thumbSize(844).width).toBeGreaterThanOrEqual(116);
+    expect(thumbSize(667, 1.5).width).toBe(174);
+    // A tall phone keeps the phone's proportions when they are already wide enough.
+    expect(thumbSize(1400)).toEqual({ width: 148, height: 232 });
   });
 });

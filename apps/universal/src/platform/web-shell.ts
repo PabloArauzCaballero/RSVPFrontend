@@ -11,6 +11,10 @@ import { themeBootCss, themeBootScript } from "./theme-boot";
  * `public/` are generated from this module, so the boot script and the page ground follow the tokens and the stored keys;
  * `test/web-shell.test.ts` fails when they drift and `yarn workspace @rsvp/universal web-shell` rewrites them.
  * Runs in Node (the test), never in the app bundle.
+ * V34 · No `viewport-fit=cover` here (unlike apps/seo-web): with it the bottom inset is applied twice on web, once by `SafeFrame`
+ * (`edges` with "bottom") and again by the fixed bars that add `env(safe-area-inset-bottom)` themselves (the host tab bar in
+ * `src/host/shell.tsx`, `StickyActions` in packages/ui), leaving an empty band under them (review of FE #293, measured 68 px instead of 34).
+ * Turning it on first needs one owner for the bottom inset on web; that is coordinated with P1 in issue #288.
  */
 
 /**

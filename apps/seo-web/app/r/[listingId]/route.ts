@@ -1,5 +1,5 @@
 import { CORRELATION_HEADER, REDIRECT_STATUS, resolveRedirect } from "../../../lib/redirect";
-import { resolveLocale } from "@rsvp/i18n/server";
+import { resolveGuestLocale, type GuestLocale } from "@rsvp/i18n/server";
 import { redirectErrorPage } from "../../../lib/redirect-page";
 import { clientAddressOf, trustedProxyHops } from "../../../lib/client-address";
 
@@ -20,6 +20,15 @@ function backLink(referrer: string | null, origin: string): string {
   }
 }
 
+/**
+ * V35 · The language of the failure page: the link's `?locale` when it carries one, else the browser's (Accept-Language, in its order),
+ * so a guest whose phone is in English or Portuguese does not land on Spanish. Guest languages: the people who follow `/r/` are guests.
+ */
+function failureLocale(request: Request, url: URL): GuestLocale {
+  const browser = (request.headers.get("accept-language") ?? "").split(",").map((part) => (part.split(";")[0] ?? "").trim()).filter(Boolean);
+  return resolveGuestLocale(url.searchParams.get("locale"), browser);
+}
+
 export async function GET(request: Request, { params }: { readonly params: Promise<{ readonly listingId: string }> }): Promise<Response> {
   const { listingId } = await params;
   const url = new URL(request.url);
@@ -35,7 +44,7 @@ export async function GET(request: Request, { params }: { readonly params: Promi
   if (outcome.kind === "redirect") {
     return new Response(null, { status: REDIRECT_STATUS, headers: { ...noStore, location: outcome.location } });
   }
-  return new Response(redirectErrorPage(outcome.reason, backLink(request.headers.get("referer"), url.origin), resolveLocale(url.searchParams.get("locale"))), {
+  return new Response(redirectErrorPage(outcome.reason, backLink(request.headers.get("referer"), url.origin), failureLocale(request, url)), {
     status: outcome.status,
     // no-referrer only on the failure page (not on the 302, which would change what the partner sees): its URL may carry the member's `ctx` (a bearer) until the script strips it.
     // The next.config.js global rule overrides this header in the served response; the page's <meta name="referrer"> (lib/redirect-page.ts) is what holds.

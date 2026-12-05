@@ -15,6 +15,10 @@ export function Logo({ label = "DOne" }: Readonly<{ label?: string }>) {
   );
 }
 
+/**
+ * V33 · On the phone the header keeps «Ingresar» next to the create button: a host who comes back must be able to sign in from any page.
+ * Only «Proveedores» steps out of the bar under 640 px (it stays in the footer, next to a second «Ingresar»).
+ */
 export function SiteHeader({ t }: Readonly<{ t: Translate }>) {
   return (
     <header className="site-header">
@@ -22,8 +26,8 @@ export function SiteHeader({ t }: Readonly<{ t: Translate }>) {
       <div className="site-header__bar">
         <a className="site-logo" href="/"><Logo label={t("landing.nav.home")} /></a>
         <nav className="site-nav" aria-label={t("landing.nav.label")}>
-          <a href="/proveedores">{t("landing.nav.providers")}</a>
-          <a href={appUrl(LOGIN_PATH)}>{t("landing.nav.signIn")}</a>
+          <a className="site-nav__secondary" href="/proveedores">{t("landing.nav.providers")}</a>
+          <a className="site-nav__signin" href={appUrl(LOGIN_PATH)}>{t("landing.nav.signIn")}</a>
           <a className="site-nav__cta" href={appUrl(REGISTER_PATH)}>{t("landing.nav.create")}</a>
         </nav>
       </div>
@@ -51,6 +55,7 @@ export function SiteFooter({ t, locale, path = "/" }: Readonly<{ t: Translate; l
           <p className="site-logo"><Logo /></p>
           <nav aria-label={t("landing.footer.explore")} className="site-footer__links">
             <a href="/proveedores">{t("landing.footer.providers")}</a>
+            <a href={appUrl(LOGIN_PATH)}>{t("landing.nav.signIn")}</a>
             <a href={appUrl(REGISTER_PATH)}>{t("landing.footer.create")}</a>
             <a href="/privacidad">{t("legal.links.privacy")}</a>
             <a href="/terminos">{t("legal.links.terms")}</a>

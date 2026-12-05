@@ -9,6 +9,7 @@ import { earlyCredentialScript } from "../lib/guest-credential";
 import { ReportInvitation } from "./report-invitation";
 import { guestApiBase } from "../lib/guest-client";
 import { RsvpCredentialIsland } from "./rsvp-credential-island";
+import { guestReplyLinks } from "../lib/guest-reply";
 
 /** Map settings of the backend (tile server and attribution at run time); the page falls back to OpenStreetMap's own server when it cannot be read. */
 const mapConfigUrl = (): string => `${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`;
@@ -43,12 +44,10 @@ export function PublicCelebration({ page, only }: { readonly page: PublicPage; r
         </nav>
       ) : null}
       {partial ? <p className="celebration-languages__note" role="status" data-testid="translation-note">{t(`celebration.language.${partial}`)}</p> : null}
-      {/* The page is shared and server-rendered, so it never knows the visitor's personal link: the reply always goes to
-          `/c/{slug}/rsvp` (the help, which also registers them when the celebration is open) and starts as «Busca tu enlace
-          personal». `RsvpCredentialIsland` flips it to «Confirmar asistencia» when this tab holds the guest's credential; the
-          token is never put in the markup. The guest arriving by the personal link goes to `/c/{slug}/rsvp/{token}` directly.
-          The gifts button needs nothing: it is always `/c/{slug}/regalos`. */}
-      <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} only={only} basePath={basePath} rsvpHelpHref={celebrationPath(view.slug, "rsvp")} rsvpAdaptive mapConfigUrl={mapConfigUrl()} now={visualTestNow()} />
+      {/* The reply (`guestReplyLinks`, shared with /vista-previa) starts as «Busca tu enlace personal»; `RsvpCredentialIsland`
+          flips it to «Confirmar asistencia» when this tab holds the guest's credential. The guest arriving by the personal link
+          goes to `/c/{slug}/rsvp/{token}` directly. The gifts button needs nothing: it is always `/c/{slug}/regalos`. */}
+      <CelebrationRenderer theme={theme} view={view} gallery={gallery} t={t} only={only} basePath={basePath} {...guestReplyLinks(view.slug)} mapConfigUrl={mapConfigUrl()} now={visualTestNow()} />
       <RsvpCredentialIsland slug={view.slug} />
       {/* F7: anyone may report the page, and the own music apart (only when this page plays one that is not already hidden). */}
       <ReportInvitation slug={view.slug} locale={locale} hasOwnMusic={hasOwnMusic(view, gallery)} />
