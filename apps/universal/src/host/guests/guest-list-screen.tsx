@@ -7,7 +7,7 @@ import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, FilterSelect, Notice, OverflowMenu, useStyles } from "../ui";
-import { FreshnessLine, GUEST_ROW_HEIGHT, GuestListSkeleton, GuestRow, RetryNotice } from "./parts";
+import { FreshnessLine, GUEST_ROW_HEIGHT, GuestListSkeleton, GuestRow, RetryNotice, TextAction } from "./parts";
 import { GUEST_SETTINGS_PATH } from "./settings-input";
 import { lastPageOffset } from "./paging";
 import { notYetListed } from "./recent-guests";
