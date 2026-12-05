@@ -81,7 +81,7 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     await screen.findByLabelText("Actividad 1");
     expect(field("Actividad").value).toBe("Ceremonia");
     // V50 · the zone by its city, never the IANA name.
-    expect(screen.getByText("Es la hora local del evento (La Paz).")).toBeTruthy();
+    expect(screen.getByText("Escribe las horas en la zona del evento: hora de Bolivia.")).toBeTruthy();
     expect(screen.queryByText(/America\//)).toBeNull();
     fireEvent.click(screen.getByText("Agregar actividad"));
     const titles = screen.getAllByLabelText("Actividad");

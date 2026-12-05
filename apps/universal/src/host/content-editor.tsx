@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "r
 import { LOCATIONS_KEY, MAIN_LOCATION, resolveLocation, pointOf, type CelebrationLocation } from "@rsvp/celebration-theme/model";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useEditCelebration, useHostProviderSearch, useMediaAssets, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
-import { joinList, type Translate } from "@rsvp/i18n";
+import { joinList, timeZoneName, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, type Loaded, type ScreenProps } from "./gate";
 import { asRecord, asRecords, asText, contentPatch, draftLocations, eventEndClock, isCalendarDate, newItemId, prunedLocations, scheduleContent, scheduleDraft, toWallClock, wallClockAt, withPlaceLocation, type ScheduleDraft } from "./content-draft";
@@ -20,7 +20,6 @@ import { usePreviewTheme } from "./preview-theme";
 import { useSingleFlight } from "../platform/single-flight";
 import { contentOverLimit, LIMITS, overLimit, overLimitSections, slugProblem } from "./limits";
 import { saveProblem } from "./save-problems";
-import { zoneLabel } from "./local-time";
 import { Enter, useColors } from "@rsvp/ui";
 import { ActionButton, ChoiceGroup, DateInput, Field, FilterSelect, Notice, OverflowMenu, TimeInput, useStyles } from "./ui";
 import { celebrationCity } from "./providers/parts";
@@ -353,7 +352,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
             {...(dateFieldError ? { error: dateFieldError } : {})} /></View>
           <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={eventDate.time} onChange={(value) => setDatePart("time", value)} testID="field-event-time" {...(lacking.includes("eventDate") && !eventDate.time.trim() ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
-        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(celebration.timeZone) })}</Text>
+        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: timeZoneName(celebration.timeZone, locale) })}</Text>
         {endOpen || inlineEndError ? (
           <View style={[styles.row, { alignItems: "flex-start" }]}>
             <View style={{ flexGrow: 1, flexBasis: FIELD_BASIS }}>
@@ -406,7 +405,7 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
     ),
     itinerario: () => (
       <Part name={partName("itinerario")} about={t("host.editor.about.itinerario")}>
-        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(celebration.timeZone) })}</Text>
+        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: timeZoneName(celebration.timeZone, locale) })}</Text>
         {scheduleIssue && !scheduleRowVisible ? <Notice kind="error">{scheduleIssue.message}</Notice> : null}
         <ListEditor t={t} items={schedule.map((item) => ({ ...item }))} onChange={(items) => setSchedule(items.map((item) => ({ id: item["id"] || newItemId("s"), title: item["title"] ?? "", description: item["description"] ?? "", venueKey: item["venueKey"] ?? "", date: item["date"] ?? "", time: item["time"] ?? "" })))}
           itemLabel={(n) => t("host.editor.schedule.item", { n })} addLabel={t("host.editor.schedule.add")}

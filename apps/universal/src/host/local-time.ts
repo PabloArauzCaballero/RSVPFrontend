@@ -1,13 +1,8 @@
 /**
- * How the host reads the celebration's time zone and its local times (V50, V55): a city and words, never an IANA name or an ISO string.
+ * How the host reads the celebration's local times (V50, V55): words, never an ISO string. The zone's name is `timeZoneName` of @rsvp/i18n.
  * Same convention as the date and time fields (`packages/ui/src/date-format.ts`): Spanish and Portuguese read «19:30», English «7:30 PM».
  * A wall-clock value has no zone of its own, so it is formatted in UTC and never moves with the phone's zone.
  */
-
-/** "America/La_Paz" → "La Paz": the city is what a host recognises. */
-export function zoneLabel(zone: string): string {
-  return (zone.split("/").pop() ?? zone).replaceAll("_", " ");
-}
 
 const twelveHour = (locale: string): boolean => /^en\b/i.test(locale);
 

@@ -8,7 +8,8 @@ import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { ReportScreen } from "../src/host/guests/report-screen";
 import { GiftInboxScreen } from "../src/host/gifts/inbox-screen";
 import { languageName } from "../src/host/guests/guest-detail-screen";
-import { clockLabel, wallClockLabel, zoneLabel } from "../src/host/local-time";
+import { clockLabel, wallClockLabel } from "../src/host/local-time";
+import { zoneLabel } from "../src/host/onboarding";
 import { colourSwatches } from "../src/host/native-editor/style-tool";
 import { TextsTool } from "../src/host/native-editor/texts-tool";
 import type { DesignSession } from "../src/host/native-editor/use-design-session";
@@ -19,7 +20,7 @@ import { themeFromTemplate, type PublicCelebrationView } from "@rsvp/celebration
 import { OrganizationsScreen } from "../src/auth/organizations-screen";
 import { deliveryProblem } from "../src/push/permissions-screen";
 import { themeStore } from "../src/platform/theme";
-import { createTranslator } from "@rsvp/i18n";
+import { createTranslator, timeZoneName } from "@rsvp/i18n";
 import { baseHandlers, CELEBRATION, choose, contractClient, fakeClient, pickTime, renderApp, type Handler } from "./support";
 import { SettingsScreen } from "../src/host/settings-screen";
 import type { SessionClaims } from "../src/platform/session";
@@ -176,7 +177,8 @@ describe("V50 · zonas y fechas en palabras, no en formato técnico", () => {
   });
 
   it("la tarjeta del plazo nombra la zona una sola vez y de la misma forma en sus dos líneas (nunca «La Paz» arriba y «hora de Bolivia» abajo)", async () => {
-    const zone = new Intl.DateTimeFormat("es-BO", { timeZone: "America/La_Paz", timeZoneName: "long" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "";
+    const zone = timeZoneName("America/La_Paz", "es-BO");
+    expect(zone).toBe("hora de Bolivia");
     renderApp(<SettingsScreen celebrationId="c-1" onNavigate={navigate} />, fakeClient(baseHandlers()).client);
     const date = await screen.findByLabelText("Fecha");
     fireEvent.change(date, { target: { value: "2030-01-10" } });

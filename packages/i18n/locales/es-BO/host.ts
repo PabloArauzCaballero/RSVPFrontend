@@ -295,7 +295,7 @@ export const hostEsBO = {
     venues: { name: "Nombre del lugar", address: "Dirección", kind: "Tipo", kinds: { ceremony: "Ceremonia", reception: "Recepción", other: "Otro" }, add: "Agregar lugar", item: "Lugar {{n}}" },
     schedule: {
       title: "Actividad", date: "Fecha", time: "Hora", description: "Detalle", add: "Agregar actividad", item: "Actividad {{n}}",
-      zoneHelp: "Es la hora local del evento ({{timeZone}}).", venue: "Lugar (opcional)", noVenue: "Sin lugar",
+      zoneHelp: "Escribe las horas en la zona del evento: {{timeZone}}.", venue: "Lugar (opcional)", noVenue: "Sin lugar",
       startInvalid: "Elige una fecha y una hora válidas para esta actividad.",
       startNotFuture: "Esa hora ya pasó. Elige una futura.",
       outOfRange: "Elige un día dentro de las fechas del evento.",

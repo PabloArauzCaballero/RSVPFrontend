@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { guestLocales } from "@rsvp/i18n";
+import { guestLocales, timeZoneName } from "@rsvp/i18n";
 import { useEditCelebration, useUpdateSettings, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { toWallClock, wallClockAt } from "./content-draft";
-import { CURRENCIES, TIME_ZONES } from "./onboarding";
-import { wallClockLabel, zoneLabel } from "./local-time";
+import { CURRENCIES, TIME_ZONES, zoneLabel } from "./onboarding";
+import { wallClockLabel } from "./local-time";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
@@ -15,8 +15,6 @@ import { MoreOptions } from "./more-options";
 import { ActionButton, ChoiceGroup, DateInput, FilterSelect, Notice, Section, TimeInput, ToggleChip, useStyles } from "./ui";
 
 /** C17 · Languages, time zone, currency and RSVP deadline, with a preview of the effect (REQ-F13-01/06). */
-
-const ZONE_NAME_PART = "timeZoneName";
 
 /** "Now" as the wall clock of the celebration zone (YYYY-MM-DDTHH:mm), formatted by Intl: no offset arithmetic. */
 export function nowInZone(timeZone: string, now: Date = new Date()): string {
@@ -38,13 +36,6 @@ export function deadlineClock(celebration: Pick<Celebration, "localTimes" | "set
   if (local.date || !celebration.settings.rsvpDeadline) return local;
   const [date = "", time = ""] = nowInZone(celebration.timeZone, new Date(celebration.settings.rsvpDeadline)).split("T");
   return { date, time };
-}
-
-/** V50 · «hora de Bolivia» instead of «America/La_Paz» or «GMT-4»; the city when the platform cannot name the zone. */
-function zoneName(timeZone: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "long" }).formatToParts(new Date()).find((part) => part.type === ZONE_NAME_PART)?.value ?? zoneLabel(timeZone);
-  } catch { return zoneLabel(timeZone); }
 }
 
 function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: { readonly celebration: Celebration; readonly refetch: () => void; readonly onSaved: (message: string | null) => void; readonly moreOpen: boolean; readonly onMoreOpen: (open: boolean) => void }): ReactNode {
@@ -114,9 +105,9 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
           <View style={{ flexGrow: 1 }}><DateInput label={t("host.settings.deadline.date")} value={deadline.date} onChange={(date) => setDeadline((current) => ({ ...current, date }))} testID="deadline-date" /></View>
           <View style={{ flexGrow: 1 }}><TimeInput label={t("host.settings.deadline.time")} value={deadline.time} onChange={(time) => setDeadline((current) => ({ ...current, time }))} testID="deadline-time" /></View>
         </View>
-        {/* One name for the zone on the whole card (help and effect); it becomes `timeZoneName` of @rsvp/i18n/format when FE #302 is merged. */}
-        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: zoneName(timeZone, locale) })}</Text>
-        {entered ? <Notice>{t("host.settings.deadline.effect", { date: wallClockLabel(entered, locale), zone: zoneName(timeZone, locale) })}</Notice> : null}
+        {/* V50 · one name for the zone on the whole card (help and effect): the shared `timeZoneName` of @rsvp/i18n. */}
+        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: timeZoneName(timeZone, locale) })}</Text>
+        {entered ? <Notice>{t("host.settings.deadline.effect", { date: wallClockLabel(entered, locale), zone: timeZoneName(timeZone, locale) })}</Notice> : null}
         {deadlinePassed(entered, timeZone) ? <Notice kind="error">{t("host.settings.deadline.past")}</Notice> : null}
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}

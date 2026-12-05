@@ -15,7 +15,6 @@ import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice, eventDateErrorKey } from "./celebration-errors";
 import { LIMITS, overLimit, slugProblem } from "./limits";
 import { extraFields, fieldLabel } from "./content-editor";
-import { zoneLabel } from "./local-time";
 import { CenteredActions, LoadFailed } from "./load-failed";
 import { previewView, type PreviewSource } from "./preview-model";
 import { PreviewFrame } from "./preview-stage";
@@ -24,6 +23,7 @@ import { MoreOptions } from "./more-options";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { StepProgress } from "./step-progress";
 import { ActionButton, Celebrate, ChoiceGroup, DateInput, Field, FilterSelect, Illustration, Notice, Screen, TimeInput, useStyles } from "./ui";
+import { timeZoneName } from "@rsvp/i18n";
 
 /**
  * Guided sign-up (docs/design/upgrade-brief.md §2): what you celebrate; who, when and where; name and link, in three short
@@ -63,8 +63,10 @@ export function defaultCurrency(timeZone: string): string {
   return ZONE_CURRENCY[timeZone] ?? CURRENCIES[0];
 }
 
-/** Re-exported: the host tests import it from here. */
-export { zoneLabel };
+/** "America/La_Paz" → "La Paz": how the zone pickers list each zone (the city). Readable sentences use `timeZoneName` of @rsvp/i18n. */
+export function zoneLabel(zone: string): string {
+  return (zone.split("/").pop() ?? zone).replaceAll("_", " ");
+}
 
 function zoneChoices(): string[] {
   const device = deviceTimeZone();
@@ -252,7 +254,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
           <View style={{ flexGrow: 1, flexBasis: DATE_BASIS }}><DateInput label={t("host.onboarding.dateLabel")} value={when.date} onChange={(date) => setDatePart("date", date)} minimumDate={eventCalendarDay(timeZone)} calendar={{ locale, timeZone }} testID="onboarding-date" {...(dateErrorKey ? { error: t(dateErrorKey) } : {})} /></View>
           <View style={{ flexGrow: 1, flexBasis: TIME_BASIS }}><TimeInput label={t("host.onboarding.timeLabel")} value={when.time} onChange={(time) => setDatePart("time", time)} testID="onboarding-time" {...(tried && (!when.time.trim() || (!dateMissing && !wall.ok)) ? { error: t("host.onboarding.timeInvalid") } : {})} /></View>
         </View>
-        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: zoneLabel(timeZone) })}</Text>
+        <Text style={styles.muted}>{t("host.editor.schedule.zoneHelp", { timeZone: timeZoneName(timeZone, locale) })}</Text>
         <LocationField name={detail("venueName")} onName={(value) => setDetail("venueName", value)} location={location} onLocation={setLocation} placeholder={eventCopy(t, typeCode ?? undefined, "venuePlaceholder")} referenceHelp={eventCopy(t, typeCode ?? undefined, "referenceHelp")} referencePlaceholder={eventCopy(t, typeCode ?? undefined, "referencePlaceholder")} testID="onboarding-venue"
           {...(missing(detail("venueName")).error ?? tooLong(detail("venueName"), LIMITS.venueName).error ? { nameError: missing(detail("venueName")).error ?? tooLong(detail("venueName"), LIMITS.venueName).error } : {})} />
         <Text style={styles.muted}>{t("host.onboarding.dateHelp")}</Text>

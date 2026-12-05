@@ -298,7 +298,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     schedule: {
       title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}",
-      zoneHelp: "Write the event's local time ({{timeZone}}).", venue: "Venue (optional)", noVenue: "No venue",
+      zoneHelp: "Enter times in the event's time zone: {{timeZone}}.", venue: "Venue (optional)", noVenue: "No venue",
       startInvalid: "Choose a valid date and time for this activity.",
       startNotFuture: "That time has passed. Pick a later one.",
       outOfRange: "Pick a day within the event dates.",
