@@ -98,7 +98,11 @@ interface EditorProps { readonly provider: Provider; readonly listingId: string 
  * the guest sees it. Each step saves only its own fields (PATCH with If-Match = the loaded version); a 409 reloads the sheet and keeps
  * what was typed in the open step. A new product is created on Básico (POST with one Idempotency-Key per draft), because photos need it.
  */
+/** The width from which a screen's actions sit in its header (`ACTIONS_IN_HEADER` of host/shell.tsx). */
+const ACTIONS_IN_HEADER_WIDTH = 960;
+
 function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyChange }: EditorProps): ReactNode {
+  const { width: windowWidth } = useWindowDimensions();
   const t = useT();
   const styles = useStyles();
   const locale = useLocale();
@@ -254,6 +258,9 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   })();
 
   const back = previousStep(step);
+  // From this width `ScreenActions` sits in the header (`ACTIONS_IN_HEADER` of host/shell.tsx), where «Atrás» covers nothing.
+  const backInHeader = windowWidth >= ACTIONS_IN_HEADER_WIDTH;
+  const backButton = !creating && back ? <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" /> : null;
   return (
     <View style={{ gap: spacing[5] }}>
       {showCopyNote ? <SuccessNote message={t("portal.product.summary.duplicated")} /> : null}
@@ -269,13 +276,10 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
           <>
             {versionLost ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="sheet-no-version"><Text style={styles.body}>{t("portal.product.errors.noVersion")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.product.actions.reload")} onPress={() => { setVersionLost(false); reload(); }} testID="sheet-reload" /></View></Notice> : null}
             {ideasFailed ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="ideas-load-error"><Text style={styles.body}>{t("portal.product.errors.ideasLoad")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.errors.retry")} onPress={() => save("basic")} testID="ideas-load-retry" /></View></Notice> : null}
-            {/* V63 · the fixed bar holds ONE button: with «Atrás» stacked under it, the bar and the tab bar covered all but two lines of the step at
-                375×667 and with large text. «Atrás» reads at the end of the step, in the flow (leaving a new sheet is the header's way back to Ofertas). */}
-            {!creating && back ? (
-              <View style={{ alignItems: "flex-start" }}>
-                <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" />
-              </View>
-            ) : null}
+            {/* V63 · on a phone the fixed bar holds ONE button: with «Atrás» stacked under it, the bar and the tab bar covered all but two lines of
+                the step at 375×667 and with large text. There «Atrás» reads at the end of the step, in the flow; in the wide header it stays beside
+                «Guardar y seguir». Leaving a new sheet is the header's way back to Ofertas. */}
+            {backButton && !backInHeader ? <View style={{ alignItems: "flex-start" }}>{backButton}</View> : null}
             <SheetErrorNotice error={create.error ?? patch.error ?? duplicate.error} onReload={reload} onRetry={() => { if (duplicate.error && !create.error && !patch.error) duplicateNow(); else if (step !== "photos") save(step); else if (failedOrder) reorder(failedOrder); }} />
             <ScreenActions label={t("common.actions")} ground="surface">
               {step === "photos" ? (
@@ -283,6 +287,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
               ) : (
                 <ActionButton icon="arrow" label={creating ? (create.isPending ? t("portal.product.actions.creating") : t("portal.product.actions.create")) : patch.isPending ? t("portal.product.actions.saving") : t("portal.product.actions.next")} busy={create.isPending || patch.isPending} disabled={busy} onPress={() => save(step)} testID="step-next" />
               )}
+              {backInHeader ? backButton : null}
             </ScreenActions>
           </>
         )}

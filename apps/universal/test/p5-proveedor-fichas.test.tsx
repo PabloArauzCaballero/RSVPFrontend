@@ -69,7 +69,11 @@ beforeEach(async () => { resetSecureStore(); resetRouter(); await writeLocal("rs
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("V63 · the product sheet's fixed bar holds one button", () => {
-  it("«Guardar y seguir» stays in the bar; «Atrás» reads in the flow of the step, outside the bar", async () => {
+  const width = (value: number): void => { Object.defineProperty(window, "innerWidth", { configurable: true, value }); window.dispatchEvent(new Event("resize")); };
+  afterEach(() => width(1024));
+
+  it("phone: «Guardar y seguir» stays in the bar; «Atrás» reads in the flow of the step, outside the bar", async () => {
+    width(390);
     setSearchParams({ lid: LID, paso: "precio" });
     renderApp(<ProductEditorScreen />, fakeClient(portal()).client, HOST);
     const back = await screen.findByTestId("step-back");
@@ -78,6 +82,14 @@ describe("V63 · the product sheet's fixed bar holds one button", () => {
     expect(bar).toBeTruthy();
     expect(bar?.contains(back)).toBe(false);
     expect(within(bar as HTMLElement).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("wide screen: both actions stay together in the header, where they cover nothing", async () => {
+    width(1440);
+    setSearchParams({ lid: LID, paso: "precio" });
+    renderApp(<ProductEditorScreen />, fakeClient(portal()).client, HOST);
+    const back = await screen.findByTestId("step-back");
+    expect(back.parentElement?.contains(screen.getByTestId("step-next")) || back.parentElement?.parentElement?.contains(screen.getByTestId("step-next"))).toBe(true);
   });
 });
 
