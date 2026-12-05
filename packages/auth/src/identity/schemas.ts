@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidPhone } from "@rsvp/forms";
 
 const MAX_EMAIL = 320;
 const MAX_PASSWORD_BYTES = 72;
@@ -17,15 +18,17 @@ const MAX_LINK_TOKEN = 128;
 
 const MAX_NAME = 80;
 const MAX_COMPANY = 120;
-/** E.164 once spaces, dashes and brackets are dropped: "+591 7 123 4567" is accepted and sent as "+59171234567". A bare country code counts as empty. */
-const E164 = /^\+[1-9]\d{6,14}$/;
 const personName = z.string().trim().min(1, "required").max(MAX_NAME, "tooLong");
 
 /** Bolivian cities offered at sign-up (department capitals plus El Alto); the screen also lets the person type another one. */
 export const SIGN_UP_CITIES = ["La Paz", "El Alto", "Santa Cruz de la Sierra", "Cochabamba", "Sucre", "Oruro", "Potosí", "Tarija", "Trinidad", "Cobija"] as const;
 
 const ROLES = z.enum(["HOST", "PLANNER", "PROVIDER"]);
-const phone = z.string().transform((value) => { const compact = value.replace(/[\s().-]/g, ""); return /^\+?\d{0,3}$/.test(compact) ? "" : compact; }).pipe(z.string().min(1, "required").regex(E164, "invalidPhone"));
+/**
+ * E.164 once spaces, dashes and brackets are dropped: "+591 7 123 4567" is accepted and sent as "+59171234567". A bare country code
+ * counts as empty. V1: the phone field sends E.164; `isValidPhone` also checks the national length where it is known (Bolivia: 8).
+ */
+const phone = z.string().transform((value) => { const compact = value.replace(/[\s().-]/g, ""); return /^\+?\d{0,3}$/.test(compact) ? "" : compact; }).pipe(z.string().min(1, "required").refine(isValidPhone, "invalidPhone"));
 const city = z.string().trim().min(1, "required").max(MAX_NAME, "tooLong");
 const CODE_LENGTH = 6;
 

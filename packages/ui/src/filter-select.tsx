@@ -1,5 +1,5 @@
 import { createElement, useState } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SearchableSelect } from './searchable-select';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
@@ -13,6 +13,10 @@ export interface FilterOption<T extends string = string> {
   count?: number;
   /** Stays visible while searching (e.g. "Otra ciudad"). */
   pinned?: boolean;
+  /** Drawn before the label and hidden from screen readers (a flag): the label alone names the option. Searchable pickers only. */
+  leading?: string;
+  /** More text the search matches, not shown (another language's name, a code). */
+  keywords?: string;
 }
 
 export interface FilterSelectProps<T extends string = string> {
@@ -26,6 +30,17 @@ export interface FilterSelectProps<T extends string = string> {
   compactOnDesktop?: boolean;
   /** The searchable sheet shows `label` as its title above the search field (opt-in; off keeps every existing sheet as it is). */
   sheetTitle?: boolean;
+}
+
+export interface SearchableSelectProps<T extends string = string> extends FilterSelectProps<T> {
+  /** A short text for the closed button when the option's label is too long for it (the phone field shows «+591»); the accessible name keeps the full label. */
+  triggerText?: (option: FilterOption<T>) => string;
+  /** Style of the closed button's box (the phone field fixes its width beside the number). */
+  triggerStyle?: StyleProp<ViewStyle>;
+  /** The closed button is drawn as invalid (red border), like the field next to it. */
+  invalid?: boolean;
+  /** The closed button cannot be opened (the form is saving): the value cannot change under a request on its way. */
+  disabled?: boolean;
 }
 
 /** Up to this many options a row of chips reads better; above it, use `FilterSelect`. */

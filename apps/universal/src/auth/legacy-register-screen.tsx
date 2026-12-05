@@ -6,7 +6,7 @@ import { acceptedLegalVersion } from "@rsvp/i18n";
 import { Checkbox, FilterSelect, StickyActions } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { useAuth } from "./auth-context";
-import { AuthField, AuthLayout, AuthPair, AuthSection, ConsentCheckbox, NewPasswordFields, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
+import { AuthField, AuthPhoneField, AuthLayout, AuthPair, AuthSection, ConsentCheckbox, NewPasswordFields, SubmitButton, TextLink, useAuthStyles } from "./auth-ui";
 import { ChoiceRow, FailureBanner, fieldMessages, type AuthScreenProps, type FieldErrors } from "./auth-shared";
 import { loginHref } from "./routes";
 import { IDLE, useAuthSubmit } from "./use-auth-submit";
@@ -111,7 +111,7 @@ export function LegacyRegisterScreen({ onNavigate, returnTo = null }: AuthScreen
             <AuthField label={t("auth.givenName")} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" {...next} {...field("givenName")} />
             <AuthField label={t("auth.familyName")} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" {...next} {...field("familyName")} />
           </AuthPair>
-          <AuthField label={t("auth.phone")} hint={t("auth.phoneHint")} keyboardType="phone-pad" inputMode="tel" autoComplete="tel" textContentType="telephoneNumber" {...next} {...field("phone")} />
+          <AuthPhoneField label={t("auth.phone")} hint={t("auth.phoneHint")} {...next} {...field("phone")} />
           <View style={{ gap: spacing[1] }}>
             <Text style={authStyles.label}>{t("auth.city")}</Text>
             <FilterSelect label={t("auth.city")} value={draft.city} onChange={set("city")} options={[...SIGN_UP_CITIES.map((city) => ({ value: city, label: city })), { value: OTHER_CITY, label: t("auth.cityOther") }]} testID="register-city" />

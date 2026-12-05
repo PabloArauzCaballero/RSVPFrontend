@@ -11,6 +11,7 @@ import { ActionButton, ChoiceGroup, Field, FilterSelect, ToggleChip, useStyles }
 import { CoveragePicker, cityLabel } from "../coverage-picker";
 import { MoreToggle, RowsSkeleton } from "../parts";
 import type { LocalProblem, SheetDraft, VariantDraft } from "./model";
+import { PhoneField } from "../../platform/phone-field";
 
 /** What every step receives: the draft, a setter, the local problems to show next to their fields, and whether a save is running. */
 export interface StepProps {
@@ -62,7 +63,7 @@ export function BasicStep({ draft, set, problems, disabled, creating, categories
           <FilterSelect compactOnDesktop label={t("portal.product.basic.city")} value={draft.city} onChange={(city) => set({ city })} options={cities.map((city) => ({ value: city.slug, label: cityLabel(city) }))} testID="product-city" />
         </View>
       ) : null}
-      {creating ? <Field label={t("portal.product.basic.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} keyboardType="phone-pad" help={t("portal.product.basic.whatsappHelp")} editable={!disabled} {...errorProp(problem(t, problems, "whatsapp"))} testID="product-whatsapp-new" /> : null}
+      {creating ? <PhoneField label={t("portal.product.basic.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} help={t("portal.product.basic.whatsappHelp")} editable={!disabled} error={problem(t, problems, "whatsapp")} own testID="product-whatsapp-new" /> : null}
       <MoreToggle label={t(more ? "portal.product.basic.less" : "portal.product.basic.more")} onPress={() => setMore((current) => !current)} testID="product-more" />
       {more ? (
         <View style={{ gap: spacing[3] }}>
@@ -182,7 +183,7 @@ export function ContactStep({ draft, set, problems, disabled, saved, template }:
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t("portal.product.contact.intro")}</Text>
       {saved.length ? <Text style={styles.muted} testID="contact-saved">{t("portal.product.contact.saved", { list: saved.join(" · ") })} {t("portal.product.contact.replaceNote")}</Text> : null}
-      <Field label={t("portal.product.contact.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} keyboardType="phone-pad" help={t("portal.product.contact.whatsappHelp")} editable={!disabled} {...errorProp(problem(t, problems, "whatsapp"))} testID="product-whatsapp" />
+      <PhoneField label={t("portal.product.contact.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} help={t("portal.product.contact.whatsappHelp")} editable={!disabled} error={problem(t, problems, "whatsapp")} own testID="product-whatsapp" />
       <Field label={t("portal.product.contact.productPage")} value={draft.productPage} onChange={(productPage) => set({ productPage })} keyboardType="url" help={t("portal.product.contact.productPageHelp")} editable={!disabled} {...errorProp(problem(t, problems, "productPage"))} testID="product-page" />
       <InlineError message={problem(t, problems, "destination")} />
       {template}

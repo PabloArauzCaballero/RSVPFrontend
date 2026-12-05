@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPhone } from '../phone.js';
 
 /**
  * The partner request form (DPA-10, provider-catalog 3.3.0, RSVPBackend #108). It mirrors `parsePartnerRequest` of the server:
@@ -80,7 +81,11 @@ export function partnerRequestSchema(reference?: PartnerRequestReference) {
 
     if (!present(value.contactPhone)) flag(ctx, 'contactPhone', 'REQUIRED');
     else if (value.contactPhone.trim().length > CONTACT_PHONE_TEXT_MAX) flag(ctx, 'contactPhone', 'TOO_LONG');
-    else if (!PHONE.test(normalizePartnerRequestPhone(value.contactPhone))) flag(ctx, 'contactPhone', 'INVALID_PHONE');
+    else {
+      // The server's rule, and (V1) a number with its `+` must be a complete E.164 one: the phone field always sends the code.
+      const phone = normalizePartnerRequestPhone(value.contactPhone);
+      if (!PHONE.test(phone) || (phone.startsWith('+') && !isValidPhone(phone))) flag(ctx, 'contactPhone', 'INVALID_PHONE');
+    }
 
     if (!(CONTACT_CHANNELS as readonly string[]).includes(value.contactChannel)) flag(ctx, 'contactChannel', 'INVALID_CHANNEL');
     if (value.message.trim().length > PARTNER_REQUEST_MESSAGE_MAX) flag(ctx, 'message', 'TOO_LONG');

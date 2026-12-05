@@ -11,6 +11,8 @@ import { AuthField, NewPasswordFields } from "../../auth/auth-ui";
 import { deviceTokens } from "../../platform/device-tokens";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CountryCityField, placeCity, placeDraft, type PlaceDraft } from "../../platform/country-city-field";
+import { PhoneField } from "../../platform/phone-field";
+import { isValidPhone, normalizePhone } from "@rsvp/forms";
 import { ActionButton, ConfirmDialog, ErrorNotice, Field, Loading, Notice, Screen, ScreenActions, Section, useStyles } from "../../host/ui";
 import type { AccountArea } from "./area";
 
@@ -23,7 +25,6 @@ import type { AccountArea } from "./area";
 
 const STATUS_INVALID = 422;
 const STATUS_CONFLICT = 409;
-const PHONE = /^\+[1-9][0-9]{6,14}$/;
 const CITY_MAX = 80;
 
 export interface AccountScreenProps { readonly area: AccountArea; readonly onNavigate: (href: string) => void }
@@ -42,29 +43,37 @@ const clean = (value: string): string | null => (value.trim() ? value.trim() : n
 /** Separators people type in a phone number; Identity strips them too. */
 const compactPhone = (value: string): string => value.replace(/[\s().-]/g, "");
 
-/** Only the keys that changed, so a save never rewrites what the person did not touch. */
+/**
+ * Only the keys that changed, so a save never rewrites what the person did not touch. The saved phone is compared in the form the
+ * phone field shows it (V1: an older `71234567` is shown as +591 71234567), so opening and saving never rewrites it either.
+ */
 export function profilePatch(me: Pick<Me, "profile">, draft: { readonly givenName: string; readonly familyName: string; readonly phone: string; readonly city: string; readonly country?: string }): ProfilePatch {
   const next = { givenName: clean(draft.givenName), familyName: clean(draft.familyName), phone: clean(compactPhone(draft.phone)), city: clean(draft.city), ...(draft.country ? { country: draft.country.toUpperCase() } : {}) };
-  return Object.fromEntries(Object.entries(next).filter(([key, value]) => (me.profile[key as keyof typeof next] ?? null) !== value)) as ProfilePatch;
+  const saved = { ...me.profile, phone: me.profile.phone ? normalizePhone(me.profile.phone) : null };
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) => (saved[key as keyof typeof next] ?? null) !== value)) as ProfilePatch;
 }
 
 function DetailsForm({ me }: { readonly me: Me }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const update = useUpdateMe(useApiClient());
-  const [draft, setDraft] = useState({ givenName: me.profile.givenName ?? "", familyName: me.profile.familyName ?? "", phone: me.profile.phone ?? "" });
+  const [draft, setDraft] = useState({ givenName: me.profile.givenName ?? "", familyName: me.profile.familyName ?? "", phone: normalizePhone(me.profile.phone) });
   const [place, setPlace] = useState<PlaceDraft>(() => placeDraft(me.profile.country, me.profile.city));
   const city = placeCity(place);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<"saved" | "unchanged" | null>(null);
   const inFlight = useRef(false);
-  const set = (key: keyof typeof draft) => (value: string): void => { setDraft((current) => ({ ...current, [key]: value })); setMessage(null); };
+  // V2: editing a field hides its message; the phone is checked again on leaving it, every field on saving.
+  const set = (key: keyof typeof draft) => (value: string): void => { setDraft((current) => ({ ...current, [key]: value })); setErrors((current) => (current[key] ? Object.fromEntries(Object.entries(current).filter(([field]) => field !== key)) : current)); setMessage(null); };
+  const phoneProblem = (phone: string): string | null => (phone && !isValidPhone(phone) ? t("host.profile.details.invalidPhone") : null);
+  const checkPhone = (): void => { const problem = phoneProblem(draft.phone); if (problem) setErrors((current) => ({ ...current, phone: problem })); };
   const save = (): void => {
     if (inFlight.current) return;
     const found: Record<string, string> = {};
     for (const key of ["givenName", "familyName"] as const) if (draft[key].trim().length > PROFILE_NAME_MAX) found[key] = t("host.profile.details.tooLong", { max: PROFILE_NAME_MAX });
     if (city.trim().length > CITY_MAX) found["city"] = t("host.profile.details.tooLong", { max: CITY_MAX });
-    if (draft.phone.trim() && !PHONE.test(compactPhone(draft.phone))) found["phone"] = t("host.profile.details.invalidPhone");
+    const phone = phoneProblem(draft.phone);
+    if (phone) found["phone"] = phone;
     setErrors(found);
     if (Object.keys(found).length) return;
     const patch = profilePatch(me, { ...draft, city, country: place.country });
@@ -88,7 +97,7 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
         </View>
         <Field label={t("host.profile.details.givenName")} value={draft.givenName} onChange={set("givenName")} error={errors["givenName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-given-name" />
         <Field label={t("host.profile.details.familyName")} value={draft.familyName} onChange={set("familyName")} error={errors["familyName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-family-name" />
-        <Field label={t("host.profile.details.phone")} help={t("host.profile.details.phoneHelp")} keyboardType="phone-pad" value={draft.phone} onChange={set("phone")} error={errors["phone"]} maxLength={32} testID="details-phone" />
+        <PhoneField label={t("host.profile.details.phone")} help={t("host.profile.details.phoneHelp")} value={draft.phone} onChange={set("phone")} onBlur={checkPhone} error={errors["phone"]} own testID="details-phone" />
         <CountryCityField value={place} onChange={(next) => { setPlace(next); setMessage(null); }} cityError={errors["city"]} countryError={errors["country"]} onSubmit={save} testID="details" />
         {message ? <Notice kind={message === "saved" ? "success" : "info"}>{t(`host.profile.details.${message}`)}</Notice> : null}
         {update.isError && !Object.keys(fieldErrorsOf(update.error)).length ? <ErrorNotice error={update.error} /> : null}
