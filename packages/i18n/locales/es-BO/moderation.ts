@@ -23,7 +23,7 @@ export const moderationEsBO = {
   admin: {
     title: "Denuncias", intro: "Denuncias de las invitaciones públicas. Abre una para ver el detalle y mirar los archivos ocultos.",
     statuses: { OPEN: "Abiertas", DISMISSED: "Descartadas", ACTIONED: "Con decisión" }, state: { OPEN: "Abierta", DISMISSED: "Descartada", ACTIONED: "Con decisión" },
-    empty: "No hay denuncias {{status}}.", open: "Abrir denuncia {{slug}}", back: "Volver a las denuncias",
+    empty: "No hay denuncias {{status}}.", open: "Ver la denuncia", openNamed: "Ver la denuncia: {{target}} · {{reason}}", back: "Volver a las denuncias",
     row: "{{target}} · {{reason}} · {{when}}", target: { page: "Toda la invitación", music: "La música", kinds: { SECTION: "Una sección", BLOCK: "Un bloque", IMAGE: "Una imagen" } }, reference: "Referencia interna: {{id}}",
     detailTitle: "Denuncia de {{slug}}", comment: "Comentario de quien denunció", noComment: "Sin comentario.", reporter: "Denunciante (referencia anónima): {{ref}}",
     counts: "Denuncias abiertas de esta invitación: {{open}}, de {{reporters}} denunciantes distintos.", celebrationStatus: "Estado de la celebración: {{status}}",

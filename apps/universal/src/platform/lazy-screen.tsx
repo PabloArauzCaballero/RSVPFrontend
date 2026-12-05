@@ -33,19 +33,23 @@ export function lazyScreen<TZone, TProps extends object>(load: () => Promise<TZo
   return LazyScreen;
 }
 
-/** The same title, navigation and content column as the route, without mounting a screen or requesting its data. */
+/**
+ * The same title, navigation and content column as the route, without mounting a screen or requesting its data.
+ * `aria-busy` for the whole wait: the placeholder only shows after `MOTION.loadingDelayMs` (no flash on a fast load), and until then the
+ * column was empty with nothing saying it was loading, to a screen reader or to the visual gate, which took that blank as the screen (V96).
+ */
 function ScreenLoading(): ReactNode {
   const t = useT();
   const profile = loadingProfile(usePathname());
   const { celebrationId, onNavigate } = useHostRoute();
   const { roles } = useClaims();
-  if (!profile) return <View style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
+  if (!profile) return <View aria-busy style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
   const nav = profile.area === "host" ? hostNav(t, celebrationId)
     : profile.area === "admin" ? adminNav(t)
     // The same menu the screen will publish (an organizer's has «Eventos de mis clientes»), so the frame does not redraw when it lands.
     : profile.area === "portal" ? portalNav(t, { organizer: isOrganizer(roles) }) : [];
   return (
-    <View style={{ flex: 1 }} testID="screen-loading">
+    <View aria-busy style={{ flex: 1 }} testID="screen-loading">
       <Screen title={t(profile.title)} {...(profile.intro ? { intro: t(profile.intro) } : {})} nav={nav} current={profile.current} onNavigate={onNavigate} animate={false}>
         <LoadingContent kind={profile.kind} />
       </Screen>

@@ -23,6 +23,8 @@ const expo = (port: number, env: Record<string, string>) => ({
 
 export default defineConfig({
   testDir: "./e2e",
+  // V96: the bundle of each Expo server is built before the first test (e2e/warm-up.ts), so no screen pays the cold compile.
+  globalSetup: "./e2e/warm-up.ts",
   snapshotPathTemplate: `{testDir}/__screenshots__/{testFilePath}/{arg}${platformSuffix}{ext}`,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled" } },
   fullyParallel: false,

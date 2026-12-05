@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, useSheetBottom, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
@@ -30,6 +30,17 @@ const SIDEBAR = 248;
 const MAX_CONTENT = 960;
 const MIN_TOUCH = 44;
 const BAR_SLOTS = 5;
+/**
+ * Below this window height a phone is short (iPhone SE and 8: 667 pt). There the fixed chrome is cut down so a form keeps room (V42):
+ * the logo bar is not drawn (the title opens the page) and a drill-down screen hides the bottom bar (its way back is above the title).
+ */
+export const SHORT_WINDOW = 700;
+/** Labels of the bottom bar grow with the system's text size up to this factor, and wrap to a second line instead of ending in «…» (V41). */
+const TAB_TEXT_MAX_SCALE = 1.6;
+/** Bottom bar geometry: 64 pt tall; dot 2, icon 22 and one 14 pt line, 4 apart. The top pad centres that one-line stack (V41). */
+const TAB_HEIGHT = 64;
+const TAB_GAP = 4;
+const TAB_TOP = (TAB_HEIGHT - (2 + TAB_GAP + 22 + TAB_GAP + 14)) / 2;
 const ring = (color: string): object => Platform.select({ web: { outlineColor: color, outlineWidth: 2, outlineOffset: -2 }, default: {} }) as object;
 
 /** A screen inside a destination. `key` is the route key a screen passes as `current`. */
@@ -103,15 +114,16 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   stackWide: { gap: spacing[10] },
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
   title: { color: palette.text, fontSize: 40, lineHeight: 44, fontWeight: "600", letterSpacing: -1.4, fontFamily: fontDisplay },
-  tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ paddingBottom: "env(safe-area-inset-bottom)", backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
-  tab: { flex: 1, minHeight: 64 },
-  tabInner: { alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 0 },
+  tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
+  tab: { flex: 1, minHeight: TAB_HEIGHT },
+  /* Top-aligned (V41): a label on two lines grows downward, so every icon stays on one line across the bar. With one line it sits where it always did. */
+  tabInner: { flexGrow: 1, alignItems: "center", justifyContent: "flex-start", gap: TAB_GAP, paddingTop: TAB_TOP, paddingHorizontal: 0 },
   tabDot: { width: 20, height: 2, borderRadius: 1, backgroundColor: "transparent" },
   tabDotActive: { backgroundColor: palette.primary },
-  tabText: { color: palette.textMuted, fontSize: 11, fontWeight: "500", fontFamily },
+  tabText: { color: palette.textMuted, fontSize: 12, lineHeight: 14, fontWeight: "500", fontFamily, textAlign: "center", paddingHorizontal: 2 },
   tabTextActive: { color: palette.text, fontWeight: "600" },
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: palette.scrim },
-  sheet: { backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[4], paddingBottom: spacing[6], ...(Platform.OS === "web" ? ({ paddingBottom: "max(24px, env(safe-area-inset-bottom))" } as object) : null), gap: spacing[1], maxHeight: "85%" },
+  sheet: { backgroundColor: palette.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: 1, borderColor: palette.border, padding: spacing[4], gap: spacing[1], maxHeight: "85%" },
   grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: palette.border, marginBottom: spacing[3] },
   sheetItem: { minHeight: 52, justifyContent: "center", paddingHorizontal: spacing[3], borderRadius: radius.md },
   sheetItemActive: { backgroundColor: palette.surfaceMuted },
@@ -265,6 +277,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
   const confirmSignOut = useConfirmSignOut();
   const moreButton = useRef<View>(null);
   const s = useThemedStyles(createShellStyles);
+  const sheetBottom = useSheetBottom();
   const palette = useColors();
   const tabRing = ring(palette.primary);
   const t = useT();
@@ -289,7 +302,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
               <View style={s.tabInner}>
                 <View style={[s.tabDot, active && s.tabDotActive]} />
                 <NavIcon name={item.key} size={22} color={active ? palette.text : palette.textMuted} />
-                <Text numberOfLines={1} style={[s.tabText, active && s.tabTextActive]}>{item.label}</Text>
+                <Text numberOfLines={2} maxFontSizeMultiplier={TAB_TEXT_MAX_SCALE} style={[s.tabText, active && s.tabTextActive]}>{item.label}</Text>
               </View>
             </PressFeedback>
           );
@@ -308,7 +321,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
                 <View style={s.tabInner}>
                   <View style={[s.tabDot, active && s.tabDotActive]} />
                   <NavIcon name={item.key} size={22} color={active ? palette.text : palette.textMuted} />
-                  <Text numberOfLines={1} style={[s.tabText, active && s.tabTextActive]}>{item.label}</Text>
+                  <Text numberOfLines={2} maxFontSizeMultiplier={TAB_TEXT_MAX_SCALE} style={[s.tabText, active && s.tabTextActive]}>{item.label}</Text>
                 </View>
               </PressFeedback>
             );
@@ -318,7 +331,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
               <View style={s.tabInner}>
                 <View style={[s.tabDot, hiddenActive && s.tabDotActive]} />
                 <NavIcon name="more" size={22} color={hiddenActive ? palette.text : palette.textMuted} />
-                <Text style={[s.tabText, hiddenActive && s.tabTextActive]}>{t("common.more")}</Text>
+                <Text numberOfLines={2} maxFontSizeMultiplier={TAB_TEXT_MAX_SCALE} style={[s.tabText, hiddenActive && s.tabTextActive]}>{t("common.more")}</Text>
               </View>
             </PressFeedback>
           ) : null}
@@ -326,7 +339,7 @@ function MobileNav({ nav, current, onNavigate }: { readonly nav: readonly NavIte
       ) : null}
       <Modal visible={open} accessibilityLabel={t("common.more")} transparent animationType={overlayAnimation("slide")} onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel={t("common.close")} style={s.overlay} onPress={() => setOpen(false)}>
-          <OverlayEnter from="down"><Pressable accessibilityViewIsModal style={s.sheet} onPress={(event) => event.stopPropagation()}>
+          <OverlayEnter from="down"><Pressable accessibilityViewIsModal style={[s.sheet, { paddingBottom: sheetBottom }]} onPress={(event) => event.stopPropagation()}>
             <View style={s.grabber} />
             <ScrollView>
               {rest.map((item) => {
@@ -383,7 +396,7 @@ function BareTopBar({ current }: { readonly current: string | undefined }): Reac
  * builds a new callback every render does not republish.
  */
 export class ShellStore {
-  private state: { readonly nav: readonly NavItem[]; readonly current: string | undefined } = { nav: [], current: undefined };
+  private state: { readonly nav: readonly NavItem[]; readonly current: string | undefined; readonly drill: boolean } = { nav: [], current: undefined, drill: false };
   private signature = "";
   private latest: ((href: string) => void) | undefined;
   private readonly listeners = new Set<() => void>();
@@ -392,13 +405,14 @@ export class ShellStore {
   readonly subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   readonly snapshot = (): typeof this.state => this.state;
   readonly navigate = (href: string): void => { this.latest?.(href); };
-  publish(nav: readonly NavItem[], current: string | undefined, onNavigate: ((href: string) => void) | undefined): void {
+  /** `drill`: the screen in front is a drill-down (it has a way back), so a short phone hides the bottom bar for it (V42). */
+  publish(nav: readonly NavItem[], current: string | undefined, onNavigate: ((href: string) => void) | undefined, drill = false): void {
     this.latest = onNavigate;
     // Everything the frame draws, tabs' labels and addresses included: `NavItem` is plain data.
-    const signature = JSON.stringify([current ?? null, nav]);
+    const signature = JSON.stringify([current ?? null, nav, drill]);
     if (signature === this.signature) return;
     this.signature = signature;
-    this.state = { nav, current };
+    this.state = { nav, current, drill };
     this.publishes += 1;
     this.listeners.forEach((listener) => listener());
   }
@@ -409,8 +423,8 @@ export class ShellStore {
  * (and they re-render on their own queries), so an unfocused screen must never overwrite the highlight of the one in front. Runs in a
  * layout effect: the highlight is right in the first frame.
  */
-function ShellPublisher({ store, focused, nav, current, onNavigate }: { readonly store: ShellStore; readonly focused: boolean; readonly nav: readonly NavItem[]; readonly current: string | undefined; readonly onNavigate: ((href: string) => void) | undefined }): null {
-  useLayoutEffect(() => { if (focused) store.publish(nav, current, onNavigate); });
+function ShellPublisher({ store, focused, nav, current, onNavigate, drill }: { readonly store: ShellStore; readonly focused: boolean; readonly nav: readonly NavItem[]; readonly current: string | undefined; readonly onNavigate: ((href: string) => void) | undefined; readonly drill: boolean }): null {
+  useLayoutEffect(() => { if (focused) store.publish(nav, current, onNavigate, drill); });
   return null;
 }
 
@@ -423,17 +437,20 @@ export const useShellStore = (): ShellStore | null => useContext(ShellFrameConte
  * has no menu (onboarding), a resize across the breakpoint or a new menu never remounts what is inside it (the `Stack`, or the
  * screen with what the person typed).
  */
-function ShellChrome({ nav, current, onNavigate, testID, children }: PropsWithChildren<{ readonly nav: readonly NavItem[]; readonly current: string | undefined; readonly onNavigate: ((href: string) => void) | undefined; readonly testID?: string }>): ReactNode {
+function ShellChrome({ nav, current, onNavigate, drill, testID, children }: PropsWithChildren<{ readonly nav: readonly NavItem[]; readonly current: string | undefined; readonly onNavigate: ((href: string) => void) | undefined; readonly drill: boolean; readonly testID?: string }>): ReactNode {
   const s = useThemedStyles(createShellStyles);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const hasNav = nav.length > 0;
   const wide = width >= WIDE;
-  const chrome = !hasNav ? <BareTopBar current={current} /> : wide ? <Sidebar nav={nav} current={current} onNavigate={onNavigate} /> : <MobileTopBar />;
+  // A short phone (SE, 8): the logo bar and, on a drill-down, the bottom bar give their room to the form (V42). Sign-out never hides (BareTopBar).
+  // A height of 0 is an unknown window (a first static render, a test without layout), never a short one.
+  const short = !wide && Boolean(height) && height < SHORT_WINDOW;
+  const chrome = !hasNav ? <BareTopBar current={current} /> : wide ? <Sidebar nav={nav} current={current} onNavigate={onNavigate} /> : short ? null : <MobileTopBar />;
   return (
     <View style={[s.root, hasNav && wide && s.rootWide]} testID={testID}>
       {chrome}
       <View style={s.scroll}>{children}</View>
-      {hasNav && !wide ? <MobileNav nav={nav} current={current} onNavigate={onNavigate} /> : null}
+      {hasNav && !wide && !(short && drill) ? <MobileNav nav={nav} current={current} onNavigate={onNavigate} /> : null}
     </View>
   );
 }
@@ -445,9 +462,9 @@ function ShellChrome({ nav, current, onNavigate, testID, children }: PropsWithCh
  */
 export function PersistentShell({ store, children }: PropsWithChildren<{ readonly store?: ShellStore }>): ReactNode {
   const [own] = useState(() => store ?? new ShellStore());
-  const { nav, current } = useSyncExternalStore(own.subscribe, own.snapshot, own.snapshot);
+  const { nav, current, drill } = useSyncExternalStore(own.subscribe, own.snapshot, own.snapshot);
   return (
-    <ShellChrome nav={nav} current={current} onNavigate={own.navigate} testID="persistent-shell">
+    <ShellChrome nav={nav} current={current} onNavigate={own.navigate} drill={drill} testID="persistent-shell">
       <ShellFrameContext.Provider value={own}>{children}</ShellFrameContext.Provider>
     </ShellChrome>
   );
@@ -463,6 +480,22 @@ const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
  */
 export interface ScreenBack { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void; /** Defaults to `screen-back`. */ readonly testID?: string; /** While a request that leaving would orphan is in flight (creating a draft). */ readonly disabled?: boolean }
 
+/** Compared without case or accents: «Quién viene» is inside «Volver a quien viene». */
+const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
+
+/**
+ * The name a screen reader says for the way back (V4-c, WCAG 2.5.3 «Label in Name»): it starts with the words on screen, so a person who
+ * says «Quién viene» to Voice Control reaches it. The fuller `accessibilityLabel` follows («Quién viene, volver a la lista»); when it already
+ * holds the visible words it is said as is.
+ */
+export function backName(back: Pick<ScreenBack, "label" | "accessibilityLabel">): string {
+  const label = back.label.trim();
+  const full = back.accessibilityLabel.trim();
+  if (!label) return full;
+  if (!full || fold(full).includes(fold(label))) return full || label;
+  return `${label}, ${full.charAt(0).toLocaleLowerCase()}${full.slice(1)}`;
+}
+
 /**
  * The standard back control: a drawn chevron and the parent's name, at the left above the title. 44 pt tall and at least 44 pt wide,
  * with the focus ring of the app. A long name wraps to a second line and only then ends in «…» (the row and the text shrink, so on a
@@ -473,7 +506,7 @@ export function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
   const palette = useColors();
   const disabled = back.disabled ?? false;
   return (
-    <PressFeedback accessibilityRole="link" accessibilityLabel={back.accessibilityLabel} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, disabled && s.backDisabled, ring(palette.primary)]}>
+    <PressFeedback accessibilityRole="link" accessibilityLabel={backName(back)} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={back.onPress} testID={back.testID ?? "screen-back"} style={[s.back, disabled && s.backDisabled, ring(palette.primary)]}>
       <View style={s.backInner}>
         <NavIcon name="back" size={20} color={palette.text} />
         <Text numberOfLines={2} style={s.backText}>{back.label}</Text>
@@ -521,7 +554,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   const headingRef = useRef<Text>(null);
   const activeTabRef = useRef<View>(null);
   useScreenArrival(focused, route, title, current, wide, { heading: headingRef, tab: activeTabRef });
-  const publisher = shell ? <ShellPublisher store={shell} focused={focused} nav={items} current={current} onNavigate={onNavigate} /> : null;
+  const publisher = shell ? <ShellPublisher store={shell} focused={focused} nav={items} current={current} onNavigate={onNavigate} drill={Boolean(back)} /> : null;
   const sectionTabs = destination?.tabs;
   // A change of destination fades in with a short rise, sibling tabs only fade; scroll returns to the top (docs/design/motion.md). Focus is
   // decided above, by the navigator's focus: this transition only sees mounts, and going back mounts nothing.
@@ -566,5 +599,5 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   );
   const framed = <ScreenActionsContext.Provider value={slot}>{main}</ScreenActionsContext.Provider>;
   if (shell) return <>{publisher}{framed}</>;
-  return <ShellChrome nav={items} current={current} onNavigate={onNavigate}>{framed}</ShellChrome>;
+  return <ShellChrome nav={items} current={current} onNavigate={onNavigate} drill={Boolean(back)}>{framed}</ShellChrome>;
 }

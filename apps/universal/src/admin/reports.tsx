@@ -61,7 +61,7 @@ function ReportRow({ report, onOpen, takeFocus, onFocused }: { readonly report: 
         <Chip tone={tone(report.status)}>{t(`moderation.admin.state.${report.status}`)}</Chip>
       </View>
       <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{t("admin.reportRow.invitation", { slug: report.slug, when: stamp(report.createdAt) })}</Text>
-      <ActionButton buttonRef={button} variant="secondary" label={t("moderation.admin.open", { slug: report.slug })} onPress={onOpen} testID={`report-open-${report.id}`} />
+      <ActionButton buttonRef={button} variant="secondary" label={t("moderation.admin.open")} accessibilityLabel={t("moderation.admin.openNamed", { target: target(report.element), reason: t(`moderation.reasons.${report.reason}`) })} onPress={onOpen} testID={`report-open-${report.id}`} />
     </View>
   );
 }

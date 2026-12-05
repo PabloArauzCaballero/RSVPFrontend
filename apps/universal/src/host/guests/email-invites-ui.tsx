@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
-import { NavIcon, OverlayEnter, overlayAnimation, useColors, useTheme } from "@rsvp/ui";
+import { NavIcon, OverlayEnter, overlayAnimation, useColors, useSheetBottom, useTheme } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
   isEmailLimitReached, isEmailNotPublished, newIdempotencyKey, resendWaitMs, useEmailInvitationPreview, useSendEmailInvitations,
@@ -20,6 +20,12 @@ const MIN_TOUCH = 44;
 export const SUMMARY_RECIPIENT_CAP = 50;
 /** From this width the sheet floats in the middle (all corners round); below it, it rises from the bottom edge like the other sheets. */
 const WIDE = 720;
+
+/**
+ * Room under the sheet's buttons when it rises from the bottom edge (V39): at least 20, and 12 over the home indicator of an iPhone or the
+ * gesture bar of an Android phone, so «Enviar» is never drawn on top of it. The calculation is `useSheetBottom` from `@rsvp/ui`, the only copy.
+ */
+const SHEET_BOTTOM = { min: spacing[5], gap: spacing[3] } as const;
 
 /** One delivery state: icon AND word (never colour alone). */
 export function EmailStatusBadge({ status }: { readonly status: EmailDeliveryStatus }): ReactNode {
@@ -198,6 +204,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onPub
   const client = useApiClient();
   const { width, height } = useWindowDimensions();
   const centered = width >= WIDE;
+  const sheetBottom = useSheetBottom(SHEET_BOTTOM);
   const preview = useEmailInvitationPreview(client, celebrationId, target);
   const send = useSendEmailInvitations(client, celebrationId);
   const waitLabel = useWaitLabel();
@@ -230,7 +237,7 @@ export function SendEmailSheet({ celebrationId, target, onChoose, onClose, onPub
     <Modal visible={!gate.open} transparent animationType={overlayAnimation("fade")} accessibilityLabel={title} onRequestClose={send.isPending ? () => undefined : onClose}>
       <View style={[styles.overlay, centered ? { justifyContent: "center" } : { justifyContent: "flex-end", padding: 0 }]}>
         <OverlayEnter from="down">
-          <View accessibilityViewIsModal testID="send-email-sheet" style={{ width: "100%", maxWidth: 560, maxHeight: Math.round(height * 0.92), alignSelf: "center", backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, ...(centered ? { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg } : {}), padding: spacing[5], gap: spacing[4] }}>
+          <View accessibilityViewIsModal testID="send-email-sheet" style={{ width: "100%", maxWidth: 560, maxHeight: Math.round(height * 0.92), alignSelf: "center", backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, ...(centered ? { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg } : {}), padding: spacing[5], ...(centered ? {} : { paddingBottom: sheetBottom }), gap: spacing[4] }}>
             <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{title}</Text>
             <ScrollView tabIndex={0} accessibilityLabel={title} style={{ flexShrink: 1, minHeight: 0 }} contentContainerStyle={{ gap: spacing[4] }} keyboardShouldPersistTaps="handled">
               {done !== null ? (
