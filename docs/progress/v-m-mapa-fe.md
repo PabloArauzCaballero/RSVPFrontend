@@ -17,10 +17,18 @@ Fecha: 2026-12-04. Rama `fix/v-m-mapa-iphone` desde `chore/deploy-contabo-coolif
 
 Ver el cuerpo del PR: pruebas unitarias (fallan sin el arreglo), lint, typecheck, capturas 390×844 de la web exportada y de `/mapa/incrustado`.
 
+## Recorrido contra el backend real (TEST)
+
+2026-12-05 ~00:55 UTC, Claude en el Mac, cabeza `9314b6e5` (con la rama oficial `fa045462` fusionada y la copia de contratos en `40f14d20`, provider-catalog 3.18.1). TEST tiene desplegados BE #218 y BE #223 (`40f14d20`). La prueba se hizo con Chrome real, el anfitrión de prueba, Nominatim real y los mosaicos de OpenStreetMap.
+- Con la ciudad del evento («Santa Cruz de la Sierra»), la app pide `country=BO&city=santa-cruz` → 200 y el primer resultado es Avenida Mutualista en Santa Cruz de la Sierra (390 es-BO claro y 360 en-US oscuro).
+- Sin ciudad, la app pide `country=BO` → 200 y los resultados salen igual en Santa Cruz de la Sierra (390 es-BO claro y 1280 es-BO oscuro).
+- axe da 0 violaciones en las cuatro corridas.
+- Evidencia: [`evidence/v-m-mapa/test-real/README.md`](evidence/v-m-mapa/test-real/README.md) y [`salida.jsonl`](evidence/v-m-mapa/test-real/salida.jsonl) (salida real, con el sha256 de cada captura).
+
 ## No verificado
 
 - iPhone y Android reales: el cambio de `map-picker.native.tsx` se comprobó con typecheck y con la página que carga su WebView (`/mapa/incrustado`) en Chromium a 390 px. El WebView nativo, el teclado de iOS y `textZoom` de Android quedan para el build de TestFlight.
-- Backend real: las capturas usan el mock de contratos del repo y un sustituto de `GET /providers/geo/search` con la forma del contrato 3.18.0. Nominatim y los tiles de OpenStreetMap están bloqueados en esta sesión; los tiles de las capturas son de prueba y lo dicen.
+- TEST después del despliegue final del plan (no bloquea): repetir el recorrido de `evidence/v-m-mapa/test-real/` con la web desplegada.
 
 ## Ronda 2 · correcciones del veredicto `30c1664` (2026-12-04)
 
