@@ -32,7 +32,7 @@ Navegador en `es-BO`, reloj fijo en `2026-11-04T15:00:00Z`, movimiento reducido,
 
 ## Puerta visual
 
-Ver el PR: la puerta completa (`authed`, `anon`, `authed-dark`, `anon-dark`) se corrió en Linux con `VISUAL_PLATFORM=linux` para comprobar que ninguna pantalla cae en error y que axe queda sin críticos ni serios. Las referencias del repositorio son de macOS: con `es-BO` cambian **todas** (los textos pasan del inglés al español), así que hay que regenerarlas en el Mac, mirándolas, en este mismo PR.
+Las cuatro specs (`authed`, `anon`, `authed-dark` y `anon-dark`) se corrieron a 390 px en Linux con `VISUAL_PLATFORM=linux` y `--update-snapshots`. Las referencias `-linux` no se suben. Resultado: **76/76**. Ninguna pantalla cae en error, no hay desborde horizontal y axe no marca críticos ni serios. Las 8 sin sesión pasaron en una segunda corrida: en la primera, el Expo que arranca Playwright todavía compilaba. La corrida a tres anchos se cortó por tiempo a las 56 pruebas, con 56/56 en verde. Las referencias del repositorio son de macOS: con `es-BO` cambian **todas** (los textos pasan del inglés al español), así que hay que regenerarlas en el Mac, mirándolas, en este mismo PR.
 
 ## Lo que no cubre
 
