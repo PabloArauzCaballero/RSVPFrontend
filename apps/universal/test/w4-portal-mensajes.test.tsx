@@ -109,7 +109,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     const { client, calls } = portalClient(mock);
     renderApp(<MessagesScreen />, client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_REPLY_QUOTE"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_REPLY_QUOTE" } });
     expect(screen.getByTestId("message-default-line").textContent).toContain("(de DOne)");
     expect(screen.getByTestId("message-own-empty")).toBeTruthy();
     fireEvent.click(screen.getByTestId("message-base-done.provider.reply.quote.basica"));
@@ -130,7 +130,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     const { client, calls } = portalClient(mock);
     renderApp(<MessagesScreen />, client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_REPLY_THANKS"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_REPLY_THANKS" } });
     fireEvent.click(screen.getByTestId("message-add"));
     fireEvent.change(screen.getByTestId("message-name"), { target: { value: "Gracias" } });
     fireEvent.change(screen.getByTestId("message-text"), { target: { value: "Gracias {cliente} por {oferta}" } });
@@ -151,7 +151,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     const id = [...mock.state.provider.templates.keys()][0] ?? "";
     renderApp(<MessagesScreen />, client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_INBOUND_SERVICE"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_INBOUND_SERVICE" } });
     fireEvent.click(await screen.findByTestId(`message-edit-${id}`));
     // Somebody else saves first (version 1 → 2).
     mock.handle({ method: "PUT", path: `/providers/${PID}/message-templates/${id}`, headers: { authorization: "Bearer host-jwt", "if-match": "\"1\"" }, body: { name: "Consulta", texts: { "es-BO": "Hola {proveedor}, ¿tienes {servicio}?" } } });
@@ -175,7 +175,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     const [first, , , fourth] = [...mock.state.provider.templates.values()];
     renderApp(<MessagesScreen />, client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_INBOUND_GENERAL"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_INBOUND_GENERAL" } });
     const row = await screen.findByTestId(`message-own-${first?.id}`);
     expect(within(row).getByText("Lo ven tus clientes")).toBeTruthy();
     fireEvent.click(within(row).getByTestId(`message-menu-${first?.id}`));
@@ -187,7 +187,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     cleanup();
     renderApp(<MessagesScreen />, client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_INBOUND_GENERAL"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_INBOUND_GENERAL" } });
     fireEvent.click(within(await screen.findByTestId(`message-own-${first?.id}`)).getByTestId(`message-menu-${first?.id}`));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Borrar" }));
     fireEvent.click(await screen.findByTestId("message-remove-confirm"));
@@ -201,7 +201,7 @@ describe("W4-3 · «Mis mensajes»", () => {
     for (let n = 0; n < 10; n += 1) mock.handle({ method: "POST", path: `/providers/${PID}/message-templates`, headers: { authorization: "Bearer host-jwt" }, body: { case: "PROVIDER_REPLY_AVAILABILITY", name: `M${n}`, texts: { "es-BO": "Hola {cliente}" } } });
     renderApp(<MessagesScreen />, portalClient(mock).client, HOST);
     await screen.findByTestId("provider-messages");
-    fireEvent.click(screen.getByTestId("message-case-PROVIDER_REPLY_AVAILABILITY"));
+    fireEvent.change(screen.getByTestId("message-case"), { target: { value: "PROVIDER_REPLY_AVAILABILITY" } });
     expect(await screen.findByTestId("message-own-limit")).toBeTruthy();
     expect(screen.queryByTestId("message-add")).toBeNull();
   });

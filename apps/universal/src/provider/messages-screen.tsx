@@ -13,7 +13,7 @@ import type { Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { MessagePicker } from "../messages/message-picker";
 import { libraryChoices, type MessageChoice } from "../messages/model";
-import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, OverflowMenu, Section, SuccessNote, ToggleChip, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, ConfirmDialog, Field, FilterSelect, Notice, OverflowMenu, Section, SuccessNote, ToggleChip, useStyles } from "../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "./errors";
 import { PortalScreen } from "./frame";
 import { RowsSkeleton } from "./parts";
@@ -334,6 +334,7 @@ function CaseView({ provider, messageCase, list, hasBusiness, onEdit, onNote, on
 
 function Messages({ provider }: { readonly provider: Provider }): ReactNode {
   const t = useT();
+  const styles = useStyles();
   const client = useApiClient();
   const list = useProviderMessageTemplates(client, provider.id);
   const business = useWhatsappTemplate(client, provider.id);
@@ -348,9 +349,14 @@ function Messages({ provider }: { readonly provider: Provider }): ReactNode {
   const offeredByOthers = list.data.items.filter((item) => item.case === messageCase && item.offerToClients && item.id !== editing?.template?.id).length;
   return (
     <View style={{ gap: spacing[6] }} testID="provider-messages">
-      <ChoiceGroup<ProviderMessageCase> label={t("providerMessages.caseLabel")} value={messageCase} disabled={Boolean(editing)}
-        onChange={(next) => { setMessageCase(next); setNote(null); setFailure(null); }}
-        choices={PROVIDER_MESSAGE_CASES.map((value) => ({ value, label: t(`providerMessages.cases.${value}.label`), testID: `message-case-${value}` }))} />
+      {/* Six cases: above FILTER_SELECT_THRESHOLD a row of chips stops reading well, so the case is a select (a native <select> on the web). */}
+      {editing ? <Text style={[styles.body, { fontWeight: "600" }]} testID="message-case-current">{t(`providerMessages.cases.${messageCase}.label`)}</Text> : (
+        <View style={{ gap: spacing[1] }}>
+          <Text style={styles.label}>{t("providerMessages.caseLabel")}</Text>
+          <FilterSelect<ProviderMessageCase> label={t("providerMessages.caseLabel")} value={messageCase} onChange={(next) => { setMessageCase(next); setNote(null); setFailure(null); }}
+            options={PROVIDER_MESSAGE_CASES.map((value) => ({ value, label: t(`providerMessages.cases.${value}.label`) }))} testID="message-case" />
+        </View>
+      )}
       {note ? <SuccessNote message={note} /> : null}
       {failure ? (failed ? <Notice kind="error"><Text testID="message-action-error">{failed.text}</Text></Notice> : <PortalErrorNotice error={failure} onRetry={() => { setFailure(null); void list.refetch(); }} />) : null}
       {editing ? (
