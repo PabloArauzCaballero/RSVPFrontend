@@ -17,14 +17,13 @@
     ".next-f10/types/**/*.ts",
     ".next-f22/types/**/*.ts",
     ".next-f6/types/**/*.ts",
-    ".next-f6b/types/**/*.ts",
     ".next-live/types/**/*.ts",
     ".next-visual/types/**/*.ts",
     ".next/types/**/*.ts",
     "app",
     "next-env.d.ts",
     "tests",
-    ".next-w5/types/**/*.ts"
+    ".next-f6b/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
