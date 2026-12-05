@@ -8,7 +8,7 @@ En Inicio, la tarjeta «Proveedores para tu evento» tenía tarjetas de categor�
 
 ## Backend: BE #223 (provider-catalog 3.18.1), fusionado (`40f14d20`) y desplegado en TEST el 2026-12-05
 
-Decisión 3 de Pablo (2026-12-04, #288): la foto de una oferta es solo una portada subida como archivo. Hasta 3.17.0 el catálogo devolvía, cuando no había portada subida, la dirección escrita a mano guardada antes de las subidas, y la app no puede distinguirla. **BE #223** (`fix/v-p-solo-fotos-subidas`) hace que ninguna lectura la devuelva (búsqueda en todas sus vistas, `view=host` incluida; `GET /listings`; `GET /listings/{id}`; ofertas del dueño). No se borra nada en la base. Contrato 3.17.1, compatible (solo descripciones). Se fusiona antes que este PR.
+Decisión 3 de Pablo (2026-12-04, #288): la foto de una oferta es solo una portada subida como archivo. Hasta 3.17.0 el catálogo devolvía, cuando no había portada subida, la dirección escrita a mano guardada antes de las subidas, y la app no puede distinguirla. **BE #223** (`fix/v-p-solo-fotos-subidas`) hace que ninguna lectura la devuelva (búsqueda en todas sus vistas, `view=host` incluida; `GET /listings`; `GET /listings/{id}`; ofertas del dueño). No se borra nada en la base. Contrato **3.18.1**, compatible (solo descripciones). **Fusionado** (`40f14d20`, después de BE #218) y desplegado en TEST el 2026-12-05. La copia de contratos de este PR está en `40f14d20`.
 
 Lo demás ya lo daba 3.17.0 (BE #213): categorías con conteo por ciudad y sin las vacías, y una tarjeta por proveedor con `sponsored`, `imageUrl`, `category` y `city`, `pageSize` de 1 a 50.
 
@@ -100,4 +100,14 @@ La web exportada de `984a59d0` con `EXPO_PUBLIC_API_URL=/api` se sirve con `docs
 `test:visual --trace off` sobre `984a59d0`: 229 pasan y 38 fallan, con la máquina ocupada por el recorrido de TEST. Repetidas solas, las pantallas que fallaron dan 24 fallos en este PR y 28 en la oficial `4bc2f93b`.
 - **`host-resumen-*` (Inicio, lo único que cambia este PR) pasa en todas las corridas.** No hubo que regenerar ninguna referencia.
 - 21 fallan igual en la oficial (`auth-registro`, `host-invitado-nuevo`, `host-editor-traducciones`, `host-configuracion`, `portal-metricas`, …). No son de este PR. `auth-registro` y `host-invitado-nuevo` son las pantallas del campo de teléfono de FE #289, cuyas referencias no se regeneraron allí: va en un PR aparte.
-- 3 fallan solo aquí y otras 7 solo en la oficial (`admin-resumen`, `portal-inicio`, `host-celebraciones`, `host-editor-galeria`, `portal-agenda`). Ninguna la toca este PR y cambian de una corrida a otra: son intermitentes.
+- 3 fallaron solo en la primera corrida de esta rama: `authed.visual.spec.ts/host-editor-galeria-1440.png`, `authed.visual.spec.ts/portal-inicio-768.png` y `authed.dark.visual.spec.ts/admin-resumen-dark-1440.png`. Este PR cambia `SettingsRow` (`account/profile/rows.tsx`), que usan las cuentas del anfitrión, del admin y del portal, así que se repitieron **solas** en las dos ramas (`test:visual -g …`, macOS, Chrome real, 2026-12-05 ~04:30 UTC):
+
+  | Corrida | Esta rama `c6e9f5d7` | Oficial `4bc2f93b` |
+  |---|---|---|
+  | las 3 juntas, 1 | fallan las 3 | falla `admin-resumen` oscuro 1440 |
+  | las 3 juntas, 2 | falla `host-editor-galeria` 1440 (espera de carga `aria-busy`) | fallan `host-editor-galeria` 1440 y `portal-inicio` 768 |
+  | las 3 juntas, 3 | falla `host-editor-galeria` 1440 (`page.goto` 30 s) | pasan las 3 |
+  | `host-editor-galeria` 1440 sola, `--workers 1`, ×4 | **3 pasan**, 1 se corta por tiempo (`page.evaluate` 30 s) | **2 pasan**, 2 fallan por diferencia de imagen |
+
+  `admin-resumen` oscuro 1440 y `portal-inicio` 768 pasan en esta rama en las corridas 2 y 3, y fallan también en la oficial. Las fallas de `host-editor-galeria` 1440 en esta rama son siempre de tiempo (la galería tarda en cargar), nunca de imagen, y en la oficial esa pantalla falla más. **No hay regresión:** son intermitentes que también están en la oficial (aparte).
+- Otras 7 fallaron solo en la oficial (`admin-resumen` 390 y oscuro 390, `portal-inicio` oscuro 390 y 1440, `host-celebraciones` 768 y 1440, `portal-agenda` 390). Ninguna otra pantalla falla solo en esta rama.
