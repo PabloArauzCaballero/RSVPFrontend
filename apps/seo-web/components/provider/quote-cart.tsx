@@ -11,6 +11,7 @@ import { appUrl, LOGIN_PATH } from '../../lib/app-url';
 import { createVisitorClient, readVisitorToken } from '../../lib/visitor-client';
 import { solveQuoteProof } from '../../lib/quote-proof';
 import { CAPTCHA_SITE_KEY, QuoteCaptcha } from './quote-captcha';
+import { PhoneInput } from '../phone-input';
 import './provider.css';
 
 export interface QuoteOffer { readonly listingId: string; readonly title: string; readonly priceFrom?: { readonly amountMinor: number; readonly currency: string }; readonly fulfillment?: { readonly responsible: string; readonly coverageZones: readonly string[]; readonly leadTimeDays: number; readonly transportCostMinor?: number } }
@@ -135,7 +136,7 @@ function QuoteBody({ slug, providerId, providerName, offers, preselected, locale
         </div>
         <Field id="name" label={t('quote.name')} type="text" autoComplete="name" error={err('name')} />
         <Field id="email" label={t('quote.email')} type="email" autoComplete="email" error={err('email')} />
-        <Field id="phone" label={`${t('quote.phone')} ${t('quote.optional')}`} type="tel" inputMode="tel" autoComplete="tel" />
+        <PhoneInput id="phone" name="phone" label={`${t('quote.phone')} ${t('quote.optional')}`} locale={locale} error={err('phone')} invalidMessage={t('quote.errors.phone')} />
         <div className="rsvp-field"><label htmlFor="message">{t('quote.message')} {t('quote.optional')}</label><textarea id="message" name="message" rows={4} maxLength={2000} /></div>
         <div className="hp-field" aria-hidden="true"><label htmlFor="website">{t('quote.honeypot')}</label><input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
         {signedIn ? null : <p className="rsvp-hint" data-testid="quote-anon-note">{t('quote.anonymousNote')}</p>}

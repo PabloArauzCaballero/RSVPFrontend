@@ -803,7 +803,7 @@ export interface paths {
         };
         /**
          * Public profile (public once VERIFIED; owner/admin also see the draft)
-         * @description 3.15.1 (behavior, no schema change): the logo and the gallery images the team has not approved yet are left out of the PUBLIC profile (logo null, gallery without them; the text stays public). The owner and administrators read every picture. A picture is approved when an administrator approves the MICROSITE item of the moderation queue (it approves the pictures the profile shows then) or when an administrator saves the profile. The directory card (ProviderCard.logoUrl) follows the same rule.
+         * @description 3.15.1 (behavior, no schema change): the logo and the gallery images the team has not approved yet are left out of the PUBLIC profile (logo null, gallery without them; the text stays public). The owner and administrators read every picture. A picture is approved when an administrator approves the MICROSITE item of the moderation queue (it approves the pictures the profile shows then) or when an administrator saves the profile. The directory card (ProviderCard.logoUrl) follows the same rule. 3.18.1 (V-P, behavior, no schema change): the public profile shows only pictures that are approved, READY photos uploaded as files; an entry saved before uploads existed (an address typed by hand) is left out of it too, and so is it from ProviderCard.logoUrl. It stays stored, and the owner and administrators still read it (the editor sends it back unchanged).
          */
         get: operations["getMicrosite"];
         /** Replace the profile: description, gallery (media references), hours, social networks, address (owner/admin) */
@@ -1696,7 +1696,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search a place by name or address (explicit search only, never autocomplete) */
+        /**
+         * Search a place by name or address (explicit search only, never autocomplete)
+         * @description Explicit search only. Order (V11): inside the celebration's city (when `city` is given), then the country (`country`, BO by default), then the rest of the world only if neither gave a place. Results are cached per text, language, country and city.
+         */
         get: operations["searchPlaces"];
         put?: never;
         post?: never;
@@ -3782,7 +3785,7 @@ export interface components {
             hiddenReason?: "CATEGORY_TYPE_MISMATCH" | null;
             /** Format: uuid */
             id: string;
-            /** @description For a PRODUCT, the card rendition of its cover photo (R2); an external URL stored before R2 is kept as a fallback. */
+            /** @description The card rendition of the offer's uploaded cover photo (R2). Absent when the offer has no uploaded photo: since 3.18.1 the external URL stored before R2 is never returned. */
             imageUrl?: string;
             /**
              * @description Only on a product of the own gift catalog (SNAPSHOT_V1); when present, completeness is INCOMPLETE and missing is always empty (there is no sheet to complete, so no step to open). It has no product sheet in R2 (PATCH, photos and delivery answer 409 LISTING_NOT_EDITABLE / PHOTOS_PRODUCT_ONLY) and is not offered as a gift. The portal shows «Completa tu ficha para aparecer como regalo»; the sheet is enabled for these products in a later stage (see DECISIONS).
@@ -3929,7 +3932,10 @@ export interface components {
             giftEligible?: boolean;
             /** Format: uuid */
             id: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description The card rendition of the offer's uploaded cover photo. Absent when the offer has no uploaded photo: since 3.18.1 the address stored before uploads existed is never returned.
+             */
             imageUrl?: string;
             priceFrom?: components["schemas"]["Money"];
             /** Format: uuid */
@@ -4703,7 +4709,7 @@ export interface components {
             destinations: components["schemas"]["Destination"][];
             fulfillment?: components["schemas"]["FulfillmentView"];
             hours?: components["schemas"]["BusinessHours"];
-            /** @description The offer's uploaded cover photo (card rendition); the address stored before uploads existed only as fallback. */
+            /** @description The offer's uploaded cover photo (card rendition). Absent when the offer has no uploaded photo: since 3.18.1 the address stored before uploads existed is never returned. */
             imageUrl?: string;
             /** Format: uuid */
             listingId: string;
@@ -4712,7 +4718,7 @@ export interface components {
              * @enum {string}
              */
             listingType?: "SERVICE" | "PRODUCT";
-            /** @description The provider's logo (published microsite), when it has one. */
+            /** @description The provider's logo (published microsite), when it has one. Since 3.18.1 only a photo the provider uploaded as a file, READY and approved by an administrator (the public microsite rule); a logo saved before uploads existed (an address typed by hand) is not returned. */
             logoUrl?: string;
             name: string;
             priceFrom?: components["schemas"]["Money"];
@@ -10282,6 +10288,10 @@ export interface operations {
     searchPlaces: {
         parameters: {
             query: {
+                /** @description V11 · Slug of the celebration's city (GET /providers/geo). When it is a city of the catalogue in `country`, the search asks inside that city first. A slug the catalogue does not have is ignored and the search starts at the country. */
+                city?: string;
+                /** @description V11 · ISO 3166-1 alpha-2 code of the celebration's country, in capitals. The search asks this country first and the rest of the world only when the city and the country give nothing. Absent: BO. */
+                country?: string;
                 lang?: "es-BO" | "en-US";
                 q: string;
             };
