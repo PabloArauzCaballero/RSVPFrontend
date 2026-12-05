@@ -17,8 +17,9 @@ export interface SheetBottomOptions {
 /**
  * Room under a bottom sheet's last row (V37, V39). The phone's home indicator (iPhone) or gesture bar must not sit on the last option:
  * native reads the device's safe area from the app's SafeAreaProvider; the web asks the browser (`env(safe-area-inset-bottom)`), with the
- * same formula on both. The only copy of this calculation: `FilterSelect`, `OverflowMenu` and `SearchableSelect` use the defaults
- * (24, and 8 over the safe area); the e-mail invitations sheet and the host's "More" sheet pass their own numbers.
+ * same formula on both. The only copy of this calculation: `FilterSelect`, `OverflowMenu`, `SearchableSelect`
+ * and the host's "More" sheet use the defaults (24, and 8 over the safe area);
+ * only the e-mail invitations sheet passes its own numbers (20, and 12 over the safe area).
  */
 export function useSheetBottom({ min = spacing[6], gap = spacing[2] }: SheetBottomOptions = {}): number {
   const insets = useContext(SafeAreaInsetsContext);
