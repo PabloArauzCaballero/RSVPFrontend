@@ -112,7 +112,7 @@ export const portalEnUS: DeepStrings<typeof portalEsBO> = {
   },
   errors: {
     state: { network: "No connection right now", unavailable: "We are fixing something", storage: "Documents are unavailable", server: "Something failed on our side" },
-    forbidden: "This account cannot manage this business.", notFound: "We could not find it: it may have been deleted or no longer belong to your business. Reload to see the latest.", generic: "We could not save it. Try again.", retry: "Try again", noProvider: "Register your business first to see this section.", goOnboarding: "Register my business",
+    forbidden: "This account cannot manage this business.", notFound: "We could not find it: it may have been deleted or no longer belong to your business. Reload to see the latest.", generic: "We could not save it. Try again.", retry: "Try again", reload: "Reload", noProvider: "Register your business first to see this section.", goOnboarding: "Register my business",
     network: "Cannot reach the server. Check your internet and try again; what you typed is still here.", rateLimited: "Too many taps in a row. Wait {{seconds}} seconds and try again.", rateLimitedNoWait: "Too many taps in a row. Wait a moment and try again.",
     unavailable: "The service is unavailable for now. Try again in a few minutes.", server: "Something failed on our side. What you typed is still here: try again in a few minutes.", storage: "Documents are not available right now. Nothing was saved; try again later.",
     transition: "Your profile's status already changed and that action no longer applies. Reload to see the current status.", notOwner: "Only the profile owner or an administrator can do this.", planAdmin: "Only an administrator can change the plan."

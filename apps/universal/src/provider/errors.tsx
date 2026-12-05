@@ -66,7 +66,7 @@ export function PortalErrorNotice({ error, onReload, onRetry }: { readonly error
     return (
       <Notice kind="error">
         <Text style={styles.body}>{t(`portal.errors.${own}`)}</Text>
-        {own === "notFound" && onReload ? <ActionButton icon="refresh" variant="secondary" label={t("host.common.reload")} onPress={onReload} testID="error-reload" /> : null}
+        {own === "notFound" && onReload ? <ActionButton icon="refresh" variant="secondary" label={t("portal.errors.reload")} onPress={onReload} testID="error-reload" /> : null}
       </Notice>
     );
   }
