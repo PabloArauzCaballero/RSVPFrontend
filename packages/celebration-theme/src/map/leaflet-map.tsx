@@ -23,6 +23,18 @@ const PIN_WIDTH = 22;
 const PIN_HEIGHT = 32;
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/**
+ * V28 · how the map answers the finger and the wheel. A guest reading the invitation (`view`) on a touch screen scrolls the PAGE with one
+ * finger: the map moves with two (pinch) or with its + / − buttons, so a swipe over it never traps the scroll. The mouse wheel scrolls the
+ * page too. The host's picker (`pick`) keeps every gesture: there, moving the map under the pin is the whole point.
+ * Exported for its unit test.
+ */
+export function mapInteraction(mode: "view" | "pick", touch: boolean): { readonly dragging: boolean; readonly scrollWheelZoom: boolean; readonly touchZoom: boolean } {
+  if (mode === "pick") return { dragging: true, scrollWheelZoom: true, touchZoom: true };
+  return { dragging: !touch, scrollWheelZoom: false, touchZoom: true };
+}
+const coarsePointer = (): boolean => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+
 export interface LeafletMapHandle {
   center(): MapPoint | null;
   setView(point: MapPoint, zoom?: number): void;
@@ -65,7 +77,7 @@ export function LeafletMap({ point, mode, config, zoom, label, handle, onCenter,
     void import("leaflet").then((leaflet) => {
       const element = holder.current;
       if (disposed || !element) return;
-      const created = leaflet.map(element, { center: [point.lat, point.lng], zoom: zoom ?? ZOOM_PLACE, maxZoom: config.maxZoom, zoomControl: true, attributionControl: true });
+      const created = leaflet.map(element, { center: [point.lat, point.lng], zoom: zoom ?? ZOOM_PLACE, maxZoom: config.maxZoom, zoomControl: true, attributionControl: true, ...mapInteraction(mode, coarsePointer() || leaflet.Browser.mobile) });
       let failed = 0; let loaded = false;
       const layer = leaflet.tileLayer(config.tileUrl, { maxZoom: config.maxZoom, referrerPolicy: TILE_REFERRER_POLICY, attribution: `&copy; <a href="${COPYRIGHT}" target="_blank" rel="noopener noreferrer">${escapeHtml(config.attribution.replace(/^©\s*/, ""))}</a>` });
       layer.on("tileload", () => { loaded = true; });
