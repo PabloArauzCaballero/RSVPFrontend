@@ -1,10 +1,9 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { I18nextProvider, useTranslation } from "react-i18next";
+import { useState, type ReactNode } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { spacing, radius } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
-import { createI18n, formatMinor } from "@rsvp/i18n";
+import { formatMinor } from "@rsvp/i18n";
 import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, timeZoneCity, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
@@ -14,11 +13,13 @@ import { LanguageSwitch } from "../auth/auth-ui";
 import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
+import { AppLanguageOnly } from "../guest/guest-language";
 import { currentQuoteOrigin, readMarketplaceOrigin } from "../guest/marketplace-origin";
 import { partnerRedirectUrl } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { PhoneField } from "../platform/phone-field";
+import { monthLabel as monthName } from "../provider/lead-report-view";
 
 /**
  * B5–B11 in the app, the mirror of the partner microsite: `/p/{slug}` (who, offers, coverage, contact after the platform
@@ -303,7 +304,8 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const calendar = useMonthCalendar(client, providerId, month);
   const book = useBookDate(client, providerId);
-  const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  // Only the first letter is raised («Noviembre de 2026»): `textTransform: "capitalize"` raised every word («Noviembre De 2026»).
+  const monthLabel = monthName(month, locale);
   const dateLabel = (iso: string): string => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))));
   const days = calendar.data?.days ?? [];
@@ -330,7 +332,7 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
     <Page testID="agenda-screen">
       <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: timeZoneCity(calendar.data?.timeZone ?? timeZone) })} onNavigate={onNavigate} />
       {/* The month on its own line and the two buttons in a row that may wrap: at 360 px the three never fit side by side. */}
-      <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={[s.h2, { textTransform: "capitalize" }]} testID="agenda-month">{monthLabel}</Text>
+      <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={s.h2} testID="agenda-month">{monthLabel}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing[2] }}>
         <ActionButton icon="back" variant="secondary" label={t("agenda.prev")} onPress={() => move(-1)} testID="agenda-prev" />
         <ActionButton icon="arrow" variant="secondary" label={t("agenda.next")} onPress={() => move(1)} testID="agenda-next" />
@@ -494,18 +496,11 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
 
 /**
  * V68 · the provider's microsite (`/p/**`: profile, catalogue, offer, agenda, quote) is not offered in Portuguese (L7, `partnerRedirectPtBR`):
- * it speaks the app's language from top to bottom, even inside the guest area whose frame follows a Portuguese phone. Before, the shared
- * words came out in Portuguese and the microsite's own in Spanish on the same page.
+ * it speaks the app's language from top to bottom, even inside the guest area whose frame follows a Portuguese phone, and its language
+ * switch offers and marks only the app's languages (V26). Before, the shared words came out in Portuguese and the microsite's own in Spanish.
  */
-function AppLanguage({ children }: { readonly children: ReactNode }): ReactNode {
-  const app = useLocale();
-  const { i18n } = useTranslation();
-  const own = useMemo(() => (i18n.language === app ? i18n : createI18n(app)), [i18n, app]);
-  return <I18nextProvider i18n={own}>{children}</I18nextProvider>;
-}
-
-export function PartnerScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguage><PartnerScreenView {...props} /></AppLanguage>; }
-export function CatalogScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguage><CatalogScreenView {...props} /></AppLanguage>; }
-export function OfferScreen(props: { readonly slug: string; readonly sku: string } & DirectoryProps): ReactNode { return <AppLanguage><OfferScreenView {...props} /></AppLanguage>; }
-export function AgendaScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguage><AgendaScreenView {...props} /></AppLanguage>; }
-export function QuoteScreen(props: { readonly slug: string; readonly preselected?: string } & DirectoryProps): ReactNode { return <AppLanguage><QuoteScreenView {...props} /></AppLanguage>; }
+export function PartnerScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><PartnerScreenView {...props} /></AppLanguageOnly>; }
+export function CatalogScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><CatalogScreenView {...props} /></AppLanguageOnly>; }
+export function OfferScreen(props: { readonly slug: string; readonly sku: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><OfferScreenView {...props} /></AppLanguageOnly>; }
+export function AgendaScreen(props: { readonly slug: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><AgendaScreenView {...props} /></AppLanguageOnly>; }
+export function QuoteScreen(props: { readonly slug: string; readonly preselected?: string } & DirectoryProps): ReactNode { return <AppLanguageOnly><QuoteScreenView {...props} /></AppLanguageOnly>; }

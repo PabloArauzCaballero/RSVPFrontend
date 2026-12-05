@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@rsvp/api-client";
 import { createTranslator } from "@rsvp/i18n/server";
 import { hoursLines, timeZoneCity, timeZoneName, weekdayShort } from "@rsvp/query-hooks";
+import { ACTIONS_IN_HEADER } from "../src/host/shell";
 import { ProductEditorScreen } from "../src/provider/product-editor/product-editor-screen";
 import { MicrositeScreen } from "../src/provider/microsite-screen";
 import { OnboardingScreen, OverviewScreen, planLabel } from "../src/provider/overview-screen";
@@ -12,7 +13,7 @@ import { PortalErrorNotice } from "../src/provider/errors";
 import { ServicesScreen } from "../src/provider/services-screen";
 import { AgendaScreen, CatalogScreen, OfferScreen, PartnerScreen, dayLook } from "../src/partner/partner-screens";
 import { SearchForm } from "../src/directory/directory-screens";
-import { GuestLanguage } from "../src/guest/guest-language";
+import { AppLanguageOnly, GuestLanguage, useGuestLocale } from "../src/guest/guest-language";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 import { resetRouter, setSearchParams } from "./stubs/expo-router";
@@ -72,8 +73,9 @@ describe("V63 · the product sheet's fixed bar holds one button", () => {
   const width = (value: number): void => { Object.defineProperty(window, "innerWidth", { configurable: true, value }); window.dispatchEvent(new Event("resize")); };
   afterEach(() => width(1024));
 
-  it("phone: «Guardar y seguir» stays in the bar; «Atrás» reads in the flow of the step, outside the bar", async () => {
-    width(390);
+  // The widths come from the shell (`ACTIONS_IN_HEADER`): if it moves, «Atrás» follows it and these tests follow too.
+  it.each([390, ACTIONS_IN_HEADER - 1])("phone (%i px): «Guardar y seguir» stays in the bar; «Atrás» reads in the flow of the step, outside the bar", async (value) => {
+    width(value);
     setSearchParams({ lid: LID, paso: "precio" });
     renderApp(<ProductEditorScreen />, fakeClient(portal()).client, HOST);
     const back = await screen.findByTestId("step-back");
@@ -84,8 +86,8 @@ describe("V63 · the product sheet's fixed bar holds one button", () => {
     expect(within(bar as HTMLElement).getAllByRole("button")).toHaveLength(1);
   });
 
-  it("wide screen: both actions stay together in the header, where they cover nothing", async () => {
-    width(1440);
+  it.each([ACTIONS_IN_HEADER, 1440])("wide screen (%i px): both actions stay together in the header, where they cover nothing", async (value) => {
+    width(value);
     setSearchParams({ lid: LID, paso: "precio" });
     renderApp(<ProductEditorScreen />, fakeClient(portal()).client, HOST);
     const back = await screen.findByTestId("step-back");
@@ -212,6 +214,22 @@ describe("V68 · the provider's microsite speaks one language", () => {
   });
 });
 
+describe("V68 × V26 · the microsite's language switch offers only the page's languages", () => {
+  // After FE #302 the switch inside the guest area reads the guest's control (ES · EN · PT); `AppLanguageOnly` must cut it off on `/p/**`.
+  // This test is the guard of that combination: on a Portuguese phone PT is never offered or marked over a Spanish page.
+  it("Portuguese phone on /p/{slug}: ES · EN, ES marked, no PT; and the guest locale under it is the app's", async () => {
+    let seen: string | undefined;
+    const Probe = (): null => { seen = useGuestLocale(); return null; };
+    renderApp(<GuestLanguage device={["pt-BR"]}><PartnerScreen slug="dulce-sol" onNavigate={() => undefined} /><AppLanguageOnly><Probe /></AppLanguageOnly></GuestLanguage>, publicWorld().client, GUEST);
+    await screen.findByTestId("partner-services");
+    const radios = within(screen.getByTestId("auth-language")).getAllByRole("radio");
+    expect(radios.map((radio) => radio.getAttribute("data-testid"))).toEqual(["auth-language-es-BO", "auth-language-en-US"]);
+    expect(screen.getByTestId("auth-language-es-BO").getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByTestId("auth-language-pt-BR")).toBeNull();
+    expect(seen).toBe("es-BO");
+  });
+});
+
 describe("V69, V70, V74, V79 · public microsite", () => {
   it("V70 · the hours have their own heading (not «Zona de cobertura») and name the days in English for an English reader", async () => {
     renderApp(<PartnerScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST, "en-US");
@@ -238,6 +256,23 @@ describe("V69, V70, V74, V79 · public microsite", () => {
     expect(document.body.textContent).not.toContain("America/La_Paz");
     const legend = screen.getByTestId("agenda-legend");
     for (const kind of ["free", "blocked", "full"]) expect(within(legend).getByTestId(`agenda-legend-${kind}`)).toBeTruthy();
+  });
+
+  it("the month title raises only its first letter («… de 2026», never «… De 2026»)", async () => {
+    renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
+    const title = (await screen.findByTestId("agenda-month")).textContent ?? "";
+    expect(title).toMatch(/^\p{Lu}\p{Ll}+ de \d{4}$/u);
+  });
+
+  it("the grid follows the contract (`CalendarDay.weekday`, 0 = Sunday, as the backend's `weekdayOf`): 1 Feb 2027, a Monday, sits under the second column", async () => {
+    renderApp(<AgendaScreen slug="dulce-sol" onNavigate={() => undefined} />, publicWorld().client, GUEST);
+    const grid = await screen.findByTestId("agenda-grid");
+    expect(new Date(Date.UTC(2027, 1, 1)).getUTCDay()).toBe(1);
+    const heads = (grid.firstElementChild as HTMLElement).children;
+    expect(heads[0]?.textContent).toMatch(/^dom/i);
+    // The cell of the 1st is preceded by exactly one empty cell (Sunday).
+    const cell = screen.getByTestId("day-2027-02-01").parentElement as HTMLElement;
+    expect(Array.from((cell.parentElement as HTMLElement).children).indexOf(cell)).toBe(1);
   });
 
   it("dayLook: blocked and full differ in shape, not only in colour", () => {
