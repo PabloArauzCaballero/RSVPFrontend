@@ -52,4 +52,4 @@ Capturas: `ronda2-invitado-v6-<tamaño>-light.png` (botones y V6, antes y despu�
 - Simulador de iOS, Android y TestFlight (Linux sin Xcode): pasos en el README de evidencia.
 - Teselas reales de OpenStreetMap (el proxy de la sesión las bloquea).
 - Letra grande del sistema (react-native-web no la aplica).
-- gitleaks: no está instalado y la política de la sesión bloqueó descargar el binario. Paso en el Mac: `gitleaks git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" .` (8.24.3).
+- gitleaks (ya no está pendiente): la sesión en la nube no pudo descargar el binario, pero se corrió después con el binario oficial 8.24.3 sobre `8244469a`, tanto la correctora (linux_x64) como Claude en el Mac (darwin_arm64): `gitleaks git --log-opts="origin/chore/deploy-contabo-coolify..HEAD" .` → «4 commits scanned, no leaks found» (comentarios «## gitleaks» del PR).
