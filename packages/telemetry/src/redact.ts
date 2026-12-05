@@ -5,6 +5,11 @@
  */
 
 const RULES: readonly (readonly [RegExp, string])[] = [
+  // W1-6 (plan WhatsApp 04-12 §2.9): a WhatsApp link carries a phone and the whole message (a guest's name, a personal link), with or
+  // without scheme. It goes whole, before any other rule could keep a piece of it. Same rule as the BE's platform-telemetry (W1-1).
+  [/(?<![\w.-])(?:https?:\/\/)?(?:www\.)?(?:wa\.me|(?:api|web)\.whatsapp\.com)\/[^\s"'<>]*/gi, "[whatsapp]"],
+  // The message in any other URL or query string (a share link, GET /r with a text): the parameter stays, its value does not.
+  [/([?&]text=)[^&#\s"'<>]*/gi, "$1[redacted]"],
   // URLs keep scheme, host and path shape; the query and fragment can hold tokens (guest links) and go away.
   [/(https?:\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/gi, "$1?[redacted]"],
   // Bearer / JWT-looking strings.

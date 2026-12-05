@@ -4499,6 +4499,7 @@ __metadata:
     "@rsvp/celebration-theme": "workspace:*"
     "@rsvp/config-ts": "workspace:*"
     "@rsvp/contracts": "workspace:*"
+    "@rsvp/forms": "workspace:*"
     "@rsvp/testing": "workspace:*"
     "@tanstack/react-query": "npm:^5.66.0"
     "@testing-library/dom": "npm:^10.4.1"

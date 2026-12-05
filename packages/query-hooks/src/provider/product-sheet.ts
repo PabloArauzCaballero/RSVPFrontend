@@ -1,5 +1,6 @@
 import type { ApiClient } from "@rsvp/api-client";
 import type { ProviderCatalogComponents } from "@rsvp/contracts";
+import { MESSAGE_CASES, renderMessage } from "@rsvp/forms/whatsapp";
 import { providerApi } from "../domains.js";
 
 /**
@@ -44,8 +45,8 @@ export const DESCRIPTION_MIN = 30;
 export const DESCRIPTION_MAX = 2000;
 export const LEAD_TIME_MAX = 90;
 export const TEMPLATE_MAX = 600;
-/** §5.8: the variables the redirector resolves on the server (never guest data, decision 23). */
-export const TEMPLATE_VARIABLES = ["producto", "version", "precio", "cantidad", "celebracion", "fecha", "ciudad", "entrega", "proveedor"] as const;
+/** §5.8: the variables the redirector resolves on the server (never guest data, decision 23). W1-5: the case catalogue of the shared core. */
+export const TEMPLATE_VARIABLES = MESSAGE_CASES.PROVIDER_INBOUND_PRODUCT.variables;
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
 /** A photo that left processing: READY or REJECTED never change again on their own. */
 export const isSettledPhoto = (photo: Pick<ListingPhoto, "status">): boolean => photo.status === "READY" || photo.status === "REJECTED";
@@ -169,17 +170,12 @@ export function unknownTemplateVariables(template: string): readonly string[] {
 }
 
 /**
- * The preview of the portal, with sample values only (never a real guest or celebration). A missing value removes its variable
- * without leaving double spaces, as the redirector will do in R5.
+ * The preview of the portal, with sample values only (never a real guest or celebration). W1-5: it is `renderMessage` of the shared
+ * core (`@rsvp/forms/whatsapp`, tested byte for byte against the backend's parity fixture), so the provider sees exactly the text
+ * `/r` sends: an empty variable takes «en/el/para/precio» with it, values are cleaned and the text is cut at 1000 characters.
  */
 export function renderTemplatePreview(template: string, values: Partial<Record<TemplateVariable, string>>): string {
-  return template
-    .replace(VARIABLE, (whole, name: string) => ((TEMPLATE_VARIABLES as readonly string[]).includes(name) ? values[name as TemplateVariable] ?? "" : whole))
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/ +([,.;:)])/g, "$1")
-    .replace(/\( *\)/g, "")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
+  return renderMessage(template, values, "PROVIDER_INBOUND_PRODUCT");
 }
 
 /** Problem `details` the sheet screens read (the contract types `details` as a free object). */
