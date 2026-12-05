@@ -1,25 +1,15 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { filterBySearch } from './search-text';
+import { sheetMaxHeight, useSheetBottom } from './sheet-room';
 import { useTheme } from './theme';
 import type { FilterOption, SearchableSelectProps } from './filter-select';
 
 const TOUCH = 44;
 const DESKTOP_MIN_WIDTH = 960;
 const DESKTOP_PANEL_SIZE = 480;
-/**
- * Room under the sheet's last row. The phone's home indicator (iPhone) or gesture bar must not sit on the last option (V37):
- * native reads the device's safe area from the app's SafeAreaProvider; the web asks the browser (`env(safe-area-inset-bottom)`).
- * Never less than the old fixed margin.
- */
-function useSheetBottom(): number {
-  const insets = useContext(SafeAreaInsetsContext);
-  if (Platform.OS === 'web') return `max(${spacing[6]}px, env(safe-area-inset-bottom))` as unknown as number;
-  return Math.max(spacing[6], (insets?.bottom ?? 0) + spacing[2]);
-}
 /** Visible height: on a phone's browser the keyboard shrinks `visualViewport`, not the window, so the sheet follows it. */
 function useVisibleHeight(active: boolean, height: number): number {
   const [visible, setVisible] = useState<number | null>(null);
@@ -86,7 +76,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                 { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: spacing[3], gap: spacing[2] },
                 desktop
                   ? { width: '100%', maxWidth: DESKTOP_PANEL_SIZE, maxHeight: Math.min(DESKTOP_PANEL_SIZE, height * 0.8), borderRadius: radius.lg }
-                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: sheetBottom, maxHeight: Math.max(240, height * 0.8) }
+                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: sheetBottom, maxHeight: sheetMaxHeight(height) }
               ]}
             >
               {/* With `sheetTitle`, the sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}

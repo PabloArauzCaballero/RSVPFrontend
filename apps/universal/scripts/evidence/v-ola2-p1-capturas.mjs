@@ -1,4 +1,4 @@
-// P1 · segunda ola del plan visual 04-12 (V37–V44, V4-c, V98, V99): capturas «antes» y «después» a 390×844 (claro, oscuro, letra grande)
+// P1 · segunda ola del plan visual 04-12 (V37–V44, V4-c, V98, V99, V100): capturas «antes» y «después» a 390×844 (claro, oscuro, letra grande)
 // y a 375×667, contra el simulador de contratos de la puerta visual (scripts/visual-mock.ts) y Expo web con sesión. No usa el backend real.
 //   node apps/universal/scripts/evidence/v-ola2-p1-capturas.mjs http://localhost:8310 <carpeta> <antes|despues>
 // Espera lo mismo que la puerta visual (e2e/screen-ready.mjs, V96): pantalla dibujada, todos los pedidos al simulador respondidos y nada
@@ -31,14 +31,18 @@ const SHOTS = [
   { name: "portal-metricas", path: "/portal/metricas", variants: ["390-claro"] },
   { name: "admin-productos", path: "/admin/productos", variants: ["390-claro"] },
   // V98: the organization comes with its owner and another member, as the contract says (the mock used to answer `members: []`).
-  { name: "admin-organizaciones", path: "/admin/organizaciones", variants: ["390-claro"] }
+  { name: "admin-organizaciones", path: "/admin/organizaciones", variants: ["390-claro"] },
+  // V99: /diseno before the celebration has a design («Elige tu plantilla»); in dark its title and explanation were black on black.
+  { name: "diseno-plantilla", path: `/diseno${C}`, variants: ["390-claro", "390-oscuro"] }
 ];
+// SOLO=<nombre,…>: only those screens (to add one capture without retaking the rest); the report is then medidas-<label>-<nombres>.json.
+const only = process.env["SOLO"]?.split(",").filter(Boolean) ?? [];
 
 mkdirSync(outDir, { recursive: true });
 // CHROMIUM_PATH: the browser of the machine when the pinned Playwright has none of its own (as in the visual gate).
 const browser = await chromium.launch(process.env["CHROMIUM_PATH"] ? { executablePath: process.env["CHROMIUM_PATH"] } : {});
 const report = [];
-for (const shot of SHOTS) {
+for (const shot of SHOTS.filter((candidate) => only.length === 0 || only.includes(candidate.name))) {
   for (const variant of shot.variants) {
     const cfg = VARIANTS[variant];
     const context = await browser.newContext({ viewport: { width: cfg.w, height: cfg.h }, deviceScaleFactor: 2, colorScheme: cfg.dark ? "dark" : "light", reducedMotion: "reduce", locale: "es-BO", hasTouch: true, isMobile: true });
@@ -89,4 +93,4 @@ for (const shot of SHOTS) {
   }
 }
 await browser.close();
-writeFileSync(`${outDir}/medidas-${label}.json`, `${JSON.stringify(report, null, 1)}\n`);
+writeFileSync(`${outDir}/medidas-${label}${only.length ? `-${only.join("-")}` : ""}.json`, `${JSON.stringify(report, null, 1)}\n`);

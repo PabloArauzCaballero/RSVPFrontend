@@ -106,7 +106,7 @@ describe("V96 · the gate waits for the screen, not for 500 ms without network",
   });
 });
 
-describe("V98 and V99 · the mock answers the normal case, the way the app can draw it", () => {
+describe("V98 and V100 · the mock answers the normal case, the way the app can draw it", () => {
   const mock = withVisualFixtures(createContractMock({ now: () => new Date("2026-11-04T15:00:00.000Z") }));
   seedDemo(mock);
   const get = (path: string) => mock.handle({ method: "GET", path, headers: {}, body: undefined }) as { status: number; body: Record<string, unknown> };
@@ -128,7 +128,7 @@ describe("V98 and V99 · the mock answers the normal case, the way the app can d
     }
   });
 
-  it("V99 · the featured cover is a picture the web app draws: an SVG in base64, never re-encoded and never fetched from the internet", () => {
+  it("V100 · the featured cover is a picture the web app draws: an SVG in base64, never re-encoded and never fetched from the internet", () => {
     const items = get("/providers?view=host&groupBy=provider&page=1&pageSize=12").body["items"] as { sponsored?: boolean; imageUrl?: string }[];
     const cover = items.find((card) => card.sponsored === true)?.imageUrl ?? "";
     // react-native-web encodes what follows `data:image/svg+xml;utf8,` again: an SVG already encoded there broke and the card drew «F».

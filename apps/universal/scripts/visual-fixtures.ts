@@ -22,7 +22,7 @@ const listings = [
 /**
  * A picture drawn in the mock itself, never fetched from the internet. Base64 on purpose: react-native-web encodes the part after
  * `data:image/svg+xml;utf8,` again, so an already encoded SVG broke and the app drew the provider's initial instead of its cover
- * (the «Destacados» card came out as «F», V99).
+ * (the «Destacados» card came out as «F», V100).
  */
 const picture = (svg: string): string => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const pastel = (fill: string): string => picture(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="${fill}"/><rect x="150" y="70" width="180" height="180" rx="12" fill="#ffffff"/></svg>`);

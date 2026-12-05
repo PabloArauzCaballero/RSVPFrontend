@@ -11,7 +11,7 @@ const SHEET_MIN_HEIGHT = 240;
 /**
  * Room under a bottom sheet's last row (V37). The phone's home indicator (iPhone) or gesture bar must not sit on the last option:
  * native reads the device's safe area from the app's SafeAreaProvider; the web asks the browser (`env(safe-area-inset-bottom)`).
- * Never less than the old fixed margin (24). Used by the sheets of `FilterSelect` and `OverflowMenu`.
+ * Never less than the old fixed margin (24). The only copy: the sheets of `FilterSelect`, `OverflowMenu` and `SearchableSelect` use it.
  */
 export function useSheetBottom(): number {
   const insets = useContext(SafeAreaInsetsContext);

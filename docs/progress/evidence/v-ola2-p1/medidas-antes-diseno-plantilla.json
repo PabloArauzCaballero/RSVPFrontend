@@ -1,0 +1,78 @@
+[
+ {
+  "shot": "diseno-plantilla",
+  "variant": "390-claro",
+  "file": "diseno-plantilla--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": null,
+  "bottomBarHeight": 65,
+  "topBarHeight": null,
+  "stickyHeight": 0,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "diseno-plantilla",
+  "variant": "390-oscuro",
+  "file": "diseno-plantilla--390-oscuro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": null,
+  "bottomBarHeight": 65,
+  "topBarHeight": null,
+  "stickyHeight": 0,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": [
+   "color-contrast (2): <h1 dir=\"auto\" aria-level=\"1\" role=\"heading\" class=\"css-text-146c3p1\" style=\"font-size: 22px; font-weight: 700;\">Elige tu plantilla</h1>"
+  ]
+ }
+]
