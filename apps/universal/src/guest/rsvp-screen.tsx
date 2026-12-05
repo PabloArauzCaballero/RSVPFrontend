@@ -8,7 +8,7 @@ import { guestCover, readContent, type HostContact, type PublicCelebrationView }
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
 import { rsvpSchema, unregisteredRsvpSchema } from "@rsvp/forms";
-import { joinList, formatCelebrationDate, type GuestLocale, type Translate } from "@rsvp/i18n";
+import { joinList, formatCelebrationDate, timeZoneName, type GuestLocale, type Translate } from "@rsvp/i18n";
 import {
   classifyRsvpError, guestVisible, nearCountdown, newIdempotencyKey, rsvpFailureNotice, rsvpIssueKeys, rsvpScreenFor, rsvpSubmitKey, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type Countdown as CountdownValue, type RsvpFailure, type RsvpState
@@ -40,16 +40,6 @@ function issueMessages(issues: readonly { path: (string | number)[]; message: st
 /** The privacy link is one line of body text (26 pt): 9 pt above and below make a 44 pt target, and the same negative margin keeps the column rhythm. */
 const PRIVACY_PAD = 9;
 const initialDraft = (state: RsvpState): Draft => ({ status: state.status === "PENDING" ? "" : state.status, requestedCompanions: String(state.requestedCompanions), dietaryNotes: state.dietaryNotes ?? "", message: state.message ?? "" });
-
-/**
- * V25 · the zone as people read it ("hora de Bolivia", "Bolivia Time", "Horário da Bolívia"), never the IANA id ("America/La_Paz").
- * Exported for its unit test; falls back to the id only when the runtime cannot name the zone.
- */
-export function zoneName(instant: string, timeZone: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { timeZoneName: "long", timeZone }).formatToParts(new Date(instant)).find((part) => part.type === "timeZoneName")?.value ?? timeZone;
-  } catch { return timeZone; }
-}
 
 function hostList(hosts: readonly string[], locale: string): string { return joinList(hosts, locale); }
 
@@ -97,7 +87,7 @@ function DeadlineLine({ state }: { readonly state: RsvpState }): ReactNode {
   const t = useT();
   const locale = useGuestLocale();
   if (!state.deadline) return <Text style={styles.muted}>{t("rsvp.invite.deadlineNone")}</Text>;
-  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), zone: zoneName(state.deadline, state.timeZone, locale) })}</Text>;
+  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), zone: timeZoneName(state.timeZone, locale) })}</Text>;
 }
 
 function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
@@ -139,7 +129,7 @@ function Closed({ info, state, cover, hosts, contact, children }: { readonly inf
   const deadline = info.deadline ?? state?.deadline ?? undefined;
   const timeZone = info.timeZone ?? state?.timeZone;
   const when = info.deadlineLocal ?? (deadline && timeZone ? formatCelebrationDate(deadline, { locale, timeZone }) : undefined);
-  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, zone: zoneName(deadline ?? new Date().toISOString(), timeZone, locale) }) : t("rsvp.invite.closedGeneric");
+  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, zone: timeZoneName(timeZone, locale) }) : t("rsvp.invite.closedGeneric");
   return (
     <LinkState illustration="deadlineClosed" frame={cover} title={t("rsvp.invite.closedTitle")} body={`${lead} ${t("rsvp.invite.closedHelp")}`}>
       <HostContactLines hosts={hosts} contact={contact} />

@@ -8,11 +8,11 @@ Fecha: 2026-12-05. Rama `fix/v-ola2-p2-invitado-acceso` sobre `chore/deploy-cont
 - Chromium 1243 de Linux (`/opt/pw-browsers/chromium-1243`), 390×844, `deviceScaleFactor: 2`, `es-BO` y `America/La_Paz`, reloj fijo en `2026-11-04T15:00:00Z` (el de la puerta visual).
 - «Antes»: el mismo servidor con los cambios del paquete apartados (`git stash`) y Metro reiniciado. «Después»: Metro reiniciado con los cambios.
 - Cada imagen muestra a la izquierda el antes y a la derecha el después, a la mitad de tamaño.
-- Los errores del servidor (503, 429) se simulan respondiendo a `POST /rsvp/resolve` desde Playwright (`page.route`).
+- Los errores del servidor (503, 429) se simulan respondiendo a `POST /rsvp/resolve` desde Playwright (`page.route`). Las dos capturas del error se tomaron de nuevo tras la corrección, sin el «antes» al lado, a 390×844.
 
 | Archivo | ID | Qué se ve |
 |---|---|---|
-| `rsvp-enlace-error-503.png`, `rsvp-enlace-error-429.png` | V23 | Antes: «Abriendo tu invitación» 6 s después de la respuesta, sin salida. Después: «No pudimos abrir tu invitación» y «Reintentar» |
+| `rsvp-enlace-error-503.png`, `rsvp-enlace-error-429.png` | V23 | Solo el después, en dos capturas propias (corrección del 2026-12-05): `/rsvp/{token}` con `POST /rsvp/resolve` respondido con 429 (`Retry-After: 30`) y con 503. Las dos dicen «No pudimos abrir tu invitación» con «Reintentar» y el dibujo del servidor (`serverError`), ya no el wifi tachado. La pantalla es la misma por diseño (el invitado no necesita distinguir 429 de 503); los archivos difieren solo en 17 píxeles de suavizado del texto. Antes del paquete la pantalla quedaba en «Abriendo tu invitación» sin salida |
 | `proveedor-r-error.png` | V24 | `/r/{id}`: el dibujo de «sin conexión» se cambia por el de proveedor. El estado de error (en la web no se alcanza con este servidor) está en la prueba unitaria |
 | `rsvp-token.png`, `rsvp-token-oscuro.png` | V25, V26 | «(hora de America/La_Paz)» pasa a «(hora de Bolivia)»; el selector ofrece ES · EN · PT |
 | `rsvp-token-pt.png` | V25, V26 | Teléfono en portugués: antes el selector marcaba ES sobre una pantalla en portugués; ahora marca PT y la zona dice «Horário da Bolívia» |

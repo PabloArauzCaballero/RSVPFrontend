@@ -11,7 +11,8 @@ import { GuestLanguage, guestLocaleFor, useGuestLocale } from "../src/guest/gues
 import { InvitationScreen } from "../src/guest/invitation-screen";
 import { GuestGiftsScreen } from "../src/guest/gifts-screen";
 import { clearGiftCredential, saveGiftCredential } from "../src/guest/gift-credential";
-import { GuestRsvpScreen, zoneName } from "../src/guest/rsvp-screen";
+import { GuestRsvpScreen } from "../src/guest/rsvp-screen";
+import { timeZoneName } from "@rsvp/i18n";
 import { PartnerRedirectScreen } from "../src/partner/partner-redirect-screen";
 import { AppProviders, useLocale } from "../src/platform/providers";
 import { resetSecureStore } from "./stubs/expo-secure-store";
@@ -44,6 +45,9 @@ describe("V23 · the personal link never stays on «Abriendo tu invitación»", 
       render(<AppProviders client={client} locale="es-BO"><InvitationLinkScreen token="tok-1" /></AppProviders>);
       expect(await screen.findByText("No pudimos abrir tu invitación")).toBeTruthy();
       expect(screen.queryByText("Abriendo tu invitación")).toBeNull();
+      // The server failed, not the guest's connection: the server picture, never the crossed-out wifi.
+      expect(document.querySelector('[data-illustration="serverError"]')).not.toBeNull();
+      expect(document.querySelector('[data-illustration="offline"]')).toBeNull();
       fireEvent.click(screen.getByTestId("guest-retry"));
       await waitFor(() => expect(calls).toBe(2));
     });
@@ -60,6 +64,7 @@ describe("V23 · the personal link never stays on «Abriendo tu invitación»", 
     render(<AppProviders client={client} locale="es-BO"><InvitationLinkScreen token="tok-1" onResolved={onResolved} /></AppProviders>);
     expect(screen.getByText("Abriendo tu invitación")).toBeTruthy();
     expect(await screen.findByText("No pudimos abrir tu invitación")).toBeTruthy();
+    expect(document.querySelector('[data-illustration="serverError"]')).not.toBeNull();
     answer = true;
     fireEvent.click(screen.getByTestId("guest-retry"));
     await waitFor(() => expect(onResolved).toHaveBeenCalledWith("/c/ana-y-luis/rsvp/tok-1"));
@@ -69,6 +74,8 @@ describe("V23 · the personal link never stays on «Abriendo tu invitación»", 
     const offline = createApiClient({ baseUrl: "http://gw.test", fetchFn: async () => { throw new TypeError("Failed to fetch"); }, tokenStore: anonymous, refreshSession: noRefresh });
     const view = render(<AppProviders client={offline} locale="es-BO"><InvitationLinkScreen token="tok-1" /></AppProviders>);
     expect(await screen.findByText("Sin conexión por ahora")).toBeTruthy();
+    expect(document.querySelector('[data-illustration="offline"]')).not.toBeNull();
+    expect(document.querySelector('[data-illustration="serverError"]')).toBeNull();
     view.unmount();
     const mock = createContractMock();
     const client = createApiClient({ baseUrl: "http://gw.test", fetchFn: mock.fetch, tokenStore: anonymous, refreshSession: noRefresh });
@@ -111,12 +118,17 @@ describe("V24 · /r/{id} in the app speaks of the provider, not of the invitatio
 });
 
 describe("V25 · the deadline names the zone as people read it", () => {
-  it("never the IANA id, in the three guest languages", () => {
-    const at = "2026-12-20T03:59:00Z";
-    expect(zoneName(at, "America/La_Paz", "es-BO")).toBe("hora de Bolivia");
-    expect(zoneName(at, "America/La_Paz", "en-US")).toBe("Bolivia Time");
-    expect(zoneName(at, "America/La_Paz", "pt-BR")).toBe("Horário da Bolívia");
-    expect(zoneName(at, "Not/AZone", "es-BO")).toBe("Not/AZone");
+  it("never the IANA id, in the three guest languages (the shared timeZoneName of @rsvp/i18n)", () => {
+    expect(timeZoneName("America/La_Paz", "es-BO")).toBe("hora de Bolivia");
+    expect(timeZoneName("America/La_Paz", "en-US")).toBe("Bolivia Time");
+    expect(timeZoneName("America/La_Paz", "pt-BR")).toBe("Horário da Bolívia");
+    expect(timeZoneName("Not/AZone", "es-BO")).toBe("Not/AZone");
+  });
+
+  it("the screen has no copy of its own: it uses the shared function", () => {
+    const source = readFileSync(resolve("src/guest/rsvp-screen.tsx"), "utf8");
+    expect(source).not.toMatch(/function zoneName/);
+    expect(source).toMatch(/timeZoneName\(state\.timeZone, locale\)/);
   });
 
   it("the RSVP screen reads «(hora de Bolivia)», not «(hora de America/La_Paz)»", async () => {
