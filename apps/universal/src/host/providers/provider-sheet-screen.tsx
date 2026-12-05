@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
-import { Linking, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useState, type ReactNode } from "react";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { categoryLabel, usePartnerContext, useOfferCategories, zoneName, type Partner } from "@rsvp/query-hooks";
+import { categoryLabel, leadContextOf, messageLocaleOf, useCelebrationBySlug, useGiftList, usePartnerContext, useOfferCategories, zoneName, type Celebration, type Partner } from "@rsvp/query-hooks";
+import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { CheckMark } from "@rsvp/ui";
+import { ProviderWhatsappPicker, usePartnerOpen, type ProviderWhatsappTarget } from "../../messages/provider-contact";
 import { partnerRedirectUrl } from "../../platform/partner-link";
 import { PlaceView } from "../../platform/place-view";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -47,25 +49,60 @@ function Gallery({ partner }: { readonly partner: Partner }): ReactNode {
   );
 }
 
-function Contact({ partner }: { readonly partner: Partner }): ReactNode {
+/** A text of the public celebration content, when it is one. */
+const contentText = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
+
+/**
+ * W5-2 · the host writes to the provider about THIS celebration: every `/r` link carries `celebrationId` and `celebrationSlug` (so /r fills
+ * {celebracion} and {fecha} from its public page), the event type, and the member's signed `ctx` (R6a, from the gift list read as a member), so
+ * the host's own click is never billed to the provider (D-10). The WhatsApp button first opens the message picker (§2.6): the provider's
+ * messages or DOne's, the final text in the host's language, then `/r` with `template` and `messageCase=PROVIDER_INBOUND_GENERAL` (the card,
+ * not one offer). Every other contact opens through `/r` too, and a refusal is shown (W5-5).
+ */
+function Contact({ partner, celebration }: { readonly partner: Partner; readonly celebration: Celebration }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const locale = useLocale();
-  const links = partner.destinations.flatMap((destination) => {
-    try { return [{ destination, url: partnerRedirectUrl(partner.primaryListingId, { destination, surface: SURFACE, locale }) }]; } catch { return []; }
-  });
+  const client = useApiClient();
+  // R6a: the member's lead context, re-read before it expires while this sheet is open (LEAD_CONTEXT_REFRESH_MS).
+  const ctx = leadContextOf(useGiftList(client, celebration.id, undefined, undefined, { refreshLeadContext: true }).data);
+  // The same public facts /r reads from `celebrationSlug`: an unpublished celebration has none there, so the preview leaves them out too.
+  const page = useCelebrationBySlug<PublicCelebrationView>(client, celebration.slug).data;
+  const { open, error } = usePartnerOpen("host-contact");
+  const [writing, setWriting] = useState(false);
+  const linkFor = (destination: string, template?: string): string | null => {
+    try {
+      return partnerRedirectUrl(partner.primaryListingId, {
+        destination, surface: SURFACE, locale, celebrationId: celebration.id, celebrationSlug: celebration.slug, eventType: celebration.eventTypeCode, ctx: ctx ?? null,
+        ...(destination === "WHATSAPP" ? { messageCase: "PROVIDER_INBOUND_GENERAL" as const, template } : {})
+      });
+    } catch { return null; }
+  };
+  const destinations = partner.destinations.filter((destination) => linkFor(destination) !== null);
+  const press = (destination: string): void => {
+    if (destination !== "WHATSAPP") { const url = linkFor(destination); if (url) void open(url); return; }
+    setWriting(true);
+  };
+  // Built on every render, so facts that arrive after the tap (the public page, a fresher ctx) reach the preview and the link.
+  const whatsapp: ProviderWhatsappTarget | null = writing ? {
+    provider: { slug: partner.slug }, providerName: partner.name, messageCase: "PROVIDER_INBOUND_GENERAL",
+    preview: { celebration: { title: contentText(page?.content?.["title"]), eventDate: contentText(page?.content?.["eventDate"]), timeZone: page?.timeZone } },
+    link: (template) => linkFor("WHATSAPP", template) ?? ""
+  } : null;
   return (
     <View style={styles.card} testID="host-provider-contact">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("partner.contact")}</Text>
       <Text style={styles.body} testID="host-provider-disclaimer"><Text style={{ fontWeight: "700" }}>{t("partner.fineprint")}.</Text> {t("partner.disclaimer", { name: partner.name })}</Text>
-      {links.length
-        ? links.map(({ destination, url }) => <ActionButton key={destination} icon="arrow" variant="secondary" label={t(`partner.destination.${destination}`, { name: partner.name })} onPress={() => { void Linking.openURL(url); }} testID={`host-contact-${destination}`} />)
+      {destinations.length
+        ? destinations.map((destination) => <ActionButton key={destination} icon="arrow" variant="secondary" label={t(`partner.destination.${destination}`, { name: partner.name })} onPress={() => press(destination)} testID={`host-contact-${destination}`} />)
         : <Text role="status" style={styles.muted}>{t("partner.noContact")}</Text>}
+      {error}
+      <ProviderWhatsappPicker target={whatsapp} locale={messageLocaleOf(locale)} onClose={() => setWriting(false)} />
     </View>
   );
 }
 
-function SheetBody({ partner, categoryNames }: { readonly partner: Partner; readonly categoryNames: Readonly<Record<string, string>> }): ReactNode {
+function SheetBody({ partner, celebration, categoryNames }: { readonly partner: Partner; readonly celebration: Celebration; readonly categoryNames: Readonly<Record<string, string>> }): ReactNode {
   const t = useT();
   const locale = useLocale();
   const styles = useStyles();
@@ -97,7 +134,7 @@ function SheetBody({ partner, categoryNames }: { readonly partner: Partner; read
         {partner.hours.map((line) => <Text key={line} style={styles.muted}>{line}</Text>)}
       </View>
 
-      <Contact partner={partner} />
+      <Contact partner={partner} celebration={celebration} />
     </View>
   );
 }
@@ -116,7 +153,7 @@ export function HostProviderSheetScreen(props: ProviderSheetProps): ReactNode {
   return (
     <CelebrationScreen {...props} current="providers" back={back} title={partner?.name ?? t("host.providers.list.title")}
       actions={canQuote ? <ActionButton icon="arrow" label={t("host.providers.sheet.quote")} onPress={() => props.onNavigate(withCelebration(hostProviderQuotePath(props.slug), props.celebrationId))} testID="host-provider-quote" /> : undefined}>
-      {() => {
+      {({ celebration }) => {
         if (context.isPending) return <Placeholder label={t("host.providers.sheet.loading")} heights={[220, 96, 140]} testID="host-provider-loading" />;
         if (data?.state === "not-found") {
           return <StateBlock testID="host-provider-not-found" illustration="notFound" title={t("host.providers.sheet.notFoundTitle")} body={t("host.providers.sheet.notFoundBody")} action={{ icon: "back", label: t("host.providers.sheet.backLabel"), onPress: back.onPress, testID: "host-provider-back" }} />;
@@ -124,7 +161,7 @@ export function HostProviderSheetScreen(props: ProviderSheetProps): ReactNode {
         if (!partner) {
           return <StateBlock testID="host-provider-error" illustration="offline" title={t("host.providers.sheet.errorTitle")} body={t("host.providers.sheet.errorBody")} action={{ icon: "refresh", label: t("host.providers.sheet.retry"), onPress: () => { void context.refetch(); }, testID: "host-provider-retry" }} />;
         }
-        return <SheetBody partner={partner} categoryNames={categoryNames} />;
+        return <SheetBody partner={partner} celebration={celebration} categoryNames={categoryNames} />;
       }}
     </CelebrationScreen>
   );

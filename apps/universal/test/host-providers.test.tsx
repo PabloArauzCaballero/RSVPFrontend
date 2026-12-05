@@ -8,6 +8,7 @@ import { SummaryScreen } from "../src/host/guests/summary-screen";
 import { CATEGORY_ART_SLUGS } from "../src/host/providers/category-art";
 import { MyQuotesScreen } from "../src/host/providers/my-quotes-screen";
 import { HostProviderSheetScreen } from "../src/host/providers/provider-sheet-screen";
+import { openThroughPicker, w5ProviderRoutes } from "./w5-support";
 import { HostProvidersScreen } from "../src/host/providers/providers-screen";
 import { HostQuoteScreen } from "../src/host/providers/quote-screen";
 import { quoteDraftKeys, resetQuoteDrafts } from "../src/host/providers/quote-draft";
@@ -329,16 +330,19 @@ describe("P2 · the full screen", () => {
 describe("P2 · the provider's sheet inside the app", () => {
   it("shows photos, services with price, coverage and the enabled contact through /r/, and «Pedir cotización»", async () => {
     const open = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    const { client } = fakeClient(catalogue());
+    const { client } = fakeClient(catalogue(w5ProviderRoutes("foto-andina", "Foto Andina", { messageCase: "PROVIDER_INBOUND_GENERAL" })));
     renderApp(<HostProviderSheetScreen celebrationId="c-1" slug="foto-andina" onNavigate={navigate} />, client);
     const sheet = await screen.findByTestId("host-provider-sheet");
     expect(within(sheet).getByTestId("host-provider-gallery")).toBeTruthy();
     expect(within(sheet).getByText("Álbum de boda")).toBeTruthy();
     expect(within(screen.getByTestId("host-provider-coverage")).getByText(/Cochabamba · Sacaba/)).toBeTruthy();
     expect(within(sheet).getByTestId("host-provider-disclaimer").textContent).toContain("DOne te conecta con Foto Andina");
-    fireEvent.click(screen.getByTestId("host-contact-WHATSAPP"));
-    expect(open.mock.calls[0]?.[0]).toMatch(new RegExp(`/r/${LISTING}\\?destination=WHATSAPP&surface=APP`));
-    expect(open.mock.calls[0]?.[0]).not.toContain("c-1");
+    // W5-2: WhatsApp first shows the provider's messages, then opens /r about THIS celebration (its id, public slug and type; the card's case),
+    // so /r names the celebration and its date; never a guest's or the host's data (PF-1).
+    await openThroughPicker(screen.getByTestId("host-contact-WHATSAPP"));
+    const whatsapp = new URL(String(open.mock.calls[0]?.[0]));
+    expect(whatsapp.pathname).toBe(`/r/${LISTING}`);
+    expect(Object.fromEntries(whatsapp.searchParams)).toEqual({ destination: "WHATSAPP", surface: "APP", celebrationId: "c-1", celebrationSlug: "ana-y-luis", eventType: "WEDDING", locale: "es-BO", messageCase: "PROVIDER_INBOUND_GENERAL" });
     fireEvent.click(screen.getAllByTestId("host-provider-quote")[0]!);
     expect(navigate).toHaveBeenCalledWith("/evento/proveedores/foto-andina/cotizar?c=c-1");
   });
