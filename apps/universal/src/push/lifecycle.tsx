@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import type { ApiClient } from "@rsvp/api-client";
 import { hostNotificationsApi } from "@rsvp/query-hooks";
 import { useAuth } from "../auth/auth-context";
@@ -49,6 +50,7 @@ async function registerIn(client: ApiClient, celebrationId: string, body: NonNul
 export function PushLifecycle({ client }: { readonly client: ApiClient }): null {
   const router = useRouter();
   const signedIn = useAuth().state.status === "authenticated";
+  const channelName = useChannelName();
   const [route, setRoute] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,30 +81,36 @@ export function PushLifecycle({ client }: { readonly client: ApiClient }): null 
     const refresh = async (): Promise<void> => {
       const celebrations = active(await readRegistry());
       if (celebrations.length === 0) return;
-      const body = await silentRegistration();
+      const body = await silentRegistration(channelName);
       if (!body || !live) return;
       for (const celebrationId of celebrations) await registerIn(client, celebrationId, body);
     };
     void refresh();
     const subscription = Notifications.addPushTokenListener(() => { void refresh(); });
     return () => { live = false; subscription.remove(); };
-  }, [signedIn, client]);
+  }, [signedIn, client, channelName]);
 
   return null;
 }
 
 /** A celebration opened with push already allowed on this phone is registered too, without asking; never one the person removed. */
 export function useSilentPushRegistration(client: ApiClient, celebrationId: string | undefined): void {
+  const channelName = useChannelName();
   useEffect(() => {
     if (!celebrationId || !UUID.test(celebrationId) || !supportsPush()) return;
     let live = true;
     void (async () => {
       if ((await readRegistry())[celebrationId]) return;
-      const body = await silentRegistration();
+      const body = await silentRegistration(channelName);
       if (body && live) await registerIn(client, celebrationId, body);
     })();
     return () => { live = false; };
-  }, [client, celebrationId]);
+  }, [client, celebrationId, channelName]);
+}
+
+/** The translated name of the Android notification channel. react-i18next directly: platform/providers mounts this module. */
+function useChannelName(): string {
+  return useTranslation().t("guests.push.channelName");
 }
 
 /**

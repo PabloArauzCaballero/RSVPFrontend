@@ -25,17 +25,30 @@ export const ANDROID_LINK_DATA: readonly { readonly pathPrefix?: string; readonl
   { pathPrefix: "/proveedores" }
 ];
 
+/**
+ * Firebase file of the Android app (FCM v1, the channel Expo delivers Android push through). It is NEVER in the repository:
+ * it lives in the EAS environment variable `GOOGLE_SERVICES_JSON` of type file, which EAS Build materialises as a path on the
+ * build machine. Without it (local development, tests, iOS-only work, `expo config`) the field is omitted and the config keeps
+ * working; only an Android build without it would lack FCM. See docs/progress/fcm-android.md.
+ */
+export function resolveGoogleServicesFile(environment: Record<string, string | undefined> = process.env): string | undefined {
+  return environment.GOOGLE_SERVICES_JSON?.trim() || undefined;
+}
+
 const linkDomain = resolveLinkDomain();
+const googleServicesFile = resolveGoogleServicesFile();
 /**
  * Identity of the app in EAS (@pablo28809s-team/rsvp) and in Apple. Neither is secret nor depends on the environment: every
  * EAS command (build, submit, update) reads them from here. The variables exist only to point a fork at another project.
  * The bundle id cannot change once the first build is uploaded to App Store Connect. The `testflight` profile of eas.json
  * points all three at the original app (@pablo28809/rsvp, com.pablo28809.done), whose EAS credentials carry the APNs key.
+ * The Android package differs from the iOS bundle id: `com.arauzsoftware.done_mobile` is the Android app registered in Firebase
+ * (decision of Pablo, 2026-12-06, before any Android build existed). It cannot change once the first build reaches Google Play.
  */
 const EAS_OWNER = process.env.EXPO_PUBLIC_EAS_OWNER ?? "pablo28809s-team";
 const EAS_PROJECT_ID = "a7c4435b-6494-458c-b142-83b2b0705ef1";
 const IOS_BUNDLE_ID = "com.arauzsoftware.done";
-const ANDROID_PACKAGE = "com.arauzsoftware.done";
+const ANDROID_PACKAGE = "com.arauzsoftware.done_mobile";
 const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? EAS_PROJECT_ID;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -68,6 +81,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: process.env.EXPO_ANDROID_PACKAGE ?? ANDROID_PACKAGE,
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#111111" },
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     ...(linkDomain ? { intentFilters: [{ action: "VIEW", autoVerify: true, data: ANDROID_LINK_DATA.map((path) => ({ scheme: "https", host: linkDomain, ...path })), category: ["BROWSABLE", "DEFAULT"] }] } : {})
   }
 });

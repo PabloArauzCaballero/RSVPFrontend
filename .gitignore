@@ -36,3 +36,8 @@ __pycache__/
 
 packages/design-editor/test-results/
 packages/design-editor/dist-harness/
+
+# Firebase (FCM/APNs): nunca en el repositorio. Android lo recibe en el build por la variable de EAS GOOGLE_SERVICES_JSON
+# (tipo archivo); ver docs/progress/fcm-android.md
+google-services.json
+GoogleService-Info.plist
