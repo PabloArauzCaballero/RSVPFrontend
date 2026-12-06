@@ -92,11 +92,14 @@ export function PageTop({ items, title, lead, onNavigate }: { readonly items: re
   );
 }
 
+/** Where the platform can locate the person (the browser's geolocation). The app on a phone has none yet: the city is the way to search there. */
+const platformGeolocation = (): Geolocation | undefined => (globalThis as { navigator?: { geolocation?: Geolocation } }).navigator?.geolocation;
+
 /** The web's NearMeButton: only where the platform offers geolocation (the browser); the city stays the fallback. */
 function NearMe({ onLocated }: { readonly onLocated: (lat: string, lng: string) => void }): ReactNode {
   const t = useT();
   const [state, setState] = useState<"idle" | "locating" | "denied">("idle");
-  const geolocation = (globalThis as { navigator?: { geolocation?: Geolocation } }).navigator?.geolocation;
+  const geolocation = platformGeolocation();
   if (!geolocation) return null;
   const locate = (): void => {
     setState("locating");
@@ -138,10 +141,13 @@ export function SearchForm({ values, onNavigate }: { readonly values: SearchValu
       <Field label={t("directory.filters.maxPrice")} value={draft.precioMax ?? ""} onChange={(value) => set("precioMax", value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" testID="directory-max-price" />
       <DatePicker label={t("directory.filters.date")} value={draft.fecha ?? ""} onChange={(value: string) => set("fecha", value)} testID="directory-date" />
       <Checkbox label={t("directory.filters.verifiedOnly")} value={draft.verificado === "1"} onChange={(checked) => set("verificado", checked ? "1" : "")} />
-      <View style={{ gap: spacing[1] }}>
-        <Text aria-hidden style={fieldLabel}>{t("search.radius")}</Text>
-        <FilterSelect testID="directory-radius" label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
-      </View>
+      {/* V75 · the radius only means something around a location: without «Usar mi ubicación» (the app on a phone) and no location in the search, it is not offered (PF-2). */}
+      {platformGeolocation() || (draft.lat && draft.lng) ? (
+        <View style={{ gap: spacing[1] }}>
+          <Text aria-hidden style={fieldLabel}>{t("search.radius")}</Text>
+          <FilterSelect testID="directory-radius" label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
+        </View>
+      ) : null}
       <NearMe onLocated={(lat, lng) => submit({ ...draft, lat, lng })} />
       {draft.lat && draft.lng ? (
         <View role="status" style={{ gap: spacing[1] }}>

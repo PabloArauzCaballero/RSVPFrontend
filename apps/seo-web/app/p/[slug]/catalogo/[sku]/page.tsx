@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const listing = lookup.state === "ok" ? lookup.partner.listings.find((item) => item.listingId === sku) : undefined;
   if (!listing) return { title: t("detail.notFound"), robots: { index: false, follow: false } };
   const partnerName = lookup.state === "ok" ? lookup.partner.name : listing.name;
-  return routeMetadata({ path: `/p/${encodeURIComponent(slug)}/catalogo/${encodeURIComponent(sku)}`, locale: isSupported(locale) ? locale : "es-BO", title: `${listing.summary ?? listing.name} · ${listing.name}`, description: t("catalog.meta", { name: partnerName }) });
+  return routeMetadata({ path: `/p/${encodeURIComponent(slug)}/catalogo/${encodeURIComponent(sku)}`, locale: isSupported(locale) ? locale : "es-BO", title: `${listing.name} · ${partnerName}`, description: t("catalog.meta", { name: partnerName }) });
 }
 
 export default async function OfferPage({ params }: Props) {
@@ -37,9 +37,10 @@ export default async function OfferPage({ params }: Props) {
   const destinations = listing.destinations?.length ? listing.destinations : ["OFFICIAL_SITE"];
   return (
     <main className="directory partner">
-      <Breadcrumbs t={t} items={[{ label: partner.name, href: `/p/${encodeURIComponent(slug)}` }, { label: t("partner.services"), href: `/p/${encodeURIComponent(slug)}/catalogo` }, { label: listing.summary ?? listing.name }]} />
-      <h1>{listing.summary ?? listing.name}</h1>
-      <p className="partner-eyebrow">{listing.name}</p>
+      <Breadcrumbs t={t} items={[{ label: partner.name, href: `/p/${encodeURIComponent(slug)}` }, { label: t("partner.services"), href: `/p/${encodeURIComponent(slug)}/catalogo` }, { label: listing.name }]} />
+      {/* V79 · the offer's name is its title; the summary (a sentence) reads under it, as in the app. */}
+      <h1>{listing.name}</h1>
+      {listing.summary ? <p className="offer-lead">{listing.summary}</p> : null}
       {listing.priceFrom ? <p><strong>{t("detail.priceFrom", { price: formatMinor(listing.priceFrom.amountMinor, listing.priceFrom.currency, locale) })}</strong></p> : null}
       <FulfillmentNotice fulfillment={listing.fulfillment} currency={listing.priceFrom?.currency ?? "BOB"} t={t} locale={locale} />
       <section aria-labelledby="offer-contact" className="partner-contact">

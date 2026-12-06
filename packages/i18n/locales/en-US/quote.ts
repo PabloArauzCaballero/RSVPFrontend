@@ -24,7 +24,7 @@ export const quoteEnUS: DeepStrings<typeof quoteEsBO> = {
     unavailable: "We could not load this vendor. Try again in a few minutes."
   },
   agenda: {
-    title: "{{name}}'s availability", meta: "Free days of {{name}}, in {{zone}} time.", intro: "Free days are in {{zone}} time, the vendor's zone.", legend: "Free, blocked or full days",
+    title: "{{name}}'s availability", meta: "Free days of {{name}} ({{zone}}).", intro: "Free days follow the vendor's time zone: {{zone}}.", legend: "Free, blocked or full days",
     prev: "Previous month", next: "Next month", month: "Calendar for {{month}}", free: "Free", blocked: "Unavailable", full: "Full", remaining: "{{count}} slot",
     dayLabel: "{{date}}: {{state}}", select: "Choose a free day to request the date.", selected: "Chosen date: {{date}}", request: "Request this date", requesting: "Requesting…", loading: "Loading the calendar…", error: "We could not load the calendar.", retry: "Try again",
     empty: {

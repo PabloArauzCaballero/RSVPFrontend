@@ -55,12 +55,6 @@ export function zoneName(timeZone: string, locale: string): string {
   } catch { return timeZone; }
 }
 
-export function monthLabel(value: string, locale: string): string {
-  const match = MONTH.exec(value);
-  if (!match) return value;
-  const label = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 /** «Bot: 2 · Duplicado: 1»: only the reasons that happened. */
 export function InvalidBreakdown({ counts, ns, testID }: { readonly counts: InvalidLeadCounts; readonly ns: ReportNs; readonly testID?: string }): ReactNode {

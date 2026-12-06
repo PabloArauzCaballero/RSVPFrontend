@@ -25,7 +25,7 @@ const fontDisplay = fonts.display;
 const WIDE = 960;
 /** From this width the primary action sits in the header; below it, in the sticky bottom bar. */
 // Below the desktop shell the header scrolls away with the page, so the primary action lives in the sticky bar.
-const ACTIONS_IN_HEADER = WIDE;
+export const ACTIONS_IN_HEADER = WIDE;
 const SIDEBAR = 248;
 const MAX_CONTENT = 960;
 const MIN_TOUCH = 44;
@@ -520,6 +520,15 @@ export function BackRow({ back }: { readonly back: ScreenBack }): ReactNode {
  * From `ACTIONS_IN_HEADER` the buttons are published to the enclosing `Screen` and drawn in its header (nothing is drawn where this sits);
  * below it they are the `StickyActions` bar (fixed at the bottom edge, as everywhere). Outside a `Screen` it is the plain bar.
  */
+/**
+ * Whether the enclosing `Screen` draws `ScreenActions` in its header (from `ACTIONS_IN_HEADER`) or in the fixed bar below. A form that places
+ * a secondary button by that answer (V63: «Atrás» beside the primary action in the header, in the flow of the step on a phone) reads it here,
+ * never from its own copy of the width. Outside a `Screen` the actions are the plain bar, so it is `false`.
+ */
+export function useScreenActionsInHeader(): boolean {
+  return useContext(ScreenActionsContext)?.inHeader ?? false;
+}
+
 export function ScreenActions({ children, label, summary, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
   const slot = useContext(ScreenActionsContext);
   const inHeader = slot?.inHeader ?? false;
