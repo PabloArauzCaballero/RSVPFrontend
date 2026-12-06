@@ -47,7 +47,7 @@ export function WhatsappSheet({ visible, title, closeLabel, onClose, testID, scr
   );
 }
 
-/** A 44 px button with icon + text (house rule), DOne's look, and an optional hint (iOS/Android) that is `aria-description` on the web. */
+/** A 44 px button with icon + text (house rule), DOne's look, and an optional hint (iOS/Android) that is `aria-describedby` on the web (`useAccessibilityHint`). */
 export function SheetButton({ label, accessibilityLabel, hint, icon, variant = "primary", disabled = false, onPress, testID, buttonRef, color }: {
   readonly label: string; readonly accessibilityLabel?: string; readonly hint?: string; readonly icon: string; readonly variant?: "primary" | "secondary";
   readonly disabled?: boolean; readonly onPress: () => void; readonly testID?: string | undefined; readonly buttonRef?: React.Ref<View>; readonly color?: string;

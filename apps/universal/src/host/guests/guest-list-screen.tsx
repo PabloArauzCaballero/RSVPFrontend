@@ -226,7 +226,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
               <Stagger>
                 {data.items.map((guest, index) => (
                   <View key={guest.guestId} role="listitem" style={index > 0 || appearing.length > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined}>
-                    <GuestRow name={guest.name} status={guest.status} hint={selecting ? t("guests.email.select.rowHint") : t("guests.list.openHint")}
+                    <GuestRow name={guest.name} status={guest.status} hint={!selecting ? t("guests.list.openHint") : guest.email ? t("guests.email.select.rowHint") : t("guests.email.select.rowNoEmailHint")}
                       onPress={() => { if (!selecting) onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId)); else if (guest.email) toggle(guest.guestId); }}
                       detail={[guest.email ?? guest.phone, guest.allowedCompanions > 0 ? t("guests.list.companions", { count: guest.allowedCompanions }) : null].filter(Boolean).join(" · ")}
                       {...(selecting && !off ? { select: <SelectBox checked={selected.has(guest.guestId)} disabled={!guest.email} label={guest.email ? t("guests.email.select.row", { name: guest.name }) : t("guests.email.select.noEmail", { name: guest.name })} onPress={() => toggle(guest.guestId)} testID={`select-${guest.guestId}`} /> } : {})}

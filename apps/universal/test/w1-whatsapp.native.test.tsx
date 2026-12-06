@@ -1,10 +1,11 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 import { Linking, Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { libraryDefault, renderMessage } from "@rsvp/forms/whatsapp";
 import { MessagePicker } from "../src/messages/message-picker";
 import { libraryChoices } from "../src/messages/model";
 import { WhatsappFallback } from "../src/platform/whatsapp-fallback";
+import { useAccessibilityHint } from "../src/platform/a11y-hint";
 import { fakeClient, renderApp } from "./support";
 
 /**
@@ -47,5 +48,11 @@ describe.each(["ios", "android"] as const)("W1-6 · native wiring (%s)", (os) =>
     renderApp(<WhatsappFallback visible outcome="opened" text="Hola" phoneE164="+59177377232" onRetry={() => undefined} onClose={() => undefined} />, fakeClient({}).client);
     expect(screen.getByTestId("whatsapp-fallback-status").textContent).toBe("Abierto en WhatsApp");
     expect(screen.getByTestId("whatsapp-fallback-number").textContent).toBe("+591 77377232");
+  });
+
+  it("the hint goes only through `accessibilityHint`: no hidden node and no `aria-describedby` (W6-10)", () => {
+    const { result } = renderHook(() => useAccessibilityHint("Abre los datos y la respuesta de esta persona"));
+    expect(result.current.props).toEqual({ accessibilityHint: "Abre los datos y la respuesta de esta persona" });
+    expect(result.current.node).toBeNull();
   });
 });

@@ -367,7 +367,7 @@ try {
 
   step("inglés");
   { const { page, context } = await open(360, list, { locale: "en-US" });
-    await page.getByLabel(/Open Marta Quispe/).waitFor();
+    await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
     await page.getByTestId("send-email").click();
     await page.getByText("Who do you send the invitation to?").waitFor();
     await page.getByTestId("audience-all").click();
