@@ -14,6 +14,8 @@ export * from "./rsvp-flow.js";
 export * from "./api.js";
 export * from "./csv.js";
 export * from "./email-invitations.js";
+export * from "./message-templates.js";
+export * from "./whatsapp-invitations.js";
 
 const refetchAll = (queryClient: ReturnType<typeof useQueryClient>, keys: readonly (readonly unknown[])[]) => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 

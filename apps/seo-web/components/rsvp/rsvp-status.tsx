@@ -3,7 +3,7 @@
 import { formatCelebrationDate, timeZoneName } from '@rsvp/i18n/format';
 import type { GuestLocale, Translate } from '@rsvp/i18n/server';
 import type { GuestCover, HostContact } from '@rsvp/celebration-theme';
-import { nearCountdown, type Countdown as CountdownValue, type RsvpState } from '@rsvp/query-hooks';
+import { guestToHostMessage, nearCountdown, type Countdown as CountdownValue, type RsvpState } from '@rsvp/query-hooks';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckMark } from '../brand/check-mark';
 import { DeadlineClosedArt, LinkExpiredArt, NoAccessArt, OfflineArt, WelcomeGuestArt } from '../brand/illustrations';
@@ -97,7 +97,7 @@ export function LoadFailureView({ kind, t, onRetry }: { kind: 'offline' | 'unava
 export function RestrictedView({ t, cover, hosts, contact, locale }: { t: Translate; cover: GuestCover; hosts: readonly string[]; contact: HostContact | undefined; locale: GuestLocale }): ReactNode {
   return (
     <GuestState id="rsvp-restricted-title" cover={cover} art={<NoAccessArt className="state__art" />} title={t('rsvp.invite.open.restrictedTitle')} body={t('rsvp.invite.open.restrictedBody')}>
-      <HostContactLines contact={contact} hosts={hosts} locale={locale} t={t} />
+      <HostContactLines contact={contact} hosts={hosts} locale={locale} t={t} title={cover.heading} />
     </GuestState>
   );
 }
@@ -161,14 +161,28 @@ export function AnswerSummary({ state, locale, t }: { state: RsvpState; locale: 
 
 export interface ClosedInfo { deadline?: string; deadlineLocal?: string; timeZone?: string }
 
-/** "Who to write to": the published `hostContact` of the celebration (only when the hosts consented), else the host names. */
-export function HostContactLines({ contact, hosts, locale, t }: { contact?: HostContact | undefined; hosts: readonly string[]; locale: GuestLocale; t: Translate }): ReactNode {
+/**
+ * "Who to write to": the published `hostContact` of the celebration (only when the hosts consented), else the host names. W6-5: next to the
+ * phone, «Escribir por WhatsApp» with DOne's greeting in the guest's language. It is a plain link to wa.me in a new tab, with no referrer:
+ * this page's address can carry the guest's personal credential and must never reach another site (PF-1).
+ */
+export function HostContactLines({ contact, hosts, locale, t, title }: { contact?: HostContact | undefined; hosts: readonly string[]; locale: GuestLocale; t: Translate; title: string }): ReactNode {
   const names = hosts.length ? new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(hosts) : '';
+  const whatsapp = guestToHostMessage(contact?.phone, title, locale);
   return (
     <div className="guest-contact">
       <p>{names ? t('rsvp.invite.contact', { hosts: names }) : t('rsvp.invite.contactGeneric')}</p>
       {contact?.email ? <p className="rsvp-contact-email" data-testid="host-contact-email">{t('rsvp.invite.contactEmail')} <a href={`mailto:${contact.email}`}>{contact.email}</a></p> : null}
       {contact?.phone ? <p data-testid="host-contact-phone">{t('rsvp.invite.contactPhone')} <a href={`tel:${contact.phone}`}>{contact.phone}</a></p> : null}
+      {whatsapp ? (
+        <div>
+          <a className="rsvp-button rsvp-button--secondary" data-testid="host-contact-whatsapp" href={whatsapp.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+            aria-label={names ? t('hostMessages.guestToHost.actionFor', { hosts: names }) : t('hostMessages.guestToHost.action')} aria-describedby="host-contact-whatsapp-hint">
+            {t('hostMessages.guestToHost.action')}
+          </a>
+          <p id="host-contact-whatsapp-hint" className="rsvp-hint">{t('hostMessages.guestToHost.hint')}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -181,7 +195,7 @@ export function ClosedView({ info, state, cover, hosts, contact, locale, t, chil
   const lead = when && timeZone ? t('rsvp.invite.closedOn', { date: when, zone: timeZoneName(timeZone, locale) }) : t('rsvp.invite.closedGeneric');
   return (
     <GuestState id="rsvp-closed-title" cover={cover} art={<DeadlineClosedArt className="state__art" />} title={t('rsvp.invite.closedTitle')} body={`${lead} ${t('rsvp.invite.closedHelp')}`}>
-      <HostContactLines contact={contact} hosts={hosts} locale={locale} t={t} />
+      <HostContactLines contact={contact} hosts={hosts} locale={locale} t={t} title={cover.heading} />
       {state && state.status !== 'PENDING' ? <div className="guest-closed-answer"><p className="rsvp-hint">{t('rsvp.invite.yourAnswer')}</p><AnswerSummary state={state} locale={locale} t={t} /></div> : null}
       {children}
     </GuestState>
