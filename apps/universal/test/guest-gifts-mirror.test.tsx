@@ -7,6 +7,7 @@ import { GuestGiftsScreen } from "../src/guest/gifts-screen";
 import { giftRoute } from "../src/guest/gift-route";
 import { clearGiftCredential, readGiftCredential, saveGiftCredential } from "../src/guest/gift-credential";
 import { GUEST, HttpFailure, fakeClient, renderApp, type Handler } from "./support";
+import { W5_PROVIDER_ID, openThroughPicker, w5ProviderRoutes } from "./w5-support";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 
 /** The shared fake credential of the contract mock (a 43-character base64url string, as the backend issues). */
@@ -28,6 +29,8 @@ function show(props: { readonly token?: string; readonly onlyItemId?: string } =
     "GET /celebrations/public/ana-luis": () => ({ celebrationId: "c-1", slug: "ana-luis", content: { title: "Ana y Luis" } }),
     "GET /gifts/celebrations/c-1/items": ({ headers }) => (headers.get("authorization") === `Bearer ${TOKEN}` ? { items: ITEMS, partnerPriorityEnabled: true } : new HttpFailure(401)),
     [`GET /listings/${LISTING}`]: () => ({ id: LISTING, imageUrl: "https://media.example/torta.webp", destinationTypes: ["OFFICIAL_SITE"] }),
+    // W5-3: the provider's messages, read before WhatsApp opens (its default is not an offered template, so /r gets no `template`).
+    ...w5ProviderRoutes("tortas-sol", "Tortas Sol"),
     ...extra
   });
   const onNavigate = vi.fn();
@@ -82,8 +85,8 @@ describe("Espejo web · A14 the gift list at /c/{slug}/regalos in the app", () =
   it("offers WhatsApp on a gift without a website, through the redirector and without the guest credential", async () => {
     const launch = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     try {
-      show({ token: TOKEN }, { [`GET /listings/${LISTING}`]: () => ({ id: LISTING, destinationTypes: ["WHATSAPP"] }) });
-      fireEvent.click(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
+      show({ token: TOKEN }, { [`GET /listings/${LISTING}`]: () => ({ id: LISTING, providerId: W5_PROVIDER_ID, destinationTypes: ["WHATSAPP"] }) });
+      await openThroughPicker(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(screen.queryByTestId(`partner-${TORTA}`)).toBeNull();
       expect(screen.getByTestId(`reserve-${TORTA}`)).toBeTruthy();
       expect(launch.mock.calls).toHaveLength(1);
@@ -98,9 +101,9 @@ describe("Espejo web · A14 the gift list at /c/{slug}/regalos in the app", () =
   it("R6a: a list read that carries leadContext sends it as ctx on the redirector link (without it, the link keeps the exact query asserted above)", async () => {
     const launch = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     try {
-      const withCtx = (leadContext: string | null) => ({ "GET /gifts/celebrations/c-1/items": () => ({ items: ITEMS, partnerPriorityEnabled: true, leadContext }), [`GET /listings/${LISTING}`]: () => ({ id: LISTING, destinationTypes: ["WHATSAPP"] }) });
+      const withCtx = (leadContext: string | null) => ({ "GET /gifts/celebrations/c-1/items": () => ({ items: ITEMS, partnerPriorityEnabled: true, leadContext }), [`GET /listings/${LISTING}`]: () => ({ id: LISTING, providerId: W5_PROVIDER_ID, destinationTypes: ["WHATSAPP"] }) });
       show({ token: TOKEN }, withCtx("lead-context-de-prueba"));
-      fireEvent.click(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(new URL(launch.mock.calls[0]![0]).searchParams.get("ctx")).toBe("lead-context-de-prueba");
     } finally {
       launch.mockRestore();
@@ -110,8 +113,8 @@ describe("Espejo web · A14 the gift list at /c/{slug}/regalos in the app", () =
   it("R6a: the guest's read goes with the link credential and Gift answers leadContext null, so the link carries no ctx", async () => {
     const launch = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     try {
-      const { calls } = show({ token: TOKEN }, { "GET /gifts/celebrations/c-1/items": () => ({ items: ITEMS, partnerPriorityEnabled: true, leadContext: null }), [`GET /listings/${LISTING}`]: () => ({ id: LISTING, destinationTypes: ["WHATSAPP"] }) });
-      fireEvent.click(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
+      const { calls } = show({ token: TOKEN }, { "GET /gifts/celebrations/c-1/items": () => ({ items: ITEMS, partnerPriorityEnabled: true, leadContext: null }), [`GET /listings/${LISTING}`]: () => ({ id: LISTING, providerId: W5_PROVIDER_ID, destinationTypes: ["WHATSAPP"] }) });
+      await openThroughPicker(await screen.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(calls.find((call) => call.path === "/gifts/celebrations/c-1/items")?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
       expect(new URL(launch.mock.calls[0]![0]).searchParams.has("ctx")).toBe(false);
     } finally {

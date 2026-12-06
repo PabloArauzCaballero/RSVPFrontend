@@ -76,11 +76,13 @@ export interface WhatsappFallbackContentProps {
   readonly text: string;
   readonly phoneE164: string | null;
   readonly onRetry: () => void;
+  /** Replaces the line under the state (W5, flow a: written through `/r`, there is no number to copy). */
+  readonly note?: string | undefined;
   readonly testID?: string;
 }
 
 /** The body of the fallback: the state, the message to read and copy, the number to copy, and «Abrir WhatsApp otra vez». */
-export function WhatsappFallbackContent({ outcome, text, phoneE164, onRetry, testID = "whatsapp-fallback" }: WhatsappFallbackContentProps): ReactNode {
+export function WhatsappFallbackContent({ outcome, text, phoneE164, onRetry, note, testID = "whatsapp-fallback" }: WhatsappFallbackContentProps): ReactNode {
   const t = useT();
   const { palette, styles } = useTheme();
   const [copied, setCopied] = useState<"" | "message" | "number" | "failed">("");
@@ -96,7 +98,7 @@ export function WhatsappFallbackContent({ outcome, text, phoneE164, onRetry, tes
         <Text ref={status} accessibilityRole={opened ? "text" : "alert"} style={[styles.body, { color: opened ? palette.text : palette.danger, fontWeight: "600" }, NO_OUTLINE]} testID={`${testID}-status`}>
           {opened ? t("whatsapp.fallback.openedTitle") : t("whatsapp.fallback.failedTitle")}
         </Text>
-        <Text style={styles.body}>{phoneE164 ? t(opened ? "whatsapp.fallback.openedBody" : "whatsapp.fallback.failedBody") : t("whatsapp.fallback.noPhone")}</Text>
+        <Text style={styles.body} testID={`${testID}-note`}>{note ?? (phoneE164 ? t(opened ? "whatsapp.fallback.openedBody" : "whatsapp.fallback.failedBody") : t("whatsapp.fallback.noPhone"))}</Text>
       </View>
       <View style={{ gap: spacing[2] }}>
         <Text style={styles.label}>{t("whatsapp.fallback.message")}</Text>

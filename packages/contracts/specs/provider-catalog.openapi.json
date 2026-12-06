@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Provider Catalog API",
-    "version": "3.18.1",
-    "description": "3.18.0 (additive; V11 «buscar primero en la ciudad del evento», 2026-12-04; provisional version pending VERSIONES.md): GET /providers/geo/search accepts the optional `country` (ISO 3166-1 alpha-2, BO by default) and `city` (catalogue slug). The search asks the city first, then the country, and the rest of the world only when neither gave a place. Clients that send neither now search Bolivia first instead of a Bolivia-biased world search; the request and the answer keep their shape. 3.17.0 (additive): GET /providers/me/quotes declares its 403 USER_REQUIRED. 3.16.0 (additive; P1 «organizador = proveedor», 2026-12-01; provisional version pending VERSIONES.md): POST /providers accepts the optional `categoryCode`, the main category of the business (WEDDING_PLANNER for an event organizer, whose account carries PLANNER and PROVIDER since Identity 2.6.0). It is stored on the provider profile in the same transaction; verification and marketplace visibility are unchanged (only VERIFIED providers are listed). Clients that do not send it see no change. 2.0.0: real service (port 3005). Paths now include the gateway prefixes (/providers, /r) and /listings; bodies and responses are defined. GET /providers keeps the query contract of RSVPFrontend seo-web (category, city, verified, maxPriceMinor, availableOn, page, pageSize) and adds coverage, near and locale. Errors are RFC 9457 problems. Disclaimer: RSVP brokers contact, it does not deliver the service. 2.1.0 (additive): ProviderCard adds providerId, providerName, destinations, address and hours and GET /providers accepts ?slug=; GET /providers/mine; microsite profile (GET/PUT /providers/{id}/microsite, REQ-F28-02); verification documents with presigned upload to object storage (/providers/{id}/documents...); POST /providers/impressions returns {recorded, ignored}; POST /providers/{id}/quotes accepts anonymous requests only when the deployment enables them (captcha or open mode, with per-address and per-contact caps); GET /listings text search matches any word, accent-insensitively, by title, category or description. 2.2.0 (additive, back office, ADMIN only: 401 without token, 403 to any other role): GET/PUT /providers/admin/categories[/{code}], GET/PUT /providers/admin/geography[/{code}], GET /providers/admin/verification-queue, POST /providers/{providerId}/reject (reason required), POST /providers/{providerId}/suspend now takes {reason} (required when an administrator suspends; the owner may still pause its own provider), GET /providers/admin/moderation and POST /providers/admin/moderation/{id}/approve|reject, GET /providers/admin/metrics/leads, GET /providers/admin/summary. ProviderStatus gains REJECTED (a rejected provider may resubmit). Every decision is audited (actor, time, reason) and emits an outbox event. Inactive categories and cities disappear from the public lists. City coordinates were verified against GeoNames. 2.3.0 (additive): the provider-owned routes of the Nest runtime (/private/*, /catalog/*, /public/products*) and, later in the same version, GET/PUT /providers/{providerId}/notification-settings and the internal GET /internal/v1/providers/{providerId}/notification-profile (that addition did not bump the version; from 2.9.1 the contract version lock in packages/contracts-openapi/versions.lock.json refuses a content change without a version change). 2.4.0 (additive): listing categories and catalog photos. 2.9.0 (additive, A23): GET /listings/{listingId} exposes enabled destination types. WhatsApp links support an optional prefilled message. 2.9.1 (correction, no runtime change): removes GET/POST /, POST /{providerId}/verify, POST /{providerId}/listings, GET /{providerId}/calendar, POST /{providerId}/bookings and POST /{providerId}/quotes. The service never served those unprefixed paths (it serves the same operations under /providers/...), and they duplicated seven operationIds (searchProviders, registerProvider, verifyProvider, createListing, getProviderCalendar, requestBooking, requestQuote), which OpenAPI requires to be unique. 2.10.0 (B11, additive): the provider's quote inbox. GET /providers/{providerId}/quotes (newest first, keyset cursor) and GET /providers/{providerId}/quotes/{quoteId} with the contact the requester gave. Owner with the PROVIDER role only (administrators and other providers get 403), under the provider's row-level scope. 2.10.1 (correction, no runtime change): the /private/*, /catalog/* and /public/products* operations declare their own server http://localhost:8000/providers. The service has always served them under /providers (Nest controllers providers/private, providers/catalog and providers/public/products), and the gateway reaches them there; resolved against the global server they pointed to paths that answer 404. Path keys and operationIds are unchanged, so generated clients keep their types and only the base URL of these 18 operations moves. 2.11.0 (additive, A24; PR #42: partner creation moves to the admin panel; ADMIN only, every route calls requireAdmin in the service: 401 without token, 403 to any other role): partner intake (server-side draft) POST/GET/PATCH/DELETE /providers/admin/intakes[/{intakeId}], its KYP documents (/documents, /complete, DELETE) and the atomic POST /providers/admin/intakes/{intakeId}/commit (Idempotency-Key) that creates the provider VERIFIED with origin ADMIN and KYP COMPLETE, moves the documents (review ACCEPTED), writes admin_audit provider.created-by-admin and enqueues provider.provider.registered.v2; partner administration GET /providers/admin/partners (server-side filters, sort, pagination), GET/PATCH /providers/admin/partners/{providerId} (If-Match), documents with review, kyp/complete, suspend, reactivate and change-owner (409 OWNER_CHANGE_UNAVAILABLE until F4), GET /providers/admin/documents/{documentId}/download (5-minute presigned URL, audited). Document kinds gain POWER_OF_ATTORNEY and BANK_CERTIFICATE and documents carry reviewStatus. The CI and the bank account are encrypted at rest and masked (****1234) in every response; only GET ...?reveal=ci returns the CI, and that read is audited. KYP_INCOMPLETE carries details.missing (list of failing kyp.<path> and documents.<KIND>); Problem.details stays an object. 3.0.0 (frente F8, A20): the provider has one state machine, the marketplace one (POST /providers/{providerId}/submit|verify|suspend|reject), which audits every decision and returns its reason to the owner (Provider.statusReason, statusChangedAt). The duplicated Nest lifecycle routes are retired (incompatible change, hence the major version): GET /private/providers/{providerId}/verification, POST /private/providers/{providerId}/verification-requests, GET /private/admin/providers/{providerId} and POST /private/admin/providers/{providerId}/verify|suspend. No client used them; the private registration POST /private/providers stays until phase 4 of the partner hand-over. Microsite.moderation tells the owner that a rejected microsite is unpublished and why. 3.1.0 (additive, A23; PR #69): GET /r/{listingId} is one redirector routed by the listing: destination is optional (absent = the primary destination: PRODUCT_PAGE of a product, otherwise the first stored and enabled one); every destination is checked against its whitelist when published and again when resolved (tel:+E.164, mailto:, https://wa.me/<number>, https://instagram.com, canonical https), so a stored target that no longer passes answers 404. 3.2.0 (additive, L4; PR #67): GET /providers/{providerId}/bookings and GET /providers/me/bookings are keyset pages ordered by (date, id): ?limit (1 to 100, default 50) and the opaque ?cursor of the previous page; the response adds nextCursor (null on the last page). Until 2.4.x both lists stopped at 200 bookings without saying so; a client that ignores nextCursor now sees a bounded first page and an explicit cursor instead of a silent cut. A malformed limit or cursor is 422 (INVALID_QUERY, INVALID_CURSOR). 3.3.0 (additive, A24/DPA-10; provisional version pending VERSIONES.md): partner requests. A signed-in user who owns no provider sends POST /providers/partner-requests (business name, category, department and city codes of /providers/categories and /providers/geo, WhatsApp or phone, message up to 1000 characters, contact consent), sees status and statusReason in GET /providers/partner-requests/mine and may withdraw an OPEN request (DELETE /providers/partner-requests/{requestId}, REJECTED with reason WITHDRAWN_BY_REQUESTER). One live (OPEN or IN_REVIEW) request per user (409 REQUEST_ALREADY_OPEN), at most 3 in 30 days (429 REQUEST_LIMIT), never for a user who already owns a provider (409 ALREADY_PARTNER_OWNER). The administrator lists the queue (GET /providers/admin/partner-requests, with OPEN / IN_REVIEW counts for the tab badge), takes (OPEN -> IN_REVIEW), rejects with a mandatory reason, or converts a request (POST .../convert: one transaction opens a partner intake owned by the requester with identity, contact and coverage prefilled). Transitions take an optional If-Match version (409 PARTNER_REQUEST_VERSION_CONFLICT) and are audited. 3.4.0 (additive, R1 of the gift series: A28, A29, M23): GET /providers/categories accepts ?type=PRODUCT|SERVICE and keeps the categories that can hold that listing type (the ones typed that way plus the untyped ones, listingType null, which hold both); another value is 422 INVALID_QUERY. Creating or publishing a listing whose type differs from its category's listingType is 422 CATEGORY_TYPE_MISMATCH (details: type, category, categoryType); the database enforces the same rule. The legacy POST /private/providers/{providerId}/products keeps its closed problem catalogue and answers PROVIDER_VALIDATION (422) for a product in a SERVICE category. Eighteen PRODUCT categories of the gift catalogue are added as data (no schema change). ListingSummary (GET /listings, GET /listings/{listingId}) declares type as required with enum PRODUCT|SERVICE; the service always sent it, so consumers only gain a narrower type. Listings stored before the rule whose type does not match their category (a SERVICE in a PRODUCT category, or a PRODUCT in a SERVICE category) are not converted: a data migration hides them (published false) and marks them with hiddenReason CATEGORY_TYPE_MISMATCH in the provider's own listings (Listing.hiddenReason); existing gift reservations keep pointing at them. 3.5.0 (additive, PR #171): GET /providers/admin/partners accepts sort in both directions (name, -name, kypStatus, -kypStatus, createdAt, -createdAt, updatedAt, -updatedAt; default -createdAt) and sorts the filtered results before pagination; -kypStatus reverses the groups of kypStatus. 3.6.0 (additive, R2 of the gift series: A30, L23): the product sheet of a marketplace PRODUCT (exact priceMinor, stock, giftIdeas, variants, delivery with city slugs, details, whatsappTemplate) with completeness and missing; GET and PATCH /providers/{providerId}/listings/{listingId} (If-Match, 428/409); POST /providers/{providerId}/listings takes Idempotency-Key and refuses imageUrl for a PRODUCT; POST .../duplicate; PUT /providers/admin/listings/{listingId}/featured (ADMIN); GET/PUT /providers/{providerId}/whatsapp-template; public GET /providers/gift-ideas; publishing a PRODUCT requires COMPLETE (422 LISTING_INCOMPLETE); GET /listings lists only eligible products; product photos (presigned upload signing Content-Length, complete, delete). BEHAVIOUR CHANGE (PF-6), with no change to existing shapes: a client of 3.5.0 or earlier that sends imageUrl for a PRODUCT now gets 422 IMAGE_URL_NOT_ALLOWED, publishing a PRODUCT without a complete sheet is 422 LISTING_INCOMPLETE, and GET /listings no longer lists incomplete or hidden products; the provider portal must move to 3.6.0 in the same deployment (BE R2 and FE R2 go together). Product texts, delivery conditions, variant labels, photo altText and the WhatsApp template refuse phones and web addresses (422 CONTACT_IN_TEXT with details {field, fragment}; decision 7). Listing (owner view) adds incompleteReason OWN_CATALOG_NO_SHEET to products of the own gift catalog (SNAPSHOT_V1), which have completeness INCOMPLETE and no editable sheet yet. The photo cap of 5 per product counts the photos of its variants too. Decoration and invitations categories have gift ideas (provider migration 20261125000400). ProductSheet.adminHiddenReason carries the administrator's text while a product is HIDDEN_BY_ADMIN; Listing.hiddenReason stays the platform's CATEGORY_TYPE_MISMATCH (3.4.0). 3.7.0 (additive, R3 of the gift series: A32, M25, M26): public GET /providers/gift-ideas/recommendations (Cache-Control: public, max-age=60; Vary: Accept-Language) answers, for the event type and city of a celebration, the gift ideas of that event type (every idea when the type has none, or exactly the ideas requested) that have eligible products, in the approved table order, each with productCount, priceRange and up to 12 product cards, paginated per idea with offset and nextOffset; ideas without eligible products are not sent. Eligible product: VERIFIED provider below its monthly lead cap, PRODUCT published, COMPLETE, not hidden, stock other than OUT_OF_STOCK. Order inside an idea: featured, delivers to the event city, catalog score (location tier of the listing against the event city, then plan), shorter lead time, older. The card carries destination types only, never URLs. GET /listings applies the same eligibility to products (it also drops OUT_OF_STOCK products and providers over their lead cap), accepts ?city= (products that deliver there first, each product then carrying deliversToCity), matches words of 1 or 2 letters as whole words (never in descriptions; articles ignored) and also searches the names of the product's gift ideas. GET /listings/{listingId} adds giftEligible (the same predicate) and keeps answering 200 for a published listing that is not eligible, so gifts already in a list still read it; Gift decides on add. Notes of 3.7.0: the recommendation endpoint accepts only eventType, city, ideas, productsPerIdea, offset and locale, and any other parameter (?_=1 included) is 422 INVALID_QUERY; locale outside es-BO and en-US is 422 INVALID_QUERY; ideas takes at most 25 entries counted as sent; an unknown eventType falls back to scope ALL_IDEAS; GET /listings orders by city before relevance (decision pending). BEHAVIOUR CHANGE (PF-6), with no change to existing shapes: a client of 3.6.0 sees that GET /listings no longer lists OUT_OF_STOCK products or products of providers that reached their monthly lead cap; a search word of 1 or 2 letters now finds (as a whole word, never in descriptions) where it used to find nothing; the search also matches the names of the product's gift ideas; ?city= changes the order of the items (products that deliver there first); and a write that contradicts the stock rule below is refused with 422 STOCK_MISMATCH_DEFAULT_VARIANT (a stock sent with variants that differs from the default variant's, or a PATCH of stock alone that contradicts it), which 3.6.0 accepted. Stock rule (review B1): with variants, the stock of a product is the stock of its default variant, as the price is. A stock sent with variants that differs from the default variant's is 422 STOCK_MISMATCH_DEFAULT_VARIANT (details: field, defaultVariantStock), a PATCH of stock alone that contradicts the stored default variant is the same 422, a product whose stock contradicts its default variant is never COMPLETE (missing STOCK), and a product whose default variant is OUT_OF_STOCK is not eligible. Provider migration 20261126000400 aligns the stock of rows stored before the rule, except products marked OUT_OF_STOCK whose default variant is in stock: those stay unchanged (not eligible) and are flagged to moderation (LISTING_STOCK_REVIEW_NEEDED). GET /listings?city= with an empty value is treated as absent. GET /listings/{listingId} declares giftEligible as required (it was always sent; schema ListingDetail). 3.8.0 (additive, R6a of the gift series: D-10 #31 and #32, plan §5.9): GET /r/{listingId} keeps answering 302 for every click and records more invalid (non-billable) leads. Lead.invalidReason adds PREVIEW (surface=PREVIEW, the new preview surface of the portal and of moderation), NOT_ELIGIBLE (a PRODUCT that is not COMPLETE or that an administrator hid), PROVIDER_SELF (the visitor owns the listing's provider) and HOST_OR_PLANNER (the visitor is a member of the celebration: host, organizer or collaborator); dup (DUPLICATE) and bot (BOT) are unchanged. PROVIDER_SELF and HOST_OR_PLANNER are decided only from the new optional query parameter ctx, a short-lived token signed by Gift List (gift-list listGiftItems leadContext) and bound to the click's celebrationId; a missing, forged, expired or foreign ctx is ignored and never an error. A GIFT_LIST click is billed at most once per 24 h for the same visitor, listing and destination (configurable, never shorter than the provider's dedupeMinutes; a repeat on any other surface inside that window is also a duplicate). POST /providers/impressions does not accept PREVIEW. 3.9.0 (R5 of the gift series: A31, M27; additive): the redirector resolves the WhatsApp message of a PRODUCT on the server. GET /r/{listingId}?destination=WHATSAPP answers 302 to https://wa.me/<number>?text=<message> (text encoded with %20, at most 1000 characters before encoding, no tracking parameters), where the message is the product's whatsappTemplate, else the provider's, else the platform default (R2 stores them, by language), with {proveedor}, {producto}, {version}, {precio}, {cantidad}, {celebracion}, {fecha}, {ciudad} and {entrega} filled by the server: product, version and its price now, provider name and quantity from the catalog and the query; the celebration's title, event date and the host's delivery notes from the public views of Celebration and Gift List (read by celebrationSlug, which needs celebrationId and is ignored without it, and only if it belongs to that celebration; cached 5 minutes); the city from the city slug. A variable without a source is removed without leaving double spaces or empty brackets. Nothing about the guest is ever part of the message: there is no variable for the guest and guestId, name, phone or text parameters are never read into it. The new optional parameters giftItemId, variant, quantity (a positive integer, cut to 200: 422 INVALID_QUANTITY when it is not one) and celebrationSlug are validated (422 INVALID_LEAD_CONTEXT) and giftItemId, variant and quantity are stored with the lead; giftItemId is never shown to the provider. The redirect never fails because the celebration's views are down: the message goes without those variables. Other destinations, and the WhatsApp destination of a SERVICE, redirect as before. New public operation getCurrentPrices (GET /listings/current-prices?ids=, at most 50 ids): the price charged now of each ELIGIBLE product (the predicate of GET /listings and giftEligible: published, COMPLETE, not hidden, in stock, VERIFIED provider under its lead cap) and of each of its versions, so a gift list can show the current price instead of the one copied when the gift was added; listings that are not public are absent. 3.10.0 (R6b of the gift series: D-10 #33 to #35, M34, M-1, M-2, A35; additive except where noted): GET /providers/admin/leads/report and /report.csv (ADMIN only) give the monthly lead report per provider, product and button: valid and invalid leads by reason and the total billable by billing model, no personal data; the CSV neutralises spreadsheet formulas. GET /providers/{providerId}/leads/report is the same report for one provider (owner or admin), and GET /providers/{providerId}/leads takes the filters month, listingId and destination. A35 (privacy fix, still additive): Lead.context is now a closed object (surface, locale, device, country, city, eventType) without celebrationId or guestId, and Lead gains listingTitle, eventType, city, surface and device. POST /providers/{providerId}/lead-context issues the signed ctx of the portal: PROVIDER_OWNER (M-1: the owner's clicks are always PROVIDER_SELF) and PREVIEW of one listing (M-2: surface=PREVIEW only counts with it; without it the click is evaluated normally and recorded as PUBLIC_SITE). GET /r/{listingId}: M34, the sessionId query parameter is ignored (the billing key is always the server's hash of address and user agent) and eventType is a new optional parameter. 3.11.0 (R7 of the gift series: plan §5.10, decision 28; additive): the provider's own product responses (GET/PATCH /providers/{providerId}/listings/{listingId}) add giftAvailability {available, reason, unavailableVariants}: whether gift lists can still offer the product and why not (the first that applies of HIDDEN_BY_ADMIN, PROVIDER_SUSPENDED, PROVIDER_REJECTED, PROVIDER_NOT_VERIFIED, UNPUBLISHED, INCOMPLETE and OUT_OF_STOCK) and the ids of the versions out of stock. The same change is announced by the event provider.listing.availability-changed.v1 (AsyncAPI 1.29.0) to Gift List, which hides the gift from guests and tells the host with replacements. It is derived and read only: nothing a client sends changes it. 3.12.0 (additive, R8b of the gift series: D-10 #17 and #18, plan §5.13): moderation of products by an administrator. GET /providers/admin/moderation/listings is the inbox (view RECENT = published in the last `days`, 7 by default, or HIDDEN; filters providerId, category, featured and completeness; keyset pages with `cursor`; counters of both tabs). POST /providers/admin/listings/{listingId}/hide takes {reason} (3 to 500 characters) and puts the product in HIDDEN_BY_ADMIN, POST .../show lifts it; both are ADMIN only (401 / 403), audited (admin_audit listing.hidden / listing.shown with the actor and the reason) and idempotent by state: repeating a decision answers 200 with replayed=true and changes nothing, hiding with another reason while hidden is 409 LISTING_ALREADY_HIDDEN, a service is 422 MODERATION_PRODUCT_ONLY. Hiding also unpublishes the product (the row remembers whether it was published; show restores that state; visibility still follows the provider, which every public read also requires to be VERIFIED), so a hidden product behaves like any unpublished listing: it leaves GET /listings and every recommendation, GET /listings/{listingId} and GET /r/{listingId} answer 404 (on GET /listings/{listingId} Gift List reads that as «not eligible» and stops accepting it as a new gift; see the limitation below for the gifts already in a list), it is no longer featured (featured is also refused while hidden, 409 LISTING_HIDDEN) and its owner cannot publish or duplicate it. The provider is told through provider.listing.completeness-changed.v1, which already declares HIDDEN_BY_ADMIN (and, with published=false, the unpublishing); no event is added and the reason never travels in an event. PUT /providers/admin/listings/{listingId}/featured is idempotent (a repeat is not audited again) and featured stays off by default. No shape of an existing response changes. Gifts already in a list (with 3.11.0, R7): hiding a marketplace product with a sheet announces provider.listing.availability-changed.v1 with reason HIDDEN_BY_ADMIN in the transaction of the hide (showing it announces it available again; a repeated decision announces nothing), and Gift List then marks the gifts that point at it UNAVAILABLE, so they are no longer reservable (409), and tells the host with replacements; the reason of the hiding never travels. Limitation: a hidden product of the provider's own catalog (no sheet) has no availability event; and where 3.11.0 is not deployed, a gift already in a list stays visible and its GET /r/{listingId} button answers 404. Order of publication: 3.11.0 (R7) before 3.12.0 (R8b), so the versions grow 3.10.0, 3.11.0, 3.12.0. 3.13.0 (additive, MAP-03 mapas OpenStreetMap; numbered after 3.12.0 of the open regalos PRs): GET /providers/geo/search?q=&lang= (JWT; q 3 to 200 characters; lang es-BO or en-US; at most 5 places, Bolivia first but any country) is the only way the apps search places: the service queries Nominatim behind one global queue (one request per second), caches results by the hash of the normalised text (30 days, 10 minutes when empty) and never logs what was searched; 429 with Retry-After when the per-user or global budget is spent; 503 GEOCODING_UNAVAILABLE when the search is off (GEOCODING_ENABLED=false) or the geocoder fails, and the apps then offer the pin or plain text. GET /providers/geo/map-config (public, cacheable 300 s) returns the tile URL, attribution, max zoom and the search switch, so the map provider changes without publishing apps. Search is explicit only (never autocomplete) and the response carries the attribution that must be shown. Migration 20261128000600 adds geocode_cache. 3.14.0 (images by file, B8/B2 and the photos of services, microsite and logo; the number follows 3.13.0 of the maps series; BEHAVIOUR CHANGE with no change to any shape): `imageUrl` of CreateListing and PatchListing is deprecated and every listing type refuses it with 422 IMAGE_URL_NOT_ALLOWED (3.6.0 refused it only for a PRODUCT); an image already stored is kept and still read, and a PATCH that sends back the stored value unchanged (GET then PATCH by an older client) is accepted; only a different value is refused. Responses keep `imageUrl` as the derived address of the image. Verification documents (provider, intake and partner): the presigned PUT signs Content-Length, so the store accepts exactly the declared size, and POST .../complete reads the first bytes of the object: they must carry the signature of the declared type (%PDF-, JPEG, PNG or WebP), otherwise the object is deleted and the answer is 422 DOCUMENT_MISMATCH, as it already was for a different Content-Type or size. Also in 3.14.0 (additive): a SERVICE takes up to 5 uploaded photos with the same three steps as a product (the SERVICE restriction of PHOTOS_PRODUCT_ONLY is lifted; the SNAPSHOT_V1 gift catalog still takes none), GET/PATCH of a SERVICE return `photos` and PATCH accepts `photoOrder` for it. The photos of the provider itself: GET /providers/{providerId}/media, POST /providers/{providerId}/media/uploads (purpose GALLERY, up to 12, or LOGO, up to 2 so a new logo can be chosen before the old one is deleted), POST .../media/{photoId}/complete and DELETE .../media/{photoId} (409 MEDIA_IN_USE while the microsite still uses the photo). They share the pipeline, the 5 MB limit, the quota and the worker of listing photos. The microsite no longer takes addresses for pictures: each gallery entry and the new `logo` name a READY photo of this provider by `mediaId` and the server derives the address (the card rendition); `url` of a gallery entry becomes optional and is ignored when the mediaId is an uploaded photo. An entry stored before uploads existed is accepted only when sent back unchanged; anything else is 422 MICROSITE_MEDIA_NOT_FOUND. ProviderCard.imageUrl is the offer's uploaded cover photo (card rendition) with the stored address only as fallback, and ProviderCard adds `logoUrl` (the logo of the provider's published microsite). 3.15.0 (additive, provisional version, to be renumbered at merge if R5 to R8b change; proveedores para mi evento, marketplace del invitado; it was first written as 3.8.0 before the gift series took 3.8.0 to 3.11.0): GET /providers accepts view=marketplace (the guest marketplace: only categories with a marketplace position; SERVICE offers, and PRODUCT offers only when COMPLETE and in stock; a provider over its lead cap still ranks lower and is not hidden), type=SERVICE|PRODUCT, groupBy=provider (one card per provider, its best offer, SERVICE first), eventType (an event type code of celebration-site; only breaks ties between equal scores by the category order of that event type, never filters) and lat, lng and radiusKm (default 25, 1 to 500; keeps the offers whose city is within the radius of the point and orders ties by distance; lat and lng go together, otherwise 422 INVALID_QUERY). The FE of seo-web already sent lat, lng and radiusKm, which the service ignored, so Cerca de mi returned all of Bolivia. BEHAVIOUR CHANGE (PF-6): from 3.15.0 those parameters filter, and the default radius is 25 km (the radius the clients already sent by default). More than 8 decimals in lat/lng are accepted and truncated; outside view=marketplace a malformed or half point is ignored (never 422, as before), with view=marketplace it is 422 INVALID_QUERY. ProviderCard adds listingType and sponsored (true when the FEATURED or PREMIUM plan raised the card). GET /providers/categories?view=marketplace[&eventType=][&city=] answers the marketplace categories in the order of the event type (WEDDING order when absent or unknown), each with order and count (providers with an eligible offer, optionally in the city); categories without providers are not listed; type cannot be combined with view. Six categories are added as data (BRIDAL_ATTIRE, EVENT_RENTALS, SOUND_LIGHTING, BEVERAGE_SERVICE, ENTERTAINMENT, PARTY_FAVORS; migration 20261201000100) and the display names of seven service categories are updated. PF-1 (leads): GET /r/{listingId} ignores guestId (accepted, no error, never stored and never the actor of the event) and keeps only the origin of a referrer under /c/ (the invitation page carries the celebration slug and the guest's token). A click whose surface is CELEBRATION_SITE is one valid lead per visitor, offer and button every 24 hours, whatever dedupeMinutes the provider configured and whatever surface the next click claims (otherwise it is invalid with reason dup). Without parameters, every response of 3.7.0 is unchanged. GUEST_MARKETPLACE (BE-5): the deployment switch of the guest marketplace is off by default; while it is off GET /providers?view=marketplace and GET /providers/categories?view=marketplace answer 404 MARKETPLACE_DISABLED (the rest of both operations is unchanged). Quote origin and antiabuse (BE-5, additive): POST /providers/{providerId}/quotes accepts an optional origin {surface, celebrationId, eventType} (statistics only, client supplied: it never decides whether a lead is valid or billable; the celebration id is stored where the erasure of a deleted celebration finds it; guestId, tokens and slugs are ignored and never stored), an optional proof {challenge, nonce} (anonymous requests when PROVIDER_ANON_QUOTES=proof: self-hosted proof of work, no third-party service; 403 PROOF_FAILED when missing, wrong, expired or already used) and sanitises the name and message (invisible and control characters removed; a message with more than 2 links is 422 QUOTE_REJECTED). The quote is always saved and delivered, but its lead is billable only once per contact (case, +tag and Gmail dots ignored) or signed-in requester and provider every 24 hours, whatever origin it claims (otherwise invalid with reason dup), not from automated traffic (bot) and only within the daily budget of billable quote leads of the celebration it names (50 by default, reason bot beyond it). Anonymous requests are also limited per device (address, user agent and language; 3 per hour by default, 429 + Retry-After). New GET /providers/quote-access (public) answers {anonymousQuotes: off|captcha|proof|open, proof?: {challenge, difficulty, expiresAt}} so a client knows whether to show the form to an anonymous visitor and gets a challenge to solve (sha256 of challenge, a colon and the nonce must start with difficulty zero bits). 3.17.0 (P2, additive): GET /providers/me/quotes (signed in as a person; a service token is 403 USER_REQUIRED) lists the quote requests the caller sent, newest first, in keyset pages (limit 1-100, default 20; cursor), each with the provider's id, name and slug, the offers (listingId and title in the asked language, then es-BO), the event date, guest count, budget, event city, status and creation time; never the contact the requester typed, never another person's requests (row-level scope of the requester; anonymous requests belong to nobody). GET /providers and GET /providers/categories accept view=host, the host's «Proveedores para tu evento» inside the app: the same selection, ordering and counts as view=marketplace, but it is not the guest tab, so GUEST_MARKETPLACE does not switch it off (it stays public like the directory). 3.18.1 (V-P, compatible, no schema change; decision of Pablo 2026-12-04): an offer's imageUrl is only the card of a photo uploaded as a file. The external address stored before uploads existed is no longer returned by any read (GET /providers in every view, GET /listings, GET /listings/{listingId}, the owner's listings); an offer without an uploaded photo has no imageUrl until its provider uploads one. Nothing is deleted: the stored value stays in the database. The public microsite (GET /providers/{providerId}/microsite without the owner's or an administrator's session) shows only gallery images and a logo that are approved uploaded photos; an entry saved before uploads existed stays stored and the owner still reads it, but a visitor no longer does. The same rule applies to the logo of a directory card (ProviderCard.logoUrl in GET /providers, every view): it is returned only when the microsite's logo is a photo the provider uploaded, READY and approved; a logo saved before uploads existed (an address typed by hand) is not returned and stays stored. The answer of POST /providers/{providerId}/listings/{listingId}/publish carries the uploaded cover like the other reads."
+    "version": "3.19.0",
+    "description": "3.19.0 (additive except two narrowed inputs, both declared; Plan WhatsApp 04-12, W2, issue FE #296): CatalogDestinations.WHATSAPP takes the number in E.164 (the wa.me link of before stays accepted, deprecated, and no row is rewritten); /r builds every WhatsApp link (PRODUCT and SERVICE) with the message and without utm_* or correlationId, and takes template and messageCase; whatsappTemplate in a SERVICE and pt-BR in the messages; the provider's own templates (/providers/{providerId}/message-templates), DOne's library (/providers/message-library) and the templates offered to clients (/providers/{slug}/contact-templates); ProviderQuote.contact.whatsapp in E.164; microsite social.whatsapp in E.164. Narrowed inputs: MicrositeInput.social.whatsapp takes only +E.164 (+ and 8 to 15 digits; 3.18 also took 6 to 15 digits without +, which is now 422 INVALID_MICROSITE) and UpdateProviderNotificationSettingsInput.destination of a WHATSAPP or SMS channel takes only +E.164 (422 INVALID_SETTINGS). A stored value is never rewritten: an old microsite number without + is left out of the response. Widened output: ProviderQuoteSummary.contactName is null for an inbox row whose sealed contact cannot be opened; the rest of the page answers as usual. 3.18.0 (additive; V11 «buscar primero en la ciudad del evento», 2026-12-04; provisional version pending VERSIONES.md): GET /providers/geo/search accepts the optional `country` (ISO 3166-1 alpha-2, BO by default) and `city` (catalogue slug). The search asks the city first, then the country, and the rest of the world only when neither gave a place. Clients that send neither now search Bolivia first instead of a Bolivia-biased world search; the request and the answer keep their shape. 3.17.0 (additive): GET /providers/me/quotes declares its 403 USER_REQUIRED. 3.16.0 (additive; P1 «organizador = proveedor», 2026-12-01; provisional version pending VERSIONES.md): POST /providers accepts the optional `categoryCode`, the main category of the business (WEDDING_PLANNER for an event organizer, whose account carries PLANNER and PROVIDER since Identity 2.6.0). It is stored on the provider profile in the same transaction; verification and marketplace visibility are unchanged (only VERIFIED providers are listed). Clients that do not send it see no change. 2.0.0: real service (port 3005). Paths now include the gateway prefixes (/providers, /r) and /listings; bodies and responses are defined. GET /providers keeps the query contract of RSVPFrontend seo-web (category, city, verified, maxPriceMinor, availableOn, page, pageSize) and adds coverage, near and locale. Errors are RFC 9457 problems. Disclaimer: RSVP brokers contact, it does not deliver the service. 2.1.0 (additive): ProviderCard adds providerId, providerName, destinations, address and hours and GET /providers accepts ?slug=; GET /providers/mine; microsite profile (GET/PUT /providers/{id}/microsite, REQ-F28-02); verification documents with presigned upload to object storage (/providers/{id}/documents...); POST /providers/impressions returns {recorded, ignored}; POST /providers/{id}/quotes accepts anonymous requests only when the deployment enables them (captcha or open mode, with per-address and per-contact caps); GET /listings text search matches any word, accent-insensitively, by title, category or description. 2.2.0 (additive, back office, ADMIN only: 401 without token, 403 to any other role): GET/PUT /providers/admin/categories[/{code}], GET/PUT /providers/admin/geography[/{code}], GET /providers/admin/verification-queue, POST /providers/{providerId}/reject (reason required), POST /providers/{providerId}/suspend now takes {reason} (required when an administrator suspends; the owner may still pause its own provider), GET /providers/admin/moderation and POST /providers/admin/moderation/{id}/approve|reject, GET /providers/admin/metrics/leads, GET /providers/admin/summary. ProviderStatus gains REJECTED (a rejected provider may resubmit). Every decision is audited (actor, time, reason) and emits an outbox event. Inactive categories and cities disappear from the public lists. City coordinates were verified against GeoNames. 2.3.0 (additive): the provider-owned routes of the Nest runtime (/private/*, /catalog/*, /public/products*) and, later in the same version, GET/PUT /providers/{providerId}/notification-settings and the internal GET /internal/v1/providers/{providerId}/notification-profile (that addition did not bump the version; from 2.9.1 the contract version lock in packages/contracts-openapi/versions.lock.json refuses a content change without a version change). 2.4.0 (additive): listing categories and catalog photos. 2.9.0 (additive, A23): GET /listings/{listingId} exposes enabled destination types. WhatsApp links support an optional prefilled message. 2.9.1 (correction, no runtime change): removes GET/POST /, POST /{providerId}/verify, POST /{providerId}/listings, GET /{providerId}/calendar, POST /{providerId}/bookings and POST /{providerId}/quotes. The service never served those unprefixed paths (it serves the same operations under /providers/...), and they duplicated seven operationIds (searchProviders, registerProvider, verifyProvider, createListing, getProviderCalendar, requestBooking, requestQuote), which OpenAPI requires to be unique. 2.10.0 (B11, additive): the provider's quote inbox. GET /providers/{providerId}/quotes (newest first, keyset cursor) and GET /providers/{providerId}/quotes/{quoteId} with the contact the requester gave. Owner with the PROVIDER role only (administrators and other providers get 403), under the provider's row-level scope. 2.10.1 (correction, no runtime change): the /private/*, /catalog/* and /public/products* operations declare their own server http://localhost:8000/providers. The service has always served them under /providers (Nest controllers providers/private, providers/catalog and providers/public/products), and the gateway reaches them there; resolved against the global server they pointed to paths that answer 404. Path keys and operationIds are unchanged, so generated clients keep their types and only the base URL of these 18 operations moves. 2.11.0 (additive, A24; PR #42: partner creation moves to the admin panel; ADMIN only, every route calls requireAdmin in the service: 401 without token, 403 to any other role): partner intake (server-side draft) POST/GET/PATCH/DELETE /providers/admin/intakes[/{intakeId}], its KYP documents (/documents, /complete, DELETE) and the atomic POST /providers/admin/intakes/{intakeId}/commit (Idempotency-Key) that creates the provider VERIFIED with origin ADMIN and KYP COMPLETE, moves the documents (review ACCEPTED), writes admin_audit provider.created-by-admin and enqueues provider.provider.registered.v2; partner administration GET /providers/admin/partners (server-side filters, sort, pagination), GET/PATCH /providers/admin/partners/{providerId} (If-Match), documents with review, kyp/complete, suspend, reactivate and change-owner (409 OWNER_CHANGE_UNAVAILABLE until F4), GET /providers/admin/documents/{documentId}/download (5-minute presigned URL, audited). Document kinds gain POWER_OF_ATTORNEY and BANK_CERTIFICATE and documents carry reviewStatus. The CI and the bank account are encrypted at rest and masked (****1234) in every response; only GET ...?reveal=ci returns the CI, and that read is audited. KYP_INCOMPLETE carries details.missing (list of failing kyp.<path> and documents.<KIND>); Problem.details stays an object. 3.0.0 (frente F8, A20): the provider has one state machine, the marketplace one (POST /providers/{providerId}/submit|verify|suspend|reject), which audits every decision and returns its reason to the owner (Provider.statusReason, statusChangedAt). The duplicated Nest lifecycle routes are retired (incompatible change, hence the major version): GET /private/providers/{providerId}/verification, POST /private/providers/{providerId}/verification-requests, GET /private/admin/providers/{providerId} and POST /private/admin/providers/{providerId}/verify|suspend. No client used them; the private registration POST /private/providers stays until phase 4 of the partner hand-over. Microsite.moderation tells the owner that a rejected microsite is unpublished and why. 3.1.0 (additive, A23; PR #69): GET /r/{listingId} is one redirector routed by the listing: destination is optional (absent = the primary destination: PRODUCT_PAGE of a product, otherwise the first stored and enabled one); every destination is checked against its whitelist when published and again when resolved (tel:+E.164, mailto:, https://wa.me/<number>, https://instagram.com, canonical https), so a stored target that no longer passes answers 404. 3.2.0 (additive, L4; PR #67): GET /providers/{providerId}/bookings and GET /providers/me/bookings are keyset pages ordered by (date, id): ?limit (1 to 100, default 50) and the opaque ?cursor of the previous page; the response adds nextCursor (null on the last page). Until 2.4.x both lists stopped at 200 bookings without saying so; a client that ignores nextCursor now sees a bounded first page and an explicit cursor instead of a silent cut. A malformed limit or cursor is 422 (INVALID_QUERY, INVALID_CURSOR). 3.3.0 (additive, A24/DPA-10; provisional version pending VERSIONES.md): partner requests. A signed-in user who owns no provider sends POST /providers/partner-requests (business name, category, department and city codes of /providers/categories and /providers/geo, WhatsApp or phone, message up to 1000 characters, contact consent), sees status and statusReason in GET /providers/partner-requests/mine and may withdraw an OPEN request (DELETE /providers/partner-requests/{requestId}, REJECTED with reason WITHDRAWN_BY_REQUESTER). One live (OPEN or IN_REVIEW) request per user (409 REQUEST_ALREADY_OPEN), at most 3 in 30 days (429 REQUEST_LIMIT), never for a user who already owns a provider (409 ALREADY_PARTNER_OWNER). The administrator lists the queue (GET /providers/admin/partner-requests, with OPEN / IN_REVIEW counts for the tab badge), takes (OPEN -> IN_REVIEW), rejects with a mandatory reason, or converts a request (POST .../convert: one transaction opens a partner intake owned by the requester with identity, contact and coverage prefilled). Transitions take an optional If-Match version (409 PARTNER_REQUEST_VERSION_CONFLICT) and are audited. 3.4.0 (additive, R1 of the gift series: A28, A29, M23): GET /providers/categories accepts ?type=PRODUCT|SERVICE and keeps the categories that can hold that listing type (the ones typed that way plus the untyped ones, listingType null, which hold both); another value is 422 INVALID_QUERY. Creating or publishing a listing whose type differs from its category's listingType is 422 CATEGORY_TYPE_MISMATCH (details: type, category, categoryType); the database enforces the same rule. The legacy POST /private/providers/{providerId}/products keeps its closed problem catalogue and answers PROVIDER_VALIDATION (422) for a product in a SERVICE category. Eighteen PRODUCT categories of the gift catalogue are added as data (no schema change). ListingSummary (GET /listings, GET /listings/{listingId}) declares type as required with enum PRODUCT|SERVICE; the service always sent it, so consumers only gain a narrower type. Listings stored before the rule whose type does not match their category (a SERVICE in a PRODUCT category, or a PRODUCT in a SERVICE category) are not converted: a data migration hides them (published false) and marks them with hiddenReason CATEGORY_TYPE_MISMATCH in the provider's own listings (Listing.hiddenReason); existing gift reservations keep pointing at them. 3.5.0 (additive, PR #171): GET /providers/admin/partners accepts sort in both directions (name, -name, kypStatus, -kypStatus, createdAt, -createdAt, updatedAt, -updatedAt; default -createdAt) and sorts the filtered results before pagination; -kypStatus reverses the groups of kypStatus. 3.6.0 (additive, R2 of the gift series: A30, L23): the product sheet of a marketplace PRODUCT (exact priceMinor, stock, giftIdeas, variants, delivery with city slugs, details, whatsappTemplate) with completeness and missing; GET and PATCH /providers/{providerId}/listings/{listingId} (If-Match, 428/409); POST /providers/{providerId}/listings takes Idempotency-Key and refuses imageUrl for a PRODUCT; POST .../duplicate; PUT /providers/admin/listings/{listingId}/featured (ADMIN); GET/PUT /providers/{providerId}/whatsapp-template; public GET /providers/gift-ideas; publishing a PRODUCT requires COMPLETE (422 LISTING_INCOMPLETE); GET /listings lists only eligible products; product photos (presigned upload signing Content-Length, complete, delete). BEHAVIOUR CHANGE (PF-6), with no change to existing shapes: a client of 3.5.0 or earlier that sends imageUrl for a PRODUCT now gets 422 IMAGE_URL_NOT_ALLOWED, publishing a PRODUCT without a complete sheet is 422 LISTING_INCOMPLETE, and GET /listings no longer lists incomplete or hidden products; the provider portal must move to 3.6.0 in the same deployment (BE R2 and FE R2 go together). Product texts, delivery conditions, variant labels, photo altText and the WhatsApp template refuse phones and web addresses (422 CONTACT_IN_TEXT with details {field, fragment}; decision 7). Listing (owner view) adds incompleteReason OWN_CATALOG_NO_SHEET to products of the own gift catalog (SNAPSHOT_V1), which have completeness INCOMPLETE and no editable sheet yet. The photo cap of 5 per product counts the photos of its variants too. Decoration and invitations categories have gift ideas (provider migration 20261125000400). ProductSheet.adminHiddenReason carries the administrator's text while a product is HIDDEN_BY_ADMIN; Listing.hiddenReason stays the platform's CATEGORY_TYPE_MISMATCH (3.4.0). 3.7.0 (additive, R3 of the gift series: A32, M25, M26): public GET /providers/gift-ideas/recommendations (Cache-Control: public, max-age=60; Vary: Accept-Language) answers, for the event type and city of a celebration, the gift ideas of that event type (every idea when the type has none, or exactly the ideas requested) that have eligible products, in the approved table order, each with productCount, priceRange and up to 12 product cards, paginated per idea with offset and nextOffset; ideas without eligible products are not sent. Eligible product: VERIFIED provider below its monthly lead cap, PRODUCT published, COMPLETE, not hidden, stock other than OUT_OF_STOCK. Order inside an idea: featured, delivers to the event city, catalog score (location tier of the listing against the event city, then plan), shorter lead time, older. The card carries destination types only, never URLs. GET /listings applies the same eligibility to products (it also drops OUT_OF_STOCK products and providers over their lead cap), accepts ?city= (products that deliver there first, each product then carrying deliversToCity), matches words of 1 or 2 letters as whole words (never in descriptions; articles ignored) and also searches the names of the product's gift ideas. GET /listings/{listingId} adds giftEligible (the same predicate) and keeps answering 200 for a published listing that is not eligible, so gifts already in a list still read it; Gift decides on add. Notes of 3.7.0: the recommendation endpoint accepts only eventType, city, ideas, productsPerIdea, offset and locale, and any other parameter (?_=1 included) is 422 INVALID_QUERY; locale outside es-BO and en-US is 422 INVALID_QUERY; ideas takes at most 25 entries counted as sent; an unknown eventType falls back to scope ALL_IDEAS; GET /listings orders by city before relevance (decision pending). BEHAVIOUR CHANGE (PF-6), with no change to existing shapes: a client of 3.6.0 sees that GET /listings no longer lists OUT_OF_STOCK products or products of providers that reached their monthly lead cap; a search word of 1 or 2 letters now finds (as a whole word, never in descriptions) where it used to find nothing; the search also matches the names of the product's gift ideas; ?city= changes the order of the items (products that deliver there first); and a write that contradicts the stock rule below is refused with 422 STOCK_MISMATCH_DEFAULT_VARIANT (a stock sent with variants that differs from the default variant's, or a PATCH of stock alone that contradicts it), which 3.6.0 accepted. Stock rule (review B1): with variants, the stock of a product is the stock of its default variant, as the price is. A stock sent with variants that differs from the default variant's is 422 STOCK_MISMATCH_DEFAULT_VARIANT (details: field, defaultVariantStock), a PATCH of stock alone that contradicts the stored default variant is the same 422, a product whose stock contradicts its default variant is never COMPLETE (missing STOCK), and a product whose default variant is OUT_OF_STOCK is not eligible. Provider migration 20261126000400 aligns the stock of rows stored before the rule, except products marked OUT_OF_STOCK whose default variant is in stock: those stay unchanged (not eligible) and are flagged to moderation (LISTING_STOCK_REVIEW_NEEDED). GET /listings?city= with an empty value is treated as absent. GET /listings/{listingId} declares giftEligible as required (it was always sent; schema ListingDetail). 3.8.0 (additive, R6a of the gift series: D-10 #31 and #32, plan §5.9): GET /r/{listingId} keeps answering 302 for every click and records more invalid (non-billable) leads. Lead.invalidReason adds PREVIEW (surface=PREVIEW, the new preview surface of the portal and of moderation), NOT_ELIGIBLE (a PRODUCT that is not COMPLETE or that an administrator hid), PROVIDER_SELF (the visitor owns the listing's provider) and HOST_OR_PLANNER (the visitor is a member of the celebration: host, organizer or collaborator); dup (DUPLICATE) and bot (BOT) are unchanged. PROVIDER_SELF and HOST_OR_PLANNER are decided only from the new optional query parameter ctx, a short-lived token signed by Gift List (gift-list listGiftItems leadContext) and bound to the click's celebrationId; a missing, forged, expired or foreign ctx is ignored and never an error. A GIFT_LIST click is billed at most once per 24 h for the same visitor, listing and destination (configurable, never shorter than the provider's dedupeMinutes; a repeat on any other surface inside that window is also a duplicate). POST /providers/impressions does not accept PREVIEW. 3.9.0 (R5 of the gift series: A31, M27; additive): the redirector resolves the WhatsApp message of a PRODUCT on the server. GET /r/{listingId}?destination=WHATSAPP answers 302 to https://wa.me/<number>?text=<message> (text encoded with %20, at most 1000 characters before encoding, no tracking parameters), where the message is the product's whatsappTemplate, else the provider's, else the platform default (R2 stores them, by language), with {proveedor}, {producto}, {version}, {precio}, {cantidad}, {celebracion}, {fecha}, {ciudad} and {entrega} filled by the server: product, version and its price now, provider name and quantity from the catalog and the query; the celebration's title, event date and the host's delivery notes from the public views of Celebration and Gift List (read by celebrationSlug, which needs celebrationId and is ignored without it, and only if it belongs to that celebration; cached 5 minutes); the city from the city slug. A variable without a source is removed without leaving double spaces or empty brackets. Nothing about the guest is ever part of the message: there is no variable for the guest and guestId, name, phone or text parameters are never read into it. The new optional parameters giftItemId, variant, quantity (a positive integer, cut to 200: 422 INVALID_QUANTITY when it is not one) and celebrationSlug are validated (422 INVALID_LEAD_CONTEXT) and giftItemId, variant and quantity are stored with the lead; giftItemId is never shown to the provider. The redirect never fails because the celebration's views are down: the message goes without those variables. Other destinations, and the WhatsApp destination of a SERVICE, redirect as before. New public operation getCurrentPrices (GET /listings/current-prices?ids=, at most 50 ids): the price charged now of each ELIGIBLE product (the predicate of GET /listings and giftEligible: published, COMPLETE, not hidden, in stock, VERIFIED provider under its lead cap) and of each of its versions, so a gift list can show the current price instead of the one copied when the gift was added; listings that are not public are absent. 3.10.0 (R6b of the gift series: D-10 #33 to #35, M34, M-1, M-2, A35; additive except where noted): GET /providers/admin/leads/report and /report.csv (ADMIN only) give the monthly lead report per provider, product and button: valid and invalid leads by reason and the total billable by billing model, no personal data; the CSV neutralises spreadsheet formulas. GET /providers/{providerId}/leads/report is the same report for one provider (owner or admin), and GET /providers/{providerId}/leads takes the filters month, listingId and destination. A35 (privacy fix, still additive): Lead.context is now a closed object (surface, locale, device, country, city, eventType) without celebrationId or guestId, and Lead gains listingTitle, eventType, city, surface and device. POST /providers/{providerId}/lead-context issues the signed ctx of the portal: PROVIDER_OWNER (M-1: the owner's clicks are always PROVIDER_SELF) and PREVIEW of one listing (M-2: surface=PREVIEW only counts with it; without it the click is evaluated normally and recorded as PUBLIC_SITE). GET /r/{listingId}: M34, the sessionId query parameter is ignored (the billing key is always the server's hash of address and user agent) and eventType is a new optional parameter. 3.11.0 (R7 of the gift series: plan §5.10, decision 28; additive): the provider's own product responses (GET/PATCH /providers/{providerId}/listings/{listingId}) add giftAvailability {available, reason, unavailableVariants}: whether gift lists can still offer the product and why not (the first that applies of HIDDEN_BY_ADMIN, PROVIDER_SUSPENDED, PROVIDER_REJECTED, PROVIDER_NOT_VERIFIED, UNPUBLISHED, INCOMPLETE and OUT_OF_STOCK) and the ids of the versions out of stock. The same change is announced by the event provider.listing.availability-changed.v1 (AsyncAPI 1.29.0) to Gift List, which hides the gift from guests and tells the host with replacements. It is derived and read only: nothing a client sends changes it. 3.12.0 (additive, R8b of the gift series: D-10 #17 and #18, plan §5.13): moderation of products by an administrator. GET /providers/admin/moderation/listings is the inbox (view RECENT = published in the last `days`, 7 by default, or HIDDEN; filters providerId, category, featured and completeness; keyset pages with `cursor`; counters of both tabs). POST /providers/admin/listings/{listingId}/hide takes {reason} (3 to 500 characters) and puts the product in HIDDEN_BY_ADMIN, POST .../show lifts it; both are ADMIN only (401 / 403), audited (admin_audit listing.hidden / listing.shown with the actor and the reason) and idempotent by state: repeating a decision answers 200 with replayed=true and changes nothing, hiding with another reason while hidden is 409 LISTING_ALREADY_HIDDEN, a service is 422 MODERATION_PRODUCT_ONLY. Hiding also unpublishes the product (the row remembers whether it was published; show restores that state; visibility still follows the provider, which every public read also requires to be VERIFIED), so a hidden product behaves like any unpublished listing: it leaves GET /listings and every recommendation, GET /listings/{listingId} and GET /r/{listingId} answer 404 (on GET /listings/{listingId} Gift List reads that as «not eligible» and stops accepting it as a new gift; see the limitation below for the gifts already in a list), it is no longer featured (featured is also refused while hidden, 409 LISTING_HIDDEN) and its owner cannot publish or duplicate it. The provider is told through provider.listing.completeness-changed.v1, which already declares HIDDEN_BY_ADMIN (and, with published=false, the unpublishing); no event is added and the reason never travels in an event. PUT /providers/admin/listings/{listingId}/featured is idempotent (a repeat is not audited again) and featured stays off by default. No shape of an existing response changes. Gifts already in a list (with 3.11.0, R7): hiding a marketplace product with a sheet announces provider.listing.availability-changed.v1 with reason HIDDEN_BY_ADMIN in the transaction of the hide (showing it announces it available again; a repeated decision announces nothing), and Gift List then marks the gifts that point at it UNAVAILABLE, so they are no longer reservable (409), and tells the host with replacements; the reason of the hiding never travels. Limitation: a hidden product of the provider's own catalog (no sheet) has no availability event; and where 3.11.0 is not deployed, a gift already in a list stays visible and its GET /r/{listingId} button answers 404. Order of publication: 3.11.0 (R7) before 3.12.0 (R8b), so the versions grow 3.10.0, 3.11.0, 3.12.0. 3.13.0 (additive, MAP-03 mapas OpenStreetMap; numbered after 3.12.0 of the open regalos PRs): GET /providers/geo/search?q=&lang= (JWT; q 3 to 200 characters; lang es-BO or en-US; at most 5 places, Bolivia first but any country) is the only way the apps search places: the service queries Nominatim behind one global queue (one request per second), caches results by the hash of the normalised text (30 days, 10 minutes when empty) and never logs what was searched; 429 with Retry-After when the per-user or global budget is spent; 503 GEOCODING_UNAVAILABLE when the search is off (GEOCODING_ENABLED=false) or the geocoder fails, and the apps then offer the pin or plain text. GET /providers/geo/map-config (public, cacheable 300 s) returns the tile URL, attribution, max zoom and the search switch, so the map provider changes without publishing apps. Search is explicit only (never autocomplete) and the response carries the attribution that must be shown. Migration 20261128000600 adds geocode_cache. 3.14.0 (images by file, B8/B2 and the photos of services, microsite and logo; the number follows 3.13.0 of the maps series; BEHAVIOUR CHANGE with no change to any shape): `imageUrl` of CreateListing and PatchListing is deprecated and every listing type refuses it with 422 IMAGE_URL_NOT_ALLOWED (3.6.0 refused it only for a PRODUCT); an image already stored is kept and still read, and a PATCH that sends back the stored value unchanged (GET then PATCH by an older client) is accepted; only a different value is refused. Responses keep `imageUrl` as the derived address of the image. Verification documents (provider, intake and partner): the presigned PUT signs Content-Length, so the store accepts exactly the declared size, and POST .../complete reads the first bytes of the object: they must carry the signature of the declared type (%PDF-, JPEG, PNG or WebP), otherwise the object is deleted and the answer is 422 DOCUMENT_MISMATCH, as it already was for a different Content-Type or size. Also in 3.14.0 (additive): a SERVICE takes up to 5 uploaded photos with the same three steps as a product (the SERVICE restriction of PHOTOS_PRODUCT_ONLY is lifted; the SNAPSHOT_V1 gift catalog still takes none), GET/PATCH of a SERVICE return `photos` and PATCH accepts `photoOrder` for it. The photos of the provider itself: GET /providers/{providerId}/media, POST /providers/{providerId}/media/uploads (purpose GALLERY, up to 12, or LOGO, up to 2 so a new logo can be chosen before the old one is deleted), POST .../media/{photoId}/complete and DELETE .../media/{photoId} (409 MEDIA_IN_USE while the microsite still uses the photo). They share the pipeline, the 5 MB limit, the quota and the worker of listing photos. The microsite no longer takes addresses for pictures: each gallery entry and the new `logo` name a READY photo of this provider by `mediaId` and the server derives the address (the card rendition); `url` of a gallery entry becomes optional and is ignored when the mediaId is an uploaded photo. An entry stored before uploads existed is accepted only when sent back unchanged; anything else is 422 MICROSITE_MEDIA_NOT_FOUND. ProviderCard.imageUrl is the offer's uploaded cover photo (card rendition) with the stored address only as fallback, and ProviderCard adds `logoUrl` (the logo of the provider's published microsite). 3.15.0 (additive, provisional version, to be renumbered at merge if R5 to R8b change; proveedores para mi evento, marketplace del invitado; it was first written as 3.8.0 before the gift series took 3.8.0 to 3.11.0): GET /providers accepts view=marketplace (the guest marketplace: only categories with a marketplace position; SERVICE offers, and PRODUCT offers only when COMPLETE and in stock; a provider over its lead cap still ranks lower and is not hidden), type=SERVICE|PRODUCT, groupBy=provider (one card per provider, its best offer, SERVICE first), eventType (an event type code of celebration-site; only breaks ties between equal scores by the category order of that event type, never filters) and lat, lng and radiusKm (default 25, 1 to 500; keeps the offers whose city is within the radius of the point and orders ties by distance; lat and lng go together, otherwise 422 INVALID_QUERY). The FE of seo-web already sent lat, lng and radiusKm, which the service ignored, so Cerca de mi returned all of Bolivia. BEHAVIOUR CHANGE (PF-6): from 3.15.0 those parameters filter, and the default radius is 25 km (the radius the clients already sent by default). More than 8 decimals in lat/lng are accepted and truncated; outside view=marketplace a malformed or half point is ignored (never 422, as before), with view=marketplace it is 422 INVALID_QUERY. ProviderCard adds listingType and sponsored (true when the FEATURED or PREMIUM plan raised the card). GET /providers/categories?view=marketplace[&eventType=][&city=] answers the marketplace categories in the order of the event type (WEDDING order when absent or unknown), each with order and count (providers with an eligible offer, optionally in the city); categories without providers are not listed; type cannot be combined with view. Six categories are added as data (BRIDAL_ATTIRE, EVENT_RENTALS, SOUND_LIGHTING, BEVERAGE_SERVICE, ENTERTAINMENT, PARTY_FAVORS; migration 20261201000100) and the display names of seven service categories are updated. PF-1 (leads): GET /r/{listingId} ignores guestId (accepted, no error, never stored and never the actor of the event) and keeps only the origin of a referrer under /c/ (the invitation page carries the celebration slug and the guest's token). A click whose surface is CELEBRATION_SITE is one valid lead per visitor, offer and button every 24 hours, whatever dedupeMinutes the provider configured and whatever surface the next click claims (otherwise it is invalid with reason dup). Without parameters, every response of 3.7.0 is unchanged. GUEST_MARKETPLACE (BE-5): the deployment switch of the guest marketplace is off by default; while it is off GET /providers?view=marketplace and GET /providers/categories?view=marketplace answer 404 MARKETPLACE_DISABLED (the rest of both operations is unchanged). Quote origin and antiabuse (BE-5, additive): POST /providers/{providerId}/quotes accepts an optional origin {surface, celebrationId, eventType} (statistics only, client supplied: it never decides whether a lead is valid or billable; the celebration id is stored where the erasure of a deleted celebration finds it; guestId, tokens and slugs are ignored and never stored), an optional proof {challenge, nonce} (anonymous requests when PROVIDER_ANON_QUOTES=proof: self-hosted proof of work, no third-party service; 403 PROOF_FAILED when missing, wrong, expired or already used) and sanitises the name and message (invisible and control characters removed; a message with more than 2 links is 422 QUOTE_REJECTED). The quote is always saved and delivered, but its lead is billable only once per contact (case, +tag and Gmail dots ignored) or signed-in requester and provider every 24 hours, whatever origin it claims (otherwise invalid with reason dup), not from automated traffic (bot) and only within the daily budget of billable quote leads of the celebration it names (50 by default, reason bot beyond it). Anonymous requests are also limited per device (address, user agent and language; 3 per hour by default, 429 + Retry-After). New GET /providers/quote-access (public) answers {anonymousQuotes: off|captcha|proof|open, proof?: {challenge, difficulty, expiresAt}} so a client knows whether to show the form to an anonymous visitor and gets a challenge to solve (sha256 of challenge, a colon and the nonce must start with difficulty zero bits). 3.17.0 (P2, additive): GET /providers/me/quotes (signed in as a person; a service token is 403 USER_REQUIRED) lists the quote requests the caller sent, newest first, in keyset pages (limit 1-100, default 20; cursor), each with the provider's id, name and slug, the offers (listingId and title in the asked language, then es-BO), the event date, guest count, budget, event city, status and creation time; never the contact the requester typed, never another person's requests (row-level scope of the requester; anonymous requests belong to nobody). GET /providers and GET /providers/categories accept view=host, the host's «Proveedores para tu evento» inside the app: the same selection, ordering and counts as view=marketplace, but it is not the guest tab, so GUEST_MARKETPLACE does not switch it off (it stays public like the directory). 3.18.1 (V-P, compatible, no schema change; decision of Pablo 2026-12-04): an offer's imageUrl is only the card of a photo uploaded as a file. The external address stored before uploads existed is no longer returned by any read (GET /providers in every view, GET /listings, GET /listings/{listingId}, the owner's listings); an offer without an uploaded photo has no imageUrl until its provider uploads one. Nothing is deleted: the stored value stays in the database. The public microsite (GET /providers/{providerId}/microsite without the owner's or an administrator's session) shows only gallery images and a logo that are approved uploaded photos; an entry saved before uploads existed stays stored and the owner still reads it, but a visitor no longer does. The same rule applies to the logo of a directory card (ProviderCard.logoUrl in GET /providers, every view): it is returned only when the microsite's logo is a photo the provider uploaded, READY and approved; a logo saved before uploads existed (an address typed by hand) is not returned and stays stored. The answer of POST /providers/{providerId}/listings/{listingId}/publish carries the uploaded cover like the other reads."
   },
   "servers": [
     {
@@ -2339,7 +2339,8 @@
           {
             "bearerAuth": []
           }
-        ]
+        ],
+        "description": "3.19.0 (W2-8): name and phone are sealed at rest. A row whose contact cannot be opened is never a ciphertext and never fails the page: it comes with contactName null (degraded row) and is counted without data (quote_contact_unreadable_total)."
       }
     },
     "/listings": {
@@ -2609,7 +2610,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "es-BO or en-US (or an Accept-Language value). Since 3.9.0 it picks the template language and the formats of price and date of the WhatsApp message."
+            "description": "es-BO, en-US or pt-BR (or an Accept-Language value). Picks the template language and the formats of price and date of the WhatsApp message (pt-BR since 3.19.0, W2-6). The lead and its events keep the catalogue language (es-BO or en-US)."
           },
           {
             "name": "city",
@@ -2670,6 +2671,29 @@
               "maxLength": 100
             },
             "description": "Since 3.9.0 (R5): public slug of the celebration whose title, date and delivery notes fill {celebracion}, {fecha} and {entrega}. It counts only when celebrationId is sent and is that celebration's id; a slug without celebrationId is ignored."
+          },
+          {
+            "name": "template",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "examples": [
+                "done:done.provider.inbound.service.consulta",
+                "own:0c000000-0000-4000-8000-000000000001"
+              ]
+            },
+            "description": "3.19.0 (W2-5): the message the sender picked, only for destination=WHATSAPP: own:<id> of a template this provider offers to clients for the case, or done:<id> of DOne's library for the case (GET /providers/{slug}/contact-templates lists them). It picks among stored texts and never carries text. Any other value is ignored and the default applies: never an error, the redirect always lands."
+          },
+          {
+            "name": "messageCase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "3.19.0 (W2-5): PROVIDER_INBOUND_GENERAL from the microsite or the provider card (no specific offer). Absent or any other value: the case comes from the listing type (PROVIDER_INBOUND_PRODUCT or PROVIDER_INBOUND_SERVICE). Never an error."
           }
         ],
         "responses": {
@@ -2819,7 +2843,7 @@
           }
         ],
         "security": [],
-        "description": "One partner redirector (A23). The own gift-catalog products (H05B) resolve their PRODUCT_PAGE through the H05B boundary: the stored validated officialProductUrl with controlled UTM and correlationId, an anonymous nonbillable click (valid:false, reason unassessed) and its provider.lead.marked-invalid.v1 outbox committed atomically before the 302; a suspended provider records the click (reason suspended) and answers 404 without Location; unknown or duplicate query keys (url, next, redirect...) answer 422. Every other listing and destination (OFFICIAL_SITE, LANDING, WHATSAPP, PHONE, EMAIL, INSTAGRAM, PRODUCT_PAGE) is resolved by the marketplace redirector: the lead (valid, or invalid dup/bot) and its event are stored in one transaction before the 302 (never 301). Only a destination stored on the listing, enabled in its lead configuration and still passing its whitelist can become the Location; anything else is 404. tel: and mailto: targets are returned intact; https targets get utm_source, utm_medium, utm_campaign and correlationId. Failure to persist the click or its outbox answers 503 and never 302. Since 3.9.0 (R5) a PRODUCT's WHATSAPP redirect carries the provider's message in the text parameter of the wa.me link (see the API description); no query parameter can add text to it."
+        "description": "One partner redirector (A23). The own gift-catalog products (H05B) resolve their PRODUCT_PAGE through the H05B boundary: the stored validated officialProductUrl with controlled UTM and correlationId, an anonymous nonbillable click (valid:false, reason unassessed) and its provider.lead.marked-invalid.v1 outbox committed atomically before the 302; a suspended provider records the click (reason suspended) and answers 404 without Location; unknown or duplicate query keys (url, next, redirect...) answer 422. Every other listing and destination (OFFICIAL_SITE, LANDING, WHATSAPP, PHONE, EMAIL, INSTAGRAM, PRODUCT_PAGE) is resolved by the marketplace redirector: the lead (valid, or invalid dup/bot) and its event are stored in one transaction before the 302 (never 301). Only a destination stored on the listing, enabled in its lead configuration and still passing its whitelist can become the Location; anything else is 404. tel: and mailto: targets are returned intact; https targets get utm_source, utm_medium, utm_campaign and correlationId. Failure to persist the click or its outbox answers 503 and never 302. Since 3.9.0 (R5) a PRODUCT's WHATSAPP redirect carries the provider's message in the text parameter of the wa.me link (see the API description); no query parameter can add text to it. 3.19.0 (W2-2, W2-5): a WHATSAPP click, of a PRODUCT or a SERVICE, always lands on https://wa.me/<E.164 digits>?text=<message> built with whatsappLink: never utm_* or correlationId (they used to reach a SERVICE's chat, finding B4) and spaces as %20. The message is resolved here in this order: the offered `template` → the offer's whatsappTemplate → the provider's default of the case (PUT …/message-templates/defaults/{case}) → the provider's general template → the ?text= of a deprecated wa.me destination → DOne's default of the case. A stored WhatsApp value that cannot be read as a number without guessing the country is 404 DESTINATION_NOT_FOUND (counted in whatsapp_destination_unreadable_total, without data)."
       },
       "head": {
         "operationId": "rejectHeadListingRedirect",
@@ -8740,12 +8764,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Quote request",
+            "description": "Quote request (contact included; 503 QUOTE_CONTACT_UNAVAILABLE when the sealed contact cannot be opened in this environment).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProviderQuote"
                 }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store, private"
+                },
+                "description": "3.19.0: the detail carries the requester's contact."
               }
             }
           },
@@ -12601,6 +12634,540 @@
           }
         }
       }
+    },
+    "/providers/message-library": {
+      "get": {
+        "operationId": "listProviderMessageLibrary",
+        "summary": "DOne's message library of the provider cases (public)",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-5): the templates of DOne for PROVIDER_* cases (es-BO, en-US, pt-BR). A case or locale outside the enum is 422.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MessageCase"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es-BO",
+                "en-US",
+                "pt-BR"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Library, default first per case",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "public, max-age=300"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryMessageTemplate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      }
+    },
+    "/providers/{slug}/contact-templates": {
+      "get": {
+        "operationId": "listProviderContactTemplates",
+        "summary": "What a client may pick before writing to the provider (public)",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-5): the provider's own templates it offers to clients (at most 3) and DOne's default for the case, plus what /r sends by default. An unknown or not VERIFIED slug, or a listing of another provider or not published, is 404.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "listingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The offer (published, of this provider). Without it the case is PROVIDER_INBOUND_GENERAL."
+          },
+          {
+            "name": "messageCase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "PROVIDER_INBOUND_GENERAL (microsite, card); any other value is ignored, as in /r."
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es-BO",
+                "en-US",
+                "pt-BR"
+              ]
+            },
+            "description": "Overrides Accept-Language (es → es-BO, en → en-US, pt → pt-BR)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Offered templates and DOne's default, unresolved",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "public, max-age=60"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactTemplates"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/providers/{providerId}/message-templates": {
+      "get": {
+        "operationId": "listProviderMessageTemplates",
+        "summary": "The provider's own WhatsApp templates, defaults and DOne's library",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MessageCase"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Templates",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProviderMessageTemplate",
+        "summary": "Create an own WhatsApp template",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "\"<version>\" for the next If-Match."
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnMessageTemplate"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, UNKNOWN_TEMPLATE_VARIABLE, CONTACT_IN_TEXT, TEMPLATE_LIMIT (10 per case) or TEMPLATE_OFFER_LIMIT (3 offered per case)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/providers/{providerId}/message-templates/defaults/{case}": {
+      "put": {
+        "operationId": "setProviderMessageTemplateDefault",
+        "summary": "Choose the provider's default template of a case",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-4): own:<id> of this provider and case, done:<id> of DOne's library for the case, or null (DOne's default again). Idempotent. Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MessageCase"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplateDefaultInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateDefault"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "UNKNOWN_TEMPLATE (not own of this provider and case, nor DOne's of the case) or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/providers/{providerId}/message-templates/{templateId}": {
+      "put": {
+        "operationId": "replaceProviderMessageTemplate",
+        "summary": "Replace an own WhatsApp template",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"?[0-9]{1,9}\"?$"
+            },
+            "description": "The version read (ETag). Without it 428 IF_MATCH_REQUIRED; a stale one 412 TEMPLATE_VERSION_CONFLICT (details.currentVersion)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplateReplace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "\"<version>\" for the next If-Match."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnMessageTemplate"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "description": "TEMPLATE_VERSION_CONFLICT: If-Match is not the current version (details.currentVersion)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED (also a different case), UNKNOWN_TEMPLATE_VARIABLE, CONTACT_IN_TEXT or TEMPLATE_OFFER_LIMIT",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "IF_MATCH_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProviderMessageTemplate",
+        "summary": "Delete an own WhatsApp template",
+        "tags": [
+          "provider-catalog"
+        ],
+        "description": "3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted; if it was a default, that case uses DOne's again"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12993,7 +13560,7 @@
           },
           "destinations": {
             "type": "object",
-            "description": "Destination -> URL (https; tel: for PHONE; mailto: for EMAIL).",
+            "description": "Destination -> value (https; tel: for PHONE; mailto: for EMAIL; WHATSAPP: the number in E.164 like +59170000000, or the deprecated https://wa.me/<number>).",
             "additionalProperties": {
               "type": "string"
             }
@@ -14352,7 +14919,8 @@
               },
               "whatsapp": {
                 "type": "string",
-                "pattern": "^\\+?[0-9]{6,15}$"
+                "pattern": "^\\+[1-9][0-9]{7,14}$",
+                "description": "3.19.0 (W2-9): only the number in E.164 (+ and 8 to 15 digits, e.g. +59170000000). Narrowed from 3.18, which also took 6 to 15 digits without +: that is now 422 INVALID_MICROSITE, because a number without its country code cannot be read without guessing the country. Responses give it in E.164; a stored value that is not +E.164 (including the digits without + that 3.18 accepted) is left out of the response, never guessed and never rewritten."
               }
             }
           },
@@ -15718,10 +16286,22 @@
             "pattern": "^https://[^\\s<>\"\\\\]+$"
           },
           "WHATSAPP": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2048,
-            "pattern": "^https://wa\\.me/[1-9][0-9]{6,14}/?(\\?text=[^&#]*)?$"
+            "description": "3.19.0 (W2-1): the WhatsApp number in E.164 (preferred, stored as sent). The wa.me link of before is still accepted (deprecated) and stored as sent; no row is ever rewritten. /r and GET /providers/{slug}/contact-templates read both forms with readWhatsappNumber; a value they cannot read answers 404 DESTINATION_NOT_FOUND on /r and is counted without data (whatsapp_destination_unreadable_total). Listing completeness only checks that a WHATSAPP destination is present, and listing views return only the destination names, never the number. Example: +59170000000.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$",
+                "description": "E.164: + and 8 to 15 digits."
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "^https://wa\\.me/[1-9][0-9]{6,14}/?(\\?text=[^&#]*)?$",
+                "deprecated": true,
+                "description": "Deprecated: https://wa.me/<number>[?text=…], read as the number and, when the listing has no template, its text."
+              }
+            ]
           },
           "PHONE": {
             "type": "string",
@@ -19238,7 +19818,8 @@
         ],
         "properties": {
           "destination": {
-            "type": "string"
+            "type": "string",
+            "description": "3.19.0 (W2-10): with channel EMAIL (the default), an e-mail address; with WHATSAPP or SMS, the phone in E.164 (+ and 8 to 15 digits, e.g. +59170000000), else 422 INVALID_SETTINGS. Narrowed from 3.18, which did not check it. Only new writes are checked: a stored destination is never rewritten."
           },
           "channel": {
             "type": "string",
@@ -19258,7 +19839,32 @@
             ],
             "default": "es-BO"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "channel"
+              ],
+              "properties": {
+                "channel": {
+                  "enum": [
+                    "WHATSAPP",
+                    "SMS"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "destination": {
+                  "type": "string",
+                  "pattern": "^\\+[1-9][0-9]{7,14}$"
+                }
+              }
+            }
+          }
+        ]
       },
       "InternalProviderNotificationProfile": {
         "type": "object",
@@ -19392,8 +19998,12 @@
             "type": "string"
           },
           "contactName": {
-            "type": "string",
-            "maxLength": 120
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "3.19.0 (W2-8): the requester's name. null only when this row's sealed contact cannot be opened (no key in this environment or a rotated key): the row is degraded and the rest of the inbox answers as usual; its detail answers 503 QUOTE_CONTACT_UNAVAILABLE."
           },
           "hasMessage": {
             "type": "boolean"
@@ -19506,7 +20116,8 @@
             "required": [
               "name",
               "email",
-              "phone"
+              "phone",
+              "whatsapp"
             ],
             "properties": {
               "name": {
@@ -19522,8 +20133,20 @@
                   "string",
                   "null"
                 ]
+              },
+              "whatsapp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\+[1-9][0-9]{6,14}$",
+                "description": "3.19.0 (W2-7): contact.phone read as a WhatsApp number in E.164 (for «Responder por WhatsApp»), also for requests stored before. null when there is no phone or it cannot be read without guessing the country (a local number typed without +).",
+                "examples": [
+                  "+59170000000"
+                ]
               }
-            }
+            },
+            "description": "The contact the requester gave so the provider can answer. 3.19.0 (W2-8): name and phone are sealed at rest; the detail answers Cache-Control: no-store."
           },
           "message": {
             "type": [
@@ -21279,9 +21902,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 600
+          },
+          "pt-BR": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
           }
         },
-        "description": "WhatsApp message by locale (§5.8). Variables: {producto} {version} {precio} {cantidad} {celebracion} {fecha} {ciudad} {entrega} {proveedor}; any other is 422 UNKNOWN_TEMPLATE_VARIABLE; a phone or web address is 422 CONTACT_IN_TEXT (details {field, fragment}, the same code as titles and descriptions). Stored in R2, resolved by /r in R5. Never guest data. null or {} clears it."
+        "description": "WhatsApp message by locale (§5.8). Variables: {producto} {version} {precio} {cantidad} {celebracion} {fecha} {ciudad} {entrega} {proveedor}; any other is 422 UNKNOWN_TEMPLATE_VARIABLE; a phone or web address is 422 CONTACT_IN_TEXT (details {field, fragment}, the same code as titles and descriptions). Stored in R2, resolved by /r in R5. Never guest data. null or {} clears it. 3.19.0 (W2-3, W2-6): pt-BR is a message language too (the catalogue keeps es-BO and en-US), and a SERVICE takes its own template with the variables of PROVIDER_INBOUND_SERVICE: {proveedor} {servicio} {precio} {celebracion} {fecha} {ciudad}."
       },
       "ProductVariantInput": {
         "type": "object",
@@ -21521,7 +22149,7 @@
           },
           "destinations": {
             "type": "object",
-            "description": "Destination -> URL (https; tel: for PHONE; mailto: for EMAIL).",
+            "description": "Destination -> value (https; tel: for PHONE; mailto: for EMAIL; WHATSAPP: the number in E.164 like +59170000000, or the deprecated https://wa.me/<number>).",
             "additionalProperties": {
               "type": "string"
             }
@@ -21590,7 +22218,7 @@
           },
           {
             "type": "object",
-            "description": "R2 (§5.1): a marketplace PRODUCT carries its whole sheet; a SERVICE returns only the Listing fields.",
+            "description": "R2 (§5.1): a marketplace PRODUCT carries its whole sheet; a SERVICE returns only the Listing fields. 3.19.0 (W2-3): a SERVICE also returns its whatsappTemplate (null when it has none).",
             "properties": {
               "adminHiddenReason": {
                 "type": [
@@ -23135,6 +23763,396 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "MessageCase": {
+        "type": "string",
+        "enum": [
+          "PROVIDER_INBOUND_PRODUCT",
+          "PROVIDER_INBOUND_SERVICE",
+          "PROVIDER_INBOUND_GENERAL",
+          "PROVIDER_REPLY_QUOTE",
+          "PROVIDER_REPLY_AVAILABILITY",
+          "PROVIDER_REPLY_THANKS"
+        ],
+        "description": "3.19.0 (W2-4): the provider's message cases (plan WhatsApp 04-12 §2.2). INBOUND: a client writes to the provider through /r. REPLY: the provider answers a client (the frontend builds that link with the shared builder)."
+      },
+      "MessageTemplateTexts": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "es-BO": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "en-US": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "pt-BR": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "description": "Text per language, with the {variables} of its case only (422 UNKNOWN_TEMPLATE_VARIABLE with details.allowed). A phone or a web address is 422 CONTACT_IN_TEXT. Never anybody's data."
+      },
+      "MessageTemplateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "name",
+          "texts"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/MessageCase"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "One line, in the owner's language."
+          },
+          "texts": {
+            "$ref": "#/components/schemas/MessageTemplateTexts"
+          },
+          "offerToClients": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only PROVIDER_INBOUND_* (422 otherwise): the client may pick it before writing (at most 3 per case, 422 TEMPLATE_OFFER_LIMIT)."
+          }
+        },
+        "example": {
+          "case": "PROVIDER_INBOUND_SERVICE",
+          "name": "Consultar fecha",
+          "texts": {
+            "es-BO": "Hola {proveedor}, ¿tienes {servicio} libre el {fecha}?"
+          },
+          "offerToClients": true
+        }
+      },
+      "MessageTemplateReplace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "texts"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/MessageCase"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "texts": {
+            "$ref": "#/components/schemas/MessageTemplateTexts"
+          },
+          "offerToClients": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "description": "Whole replace of name, texts and offerToClients. case may be omitted; if sent it must be the stored one (422)."
+      },
+      "OwnMessageTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "templateRef",
+          "case",
+          "name",
+          "texts",
+          "offerToClients",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateRef": {
+            "type": "string",
+            "pattern": "^own:[0-9a-f-]{36}$",
+            "description": "own:<id>: what defaults and /r take."
+          },
+          "case": {
+            "$ref": "#/components/schemas/MessageCase"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "texts": {
+            "$ref": "#/components/schemas/MessageTemplateTexts"
+          },
+          "offerToClients": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "For If-Match."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LibraryMessageTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateRef",
+          "id",
+          "version",
+          "case",
+          "default",
+          "name",
+          "text"
+        ],
+        "properties": {
+          "templateRef": {
+            "type": "string",
+            "pattern": "^done:[a-z0-9.]+$"
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable id, never renamed (done.<case>.<style>)."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Changes when the text changes; done:<id> always uses the current one."
+          },
+          "case": {
+            "$ref": "#/components/schemas/MessageCase"
+          },
+          "default": {
+            "type": "boolean",
+            "description": "«La de DOne»: exactly one per case."
+          },
+          "name": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "es-BO": {
+                "type": "string"
+              },
+              "en-US": {
+                "type": "string"
+              },
+              "pt-BR": {
+                "type": "string"
+              }
+            }
+          },
+          "text": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "es-BO": {
+                "type": "string"
+              },
+              "en-US": {
+                "type": "string"
+              },
+              "pt-BR": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "A template of DOne's library (3.19.0, W2-5). With ?locale= the maps carry only that language."
+      },
+      "MessageTemplateList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "defaults",
+          "library"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnMessageTemplate"
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "PROVIDER_INBOUND_PRODUCT": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              },
+              "PROVIDER_INBOUND_SERVICE": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              },
+              "PROVIDER_INBOUND_GENERAL": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              },
+              "PROVIDER_REPLY_QUOTE": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              },
+              "PROVIDER_REPLY_AVAILABILITY": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              },
+              "PROVIDER_REPLY_THANKS": {
+                "type": "string",
+                "pattern": "^(own|done):.+$"
+              }
+            },
+            "description": "The provider's default per case; a case without one uses DOne's default."
+          },
+          "library": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryMessageTemplate"
+            }
+          }
+        }
+      },
+      "MessageTemplateDefault": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "templateRef"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/MessageCase"
+          },
+          "templateRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(own|done):.+$"
+          }
+        }
+      },
+      "ContactTemplates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messageCase",
+          "locale",
+          "default",
+          "items"
+        ],
+        "properties": {
+          "messageCase": {
+            "type": "string",
+            "enum": [
+              "PROVIDER_INBOUND_PRODUCT",
+              "PROVIDER_INBOUND_SERVICE",
+              "PROVIDER_INBOUND_GENERAL"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "es-BO",
+              "en-US",
+              "pt-BR"
+            ]
+          },
+          "default": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "templateRef",
+              "text"
+            ],
+            "properties": {
+              "templateRef": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "own:/done: when the default is one; null when it is the offer's or the provider's general template."
+              },
+              "text": {
+                "type": "string",
+                "description": "Unresolved: with its {variables}."
+              }
+            },
+            "description": "What /r sends when the client picks nothing."
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "templateRef",
+                "source",
+                "name",
+                "text"
+              ],
+              "properties": {
+                "templateRef": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "own",
+                    "done"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Unresolved: with its {variables}."
+                }
+              }
+            },
+            "description": "The provider's templates offered to clients (at most 3) and DOne's default: what `template` of /r accepts."
+          }
+        },
+        "description": "3.19.0 (W2-5): what a client may pick before writing to the provider, for the selector and the preview. Texts only: no number, no link, nobody's data."
+      },
+      "MessageTemplateDefaultInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateRef"
+        ],
+        "properties": {
+          "templateRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(own|done):.+$"
           }
         }
       }
