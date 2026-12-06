@@ -1,6 +1,6 @@
 # Push en Android con FCM v1 (F19) · pasos para Pablo · 2026-12-06
 
-Decisión de Pablo (2026-12-06): activar las notificaciones push en Android con Firebase Cloud Messaging (FCM v1) a través de Expo, como recomienda Expo, **sin subir nunca `google-services.json` al repositorio**. Paquete Android: **`com.arauzsoftware.done_mobile`** (así se registró la app Android en el proyecto Firebase `done-32990`; decisión de Pablo del 2026-12-06 en FE #312, antes de que existiera ningún build Android en EAS). El bundle iOS sigue siendo `com.arauzsoftware.done`.
+Decisión de Pablo (2026-12-06): activar las notificaciones push en Android con Firebase Cloud Messaging (FCM v1) a través de Expo, como recomienda Expo, **sin subir nunca `google-services.json` al repositorio**. Paquete Android: **`com.arauzsoftware.done_mobile`** (así se registró la app Android en el proyecto Firebase `done-32990`; decisión de Pablo del 2026-12-06 en FE #312, antes de que existiera ningún build Android en EAS). El bundle iOS **depende del perfil de EAS** (tabla de abajo): con `--profile testflight`, el que usa este documento, es `com.pablo28809.done`.
 
 Este documento no contiene valores secretos. Los pasos que necesitan cuentas (Firebase, Expo, Coolify) o un teléfono físico quedan **NOT VERIFIED** hasta que Pablo guarde la evidencia.
 
@@ -29,12 +29,23 @@ Para comprobarlo sin mostrar secretos (desde `RSVPFrontend\apps\universal`, con 
 
 Las variables de EAS y las credenciales FCM son **por proyecto EAS**, y el backend acepta **un solo** `EXPO_PROJECT_ID`. Las variables están en `@pablo28809/rsvp` (`addd43ee-…`). En `apps/universal/app.config.ts`, sin variables, la app apunta al **otro** proyecto (`@pablo28809s-team/rsvp`, `a7c4435b-…`); solo el perfil `testflight` de `eas.json` cambia a `addd43ee-…` (`EXPO_PUBLIC_EAS_OWNER=pablo28809`, `EXPO_PUBLIC_EAS_PROJECT_ID=addd43ee-…`).
 
+Salida real de `npx expo config --type public --json` (desde `apps/universal`, 2026-12-06, con las variables de `env` de cada perfil de `apps/universal/eas.json`; `GOOGLE_SERVICES_JSON` apuntando a una ruta ficticia, sin leer ningún archivo de Firebase). Todos con exit 0:
+
+| Perfil de `eas.json` | `owner` | `extra.eas.projectId` | `ios.bundleIdentifier` | `android.package` |
+| --- | --- | --- | --- | --- |
+| `development`, `preview`, `production` (y sin variables) | `pablo28809s-team` | `a7c4435b-6494-458c-b142-83b2b0705ef1` | `com.arauzsoftware.done` | `com.arauzsoftware.done_mobile` |
+| `testflight` (`eas.json:52-60`) | `pablo28809` | `addd43ee-7779-4dfa-bf74-b7bd0f1ca1f7` | **`com.pablo28809.done`** (`EXPO_IOS_BUNDLE_IDENTIFIER`, `eas.json:57`) | `com.arauzsoftware.done_mobile` |
+
+`android.googleServicesFile` solo aparece cuando existe `GOOGLE_SERVICES_JSON`, en cualquier perfil. Las variables que EAS añade desde el servidor (`EXPO_ANDROID_PACKAGE`, `GOOGLE_SERVICES_JSON`) no cambian el bundle iOS.
+
+Consecuencia para iOS: la clave APNs se configura para **`com.pablo28809.done`** en el proyecto que use el build (con `testflight`, `@pablo28809/rsvp`). Un build iOS de `production` saldría como `com.arauzsoftware.done` en `@pablo28809s-team/rsvp`, con otro `projectId`.
+
 Por eso:
 
 - los comandos `eas` se ejecutan con esas dos variables puestas, para que actúen sobre `@pablo28809/rsvp`;
 - el build Android se hace con `--profile testflight`. Con `--profile production`, `preview` o `development`, EAS usaría `@pablo28809s-team/rsvp`, donde no están `GOOGLE_SERVICES_JSON` ni `EXPO_ANDROID_PACKAGE`, y el token se pediría para `a7c4435b-…`, que el backend rechaza.
 
-> Ojo: la fila A33 del catálogo (`bugs/catalogo`) todavía dice `EXPO_PROJECT_ID=a7c4435b-…` para iOS. Con un solo `EXPO_PROJECT_ID`, iOS y Android tienen que usar el mismo proyecto; con `addd43ee-…`, el build de iOS también debe salir del perfil `testflight` (que ya apunta ahí). Esa elección es tuya.
+> Ojo: la fila A33 del catálogo (`bugs/catalogo`) todavía dice `EXPO_PROJECT_ID=a7c4435b-…` para iOS. Con un solo `EXPO_PROJECT_ID`, iOS y Android tienen que usar el mismo proyecto; con `addd43ee-…`, el build de iOS también debe salir del perfil `testflight` (que ya apunta ahí, con el bundle `com.pablo28809.done`). Esa elección es tuya.
 
 En CMD (Windows), desde la carpeta `RSVPFrontend\apps\universal` de tu copia:
 
