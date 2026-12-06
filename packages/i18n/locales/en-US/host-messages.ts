@@ -13,9 +13,32 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     intro: "Choose the message, check the text, and {{name}}'s chat opens in your WhatsApp with their personal link.",
     invite: "Invite on WhatsApp",
     remind: "Remind on WhatsApp",
-    noPhone: "{{name}} has no WhatsApp number on your list, so there is no chat to open.",
+    noPhone: "{{name}} has no WhatsApp number on your list. Add it to open their chat with their personal link.",
     hidden: "Only the people who manage the celebration can write to guests on WhatsApp.",
     answered: "{{name}} already answered. You can still write from your WhatsApp."
+  },
+  phone: {
+    add: "Add number",
+    change: "Change number",
+    addFor: "Add number on WhatsApp for {{name}}",
+    changeFor: "Change number on WhatsApp for {{name}}",
+    addTitle: "Add {{name}}'s number",
+    changeTitle: "Change {{name}}'s number",
+    label: "{{name}}'s WhatsApp number",
+    help: "Choose the country and type the number without the code.",
+    changeNote: "If you already wrote to the previous number, that chat stops counting here. The personal link they already have keeps working.",
+    save: "Save number",
+    cancel: "Cancel",
+    added: "We saved {{name}}'s number. You can now write to them on WhatsApp.",
+    changed: "We changed {{name}}'s number. The next chat opens with the new number.",
+    errors: {
+      required: "Type {{name}}'s WhatsApp number.",
+      phone: "Check the number: there are missing or extra digits.",
+      server: "We couldn't save that number. Choose the country and type the full number, for example +1 212 555 0100.",
+      contactRequired: "{{name}} needs an email or a phone. Type another number.",
+      forbidden: "Only the people who manage the celebration can change a guest's number.",
+      missing: "We can no longer find {{name}} on your list. Go back to the guest list."
+    }
   },
   status: {
     openedCase: "{{case}}: opened in WhatsApp on {{date}}"

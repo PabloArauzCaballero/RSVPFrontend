@@ -42,6 +42,8 @@ export function hostGuestsApi(client: ApiClient) {
     importCsv: (celebrationId: string, csv: string) => api.post("/celebrations/{celebrationId}/guests/import", { path: { celebrationId }, body: { csv } }),
     groups: (celebrationId: string) => api.get("/celebrations/{celebrationId}/groups", { path: { celebrationId }, query: { limit: 1000 } }),
     changeGroup: (celebrationId: string, guestId: string, groupId: string | null) => api.patch("/celebrations/{celebrationId}/guests/{guestId}", { path: { celebrationId, guestId }, body: { groupId } }),
+    /** W6-8 (guest-rsvp 1.17.0) PUT .../guests/{id}/phone: adds or replaces the guest's phone (E.164), or removes it with null. Idempotent: the same number again changes nothing. */
+    changePhone: (celebrationId: string, guestId: string, phone: string | null) => api.put("/celebrations/{celebrationId}/guests/{guestId}/phone", { path: { celebrationId, guestId }, body: { phone } }),
     catering: (celebrationId: string, query: { readonly status?: "PENDING" | "CONFIRMED" | "DECLINED"; readonly withNotesOnly?: boolean; readonly includeMessage?: boolean; readonly limit?: number; readonly cursor?: string }) =>
       api.get("/celebrations/{celebrationId}/catering-report", { path: { celebrationId }, query }),
     createGroup: (celebrationId: string, name: string) => api.post("/celebrations/{celebrationId}/groups", { path: { celebrationId }, body: { name } }),

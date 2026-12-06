@@ -75,4 +75,8 @@ export const guestSchema = z.object({
 }).refine((value) => Boolean(value.email) || Boolean(value.phone), { path: ['email'], message: 'contact' });
 export type GuestInput = z.infer<typeof guestSchema>;
 
+/** W6-8 · The host adds or changes an existing guest's phone (PUT …/guests/{id}/phone): one number, required here, E.164 like at registration. */
+export const guestPhoneSchema = z.object({ phone: phone.refine((value) => value !== '', 'required') });
+export type GuestPhoneInput = z.infer<typeof guestPhoneSchema>;
+
 export const guestGroupSchema = z.object({ name: z.string().trim().min(1, 'required').max(RSVP_LIMITS.name, 'tooLong') });

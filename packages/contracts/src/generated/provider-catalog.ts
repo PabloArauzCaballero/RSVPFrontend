@@ -3959,6 +3959,8 @@ export interface components {
             type: string;
             /** @description R2: optimistic-lock version (ETag). */
             version?: number;
+            /** @description Since 3.20.0 (W4-8). Present only when the offer stores a WhatsApp destination (destinations contains WHATSAPP). false when the stored value cannot be read as a number with the rule /r uses, so /r answers 404 DESTINATION_NOT_FOUND for WhatsApp: the portal shows «Revisa tu número de WhatsApp» and the owner enters it again in E.164 (PATCH destinations.WHATSAPP). Only in the owner's own responses (owner or ADMIN); never in a public view, and it never carries the number or the reason. */
+            whatsappReadable?: boolean;
         };
         ListingDetail: components["schemas"]["ListingSummary"] & {
             /** @description 3.11.0: the versions a PRODUCT has now and their stock (empty without versions; absent for a SERVICE). Gift List refuses to add a version that is not listed or is OUT_OF_STOCK. */

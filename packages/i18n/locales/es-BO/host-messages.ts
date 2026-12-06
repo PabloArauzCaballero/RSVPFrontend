@@ -15,9 +15,32 @@ export const hostMessagesEsBO = {
     intro: "Elige el mensaje, revisa el texto y se abre el chat de {{name}} en tu WhatsApp con su enlace personal.",
     invite: "Invitar por WhatsApp",
     remind: "Recordar por WhatsApp",
-    noPhone: "{{name}} no tiene un número de WhatsApp en tu lista, así que no hay un chat para abrir.",
+    noPhone: "{{name}} no tiene un número de WhatsApp en tu lista. Agrégalo para abrir su chat con su enlace personal.",
     hidden: "Solo quienes administran la celebración pueden escribir a los invitados por WhatsApp.",
     answered: "{{name}} ya respondió. Puedes escribirle igual desde tu WhatsApp."
+  },
+  phone: {
+    add: "Agregar número",
+    change: "Cambiar número",
+    addFor: "Agregar número de WhatsApp de {{name}}",
+    changeFor: "Cambiar número de WhatsApp de {{name}}",
+    addTitle: "Agregar el número de {{name}}",
+    changeTitle: "Cambiar el número de {{name}}",
+    label: "Número de WhatsApp de {{name}}",
+    help: "Elige el país y escribe el número sin el código.",
+    changeNote: "Si ya le escribiste al número anterior, ese chat deja de contar aquí. El enlace personal que ya tiene sigue funcionando.",
+    save: "Guardar número",
+    cancel: "Cancelar",
+    added: "Guardamos el número de {{name}}. Ya puedes escribirle por WhatsApp.",
+    changed: "Cambiamos el número de {{name}}. El próximo chat se abre con el número nuevo.",
+    errors: {
+      required: "Escribe el número de WhatsApp de {{name}}.",
+      phone: "Revisa el número: faltan o sobran dígitos.",
+      server: "No pudimos guardar ese número. Elige el país y escribe el número completo, por ejemplo +591 71234567.",
+      contactRequired: "{{name}} necesita un correo o un teléfono. Escribe otro número.",
+      forbidden: "Solo quienes administran la celebración pueden cambiar el número de un invitado.",
+      missing: "Ya no encontramos a {{name}} en tu lista. Vuelve a la lista de invitados."
+    }
   },
   status: {
     openedCase: "{{case}}: abierto en WhatsApp el {{date}}"
