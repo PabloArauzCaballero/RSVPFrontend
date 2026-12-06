@@ -17,7 +17,7 @@
 @media (max-width: 26rem) { .agenda-grid { gap: 1px; } }
 .agenda-head { text-align: center; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
 .agenda-day { position: relative; min-height: 2.75rem; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-button, 6px); background: var(--surface); color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
-/* V74 · each kind of day reads the roles of `agendaDayTokens` (@rsvp/design-tokens), the same as the app: the edge reaches 3:1 against the page
+/* V74 · each kind of day reads the roles of `AGENDA_DAY_ROLES` (pinned in tests/p5-ficha-web.test.tsx), the same as the app: the edge reaches 3:1 against the page
    (WCAG 1.4.11), so never the decorative --border. Blocked (the provider closed the day): an empty dashed cell with the number struck through.
    Full (no slot left): a filled cell with a bar under the number. */
 .agenda-day[data-state="free"] { background-color: var(--success-bg); border-color: var(--success); color: var(--text); }

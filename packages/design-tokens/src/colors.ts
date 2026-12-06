@@ -89,19 +89,5 @@ export type ToneName = keyof typeof tones.light;
  * `contrast.test.ts` pins the shadow apart from every ground and from the disc, in both schemes.
  */
 export const illustrationTokens = { ground: 'primaryMuted', shadow: 'border', stone: 'fieldBorder' } as const satisfies Record<'ground' | 'shadow' | 'stone', ColorToken>;
-/**
- * V74 · the three kinds of day of a public agenda, as palette roles, for the app (`dayLook` in partner-screens) and the public site
- * (`.agenda-day` / `.agenda-legend` in seo-web's provider.css). `edge` outlines the cell and its legend sample and must reach 3:1
- * against the page it sits on (WCAG 1.4.11), so the decorative `border` is never used here; `ground` fills it; `ink` is the number;
- * `mark` draws the shape that tells blocked (struck through) from full (a bar under the number), never colour alone.
- * `contrast.test.ts` pins every pair, in both schemes.
- */
-export const agendaDayTokens = {
-  free: { edge: 'success', ground: 'successBg', ink: 'text' },
-  blocked: { edge: 'fieldBorder', ground: 'canvas', ink: 'textMuted', mark: 'textMuted' },
-  full: { edge: 'fieldBorder', ground: 'surfaceMuted', ink: 'textMuted', mark: 'textMuted' }
-} as const satisfies Record<'free' | 'blocked' | 'full', { readonly edge: ColorToken; readonly ground: ColorToken; readonly ink: ColorToken; readonly mark?: ColorToken }>;
-/** Grounds a public agenda can sit on: the page (the web profile) and a card (the app's profile). */
-export const agendaGrounds = ['canvas', 'surface'] as const satisfies readonly ColorToken[];
 /** Grounds an illustration can sit on: the page, a card and a muted card (the host role card of the landing). */
 export const illustrationGrounds = ['canvas', 'surface', 'surfaceMuted'] as const satisfies readonly ColorToken[];

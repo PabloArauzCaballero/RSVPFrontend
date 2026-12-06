@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { agendaDayTokens } from "@rsvp/design-tokens";
+import { contrastRatio } from "@rsvp/celebration-theme/model";
+import { colors, type ColorToken } from "@rsvp/design-tokens";
 import { createTranslator } from "@rsvp/i18n/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PartnerMicrosite } from "../components/partner-microsite";
@@ -14,6 +15,18 @@ import OfferPage, { generateMetadata as offerMetadata } from "../app/p/[slug]/ca
 import QuotePage from "../app/p/[slug]/cotizar/page";
 
 /** P5 (FE #303) · the public profile of the WEB (`/p/**`), the same fixes as the app's: V70, V74, V74-b and V79. */
+
+/**
+ * V74 · the roles each kind of day paints in `.agenda-day` / `.agenda-legend` (components/provider/provider.css). The app paints the same
+ * ones (`AGENDA_DAY_ROLES` in apps/universal/src/partner/partner-screens.tsx, pinned in its p5-proveedor-fichas test); seo-web cannot import
+ * the app, so the web keeps its own copy here and both tests fail if a role stops reaching its contrast.
+ */
+type DayRoles = { readonly edge: ColorToken; readonly ground: ColorToken; readonly ink: ColorToken; readonly mark?: ColorToken };
+const AGENDA_DAY_ROLES = {
+  free: { edge: "success", ground: "successBg", ink: "text" },
+  blocked: { edge: "fieldBorder", ground: "canvas", ink: "textMuted", mark: "textMuted" },
+  full: { edge: "fieldBorder", ground: "surfaceMuted", ink: "textMuted", mark: "textMuted" }
+} as const satisfies Record<"free" | "blocked" | "full", DayRoles>;
 
 const PID = "4f0f2d3d-0000-4000-8000-0000000000aa";
 const LISTING = "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11";
@@ -93,11 +106,21 @@ describe("V74 and V74-b · the web's public agenda", () => {
     expect(rule('.agenda-day[data-state="blocked"]')).not.toBe(rule('.agenda-day[data-state="full"]'));
   });
 
-  it("V74 · the day and its sample paint the roles of agendaDayTokens (3:1 edge, WCAG 1.4.11), never the decorative --border", () => {
+  it.each(["light", "dark"] as const)("V74 · AGENDA_DAY_ROLES: edge 3:1 on the page and the card, number 4.5:1, mark 3:1, never the divider, %s", (scheme) => {
+    const palette = colors[scheme];
+    for (const [kind, look] of Object.entries(AGENDA_DAY_ROLES) as [string, DayRoles][]) {
+      expect(look.edge, `${kind} is never outlined with the decorative divider`).not.toBe("border");
+      for (const ground of ["canvas", "surface"] as const) expect(contrastRatio(palette[look.edge], palette[ground]), `${scheme} ${kind} edge on ${ground}`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(palette[look.ink], palette[look.ground]), `${scheme} ${kind} number`).toBeGreaterThanOrEqual(4.5);
+      if (look.mark) expect(contrastRatio(palette[look.mark], palette[look.ground]), `${scheme} ${kind} mark`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("V74 · the day and its sample paint the roles of AGENDA_DAY_ROLES (3:1 edge, WCAG 1.4.11), never the decorative --border", () => {
     const css = readFileSync(STYLESHEET, "utf8");
     const rule = (selector: string): string => { const at = css.indexOf(`${selector} {`); expect(at, selector).toBeGreaterThanOrEqual(0); return css.slice(at, css.indexOf("}", at)); };
     const token = (name: string): string => `var(--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)})`;
-    for (const [kind, look] of Object.entries(agendaDayTokens)) {
+    for (const [kind, look] of Object.entries(AGENDA_DAY_ROLES) as [string, DayRoles][]) {
       const cell = rule(`.agenda-day[data-state="${kind}"]`);
       const sample = rule(`.agenda-legend li[data-state="${kind}"]::before`);
       for (const [name, body] of [["cell", cell], ["sample", sample]] as const) {
@@ -105,9 +128,9 @@ describe("V74 and V74-b · the web's public agenda", () => {
         expect(body, `${kind} ${name} ground`).toContain(`background-color: ${token(look.ground)}`);
       }
       expect(cell, `${kind} number`).toContain(`color: ${token(look.ink)}`);
-      if ("mark" in look) expect(sample, `${kind} sample repeats the mark`).toContain(`linear-gradient(${token(look.mark)}, ${token(look.mark)})`);
+      if (look.mark) expect(sample, `${kind} sample repeats the mark`).toContain(`linear-gradient(${token(look.mark)}, ${token(look.mark)})`);
     }
-    expect(rule('.agenda-day[data-state="full"]::after')).toContain(`background: ${token(agendaDayTokens.full.mark)}`);
+    expect(rule('.agenda-day[data-state="full"]::after')).toContain(`background: ${token(AGENDA_DAY_ROLES.full.mark)}`);
     // Negative: no agenda rule draws a day with the 1.2:1 divider or a palette copy, and no scheme overrides a role.
     const agendaRules = [...css.matchAll(/([^{}]*\.agenda-(?:day|legend)[^{}]*)\{([^}]*)\}/g)];
     for (const [, selector, body] of agendaRules) {

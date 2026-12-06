@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
-import { agendaDayTokens, spacing, radius, type ColorToken } from "@rsvp/design-tokens";
+import { spacing, radius, type ColorToken } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
 import { formatMinor, monthLabel as monthName, monthPhrase, timeZoneName } from "@rsvp/i18n";
 import {
@@ -275,15 +275,26 @@ function OfferScreenView({ slug, sku, onNavigate }: { readonly slug: string; rea
 
 type DayKind = "free" | "blocked" | "full";
 type DayPalette = Readonly<Record<ColorToken, string>>;
+type DayRoles = { readonly edge: ColorToken; readonly ground: ColorToken; readonly ink: ColorToken; readonly mark?: ColorToken };
 /**
- * V74 · how each kind of day looks, in the grid and in its legend: the roles of `agendaDayTokens` (@rsvp/design-tokens), the same the
- * public site paints. The edge reaches 3:1 against the page (WCAG 1.4.11). Free: a green ground with a green edge. Blocked (the provider
- * closed it): an empty, dashed cell with the number struck through. Full (no slot left): a filled cell with a bar under the number.
- * Never colour alone.
+ * V74 · the three kinds of day of the public agenda, as palette roles. The public site (`.agenda-day` / `.agenda-legend` in seo-web's
+ * provider.css) paints the same roles, and `apps/seo-web/tests/p5-ficha-web.test.tsx` pins them there. `edge` outlines the cell and its
+ * legend sample and reaches 3:1 against the page and the card (WCAG 1.4.11), so the decorative `border` is never used; `ground` fills it;
+ * `ink` is the number (4.5:1); `mark` draws the shape that tells blocked (struck through) from full (a bar under the number), at 3:1.
+ */
+export const AGENDA_DAY_ROLES = {
+  free: { edge: "success", ground: "successBg", ink: "text" },
+  blocked: { edge: "fieldBorder", ground: "canvas", ink: "textMuted", mark: "textMuted" },
+  full: { edge: "fieldBorder", ground: "surfaceMuted", ink: "textMuted", mark: "textMuted" }
+} as const satisfies Record<DayKind, DayRoles>;
+/**
+ * V74 · how each kind of day looks, in the grid and in its legend: the roles of `AGENDA_DAY_ROLES`. Free: a green ground with a green edge.
+ * Blocked (the provider closed it): an empty, dashed cell with the number struck through. Full (no slot left): a filled cell with a bar
+ * under the number. Never colour alone.
  */
 export function dayLook(kind: DayKind, palette: DayPalette): { readonly cell: object; readonly text: object; readonly mark: object } {
-  const look = agendaDayTokens[kind];
-  const mark = { position: "absolute", bottom: 6, width: 14, height: 2, borderRadius: 1, backgroundColor: palette["mark" in look ? look.mark : look.ink] } as const;
+  const look: DayRoles = AGENDA_DAY_ROLES[kind];
+  const mark = { position: "absolute", bottom: 6, width: 14, height: 2, borderRadius: 1, backgroundColor: palette[look.mark ?? look.ink] } as const;
   const cell = { borderWidth: 1, borderStyle: kind === "blocked" ? "dashed" : "solid", borderColor: palette[look.edge], backgroundColor: palette[look.ground] } as const;
   return { cell, text: { color: palette[look.ink], textDecorationLine: kind === "blocked" ? "line-through" : "none" }, mark };
 }

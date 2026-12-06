@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@rsvp/api-client";
 import { contrastRatio } from "@rsvp/celebration-theme/model";
-import { agendaDayTokens, colors } from "@rsvp/design-tokens";
+import { colors } from "@rsvp/design-tokens";
 import { createTranslator } from "@rsvp/i18n/server";
 import * as queryHooks from "@rsvp/query-hooks";
 import { hoursLines, weekdayShort } from "@rsvp/query-hooks";
@@ -16,7 +16,7 @@ import { OnboardingScreen, OverviewScreen, planLabel } from "../src/provider/ove
 import { AgendaScreen as PortalAgendaScreen, blackoutLabel } from "../src/provider/agenda-screen";
 import { PortalErrorNotice } from "../src/provider/errors";
 import { ServicesScreen } from "../src/provider/services-screen";
-import { AgendaScreen, CatalogScreen, OfferScreen, PartnerScreen, QuoteScreen, dayLook } from "../src/partner/partner-screens";
+import { AgendaScreen, CatalogScreen, OfferScreen, PartnerScreen, QuoteScreen, AGENDA_DAY_ROLES, dayLook } from "../src/partner/partner-screens";
 import { SearchForm } from "../src/directory/directory-screens";
 import { AppLanguageOnly, GuestLanguage, useGuestLocale } from "../src/guest/guest-language";
 import { writeLocal } from "../src/platform/local-store";
@@ -328,10 +328,23 @@ describe("V69, V70, V74, V79 · public microsite", () => {
     expect(full.text).toMatchObject({ textDecorationLine: "none" });
   });
 
-  it.each(["light", "dark"] as const)("V74 · dayLook paints the roles of agendaDayTokens; every sample stands apart from the page at 3:1 (WCAG 1.4.11), %s", (scheme) => {
+  // V74: before, blocked was a dashed `border` edge on the canvas (1.2:1 on light, 1.4:1 on dark). The roles are pinned here for the app and
+  // in apps/seo-web/tests/p5-ficha-web.test.tsx for the public site, which paints the same roles.
+  it.each(["light", "dark"] as const)("V74 · AGENDA_DAY_ROLES: edge 3:1 on the page and the card, number 4.5:1, mark 3:1, never the divider, %s", (scheme) => {
+    const palette = colors[scheme];
+    for (const [kind, look] of Object.entries(AGENDA_DAY_ROLES) as [string, { edge: keyof typeof palette; ground: keyof typeof palette; ink: keyof typeof palette; mark?: keyof typeof palette }][]) {
+      expect(look.edge, `${kind} is never outlined with the decorative divider`).not.toBe("border");
+      for (const ground of ["canvas", "surface"] as const) expect(contrastRatio(palette[look.edge], palette[ground]), `${scheme} ${kind} edge on ${ground}`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(palette[look.ink], palette[look.ground]), `${scheme} ${kind} number`).toBeGreaterThanOrEqual(4.5);
+      if (look.mark) expect(contrastRatio(palette[look.mark], palette[look.ground]), `${scheme} ${kind} mark`).toBeGreaterThanOrEqual(3);
+    }
+    expect(Object.keys(AGENDA_DAY_ROLES).sort()).toEqual(["blocked", "free", "full"]);
+  });
+
+  it.each(["light", "dark"] as const)("V74 · dayLook paints the roles of AGENDA_DAY_ROLES; every sample stands apart from the page at 3:1 (WCAG 1.4.11), %s", (scheme) => {
     const palette = colors[scheme];
     for (const kind of ["free", "blocked", "full"] as const) {
-      const look = agendaDayTokens[kind];
+      const look = AGENDA_DAY_ROLES[kind];
       const { cell, text, mark } = dayLook(kind, palette) as { cell: { borderColor: string; backgroundColor: string }; text: { color: string }; mark: { backgroundColor: string } };
       expect(cell, kind).toMatchObject({ borderColor: palette[look.edge], backgroundColor: palette[look.ground] });
       expect(text.color, kind).toBe(palette[look.ink]);
