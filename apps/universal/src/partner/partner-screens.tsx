@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@rsvp/api-client";
 import { spacing, radius } from "@rsvp/design-tokens";
 import { isFutureDate, isValidPhone, quoteSchema, toMinor } from "@rsvp/forms";
 import { formatMinor } from "@rsvp/i18n";
 import {
-  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
+  agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, messageLocaleOf, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useCelebrationBySlug, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
 import { ActionDock, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
@@ -14,7 +14,9 @@ import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
 import { currentQuoteOrigin, readMarketplaceOrigin } from "../guest/marketplace-origin";
-import { partnerRedirectUrl } from "../platform/partner-link";
+import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
+import { ProviderWhatsappPicker, usePartnerOpen, type ProviderWhatsappTarget } from "../messages/provider-contact";
+import { partnerRedirectUrl, type PartnerMessageChoice } from "../platform/partner-link";
 import { PlaceView } from "../platform/place-view";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { PhoneField } from "../platform/phone-field";
@@ -28,15 +30,21 @@ import { PhoneField } from "../platform/phone-field";
  */
 
 const SURFACE = "APP";
-const open = (url: string): void => { void Linking.openURL(url); };
 const base = (slug: string): string => `/p/${encodeURIComponent(slug)}`;
 
 /** The contact through the redirector; null for a listing id the redirector does not accept (shown without the button). */
-function contactUrl(listingId: string, destination: string): string | null {
-  // Came from «Proveedores para mi evento»: the lead counts as that tab's (surface and the celebration's own public id; never a guest or a link).
+function contactUrl(listingId: string, destination: string, locale: string, message: PartnerMessageChoice = {}): string | null {
+  // Came from «Proveedores para mi evento»: the lead counts as that tab's (surface and the celebration's own public id and slug, so /r names the
+  // celebration in the WhatsApp message; never a guest or a link).
   const origin = readMarketplaceOrigin();
-  try { return partnerRedirectUrl(listingId, origin ? { destination, surface: "CELEBRATION_SITE", celebrationId: origin.celebrationId } : { destination, surface: SURFACE }); } catch { return null; }
+  const context = origin
+    ? { surface: "CELEBRATION_SITE", celebrationId: origin.celebrationId, ...(origin.slug ? { celebrationSlug: origin.slug } : {}), ...(origin.eventType ? { eventType: origin.eventType } : {}) }
+    : { surface: SURFACE };
+  try { return partnerRedirectUrl(listingId, { destination, locale, ...context, ...(destination === "WHATSAPP" ? message : {}) }); } catch { return null; }
 }
+
+/** A text of the public celebration content, when it is one. */
+const contentText = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
 
 function Page({ children, testID, actions }: { readonly children: ReactNode; readonly testID: string; /** The one primary action, fixed at the bottom of the screen. */ readonly actions?: ReactNode }): ReactNode {
   const s = useSearchStyles();
@@ -105,17 +113,44 @@ function Money({ card }: { readonly card: Pick<DirectoryCard, "priceFrom"> }): R
   return card.priceFrom ? <Text style={[s.lead, { color: s.palette.text, fontVariant: ["tabular-nums"] }]}>{t("directory.priceFrom", { price: formatMinor(card.priceFrom.amountMinor, card.priceFrom.currency, locale) })}</Text> : null;
 }
 
-/** REQ-F25-05: the platform disclaimer always precedes the contact buttons, and every button goes through /r/. */
-function Contact({ partner, listingId, destinations }: { readonly partner: Partner; readonly listingId: string; readonly destinations: readonly string[] }): ReactNode {
+/**
+ * REQ-F25-05: the platform disclaimer always precedes the contact buttons, and every button goes through /r/.
+ * W5-2: «Escribir por WhatsApp» first opens the message picker (the provider's messages or DOne's, the final text in the reader's language), then
+ * /r with the chosen `template`; on the microsite's home (no `offer`) the case is PROVIDER_INBOUND_GENERAL. A refused opening is shown (W5-5).
+ */
+function Contact({ partner, listingId, destinations, offer }: { readonly partner: Partner; readonly listingId: string; readonly destinations: readonly string[]; /** The offer of `/p/{slug}/catalogo/{sku}`; absent on the home. */ readonly offer?: DirectoryCard }): ReactNode {
   const t = useT();
   const s = useSearchStyles();
-  const urls = destinations.map((destination) => ({ destination, url: contactUrl(listingId, destination) })).filter((entry): entry is { destination: string; url: string } => Boolean(entry.url));
+  const locale = useLocale();
+  const client = useApiClient();
+  const origin = readMarketplaceOrigin();
+  // The public facts /r reads from the celebration's slug (only when the person came from that celebration's marketplace tab).
+  const page = useCelebrationBySlug<PublicCelebrationView>(client, origin?.slug ?? "").data;
+  const { open, error } = usePartnerOpen("contact");
+  const [writing, setWriting] = useState(false);
+  const message: PartnerMessageChoice = offer ? {} : { messageCase: "PROVIDER_INBOUND_GENERAL" };
+  const usable = destinations.filter((destination) => contactUrl(listingId, destination, locale) !== null);
+  const press = (destination: string): void => {
+    if (destination !== "WHATSAPP") { const url = contactUrl(listingId, destination, locale); if (url) void open(url); return; }
+    setWriting(true);
+  };
+  // Built on every render, so the celebration's public facts that arrive after the tap still reach the preview.
+  const whatsapp: ProviderWhatsappTarget | null = writing ? {
+    provider: { slug: partner.slug }, providerName: partner.name, listingId, ...(offer ? {} : { messageCase: "PROVIDER_INBOUND_GENERAL" as const }),
+    preview: {
+      ...(offer ? { offer: { title: offer.name, priceMinor: offer.priceFrom?.amountMinor, currency: offer.priceFrom?.currency } } : {}),
+      celebration: page ? { title: contentText(page.content?.["title"]), eventDate: contentText(page.content?.["eventDate"]), timeZone: page.timeZone } : undefined
+    },
+    link: (template) => contactUrl(listingId, "WHATSAPP", locale, { ...message, template }) ?? ""
+  } : null;
   return (
     <View style={{ gap: spacing[3] }} testID="partner-contact">
       <Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("partner.contact")}</Text>
       <Text style={s.lead} testID="partner-disclaimer"><Text style={{ fontWeight: "700" }}>{t("partner.fineprint")}.</Text> {t("partner.disclaimer", { name: partner.name })}</Text>
-      {urls.length ? urls.map(({ destination, url }) => <ActionButton key={destination} icon="arrow" variant="secondary" label={t(`partner.destination.${destination}`, { name: partner.name })} onPress={() => open(url)} testID={`contact-${destination}`} />)
+      {usable.length ? usable.map((destination) => <ActionButton key={destination} icon="arrow" variant="secondary" label={t(`partner.destination.${destination}`, { name: partner.name })} onPress={() => press(destination)} testID={`contact-${destination}`} />)
         : <Text role="status" style={s.lead}>{t("partner.noContact")}</Text>}
+      {error}
+      <ProviderWhatsappPicker target={whatsapp} locale={messageLocaleOf(locale)} onClose={() => setWriting(false)} />
     </View>
   );
 }
@@ -255,7 +290,7 @@ export function OfferScreen({ slug, sku, onNavigate }: { readonly slug: string; 
             <ActionButton icon="arrow" label={t("detail.quote")} onPress={() => onNavigate(`${base(slug)}/cotizar?l=${encodeURIComponent(listing.listingId)}`)} testID="offer-quote" />
             <ActionButton icon="calendar" variant="secondary" label={t("detail.agenda")} onPress={() => onNavigate(`${base(slug)}/agenda`)} testID="offer-agenda" />
           </View>
-          <Contact partner={partner} listingId={listing.listingId} destinations={destinations} />
+          <Contact partner={partner} listingId={listing.listingId} destinations={destinations} offer={listing} />
         </Page>
       );
     }}</WithPartner>

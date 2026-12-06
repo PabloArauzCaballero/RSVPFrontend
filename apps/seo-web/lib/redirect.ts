@@ -43,6 +43,16 @@ const GIFT_CONTEXT: Readonly<Record<string, RegExp>> = {
   quantity: /^[1-9][0-9]{0,5}$/
 };
 /**
+ * W5-4 (Provider Catalog 3.19.0): the message the visitor picked. `template` is `done:<library id>` or `own:<uuid>` (at most 120 characters): it picks
+ * among stored texts and never carries text. `messageCase` is one of the inbound cases (the contract's `ContactTemplates.messageCase`; a test compares
+ * the list with the vendored spec). The backend ignores any other value and uses the default, so a malformed one is dropped here: never a 422, never text.
+ */
+export const INBOUND_MESSAGE_CASES = ["PROVIDER_INBOUND_PRODUCT", "PROVIDER_INBOUND_SERVICE", "PROVIDER_INBOUND_GENERAL"] as const;
+const MESSAGE_CONTEXT: Readonly<Record<string, (value: string) => boolean>> = {
+  template: (value) => /^(?:done:[a-z0-9.]{1,115}|own:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value),
+  messageCase: (value) => (INBOUND_MESSAGE_CASES as readonly string[]).includes(value)
+};
+/**
  * Provider Catalog (feat/regalos-r6a-leads-v2, server.ts GET /r/:lid) rejects with 422 INVALID_LEAD_CONTEXT only a `ctx` longer than this; any other
  * value it cannot verify is ignored (the click is billed as a visitor's). The same code is shared by sessionId, surface, celebrationId, guestId, country,
  * city and referrer, so a 422 is not evidence of a bad `ctx` and the call is NOT retried: the oversized `ctx` is filtered here, before calling.
@@ -132,6 +142,10 @@ export async function resolveRedirect(request: RedirectRequest): Promise<Redirec
   for (const [key, shape] of Object.entries(GIFT_CONTEXT)) {
     const value = request.searchParams.get(key);
     if (value && shape.test(value)) upstream.searchParams.set(key, value);
+  }
+  for (const [key, valid] of Object.entries(MESSAGE_CONTEXT)) {
+    const value = request.searchParams.get(key);
+    if (value && valid(value)) upstream.searchParams.set(key, value);
   }
   if (ctx) upstream.searchParams.set("ctx", ctx);
 

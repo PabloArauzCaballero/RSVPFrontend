@@ -61,7 +61,7 @@ describe("R5 · units: «Faltan 8 de 12» and reserving 2 of 12", () => {
     fireEvent.click(row.getByTestId(`units-${ID}-more`));
     fireEvent.click(row.getByTestId(`units-${ID}-more`));
     expect(row.getByTestId(`units-${ID}-value`).textContent).toBe("3 unidades");
-    const whatsapp = await row.findByRole("link", { name: "Pedir por WhatsApp" });
+    const whatsapp = await row.findByRole("link", { name: "Abrir WhatsApp" });
     const store = row.getByRole("link", { name: "Ver en la tienda" });
     for (const [anchor, destination] of [[store, "PRODUCT_PAGE"], [whatsapp, "WHATSAPP"]] as const) {
       expect(new URL(anchor.getAttribute("href")!, "https://done.example").pathname).toBe(`/r/${LISTING}`);
@@ -137,7 +137,7 @@ describe("R5 · units: «Faltan 8 de 12» and reserving 2 of 12", () => {
     expect(await row.findByText("Reservaste 2 unidades")).toBeTruthy();
     expect(row.queryByTestId(`reserve-${ID}`)).toBeNull();
     expect(row.queryByTestId(`units-${ID}`)).toBeNull();
-    const whatsapp = await row.findByRole("link", { name: "Pedir por WhatsApp" });
+    const whatsapp = await row.findByRole("link", { name: "Abrir WhatsApp" });
     const store = row.getByRole("link", { name: "Ver en la tienda" });
     expect(partnerQuery(whatsapp)).toMatchObject({ destination: "WHATSAPP", quantity: "2", giftItemId: ID, variant: VARIANT });
     expect(partnerQuery(store)).toMatchObject({ destination: "PRODUCT_PAGE", quantity: "2" });
@@ -145,7 +145,7 @@ describe("R5 · units: «Faltan 8 de 12» and reserving 2 of 12", () => {
     items = [gift({ quantity: 3, unitsLeft: 0, status: "PENDING_REVIEW" })]; mineItems = []; stub(); renderList();
     const full = within(await rowOf());
     expect(full.queryByTestId(`reserve-${ID}`)).toBeNull();
-    expect(full.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(full.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     expect(full.getByText("Esperando aprobación")).toBeTruthy();
   });
 
@@ -153,7 +153,7 @@ describe("R5 · units: «Faltan 8 de 12» and reserving 2 of 12", () => {
     items = [gift({ status: "COMMITTED", unitsLeft: 0, viewer: { reservationId: "r-1", role: "SOLE", status: "COMMITTED", units: 1 } })];
     mineItems = [{ id: "r-1", itemId: ID, status: "COMMITTED", units: 1, role: "SOLE" }]; stub(); renderList();
     const row = within(await rowOf());
-    expect(partnerQuery(await row.findByRole("link", { name: "Pedir por WhatsApp" }))).toMatchObject({ quantity: "1" });
+    expect(partnerQuery(await row.findByRole("link", { name: "Abrir WhatsApp" }))).toMatchObject({ quantity: "1" });
     expect(row.getByText("Tu reserva")).toBeTruthy();
   });
 
@@ -181,7 +181,7 @@ describe("R5 · coordinated contribution («Entre varios»)", () => {
     const row = within(await rowOf());
     expect(row.getByTestId(`gift-badge-${ID}`).textContent).toBe("Entre varios");
     expect(row.getByTestId(`gift-group-${ID}`).textContent).toBe("Todavía nadie se sumó");
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     fireEvent.click(row.getByRole("button", { name: "Coordinar este regalo: Vajilla" }));
     expect(screen.getByTestId("reserve-group-note").textContent).toContain("Quien se anota primero lo coordina");
     expect(screen.queryByTestId(`units-${ID}`)).toBeNull();
@@ -198,7 +198,7 @@ describe("R5 · coordinated contribution («Entre varios»)", () => {
     expect(row.getByTestId(`gift-group-${ID}`).textContent).toBe("3 personas aportan");
     expect(row.queryByTestId(`gift-names-${ID}`)).toBeNull();
     expect(row.queryByText(/Ana/)).toBeNull();
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     expect(row.queryByRole("link", { name: "Ver en la tienda" })).toBeNull();
     fireEvent.click(row.getByRole("button", { name: "Sumarme a Vajilla" }));
     expect(screen.getByTestId("reserve-group-note").textContent).toContain("Te sumas a la compra de otra persona");
@@ -215,7 +215,7 @@ describe("R5 · coordinated contribution («Entre varios»)", () => {
     expect(row.getByText("Tú coordinas este regalo")).toBeTruthy();
     expect(row.getByTestId(`gift-names-${ID}`).textContent).toBe("Se sumaron: Ana");
     expect(row.getByTestId(`gift-group-${ID}`).textContent).toBe("2 personas aportan");
-    const whatsapp = await row.findByRole("link", { name: "Pedir por WhatsApp" });
+    const whatsapp = await row.findByRole("link", { name: "Abrir WhatsApp" });
     expect(partnerQuery(whatsapp)).toMatchObject({ destination: "WHATSAPP", quantity: "2", giftItemId: ID });
     expect(row.queryByTestId(`gift-coordinator-${ID}`)).toBeNull();
   });
@@ -225,7 +225,7 @@ describe("R5 · coordinated contribution («Entre varios»)", () => {
     mineItems = [{ id: "r-1", itemId: ID, status: "PENDING_REVIEW", units: 0, role: "CONTRIBUTOR" }]; stub(); renderList();
     const row = within(await rowOf());
     expect(await row.findByText("Te sumaste a este regalo")).toBeTruthy();
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     const leave = row.getByRole("button", { name: "Salirme del regalo Vajilla" });
     expect(leave.textContent).toBe("Salirme del regalo");
   });
@@ -248,7 +248,7 @@ describe("R5 · «¿Compraste?» when the guest comes back", () => {
 
   /** jsdom cannot navigate: cancel the default AFTER React's handler ran (a listener on the document bubbles later than React's root listener). */
   const stopNavigation = () => document.addEventListener("click", (event) => event.preventDefault(), { once: true });
-  const leaveAndCome = async (row: ReturnType<typeof within>, name: "Pedir por WhatsApp" | "Ver en la tienda" = "Pedir por WhatsApp") => {
+  const leaveAndCome = async (row: ReturnType<typeof within>, name: "Abrir WhatsApp" | "Ver en la tienda" = "Abrir WhatsApp") => {
     const link = await row.findByRole("link", { name });
     stopNavigation();
     fireEvent.click(link);
@@ -276,7 +276,7 @@ describe("R5 · «¿Compraste?» when the guest comes back", () => {
   it("the attempt holds no personal data and nothing leaves the device", async () => {
     items = [gift()]; stub(); renderList();
     const row = within(await rowOf());
-    const link = await row.findByRole("link", { name: "Pedir por WhatsApp" });
+    const link = await row.findByRole("link", { name: "Abrir WhatsApp" });
     stopNavigation();
     const callsBefore = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
     fireEvent.click(link);
@@ -344,7 +344,7 @@ describe("R5 · «¿Compraste?» when the guest comes back", () => {
       const row = within(await rowOf());
       await leaveAndCome(row);
       expect(screen.queryByTestId(`gift-prompt-${ID}`)).toBeNull();
-      expect(row.getByRole("link", { name: "Pedir por WhatsApp" })).toBeTruthy();
+      expect(row.getByRole("link", { name: "Abrir WhatsApp" })).toBeTruthy();
     } finally { getItem.mockRestore(); setItem.mockRestore(); }
   });
 });
@@ -419,10 +419,10 @@ describe("R6b · the type of event travels in the partner link", () => {
     items = [gift({ quantity: 1, unitsLeft: 1, variantCode: VARIANT })]; stub();
     render(<GiftExperience slug="ana-luis" celebrationId={CELEBRATION} celebrationTitle="Ana y Luis" locale="es-BO" eventType="BABY_SHOWER" />);
     const row = within(await rowOf());
-    for (const name of ["Pedir por WhatsApp", "Ver en la tienda"]) expect(partnerQuery(await row.findByRole("link", { name }))).toMatchObject({ eventType: "BABY_SHOWER", celebrationId: CELEBRATION });
+    for (const name of ["Abrir WhatsApp", "Ver en la tienda"]) expect(partnerQuery(await row.findByRole("link", { name }))).toMatchObject({ eventType: "BABY_SHOWER", celebrationId: CELEBRATION });
     cleanup();
     stub(); renderList();
-    expect(partnerQuery(await within(await rowOf()).findByRole("link", { name: "Pedir por WhatsApp" }))).not.toHaveProperty("eventType");
+    expect(partnerQuery(await within(await rowOf()).findByRole("link", { name: "Abrir WhatsApp" }))).not.toHaveProperty("eventType");
   });
 });
 
@@ -470,7 +470,7 @@ describe("R5 B1/M1/M2 · closed list: the purchase prompt never dead-ends and th
     await screen.findByTestId("gift-list-closed");
     expect(row.queryByTestId(`units-${ID}`)).toBeNull();
     expect(row.queryByTestId(`reserve-${ID}`)).toBeNull();
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     expect(row.queryByRole("link", { name: "Ver en la tienda" })).toBeNull();
   });
 
@@ -479,7 +479,7 @@ describe("R5 B1/M1/M2 · closed list: the purchase prompt never dead-ends and th
     mineItems = [{ id: "r-1", itemId: ID, status: "PENDING_REVIEW", role: "SOLE", units: 2 }];
     stub(); renderList();
     const row = within(await rowOf());
-    expect(await row.findByRole("link", { name: "Pedir por WhatsApp" })).toBeTruthy();
+    expect(await row.findByRole("link", { name: "Abrir WhatsApp" })).toBeTruthy();
     expect(row.getByRole("button", { name: "Cancelar mi reserva de Vajilla" })).toBeTruthy();
     expect(row.queryByTestId(`units-${ID}`)).toBeNull();
   });

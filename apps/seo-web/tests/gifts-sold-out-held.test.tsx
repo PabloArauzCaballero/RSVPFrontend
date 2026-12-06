@@ -57,11 +57,11 @@ describe("public site · a reserved gift whose product ran out", () => {
     expect(row.getByTestId("my-reservation")).toBeTruthy();
     expect(row.getByRole("button", { name: /Cancelar mi reserva/ })).toBeTruthy();
     expect(row.queryByRole("link", { name: "Ver en la tienda" })).toBeNull();
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     expect(row.queryByRole("button", { name: /Reservar/ })).toBeNull();
     // The gift that is fine keeps both links and shows no notice.
     const fine = within(await rowOf(OTHER, "Torta"));
-    expect(await fine.findByRole("link", { name: "Pedir por WhatsApp" })).toBeTruthy();
+    expect(await fine.findByRole("link", { name: "Abrir WhatsApp" })).toBeTruthy();
     expect(fine.queryByTestId(`gift-soldout-${OTHER}`)).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe("public site · a reserved gift whose product ran out", () => {
     const row = within(await rowOf(ID, "Vajilla"));
     expect((await row.findByTestId(`gift-soldout-${ID}`)).textContent).toContain("ya no se puede comprar");
     expect(row.queryByTestId("my-reservation")).toBeNull();
-    expect(row.queryByRole("link", { name: "Pedir por WhatsApp" })).toBeNull();
+    expect(row.queryByRole("link", { name: "Abrir WhatsApp" })).toBeNull();
     expect(document.body.textContent).not.toMatch(/Se agotó|suspendido/);
   });
 

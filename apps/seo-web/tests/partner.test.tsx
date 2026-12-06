@@ -67,10 +67,11 @@ describe("F25 · partner microsite /p/{slug}", () => {
     expect(disclaimer).not.toBeNull();
     expect(disclaimer!.compareDocumentPosition(first!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const hrefs = [...document.querySelectorAll(".partner-actions a")].map((a) => a.getAttribute("href")).filter((href) => !href?.startsWith("/p/"));
+    // W5-1: every contact carries the visitor's language; WhatsApp (inside its disclosure) asks /r for the card's message (no specific offer).
     expect(hrefs).toEqual([
-      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=WHATSAPP&surface=PUBLIC_SITE",
-      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=PHONE&surface=PUBLIC_SITE",
-      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=EMAIL&surface=PUBLIC_SITE"
+      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=WHATSAPP&surface=PUBLIC_SITE&locale=es-BO&messageCase=PROVIDER_INBOUND_GENERAL",
+      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=PHONE&surface=PUBLIC_SITE&locale=es-BO",
+      "/r/7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11?destination=EMAIL&surface=PUBLIC_SITE&locale=es-BO"
     ]);
     expect([...document.querySelectorAll("a")].filter((a) => /^(https?:|tel:|mailto:|wa\.me)/.test(a.getAttribute("href") ?? ""))).toEqual([]);
   });

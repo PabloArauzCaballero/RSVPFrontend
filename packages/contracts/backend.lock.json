@@ -3,7 +3,7 @@
   "repository": "PabloArauzCaballero/RSVPBackend",
   "path": "packages/contracts-openapi/specs",
   "ref": "ab4c7f0ba7b064a688f522c2638468c02f90837e",
-  "refName": "ab4c7f0b",
+  "refName": "ab4c7f0ba7b064a688f522c2638468c02f90837e",
   "specs": {
     "celebration": {
       "version": "1.15.1",
