@@ -78,6 +78,22 @@ export interface ServerFlow {
   readonly labels: { readonly checking: string; readonly confirmed: string; readonly failed: string; readonly retry: string };
 }
 
+/**
+ * Who opens WhatsApp when the person taps «Abrir WhatsApp». There are two extension points on purpose, because they need different inputs:
+ * - `server.open` (W6, flow b) needs the `PickerSelection` (the template ref and, if edited, the template with its `{variables}`): the
+ *   backend renders the text with the guest's personal link and builds the link, so the client never has the final text to hand over.
+ * - `opener` (W5, flow a) needs the final text: it opens `/r/{listingId}` with the text the preview shows (the provider's number never
+ *   reaches the client).
+ * One callback cannot serve both without handing one of them the wrong input. Precedence, when both are passed: `server` with a selection
+ * wins; without a selection, `opener`; with neither, the `wa.me` link built here (flows a and c of W1). Fixed by `w6-picker-open-route.test.tsx`.
+ */
+export type OpenRoute = "server" | "opener" | "local";
+
+export function openRoute({ server, selection, opener }: { readonly server?: ServerFlow | undefined; readonly selection?: PickerSelection | undefined; readonly opener?: MessagePickerProps["opener"] }): OpenRoute {
+  if (server && selection) return "server";
+  if (opener) return "opener";
+  return "local";
+}
 
 export function MessagePicker({ visible, onClose, messageCase, choices, defaultRef, values, phoneE164, recipientName, editable = false, state = "ready", onRetryLoad, onResult, server, opener, ownHeading, previewNote, fallbackNotes, testID = "message-picker" }: MessagePickerProps): ReactNode {
   const t = useT();
@@ -118,10 +134,12 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
     if (!selected || problem || busy) return;
     setBusy(true);
     const phone = phoneE164 !== null && isWhatsappPhone(phoneE164) ? phoneE164 : null;
+    // The precedence (server with a selection > opener > local wa.me) and why there are two extension points: see `openRoute`.
     // An invalid recipient is a caller's error: it fails visibly with the text to copy, never a link to a wrong chat.
-    const outcome: WhatsappOpenResult = server && selection
+    const route = openRoute({ server, selection, opener });
+    const outcome: WhatsappOpenResult = route === "server" && server && selection
       ? await server.open(selection)
-      : opener
+      : route === "opener" && opener
       ? await opener(finalText, selected)
       : phoneE164 !== null && phone === null
         ? { outcome: "failed", text: finalText, phoneE164: null }

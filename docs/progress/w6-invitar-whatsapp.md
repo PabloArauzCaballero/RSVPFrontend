@@ -1,6 +1,6 @@
 # W6 FE · Anfitrión → invitados por WhatsApp (plan WhatsApp 04-12, issue #296)
 
-Rama `feat/w6-invitar-whatsapp`, desde `origin/chore/deploy-contabo-coolify` `cda68b49`. IDs **W6-1 a W6-7**. Dependencias fusionadas: W1 FE (#301), FE #289 (V-T), W3 BE (BE #235, merge `d6d938f7`, guest-rsvp 1.16.0), P1 (#300) y P2 (#302). **P4 (#304) sigue abierto**: este carril toca `guest-detail-screen.tsx` y `guest-list-screen.tsx`, que P4 también cambia; cuando P4 entre se trae la oficial con `git merge` (sin rebase). FE #297 (privacidad, W-legal) se fusiona junto con W6.
+Rama `feat/w6-invitar-whatsapp`, desde `origin/chore/deploy-contabo-coolify` `cda68b49`. IDs **W6-1 a W6-7**. Dependencias fusionadas: W1 FE (#301), FE #289 (V-T), W3 BE (BE #235, merge `d6d938f7`, guest-rsvp 1.16.0), P1 (#300), P2 (#302), P4 (#304, traído con `git merge` en `59061e25`) y W5 (#306, traído por el integrador con `git merge` en `bdfac751`). Después, el integrador regeneró en macOS 10 referencias visuales (`3c7ad8c4`). Falta W4 (#305): **orden W4 → W6 (+ FE #297)**; cuando W4 entre, el integrador trae la oficial a esta rama con `git merge` y resuelve `packages/i18n/src/server.ts` y `packages/testing/src/contract-mock.ts`. FE #297 (privacidad, W-legal) se fusiona junto con W6.
 
 Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide 24.18.1). **Sin Docker** en esta sesión.
 
@@ -12,7 +12,7 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 - **W6-4** · Publicar: «Compartir por WhatsApp» (`https://wa.me/?text=` título + enlace público) junto a copiar; si no abre, el respaldo con el texto para copiar.
 - **W6-5** · Invitado → anfitrión: junto al `tel:` (solo si `hostContact.phone` está publicado con consentimiento y es E.164), «Escribir por WhatsApp» con la plantilla `GUEST_TO_HOST` de DOne en el idioma del invitado. App: `openWhatsapp` con respaldo. seo-web: enlace en pestaña nueva con `rel="noopener noreferrer"` y `referrerpolicy="no-referrer"` (la URL de la página puede llevar la credencial del invitado, PF-1).
 - **W6-6** · «Invitación: abierto en WhatsApp el …» (fecha en la zona de la celebración) en la lista y el detalle, desde `whatsappStatus`. Nunca «Enviado» (PF-2; una prueba recorre el namespace en los tres idiomas).
-- **W6-7** · `packages/contracts` regenerado con `generate --ref d6d938f7` (solo cambia guest-rsvp 1.15.1 → 1.16.0) y simulador `contract-mock` de las rutas nuevas de guest-rsvp, con el núcleo compartido **inyectado** (no copiado).
+- **W6-7** · Contratos: desde el merge `bdfac751` la rama usa la copia de la oficial (`backend.lock.json` en RSVPBackend `ab4c7f0b`, que ya trae guest-rsvp 1.16.0 de W3); este PR ya no cambia `packages/contracts`. Simulador `contract-mock` de las rutas nuevas de guest-rsvp, con el núcleo compartido **inyectado** (no copiado).
 
 ## REQ → cambio → prueba → resultado
 
@@ -30,7 +30,7 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 
 ## Evidencia visual
 
-`docs/progress/evidence/w6-invitar-whatsapp/` (corrida del 06-12 sobre la corrección del VEREDICTO 6bcdfb6): **86 capturas** del arnés (deviceScaleFactor 2, `reducedMotion: reduce`), Chromium 1243 de Linux:
+`docs/progress/evidence/w6-invitar-whatsapp/` (corrida del 06-12 sobre la corrección del VEREDICTO 3c7ad8c, es decir, **después** del merge `bdfac751` con W5; la cambiaron 12 capturas y `axe-report.json`): **86 capturas** del arnés (deviceScaleFactor 2, `reducedMotion: reduce`), Chromium 1243 de Linux:
 - 390×844 claro y oscuro, es-BO y en-US: detalle, selector, edición, «Comprobando…» (`picker-checking`, guest-rsvp lento), pestaña bloqueada (`blocked`), «Abierto en WhatsApp», estado «abierto el …», sin teléfono, no publicada, lista, selector de la cola, «Siguiente», resumen, «Mis mensajes», editor, Publicar («Compartir por WhatsApp») y su respaldo;
 - invitado → anfitrión en la app en es-BO, en-US y pt-BR, claro y oscuro;
 - 360×740, 768×1024 y 1280×800 de la lista y de «Mis mensajes» (es-BO, claro y oscuro).
@@ -39,7 +39,7 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 
 `web/`: **8 capturas** de la RSVP pública de seo-web (W6-5) sobre el **build de producción** (`next build` exit 0) contra el fixture (`scripts/fixture-api.mjs` + `tests/w6-visual/fixture.mjs`, que publica un teléfono de ejemplo): es-BO, en-US y pt-BR a 390×844 claro y oscuro, y es-BO a 360×740. `web/axe-report.json`: 0 críticos o serios, enlace dentro de la pantalla, 44 px de alto, `target="_blank"`, `rel="noopener noreferrer"` y `referrerpolicy="no-referrer"`. Es un fixture: prueba la presentación, no el backend.
 
-- **Referencias de la puerta visual de macOS:** no se regeneraron (son de macOS y solo se regeneran en macOS). Las pantallas cambiadas que tienen referencia (`host-invitados*`, detalle, publicar, RSVP cerrado) están en los pasos para el Mac.
+- **Referencias de la puerta visual de macOS:** las regeneró el integrador en el Mac en `3c7ad8c4`: 10 capturas de `host-invitados*` y `host-publicar*` (claro y oscuro; 390, 768 y 1440). Las revisó a ojo: solo cambian los botones de WhatsApp de la lista, la pestaña «Mis mensajes» y «Compartir por WhatsApp» al publicar. Puerta en macOS sobre `bdfac751`: 201 pasan, 11 fallan (las 10 esperadas y `host-editor-galeria` 768, intermitente: sola pasa 3 de 3); tras regenerar, `-g "host-(invitados|publicar)"` 16/16 dos veces. En la nube no se regenera ninguna.
 - **Movimiento:** sin animación nueva. Las hojas son las de W1 (`OverlayEnter`, respeta «Reducir movimiento»). Foco al volver de WhatsApp en «Siguiente» (probado).
 - **Colores:** solo tokens de DOne; icono `share` monocromo junto a la palabra «WhatsApp».
 
@@ -50,10 +50,11 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 3. **`opened` al volver.** Se informa `…/opened` cuando la persona vuelve a DOne (o toca «Siguiente»/«Terminar»/«Cerrar» después de abrir, por si un navegador de escritorio no ocultó la pestaña). Nunca antes de que el sistema tome el enlace y nunca como «enviado».
 4. **Privacidad:** la respuesta de `links` y la vista previa no van a ninguna caché persistente (`gcTime: 0`, solo estado del componente) y ninguna clave de consulta lleva texto, teléfono ni URL (un texto editado va como largo + hash FNV-1a). Nada se registra.
 5. **«Mis mensajes» no va en el menú ⋯**: la prueba de la reorganización fija ese menú; la entrada es un enlace discreto junto a las acciones de WhatsApp.
+6. **Dos puntos de extensión para abrir en `MessagePicker`: `server.open` (W6) y `opener` (W5).** No se unificaron porque necesitan entradas distintas: `server.open` recibe la `PickerSelection` (la plantilla elegida y, si se editó, la plantilla con sus `{variables}`), porque el texto final con el enlace personal lo arma guest-rsvp y el cliente no lo tiene; `opener` recibe el texto final que muestra la vista previa y abre `/r/{listingId}`. Una sola prop obligaría a pasarle a uno de los dos lo que no le sirve. **Precedencia** (función `openRoute`, junto a la cadena): si llegan las dos props, gana `server` cuando hay selección; sin selección, `opener`; sin ninguna, el `wa.me` local de W1. La fija `test/w6-picker-open-route.test.tsx` (6 pruebas: la función pura y el selector con las dos props, solo `opener` y ninguna); con el orden invertido fallan 2.
 
-## Archivos fuera de §3.2 (se pide aceptación en #296)
+## Archivos fuera de §3.2 (aceptados por el integrador en [#296 · 7450657688](https://github.com/PabloArauzCaballero/RSVPFrontend/issues/296#issuecomment-7450657688))
 
-- `apps/universal/src/messages/message-picker.tsx` (W1): prop opcional `server` (decisión 1).
+- `apps/universal/src/messages/message-picker.tsx` (W1): prop opcional `server` (decisión 1), combinada con `opener` de W5 (decisión 6).
 - `apps/universal/src/host/{routes.ts,screens.ts}` y `apps/universal/src/platform/loading-profiles.ts`: una línea cada uno para registrar `/invitados/mensajes` en la zona perezosa del anfitrión (regla M13; sin eso falla `test/lazy-zones.test.tsx`).
 - `packages/query-hooks/src/guest/index.ts`: dos `export *` de los archivos nuevos.
 - `apps/universal/src/platform/whatsapp.ts` (W1, corrección del 06-12): la función nueva `reserveWhatsapp`, aditiva; `openWhatsapp` no cambia (las pruebas de W1 siguen verdes). Va junto a `openWhatsapp` porque es la misma responsabilidad (la única forma en que la app abre WhatsApp).
@@ -80,6 +81,15 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 | No bloqueantes | — | «Terminar» de la hoja informa `opened` como el del resumen; «Saltar» también en el último invitado; mientras se escribe una edición, «Comprobando…» y «Abrir WhatsApp» apagado (antes se veía el texto confirmado anterior y se podía abrir). | Tres pruebas nuevas en la cola y la de axe del selector. |
 
 **Fallan sin la corrección:** con los ocho archivos de código e i18n devueltos a `6bcdfb6`, `w6-whatsapp.test.tsx` + `w6-whatsapp.native.test.tsx` dan `12 failed | 12 passed (24)`.
+
+## Corrección del VEREDICTO 3c7ad8c: NO LISTO (06-12, correctora del integrador)
+
+| Punto | Qué se hizo | Prueba o fuente |
+| --- | --- | --- |
+| 1 · aceptación de archivos fuera de §3.2 y del desvío de la `Idempotency-Key` | Ya resuelto: el integrador aceptó los 6 archivos y el desvío por escrito. | [#296 · 7450657688](https://github.com/PabloArauzCaballero/RSVPFrontend/issues/296#issuecomment-7450657688) |
+| 2 · el cuerpo y este registro describían `b45c8eb0` | Este registro y el cuerpo describen la cabeza actual: merge `bdfac751` con W5, 10 referencias de macOS en `3c7ad8c4`, contratos de la oficial (`ab4c7f0b`), reversión sin cambio de contratos. El arnés `w6-visual` se volvió a correr sobre el código después del merge. | 86 capturas, 0 fallos, nada fuera de la pantalla, axe 0 serios o críticos. |
+| 3 · dos puntos de extensión sin motivo escrito | `openRoute` en `message-picker.tsx` con el motivo en un comentario; decisión 6. | `test/w6-picker-open-route.test.tsx`: 6 pasan; con el orden invertido, 2 fallan. |
+| 4 · choque con W4 (#305) | No se resuelve aquí: lo resuelve el integrador cuando W4 entre. Orden: **W4 → W6 (+ FE #297)**. | `git merge-tree` del veredicto. |
 
 ## No verificado (pasos para Claude en el Mac, en el PR)
 
