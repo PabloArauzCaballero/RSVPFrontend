@@ -5,6 +5,7 @@ import { radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, PressFeedback, SkeletonList, fonts, useColors, type ChipTone } from "@rsvp/ui";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import type { ProjectionFreshness, RsvpStatus } from "@rsvp/query-hooks";
+import { useAccessibilityHint } from "../../platform/a11y-hint";
 import { useLocale, useT } from "../../platform/providers";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, ErrorNotice, Notice, useStyles, type ScreenBack } from "../ui";
@@ -162,16 +163,20 @@ const NARROW = 480;
 /**
  * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer drops under the name so long names keep their width.
  * `select` (a checkbox) and `footer` (the e-mail line with its own buttons) sit OUTSIDE the press target: a button inside a button is invalid on web and unreliable for screen readers.
+ * The row has NO `accessibilityLabel`: its name is its own visible text (name, detail, answer), so it always contains what is on screen
+ * (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`; W6-10) and voice control reaches it by the words shown. What a press
+ * does (`hint`: open the guest, or pick them) is said after the name: `accessibilityHint` on iOS/Android, `aria-describedby` on the web.
  */
-export function GuestRow({ name, detail, status, label, onPress, extra, select, footer }: { readonly name: string; readonly detail?: string; readonly status: RsvpStatus; readonly label: string; readonly onPress: () => void; readonly extra?: ReactNode; readonly select?: ReactNode; readonly footer?: ReactNode }): ReactNode {
+export function GuestRow({ name, detail, status, hint, onPress, extra, select, footer }: { readonly name: string; readonly detail?: string; readonly status: RsvpStatus; /** What a press does, without the name (it is already the row's name). */ readonly hint: string; readonly onPress: () => void; readonly extra?: ReactNode; readonly select?: ReactNode; readonly footer?: ReactNode }): ReactNode {
   const styles = useStyles();
+  const described = useAccessibilityHint(hint);
   const narrow = useWindowDimensions().width < NARROW;
   // On a phone the row loses 8 px on each side and a footer sits right under the name, not after a full row of padding (M2).
   const inset = select ? spacing[2] : narrow ? spacing[4] : spacing[6];
   const avatar = narrow ? 40 : 44;
   const gap = narrow ? spacing[3] : spacing[4];
   const main = (
-    <PressFeedback accessibilityLabel={label} onPress={onPress} hoverTint>
+    <PressFeedback {...described.props} onPress={onPress} hoverTint>
       <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: spacing[4], paddingBottom: footer ? spacing[1] : spacing[4], paddingHorizontal: inset }}>
         <Avatar name={name} size={avatar} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
@@ -184,13 +189,14 @@ export function GuestRow({ name, detail, status, label, onPress, extra, select, 
       </View>
     </PressFeedback>
   );
-  if (!select && !footer) return main;
+  if (!select && !footer) return <>{main}{described.node}</>;
   return (
     <View>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: select ? spacing[3] : 0 }}>
         {select}
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{main}</View>
       </View>
+      {described.node}
       {footer ? <View style={{ paddingLeft: (select ? spacing[3] + MIN_TOUCH + spacing[2] : inset) + avatar + gap, paddingRight: narrow ? spacing[4] : spacing[6] }}>{footer}</View> : null}
     </View>
   );

@@ -1,0 +1,8 @@
+1ae611e13f1b25dc antes/w6-list-en-US-dark-390x844.png
+1ae611e13f1b25dc despues/w6-list-en-US-dark-390x844.png
+f65634afe63ffb22 antes/w6-list-en-US-light-390x844.png
+f65634afe63ffb22 despues/w6-list-en-US-light-390x844.png
+edf277bc5ae87687 antes/w6-list-es-BO-dark-390x844.png
+edf277bc5ae87687 despues/w6-list-es-BO-dark-390x844.png
+161733d8635c8337 antes/w6-list-es-BO-light-390x844.png
+161733d8635c8337 despues/w6-list-es-BO-light-390x844.png

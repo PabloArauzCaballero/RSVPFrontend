@@ -94,19 +94,19 @@ try {
   record("F17", "REQ-F17-01/04/06", "summary numbers equal the read model's, freshness lag is shown, open requests come from openCompanionRequests");
 
   step("F16 · C19 lista, C20 alta, C21 importación, C22 grupos, C23 detalle");
-  await capture("F16", "C19-lista", `/invitados${c}`, (page) => page.getByLabel("Abrir a Marta Quispe").waitFor());
+  await capture("F16", "C19-lista", `/invitados${c}`, (page) => page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor());
   { const { page, context } = await open(360, `/invitados${c}`);
-    await page.getByLabel("Abrir a Marta Quispe").waitFor();
+    await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
     await page.getByTestId("guest-search").fill("carla");
-    await page.getByLabel("Abrir a Marta Quispe").waitFor({ state: "detached" });
-    await page.getByLabel("Abrir a Carla Vega").waitFor();
+    await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /^Carla Vega(\s|$)/ }).waitFor();
     await shot("F16", "C19-busqueda", 360, page);
     await page.getByTestId("guest-search").fill("zzzz");
     await page.getByText(/No encontramos a nadie con esa búsqueda/).waitFor();
     await shot("F16", "C19-vacio-filtrado", 360, page);
     await context.close(); }
   { const { page, context } = await open(1280, `/invitados${c}`);
-    await page.getByLabel("Abrir a Marta Quispe").waitFor();
+    await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
     await page.getByRole("button", { name: "Siguiente" }).click();
     await page.getByTestId("page-range").filter({ hasText: "51–" }).waitFor().catch(() => undefined);
     await context.close(); }

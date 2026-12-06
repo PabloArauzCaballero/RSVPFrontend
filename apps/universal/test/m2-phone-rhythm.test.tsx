@@ -9,7 +9,7 @@ import { TextAction } from "../src/host/guests/parts";
 import { PublishScreen } from "../src/host/publish-checklist";
 import { useCompact, useStyles } from "../src/host/ui";
 import { resetSecureStore } from "./stubs/expo-secure-store";
-import { baseHandlers, CELEBRATION, contractClient, fakeClient, renderApp } from "./support";
+import { baseHandlers, CELEBRATION, contractClient, fakeClient, renderApp, guestRowName } from "./support";
 
 /** M2 · the host screens on a phone: one card rhythm, finger-sized text actions, and layouts that wrap instead of cutting words. */
 
@@ -94,7 +94,7 @@ describe("M2 · Invitados: filtros que no se cortan", () => {
     mock.addGuest({ name: "Ana Pérez", status: "CONFIRMED" });
     const { client } = contractClient(mock);
     renderApp(<GuestListScreen celebrationId={mock.celebrationId} onNavigate={vi.fn()} />, client);
-    await screen.findByLabelText("Abrir a Ana Pérez");
+    await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     expect(css("guest-filters").flexDirection).toBe("column");
     expect(css("guest-filters").flexBasis).toBe("100%");
     setWidth(1280);

@@ -119,7 +119,7 @@ async function targetSizes(page, selector, name) {
 }
 async function ready(page) {
   page.on("pageerror", (error) => console.error("PAGEERROR", String(error).slice(0, 300)));
-  try { await page.getByLabel("Abrir a Marta Quispe").waitFor({ timeout: 20_000 }); }
+  try { await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor({ timeout: 20_000 }); }
   catch (error) { console.error("PAGE TEXT:", (await page.locator("body").innerText()).slice(0, 800)); await page.screenshot({ path: "/tmp/claude-0/e2e-fail.png" }); throw error; }
 }
 
@@ -145,7 +145,7 @@ try {
     assert.equal(await page.getByTestId(`email-resend-${guests[6].id}`).count(), 0, "no Resend button during the cooldown");
     await noOverflow(page, `lista-${width}`);
     await targetSizes(page, '[data-testid^="email-send-"], [data-testid^="email-resend-"], [data-testid^="email-retry-"]', `lista-${width}`);
-    await page.getByLabel(/Abrir a Rosa Condori/).hover().catch(() => undefined); // the hover tint must not cut the e-mail line under the row
+    await page.getByRole("button", { name: /^Rosa Condori(\s|$)/ }).hover().catch(() => undefined); // the hover tint must not cut the e-mail line under the row
     await shot("01-lista-estados", width, page);
     if (width === 1280) await axe(page, "lista-1280");
     if (width === 360) await axe(page, "lista-360");

@@ -16,7 +16,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   email: {
     action: "Send by email", actionMore: "Send the invitation by email", chooseTitle: "Who do you send the invitation to?", chooseIntro: "It reaches them by email with your invitation's design and their personal link. You will see a summary before anything is sent.",
     all: "To everyone", allHint: "To every guest who has an email.", pending: "To those who have not replied", pendingHint: "Only to guests who have not answered yet.", oneByOne: "One by one", oneByOneHint: "Pick in your list who gets it.", close: "Close",
-    select: { start: "Pick who to send to", row: "Pick {{name}}", noEmail: "{{name}} has no email", count_one: "{{count}} picked", count_other: "{{count}} picked", none: "Pick who gets the invitation.", review: "Review and send", cancel: "Cancel selection", region: "Selection to send by email" },
+    select: { start: "Pick who to send to", row: "Pick {{name}}", rowHint: "Picks or unpicks this guest for sending", noEmail: "{{name}} has no email", count_one: "{{count}} picked", count_other: "{{count}} picked", none: "Pick who gets the invitation.", review: "Review and send", cancel: "Cancel selection", region: "Selection to send by email" },
     row: { send: "Send", resend: "Resend", retry: "Try again", sendTo: "Send the invitation to {{name}}", resendTo: "Resend the invitation to {{name}}", retryTo: "Try sending to {{name}} again", noEmail: "No email", unknown: "Sending status not available right now.", lastSent: "Last sent: {{date}}", sentTimes_one: "{{count}} send", sentTimes_other: "{{count}} sends" },
     why: { wait: "You can resend in {{time}}.", BOUNCED: "Their email bounced and will not be used again from here. Give them their personal link another way, for example WhatsApp.", UNSUBSCRIBED: "They unsubscribed: they will not get more emails.", QUEUED: "Already queued.", noEmail: "Add their email to send them the invitation." },
     wait: { s: "{{count}} s", min: "{{count}} min", h: "{{count}} h" },
@@ -71,7 +71,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     title: "Who is coming", intro: "Your guest list, with each reply next to the name.", totalGuests_one: "{{count}} guest", totalGuests_other: "{{count}} guests", search: "Search by name or email", filterLabel: "Filter by reply", all: "All",
     emptyTitle: "Here you will see who is coming", empty: "Add the first people and send them their link. Their replies show up here.", appearing: "Appearing…", emptyFilteredTitle: "No matches", emptyFiltered: "We could not find anyone with that search. Try another name or email.",
     add: "Add guest", import: "Import CSV", groups: "Groups", page: "Showing {{from}}–{{to}} of {{total}}", prev: "Previous", next: "Next",
-    companions: "Companions allowed: {{count}}", open: "Open {{name}}", retry: "Try again", settings: "Guest settings", groupFilter: "Filter by group", allGroups: "All groups"
+    companions: "Companions allowed: {{count}}", openHint: "Opens this guest's details and answer", retry: "Try again", settings: "Guest settings", groupFilter: "Filter by group", allGroups: "All groups"
   },
   form: {
     title: "Add guest", intro: "An email or a phone number is enough.", name: "Name", email: "Email", emailHelp: "Optional if you enter a phone. With an email you can send them the invitation from your list.", companions: "Companions allowed", companionsHelp: "How many more people they can bring without asking for approval.",

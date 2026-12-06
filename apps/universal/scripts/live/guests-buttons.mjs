@@ -192,7 +192,7 @@ async function list() {
     await open(); const reads = track(page, isCall("GET", /\/guest-list/)); await button(page, "Actualizar").click(); await sleep(800); assert.ok(reads.count() >= 1); reads.stop();
   });
   await matrix.check(S, "fila de invitado", "VALIDO abre la ficha", async () => {
-    await open(); await tid(page, "guest-search").fill(`Live buscar${stamp}`); await page.getByRole("button", { name: new RegExp(`Abrir a Live buscar${stamp}`) }).first().click(); await page.waitForURL(/\/invitados\/[0-9a-f-]{36}/);
+    await open(); await tid(page, "guest-search").fill(`Live buscar${stamp}`); await page.getByRole("button", { name: new RegExp(`^Live buscar${stamp}(\\s|$)`) }).first().click(); await page.waitForURL(/\/invitados\/[0-9a-f-]{36}/);
   });
   await matrix.check(S, "usuario ajeno", "ERROR 403/404: otro usuario no ve la lista y no hay pantalla en blanco", async () => {
     const other = await session(browser, world.viewer.email); await go(other.page, "/invitados"); await sleep(1500); await noBlank(other.page, "foreign user");
@@ -394,9 +394,9 @@ async function report() {
     const declined = (await host("GET", `${G}/guest-list?status=DECLINED&limit=1`)).json.total; if (declined === 0) await text(page, /Nadie ha dado esa respuesta todavía/).waitFor(); return `GET DECLINED total=${declined}`;
   });
   await matrix.check(S, "lista del reporte", "ERROR 429 / 503 con reintento", async () => {
-    for (const [mode, expected] of [[429, /demasiadas solicitudes/], [503, /no está disponible/]]) { await page.route(/\/guest-list/, (route) => route.fulfill(problem(mode))); await go(page, "/rsvp/reporte"); await text(page, expected).waitFor(); await unrouteAll(); await button(page, "Reintentar").first().click(); await page.getByRole("button", { name: /^Abrir a / }).first().or(text(page, /Aquí aparecerán las respuestas/)).waitFor(); }
+    for (const [mode, expected] of [[429, /demasiadas solicitudes/], [503, /no está disponible/]]) { await page.route(/\/guest-list/, (route) => route.fulfill(problem(mode))); await go(page, "/rsvp/reporte"); await text(page, expected).waitFor(); await unrouteAll(); await button(page, "Reintentar").first().click(); await page.getByRole("listitem").getByRole("button").first().or(text(page, /Aquí aparecerán las respuestas/)).waitFor(); }
   });
-  await matrix.check(S, "ficha desde fila", "VALIDO", async () => { await open(); await page.getByRole("button", { name: /^Abrir a / }).first().click(); await page.waitForURL(/\/invitados\/[0-9a-f-]{36}/); });
+  await matrix.check(S, "ficha desde fila", "VALIDO", async () => { await open(); await page.getByRole("listitem").getByRole("button").first().click(); await page.waitForURL(/\/invitados\/[0-9a-f-]{36}/); });
 }
 
 /* -------------------------------------------------------------- requests */

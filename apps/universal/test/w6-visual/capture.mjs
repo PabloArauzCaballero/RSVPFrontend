@@ -2,16 +2,18 @@
 // mensajes», editor, guest → host, publish, «Comprobando…», a blocked tab) at 390×844 light and dark in es-BO and en-US, plus 360/768/1280
 // for the list and «Mis mensajes», with axe and a check that nothing pressable sits outside the screen,
 // into docs/progress/evidence/w6-invitar-whatsapp/. Test-only: run from apps/universal with
-//   node test/w6-visual/capture.mjs [--chromium /opt/pw-browsers/chromium]
+//   node test/w6-visual/capture.mjs [--chromium /opt/pw-browsers/chromium] [--out <dir>] [--scenes list,queue-picker]
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
-const out = fileURLToPath(new URL("../../../../docs/progress/evidence/w6-invitar-whatsapp/", import.meta.url));
-const flag = process.argv.indexOf("--chromium");
-const executablePath = flag === -1 ? undefined : process.argv[flag + 1];
+const arg = (name) => { const at = process.argv.indexOf(name); return at === -1 ? undefined : process.argv[at + 1]; };
+// --out <dir> writes elsewhere (e.g. a «before» run on the base branch); --scenes a,b runs only those scenes.
+const out = arg("--out") ? `${arg("--out").replace(/\/$/, "")}/` : fileURLToPath(new URL("../../../../docs/progress/evidence/w6-invitar-whatsapp/", import.meta.url));
+const only = arg("--scenes")?.split(",");
+const executablePath = arg("--chromium");
 const LOCALES = ["es-BO", "en-US"];
 const SCHEMES = ["light", "dark"];
 const leaveAndReturn = async (page) => page.evaluate(() => {
@@ -43,6 +45,12 @@ const SCENES = [
   { name: "publish-fallback", view: "publish", query: "&block=1", wait: "share-whatsapp", steps: async (page) => { await page.getByTestId("share-whatsapp").click(); await page.getByTestId("share-whatsapp-fallback-status").waitFor(); } }
 ];
 const SIZES = [[360, 740], [768, 1024], [1280, 800]];
+/**
+ * axe results already registered in bugs/catalogo (RSVPBackend, docs/bugs/CATALOGO.md). Each one names its row; remove it with the fix.
+ * W6-11: `SwitchRow` (packages/ui) names the switch with its label and shows the hint INSIDE the control, so the rule (which compares the
+ * whole visible text) flags «Mostrar en buscadores» although the name starts with the visible label. Older than W6; not a guest row.
+ */
+const KNOWN = [{ rule: "label-content-name-mismatch", testID: "search-indexing-switch", catalog: "W6-11" }];
 
 await mkdir(out, { recursive: true });
 const server = await createServer({ configFile: fileURLToPath(new URL("./vite.config.ts", import.meta.url)), server: { port: 4796, strictPort: true }, logLevel: "error" });
@@ -67,9 +75,16 @@ const shot = async (scene, locale, scheme, width, height) => {
       .map((node) => ({ node, box: node.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 0 && box.height > 0 && (box.left < -1 || box.right > window.innerWidth + 1))
       .map(({ node, box }) => `${node.getAttribute("data-testid") ?? node.textContent?.slice(0, 40)} [${Math.round(box.left)}, ${Math.round(box.right)}]`));
-    const axe = await new AxeBuilder({ page }).analyze();
-    const serious = axe.violations.filter((violation) => violation.impact === "critical" || violation.impact === "serious");
-    report.push({ name, scene: scene.name, locale, scheme, width, height, offscreen, violations: axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((node) => node.target.join(" ")) })), seriousOrCritical: serious.length, pageErrors: errors });
+    // `label-content-name-mismatch` (WCAG 2.5.3) is «experimental» in axe 4.x and off by default; on, it caught the guest rows (W6-10).
+    const axe = await new AxeBuilder({ page }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).analyze();
+    // A node already registered in bugs/catalogo is still reported (under `known`), but does not fail the run; anything else does.
+    // axe cuts attribute values in `node.html` at 20 characters, so the node's test id is read from the page through its selector.
+    const testIDs = new Map();
+    for (const node of axe.violations.flatMap((v) => v.nodes)) testIDs.set(node, await page.evaluate((selector) => document.querySelector(selector)?.getAttribute("data-testid") ?? null, node.target[0]));
+    const knownOf = (violation, node) => KNOWN.find((entry) => entry.rule === violation.id && testIDs.get(node) === entry.testID)?.catalog;
+    const known = axe.violations.flatMap((v) => v.nodes.filter((node) => knownOf(v, node)).map((node) => ({ id: v.id, impact: v.impact, catalog: knownOf(v, node), target: node.target.join(" ") })));
+    const serious = axe.violations.filter((violation) => (violation.impact === "critical" || violation.impact === "serious") && violation.nodes.some((node) => !knownOf(violation, node)));
+    report.push({ name, scene: scene.name, locale, scheme, width, height, offscreen, violations: axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((node) => node.target.join(" ")) })), known, seriousOrCritical: serious.length, pageErrors: errors });
   } catch (error) {
     report.push({ name, scene: scene.name, locale, scheme, width, height, failed: String(error).split("\n")[0], pageErrors: errors, seriousOrCritical: 0 });
   } finally {
@@ -77,7 +92,7 @@ const shot = async (scene, locale, scheme, width, height) => {
   }
 };
 try {
-  for (const scene of SCENES) for (const scheme of SCHEMES) for (const locale of scene.locales ?? LOCALES) {
+  for (const scene of SCENES.filter((entry) => !only || only.includes(entry.name))) for (const scheme of SCHEMES) for (const locale of scene.locales ?? LOCALES) {
     await shot(scene, locale, scheme, 390, 844);
     if (scene.sizes && locale === "es-BO") for (const [width, height] of SIZES) await shot(scene, locale, scheme, width, height);
   }

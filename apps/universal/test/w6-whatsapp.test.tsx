@@ -145,7 +145,8 @@ describe("W6 · i18n hostMessages", () => {
       const all = leaves((resources[locale] as unknown as Record<string, unknown>)["hostMessages"]).join("\n").toLowerCase();
       expect(all).not.toMatch(/\benviad[oa]s?\b|\bsent\b/u);
     }
-    expect(es("hostMessages.status.opened", { date: "x" })).toBe("Abierto en WhatsApp el x");
+    // The line the list and the detail show (`WhatsappStatusLine`; `lastCase` is required by guest-rsvp 1.16.0, so it always has a case).
+    expect(es("hostMessages.status.openedCase", { case: es("hostMessages.cases.HOST_INVITATION"), date: "x" })).toBe("Invitación: abierto en WhatsApp el x");
   });
 });
 
