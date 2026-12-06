@@ -200,6 +200,38 @@ describe("gallery and logo of the microsite", () => {
     expect(seen).toHaveLength(0);
   });
 
+  it("V64 · a photo the team's pipeline refuses says why (its rejectReason), never «Sin conexión»", async () => {
+    let done = false;
+    const { client } = fakeClient(handlers({
+      [`POST /providers/${PID}/media/uploads`]: () => ({ ...mediaItem("bad", "GALLERY", "PENDING_UPLOAD"), upload: { method: "PUT", url: "https://s3.test/up", headers: {}, expiresAt: "x" } }),
+      [`POST /providers/${PID}/media/bad/complete`]: () => { done = true; return mediaItem("bad", "GALLERY", "QUEUED"); },
+      [`GET /providers/${PID}/media`]: () => ({ items: done ? [mediaItem("bad", "GALLERY", "REJECTED", { rejectReason: "TOO_MANY_PIXELS" })] : [] }),
+      [`GET /providers/${PID}/media/bad`]: () => mediaItem("bad", "GALLERY", "REJECTED", { rejectReason: "TOO_MANY_PIXELS" })
+    }));
+    renderApp(<MicrositeScreen />, client, HOST);
+    drag("drop", await screen.findByTestId("microsite-GALLERY-zone"), [png("enorme.png")]);
+    const notice = await screen.findByTestId("sheet-error", undefined, { timeout: 8000 });
+    expect(notice.textContent).toMatch(/más de 60 megapíxeles/);
+    expect(document.body.textContent).not.toMatch(/Sin conexión/);
+  });
+
+  it("V77 · «Eliminar archivo» asks first; cancelling keeps the file and sends nothing", async () => {
+    const deleted: string[] = [];
+    const { client } = fakeClient(handlers({
+      [`GET /providers/${PID}/media`]: () => ({ items: [mediaItem("old", "GALLERY")] }),
+      [`DELETE /providers/${PID}/media/old`]: () => { deleted.push("old"); return null; }
+    }));
+    renderApp(<MicrositeScreen />, client, HOST);
+    fireEvent.click(within(await screen.findByTestId("microsite-media-unused")).getByTestId("microsite-media-delete-old"));
+    expect(await screen.findByText("¿Eliminar este archivo?")).toBeTruthy();
+    fireEvent.click(screen.getByText("Cancelar"));
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    expect(deleted).toEqual([]);
+    fireEvent.click(screen.getByTestId("microsite-media-delete-old"));
+    fireEvent.click(await screen.findByTestId("microsite-media-delete-confirm"));
+    await waitFor(() => expect(deleted).toEqual(["old"]));
+  });
+
   it("deleting an unused file that the saved profile still shows says to remove it first (409 MEDIA_IN_USE)", async () => {
     const { client } = fakeClient(handlers({
       [`GET /providers/${PID}/media`]: () => ({ items: [mediaItem("old", "GALLERY")] }),
@@ -208,6 +240,8 @@ describe("gallery and logo of the microsite", () => {
     renderApp(<MicrositeScreen />, client, HOST);
     const unused = await screen.findByTestId("microsite-media-unused");
     fireEvent.click(within(unused).getByTestId("microsite-media-delete-old"));
+    // V77 · the file is deleted only after the person confirms.
+    fireEvent.click(await screen.findByTestId("microsite-media-delete-confirm"));
     expect((await screen.findByTestId("sheet-error")).textContent).toMatch(/todavía usa esta foto/);
   });
 });

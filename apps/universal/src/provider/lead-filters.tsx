@@ -4,7 +4,8 @@ import { spacing } from "@rsvp/design-tokens";
 import { LEAD_DESTINATIONS, useOwnListings, type LeadDestination, type LeadFilters, type Provider } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { FilterSelect, useStyles } from "../host/ui";
-import { monthLabel, recentMonths, useDestinationLabel } from "./lead-report-view";
+import { monthLabel } from "@rsvp/i18n";
+import { recentMonths, useDestinationLabel } from "./lead-report-view";
 
 /** The «all» choice of a filter. Select values cannot be empty, so it has its own token. */
 const ALL = "__all__";

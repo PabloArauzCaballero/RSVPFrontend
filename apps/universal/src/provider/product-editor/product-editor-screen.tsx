@@ -14,7 +14,7 @@ import { formatMinor } from "@rsvp/i18n";
 import { parseMinor } from "../../host/gifts/money";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { portalRedirectUrl } from "../../platform/partner-link";
-import { ActionButton, EmptyState, Notice, ScreenActions, Section, SuccessNote, useStyles, type ScreenBack } from "../../host/ui";
+import { ActionButton, EmptyState, Notice, ScreenActions, Section, SuccessNote, useScreenActionsInHeader, useStyles, type ScreenBack } from "../../host/ui";
 import { PortalErrorNotice, PortalErrorState } from "../errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader } from "../frame";
 import { RowsSkeleton } from "../parts";
@@ -254,6 +254,9 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   })();
 
   const back = previousStep(step);
+  // Where the shell draws `ScreenActions` (its header from `ACTIONS_IN_HEADER`), «Atrás» sits beside them and covers nothing.
+  const backInHeader = useScreenActionsInHeader();
+  const backButton = !creating && back ? <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" /> : null;
   return (
     <View style={{ gap: spacing[5] }}>
       {showCopyNote ? <SuccessNote message={t("portal.product.summary.duplicated")} /> : null}
@@ -269,6 +272,10 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
           <>
             {versionLost ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="sheet-no-version"><Text style={styles.body}>{t("portal.product.errors.noVersion")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.product.actions.reload")} onPress={() => { setVersionLost(false); reload(); }} testID="sheet-reload" /></View></Notice> : null}
             {ideasFailed ? <Notice kind="error"><View style={{ gap: spacing[2] }} testID="ideas-load-error"><Text style={styles.body}>{t("portal.product.errors.ideasLoad")}</Text><ActionButton icon="refresh" variant="secondary" label={t("portal.errors.retry")} onPress={() => save("basic")} testID="ideas-load-retry" /></View></Notice> : null}
+            {/* V63 · on a phone the fixed bar holds ONE button: with «Atrás» stacked under it, the bar and the tab bar covered all but two lines of
+                the step at 375×667 and with large text. There «Atrás» reads at the end of the step, in the flow; in the wide header it stays beside
+                «Guardar y seguir». Leaving a new sheet is the header's way back to Ofertas. */}
+            {backButton && !backInHeader ? <View style={{ alignItems: "flex-start" }}>{backButton}</View> : null}
             <SheetErrorNotice error={create.error ?? patch.error ?? duplicate.error} onReload={reload} onRetry={() => { if (duplicate.error && !create.error && !patch.error) duplicateNow(); else if (step !== "photos") save(step); else if (failedOrder) reorder(failedOrder); }} />
             <ScreenActions label={t("common.actions")} ground="surface">
               {step === "photos" ? (
@@ -276,10 +283,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
               ) : (
                 <ActionButton icon="arrow" label={creating ? (create.isPending ? t("portal.product.actions.creating") : t("portal.product.actions.create")) : patch.isPending ? t("portal.product.actions.saving") : t("portal.product.actions.next")} busy={create.isPending || patch.isPending} disabled={busy} onPress={() => save(step)} testID="step-next" />
               )}
-              {/* Leaving a new sheet is the header's way back to Ofertas; the bar keeps one primary and, from step two, «Atrás». */}
-              {!creating && back ? (
-                <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" />
-              ) : null}
+              {backInHeader ? backButton : null}
             </ScreenActions>
           </>
         )}

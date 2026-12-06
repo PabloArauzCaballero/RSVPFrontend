@@ -89,6 +89,18 @@ describe("Agenda empty states: a month with nothing to pick says why and what to
   });
 });
 
+describe("V69 · the public agenda names the zone as the portal does: one readable name, never the IANA id", () => {
+  for (const [locale, sentence] of [["es-BO", "Los días libres siguen la zona del proveedor: hora de Bolivia."], ["en-US", "Free days follow the vendor's time zone: Bolivia Time."]] as const) {
+    it(locale, async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => json(200, { providerId: PID, timeZone: "America/La_Paz", month: "2027-02", days })));
+      render(<Agenda slug="dulce-sol" providerId={PID} providerName="Dulce Sol" timeZone="America/La_Paz" locale={locale} initialMonth="2027-02" />);
+      await screen.findByTestId("agenda-grid");
+      expect(document.body.textContent).toContain(sentence);
+      expect(document.body.textContent).not.toMatch(/America\/La_Paz|hora de hora|Bolivia Time time/);
+    });
+  }
+});
+
 describe("REQ-F26-01/02 · quote cart and sent confirmation", () => {
   const offers = [{ listingId: LISTING, title: "Torta", priceFrom: { amountMinor: 45000, currency: "BOB" }, fulfillment: { responsible: "PROVIDER", coverageZones: ["la-paz"], leadTimeDays: 3 } }];
   const cart = () => render(<QuoteCart slug="dulce-sol" providerId={PID} providerName="Dulce Sol" timeZone="America/La_Paz" offers={offers} preselected={LISTING} locale="es-BO" today="2026-11-05" cities={[{ slug: "la-paz", name: "La Paz" }, { slug: "sucre", name: "Sucre" }]} />);

@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Platform, Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useColors } from "@rsvp/ui";
 import {
@@ -10,8 +10,8 @@ import { useApiClient, useLocale, useT } from "../platform/providers";
 import { pickImage } from "../platform/pick-image";
 import { FileDropArea, supportsFileDrop, type DragState } from "../platform/file-drop";
 import { toPickedDrop } from "../platform/pick-media";
-import { ActionButton, Field, Notice, useStyles } from "../host/ui";
-import { SheetErrorNotice } from "./product-editor/sheet-errors";
+import { ActionButton, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
+import { PhotoRejectedError, SheetErrorNotice } from "./product-editor/sheet-errors";
 
 const THUMB = 72;
 /** What the profile shows: the gallery (in order) and the logo. The photos are uploaded files named by id; the server derives their address. */
@@ -54,7 +54,7 @@ function UploadZone({ providerId, purpose, room, onReady }: { readonly providerI
       try {
         const photo = await upload.mutateAsync({ file: item.file, contentType: item.type, purpose, idempotencyKey: newIdempotencyKey(), onStage: setStage });
         if (photo?.status === "READY") onReady(photo);
-        else if (photo?.status === "REJECTED") setProblem(new Error(photo.rejectReason ?? "REJECTED"));
+        else if (photo?.status === "REJECTED") setProblem(new PhotoRejectedError(photo.rejectReason));
       } catch (error) { setProblem(error); }
       finally { setStage(null); }
     }
@@ -116,11 +116,15 @@ export function MicrositePhotos({ providerId, pictures, onChange }: { readonly p
     return text.trim() ? { ...rest, alt: { ...(_before ?? {}), [locale]: text } } : { ...rest, ...(Object.keys(_before ?? {}).filter((key) => key !== locale).length ? { alt: Object.fromEntries(Object.entries(_before ?? {}).filter(([key]) => key !== locale)) } : {}) };
   }) }));
   const urlOf = (id: string): string | undefined => items.find((item) => item.id === id)?.renditions?.card.url;
+  /** V77 · deleting an uploaded file cannot be undone: it is asked first, like every other destructive action of the portal. */
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   return (
     <View style={{ gap: spacing[4] }} testID="microsite-photos">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.microsite.photos.title")}</Text>
       <Text style={styles.muted}>{t("portal.microsite.photos.intro")}</Text>
+      {/* V80 · only a browser can send the HEIC original; the app's picker converts it. */}
+      {Platform.OS === "web" ? <Text style={styles.muted} testID="microsite-heic-web">{t("portal.product.photos.heicWeb")}</Text> : null}
 
       <Text style={styles.label}>{t("portal.microsite.photos.LOGO.title")}</Text>
       {pictures.logo ? (
@@ -137,9 +141,10 @@ export function MicrositePhotos({ providerId, pictures, onChange }: { readonly p
         <View role="list" aria-label={t("portal.microsite.photos.GALLERY.title")}>
           {pictures.gallery.map((entry, index) => (
             <View key={entry.mediaId} role="listitem" style={{ gap: spacing[2], paddingVertical: spacing[2], borderTopWidth: index === 0 ? 0 : 1, borderTopColor: palette.border }} testID={`microsite-photo-${entry.mediaId}`}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[3] }}>
+              {/* V77 · with large text the button goes under the picture instead of squeezing the name into a column of single letters. */}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
                 <Thumb url={urlOf(entry.mediaId) ?? entry.url} name={entry.alt?.[locale] || t("portal.product.photos.photo", { n: index + 1 })} />
-                <Text style={[styles.body, { flex: 1 }]}>{t("portal.product.photos.photo", { n: index + 1 })}</Text>
+                <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 96, minWidth: 96 }]}>{t("portal.product.photos.photo", { n: index + 1 })}</Text>
                 <ActionButton variant="secondary" icon="trash" label={t("portal.microsite.photos.GALLERY.remove", { n: index + 1 })} onPress={() => onChange((current) => ({ ...current, gallery: current.gallery.filter((other) => other.mediaId !== entry.mediaId) }))} testID={`microsite-photo-remove-${entry.mediaId}`} />
               </View>
               <Field label={t("portal.microsite.photos.GALLERY.alt", { n: index + 1 })} help={t("portal.microsite.photos.GALLERY.altHelp")} value={entry.alt?.[locale] ?? ""} onChange={(text) => describe(entry.mediaId, text)} maxLength={200} testID={`microsite-photo-alt-${entry.mediaId}`} />
@@ -159,12 +164,14 @@ export function MicrositePhotos({ providerId, pictures, onChange }: { readonly p
               {photo.purpose === "GALLERY"
                 ? <ActionButton variant="secondary" icon="plus" label={t("portal.microsite.photos.GALLERY.use")} disabled={galleryRoom <= 0} onPress={() => addToGallery(photo)} />
                 : <ActionButton variant="secondary" icon="plus" label={t("portal.microsite.photos.LOGO.use")} onPress={() => useAsLogo(photo)} />}
-              <ActionButton variant="secondary" icon="trash" label={t("portal.microsite.photos.delete")} busy={remove.isPending && remove.variables === photo.id} disabled={remove.isPending} onPress={() => remove.mutate(photo.id)} testID={`microsite-media-delete-${photo.id}`} />
+              <ActionButton variant="secondary" icon="trash" label={t("portal.microsite.photos.delete")} busy={remove.isPending && remove.variables === photo.id} disabled={remove.isPending} onPress={() => setDeleting(photo.id)} testID={`microsite-media-delete-${photo.id}`} />
             </View>
           ))}
         </View>
       ) : null}
       <SheetErrorNotice error={remove.error} />
+      <ConfirmDialog visible={deleting !== null} danger title={t("portal.microsite.photos.deleteTitle")} body={t("portal.microsite.photos.deleteBody")} confirmLabel={t("portal.microsite.photos.deleteConfirm")} confirmTestID="microsite-media-delete-confirm"
+        onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) remove.mutate(deleting); setDeleting(null); }} />
       {media.isError ? <Notice kind="error">{t("portal.microsite.photos.loadFailed")}</Notice> : null}
     </View>
   );

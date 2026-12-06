@@ -29,7 +29,10 @@ export interface Partner {
   readonly address?: string;
   /** The exact point of the public address, when the partner marked it (`address.latitude/longitude` of the microsite); never a link. */
   readonly point?: { readonly lat: number; readonly lng: number };
+  /** The hours as lines of es-BO text (the public site prints them as they are). A screen that speaks another language reads `businessHours` with `hoursLines(…, locale)`. */
   readonly hours: readonly string[];
+  /** V70 · the business hours as the catalogue sent them (contract `BusinessHours`), so each surface names the days in its own language. */
+  readonly businessHours?: unknown;
   readonly coverage: readonly string[];
   /** Listing that carries the contact buttons; every destination is reached via /r/{listingId}. */
   readonly primaryListingId: string;
@@ -79,7 +82,14 @@ export function uniqueZones(zones: readonly string[]): string[] {
   return [...seen.values()];
 }
 
-const DAYS_ES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
+/** 2023-01-01 was a Sunday: day N of the catalogue (0 = Sunday) is that date plus N. */
+const SUNDAY = Date.UTC(2023, 0, 1);
+const DAY_MS = 86_400_000;
+/** V70 · the short name of a day of the week in the reader's language («Lun», «Mon»), capitalised as a label. */
+export function weekdayShort(day: number, locale: string): string {
+  const name = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(SUNDAY + day * DAY_MS));
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+}
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
@@ -87,7 +97,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
  * (`{ weekly: [{ weekdays: [1,2,3], opens: "09:00", closes: "18:00" }], note? }`), not a list: one line per row ("Lun, Mar, Mié 09:00-18:00")
  * and the note last. Anything else (absent, a list of lines from an older mock, malformed rows) never throws: it gives what can be read.
  */
-export function hoursLines(value: unknown): readonly string[] {
+export function hoursLines(value: unknown, locale = "es-BO"): readonly string[] {
   if (Array.isArray(value)) return value.filter((line): line is string => typeof line === "string" && line.trim() !== "");
   if (!value || typeof value !== "object") return [];
   const { weekly, note } = value as { weekly?: unknown; note?: unknown };
@@ -95,7 +105,7 @@ export function hoursLines(value: unknown): readonly string[] {
     if (!row || typeof row !== "object") return [];
     const { weekdays, opens, closes } = row as { weekdays?: unknown; opens?: unknown; closes?: unknown };
     if (typeof opens !== "string" || typeof closes !== "string" || !TIME.test(opens) || !TIME.test(closes) || !Array.isArray(weekdays)) return [];
-    const days = [...new Set(weekdays.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b).map((day) => DAYS_ES[day]);
+    const days = [...new Set(weekdays.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b).map((day) => weekdayShort(day, locale));
     return days.length ? [`${days.join(", ")} ${opens}-${closes}`] : [];
   }) : [];
   return [...rows, ...(typeof note === "string" && note.trim() ? [note.trim()] : [])];
@@ -121,6 +131,7 @@ export function partnerFromListings(slug: string, cards: readonly DirectoryCard[
     ...(addressText(head.address) ? { address: addressText(head.address) } : {}),
     ...(addressPoint(head.address) ? { point: addressPoint(head.address) as { lat: number; lng: number } } : {}),
     hours: hoursLines(head.hours),
+    ...(head.hours ? { businessHours: head.hours } : {}),
     coverage: uniqueZones(own.flatMap((card) => [...(card.coverage ?? []), ...(card.fulfillment?.coverageZones ?? [])])),
     ...(own.find((card) => card.providerId)?.providerId ? { providerId: own.find((card) => card.providerId)?.providerId as string } : {}),
     primaryListingId: withContact.listingId,
