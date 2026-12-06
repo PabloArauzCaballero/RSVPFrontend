@@ -35,6 +35,8 @@ export const HOST_ROUTES = {
   organizations: "/organizaciones",
   invitations: "/invitaciones",
   guestSettings: "/invitados/ajustes",
+  /** W6-3 · «Mis mensajes»: the host's WhatsApp templates (per account), reached from Invitados. */
+  guestMessages: "/invitados/mensajes",
   profile: "/perfil",
   profileDetails: "/perfil/datos",
   profilePassword: "/perfil/contrasena",

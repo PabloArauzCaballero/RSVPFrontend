@@ -12,6 +12,7 @@ export { TranslationEditorScreen } from "./translation-editor";
 export { SummaryScreen } from "./guests/summary-screen";
 export { GuestDetailScreen } from "./guests/guest-detail-screen";
 export { GuestSettingsScreen } from "./guests/settings-screen";
+export { HostMessagesScreen } from "./guests/messages-screen";
 export { GroupsScreen } from "./guests/groups-screen";
 export { ImportGuestsScreen } from "./guests/import-screen";
 export { GuestListScreen } from "./guests/guest-list-screen";

@@ -18,6 +18,9 @@ import { Row, RowList } from "./gifts/offer-row";
 import { isEmailVerificationRequired } from "@rsvp/auth";
 import { useEmailGate } from "./email-verification";
 import { ActionButton, Celebrate, CheckMark, ConfirmDialog, Field, Notice, OverflowMenu, useStyles } from "./ui";
+import { limitText, whatsappLink } from "@rsvp/forms/whatsapp";
+import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
+import { WhatsappFallback } from "../platform/whatsapp-fallback";
 
 /** C16 · What is still missing (from the event type, via the API), publish and unpublish with confirmation, share. */
 
@@ -89,6 +92,14 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
     const actions = { publish: { kind: "publish" as const }, unpublish: { kind: "unpublish" as const, reason: reason.trim() || null }, archive: { kind: "archive" as const } };
     // The account's e-mail may have been verified differently than the session knows: the structured 403 opens the code sheet and, once verified, tries again.
     once((release) => action.mutate({ target: celebration, action: actions[kind] }, { onSettled: release, onError: (error) => { gate.intercept(error, () => run(kind)); } }));
+  };
+  // W6-4 · «Compartir por WhatsApp»: `wa.me/?text=` without a number (the host picks the chat), the title and the public link. Opening is
+  // never «sent» (PF-2); a refusal shows the text to copy.
+  const [whatsapp, setWhatsapp] = useState<WhatsappOpenResult | null>(null);
+  const shareText = limitText([title, url].filter(Boolean).join(" "));
+  const shareOnWhatsapp = async (): Promise<void> => {
+    const result = await openWhatsapp(whatsappLink({ phone: null, text: shareText }), { phoneE164: null, text: shareText });
+    setWhatsapp(result.outcome === "failed" ? result : null);
   };
   const share = async (): Promise<void> => {
     const clipboard = Platform.OS === "web" ? globalThis.navigator?.clipboard : undefined;
@@ -192,6 +203,8 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
                   <Text selectable style={[styles.body, { fontWeight: "500" }]} accessibilityLabel={t("host.publish.link")}>{url}</Text>
                 </View>
                 {copied ? <Notice kind="success">{t("host.publish.copied")}</Notice> : null}
+                <View style={{ alignSelf: "flex-start" }}><ActionButton icon="share" variant="secondary" label={t("hostMessages.publish.share")} accessibilityLabel={`${t("hostMessages.publish.share")}. ${t("hostMessages.publish.shareHint")}`} onPress={() => { void shareOnWhatsapp(); }} testID="share-whatsapp" /></View>
+                <WhatsappFallback visible={whatsapp !== null} onClose={() => setWhatsapp(null)} outcome="failed" text={shareText} phoneE164={null} onRetry={() => { void shareOnWhatsapp(); }} testID="share-whatsapp-fallback" />
               </View>
             </View>
           ) : null}

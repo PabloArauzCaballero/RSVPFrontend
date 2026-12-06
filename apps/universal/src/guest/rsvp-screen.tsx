@@ -22,6 +22,9 @@ import { useGuestLocale } from "./guest-language";
 import { useSingleFlightGate } from "../platform/single-flight";
 import { copyText } from "../platform/clipboard";
 import { saveGiftCredential } from "./gift-credential";
+import { guestToHostMessage } from "@rsvp/query-hooks";
+import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
+import { WhatsappFallback } from "../platform/whatsapp-fallback";
 
 /**
  * The guest's whole journey in one place (F21-04, mode Persuade): the invitation on the cover, the answer under it
@@ -107,16 +110,30 @@ function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
   );
 }
 
-/** "Who to write to": the published `hostContact` (only with the hosts' consent) plus the host names. */
-function HostContactLines({ hosts, contact }: { readonly hosts: readonly string[]; readonly contact?: HostContact | undefined }): ReactNode {
+/** "Who to write to": the published `hostContact` (only with the hosts' consent) plus the host names, and W6-5's WhatsApp to the host. */
+function HostContactLines({ hosts, contact, title }: { readonly hosts: readonly string[]; readonly contact?: HostContact | undefined; readonly title: string }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const locale = useGuestLocale();
+  const whatsapp = guestToHostMessage(contact?.phone, title, locale);
+  const [fallback, setFallback] = useState<WhatsappOpenResult | null>(null);
+  const writeOnWhatsapp = async (): Promise<void> => {
+    if (!whatsapp) return;
+    const result = await openWhatsapp(whatsapp.url, { phoneE164: whatsapp.phoneE164, text: whatsapp.text });
+    setFallback(result.outcome === "failed" ? result : null);
+  };
+  const names = hosts.length ? hostList(hosts, locale) : "";
   return (
     <View style={{ gap: spacing[1], alignItems: "center" }}>
       <Text style={[styles.body, { textAlign: "center" }]}>{hosts.length ? t("rsvp.invite.contact", { hosts: hostList(hosts, locale) }) : t("rsvp.invite.contactGeneric")}</Text>
       {contact?.email ? <Text testID="host-contact-email" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => { void Linking.openURL(`mailto:${contact.email}`); }}>{t("rsvp.invite.contactEmail")} {contact.email}</Text> : null}
       {contact?.phone ? <Text testID="host-contact-phone" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => { void Linking.openURL(`tel:${contact.phone}`); }}>{t("rsvp.invite.contactPhone")} {contact.phone}</Text> : null}
+      {whatsapp ? (
+        <View style={{ alignSelf: "stretch", alignItems: "center", paddingTop: spacing[2] }}>
+          <ActionButton icon="share" variant="secondary" label={t("hostMessages.guestToHost.action")} accessibilityLabel={names ? t("hostMessages.guestToHost.actionFor", { hosts: names }) : t("hostMessages.guestToHost.action")} onPress={() => { void writeOnWhatsapp(); }} testID="host-contact-whatsapp" />
+        </View>
+      ) : null}
+      {fallback ? <WhatsappFallback visible onClose={() => setFallback(null)} outcome="failed" text={fallback.text} phoneE164={fallback.phoneE164 ?? null} onRetry={() => { void writeOnWhatsapp(); }} testID="host-contact-whatsapp-fallback" /> : null}
     </View>
   );
 }
@@ -132,7 +149,7 @@ function Closed({ info, state, cover, hosts, contact, children }: { readonly inf
   const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, zone: timeZoneName(timeZone, locale) }) : t("rsvp.invite.closedGeneric");
   return (
     <LinkState illustration="deadlineClosed" frame={cover} title={t("rsvp.invite.closedTitle")} body={`${lead} ${t("rsvp.invite.closedHelp")}`}>
-      <HostContactLines hosts={hosts} contact={contact} />
+      <HostContactLines hosts={hosts} contact={contact} title={cover.heading ?? ""} />
       {state && state.status !== "PENDING" ? <View style={{ alignSelf: "stretch", gap: spacing[2], marginTop: spacing[3] }}><Text style={styles.muted}>{t("rsvp.invite.yourAnswer")}</Text><AnswerSummary state={state} /></View> : null}
       {children}
     </LinkState>
@@ -319,7 +336,7 @@ function RestrictedNotice({ cover, hosts, contact }: { readonly cover: GuestFram
   const t = useT();
   return (
     <LinkState illustration="noAccess" frame={cover} title={t("rsvp.invite.open.restrictedTitle")} body={t("rsvp.invite.open.restrictedBody")}>
-      <HostContactLines hosts={hosts} contact={contact} />
+      <HostContactLines hosts={hosts} contact={contact} title={cover.heading ?? ""} />
     </LinkState>
   );
 }
