@@ -21,6 +21,10 @@ describe("L5 · /privacidad and /terminos on the public site", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Si eres proveedor" })).toBeTruthy();
     // P-2 (FE #296): the WhatsApp line is its own item of the «Dentro de DOne» list.
     expect(screen.getByText("El anfitrión puede usar el teléfono de un invitado para escribirle desde su propio WhatsApp con el enlace personal de su invitación: DOne arma el enlace de WhatsApp con el mensaje, pero no lo envía ni lee la conversación; el envío lo hace el anfitrión desde su WhatsApp.").tagName).toBe("LI");
+    // P-2 (decision of 2026-12-06): the guest → host WhatsApp line is its own item too, right after it.
+    const guestToHost = screen.getByText("Si el anfitrión publicó un teléfono de contacto en la invitación, el invitado puede tocar «Escribir por WhatsApp» para escribirle: DOne abre un chat de WhatsApp con ese número y un saludo con el título de la invitación, que el invitado puede cambiar; DOne no envía ese mensaje, no lo guarda ni registra que se tocó el botón.");
+    expect(guestToHost.tagName).toBe("LI");
+    expect(guestToHost.previousElementSibling?.textContent).toMatch(/^El anfitrión puede usar el teléfono de un invitado/u);
     const marks = [...container.querySelectorAll("mark.legal-placeholder")].map((mark) => mark.textContent);
     expect([...new Set(marks)].sort()).toEqual(["[DOMICILIO]", "[NIT]", "[RAZÓN SOCIAL]"]);
     expect(container.textContent).toMatch(/privacidad@doneapp\.events/);

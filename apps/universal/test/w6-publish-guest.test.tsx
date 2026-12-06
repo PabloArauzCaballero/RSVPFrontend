@@ -58,4 +58,24 @@ describe("W6-5 · the guest writes to the host on WhatsApp (app)", () => {
     expect(decodeURIComponent(url)).not.toContain("Marta");
     expect(screen.getByTestId("host-contact-phone")).toBeTruthy();
   });
+
+  it("P-2 (decision of 2026-12-06): what the privacy policy says is true: the tap reaches no DOne server, so DOne neither stores the message nor records the tap", async () => {
+    const mock = createContractMock({ now: () => new Date("2026-12-04T12:00:00Z"), deadline: "2026-12-01T03:59:00.000Z" });
+    mock.addGuest({ name: "Marta Quispe", token: MOCK_VALID_TOKEN, status: "CONFIRMED", version: 1 });
+    const requests: string[] = [];
+    const fetchFn: typeof fetch = async (input, init) => { requests.push(`${init?.method ?? "GET"} ${String(input instanceof Request ? input.url : input)}`); return mock.fetch(input, init); };
+    const client = createApiClient({ baseUrl: "http://gw.test", fetchFn, tokenStore: anonymous, refreshSession: { refresh: async () => { throw new Error("none"); } } });
+    renderApp(<GuestRsvpScreen slug={mock.slug} token={MOCK_VALID_TOKEN} />, client, GUEST);
+    const button = await screen.findByTestId("host-contact-whatsapp");
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    const before = [...requests];
+    fireEvent.click(button);
+    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
+    // The chat opens with the number the hosts published on the invitation and a greeting with its title, nothing else.
+    expect(String(openURL.mock.calls[0]?.[0])).toBe(whatsappLink({ phone: "+59171234567", text: renderMessage(libraryDefault("GUEST_TO_HOST").text["es-BO"], { celebracion: "Ana y Luis" }, "GUEST_TO_HOST") }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(requests).toEqual(before);
+    // The policy names this very button, so renaming it without updating the policy fails here.
+    expect(es("legal.privacy.sections.sharing.body")).toContain(`«${es("hostMessages.guestToHost.action")}»`);
+  });
 });
