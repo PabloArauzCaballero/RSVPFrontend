@@ -2,8 +2,8 @@ import {
   DESCRIPTION_MAX, DESCRIPTION_MIN, LEAD_TIME_MAX, PRICE_CAP_MINOR, MAX_GIFT_IDEAS, MAX_VARIANTS, TEMPLATE_MAX, TITLE_MAX, TITLE_MIN, unknownTemplateVariables,
   type CreateProductInput, type MissingCode, type PatchListingInput, type ProductSheet, type ProductStock, type ProductVariantInput
 } from "@rsvp/query-hooks";
+import { whatsappPhoneOf } from "@rsvp/forms/whatsapp";
 import { parseMinor } from "../../host/gifts/money";
-import { isValidPhone } from "@rsvp/forms";
 
 /**
  * R2 · the product sheet as the portal edits it: six steps plus the summary (§5.1). Pure, so the step rules, the mapping of
@@ -50,15 +50,12 @@ export const minorText = (minor: number | null | undefined): string => {
   if (typeof minor !== "number") return "";
   return minor % BS === 0 ? String(minor / BS) : (minor / BS).toFixed(2);
 };
-const WA = /^https:\/\/wa\.me\/(\d{6,15})$/;
-/** `https://wa.me/59170012345` ↔ `+59170012345`: people type a number, the catalog stores the link without text (§5.1). */
-export const waNumber = (url: string | undefined): string => { const digits = url ? WA.exec(url)?.[1] : undefined; return digits ? `+${digits}` : ""; };
-export function waLink(number: string): string | null {
-  // V1: the phone field sends E.164 (+59170012345); a number without `+` (typed before the field had a country) is read as already international.
-  const compact = number.replace(/[\s().-]/g, "");
-  const e164 = compact.startsWith("+") ? compact : `+${compact}`;
-  return isValidPhone(e164) ? `https://wa.me/${e164.slice(1)}` : null;
-}
+/**
+ * W4-2 (plan WhatsApp 04-12 §2.1 and §2.8): the WhatsApp destination is the number in E.164 (`+59170012345`), exactly what the phone
+ * field (V-T, FE #289) holds; nobody builds a `wa.me` link here any more (`/r` builds it with the shared core). A value without a
+ * country code is never read as Bolivian by guess: it is null and the step says how to write it.
+ */
+export const whatsappDestination = (typed: string): string | null => whatsappPhoneOf(typed.trim());
 const HTTPS_URL = /^https:\/\/[^\s/$.?#][^\s]*$/i;
 export const isHttpsUrl = (value: string): boolean => {
   if (!HTTPS_URL.test(value) || value.length > 500) return false;
@@ -97,7 +94,7 @@ export function stepProblems(step: StepKey, draft: SheetDraft, options: { readon
       if (!draft.category) found.push("category");
       // A new draft may be created without description; the summary will list it as missing.
       if (description && (description.length < DESCRIPTION_MIN || description.length > DESCRIPTION_MAX)) found.push("description");
-      if (options.creating && !waLink(draft.whatsapp)) found.push("whatsapp");
+      if (options.creating && !whatsappDestination(draft.whatsapp)) found.push("whatsapp");
       break;
     case "ideas":
       if (draft.giftIdeas.length === 0) found.push("ideas");
@@ -127,7 +124,7 @@ export function stepProblems(step: StepKey, draft: SheetDraft, options: { readon
       break;
     }
     case "contact":
-      if (draft.whatsapp.trim() && !waLink(draft.whatsapp)) found.push("whatsapp");
+      if (draft.whatsapp.trim() && !whatsappDestination(draft.whatsapp)) found.push("whatsapp");
       if (draft.productPage.trim() && !isHttpsUrl(draft.productPage.trim())) found.push("productPage");
       // The sheet only says which destinations exist (never their URLs): with one already saved, empty fields keep it.
       if (!draft.whatsapp.trim() && !draft.productPage.trim() && !options.hasDestination) found.push("destination");
@@ -147,7 +144,7 @@ export function createBody(draft: SheetDraft): CreateProductInput {
   return {
     type: "PRODUCT", category: draft.category, city: draft.city, titles: { "es-BO": draft.title.trim() },
     ...(description ? { descriptions: { "es-BO": description } } : {}),
-    destinations: { WHATSAPP: waLink(draft.whatsapp) ?? "" },
+    destinations: { WHATSAPP: whatsappDestination(draft.whatsapp) ?? "" },
     ...(detailsOf(draft) ? { details: detailsOf(draft) } : {})
   };
 }
@@ -165,6 +162,9 @@ export const ideasAllowed = (ideas: readonly string[], allowed: readonly string[
 
 /** The texts a sheet already holds in languages other than es-BO (en-US): the portal edits es-BO only and must not erase the rest. */
 const otherLocales = (map: unknown): Record<string, string> => Object.fromEntries(Object.entries((map ?? {}) as Record<string, string>).filter(([locale]) => locale !== "es-BO"));
+
+/** The languages other than es-BO a stored WhatsApp message holds: they go back as they came, so switching the own message off keeps them. */
+export const keptLocales = (map: unknown): readonly string[] => Object.entries(otherLocales(map)).filter(([, value]) => typeof value === "string" && value.trim()).map(([locale]) => locale);
 
 /**
  * The PATCH of one step: only that step's fields, so a stale field of another step is never sent back. `variants[]` replaces the
@@ -216,10 +216,10 @@ export function patchBody(
       };
     }
     case "contact": {
-      // PATCH replaces the whole destinations map and GET never returns the URLs: they are sent only when the person typed one,
+      // PATCH replaces the whole destinations map and GET never returns the values: they are sent only when the person typed one,
       // and then the typed ones are the product's contacts (the screen says so next to the fields).
       const destinations: Record<string, string> = {};
-      const whatsapp = waLink(draft.whatsapp);
+      const whatsapp = whatsappDestination(draft.whatsapp);
       if (whatsapp) destinations["WHATSAPP"] = whatsapp;
       if (draft.productPage.trim()) destinations["PRODUCT_PAGE"] = draft.productPage.trim();
       // The message is a text map replaced whole: the en-US text the sheet holds goes back as it came; turning it off leaves only those.
