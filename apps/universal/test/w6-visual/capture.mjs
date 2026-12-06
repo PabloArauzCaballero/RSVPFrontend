@@ -1,5 +1,5 @@
 // W6 · captures the WhatsApp screens of the host and the guest (detail, picker, opened, no phone, not published, list, queue, «Mis
-// mensajes», editor, guest → host, publish, «Comprobando…», a blocked tab) at 390×844 light and dark in es-BO and en-US, plus 360/768/1280
+// mensajes», editor, guest → host, publish, «Comprobando…», a blocked tab; W6-8: add or change a guest's number) at 390×844 light and dark in es-BO and en-US, plus 360/768/1280
 // for the list and «Mis mensajes», with axe, a check that nothing pressable sits outside the screen and that no hint is read twice (loose text),
 // into docs/progress/evidence/w6-invitar-whatsapp/. Test-only: run from apps/universal with
 //   node test/w6-visual/capture.mjs [--chromium /opt/pw-browsers/chromium] [--out <dir>] [--scenes list,queue-picker]
@@ -32,6 +32,13 @@ const SCENES = [
   // PF-2 · the browser blocks the tab: «No pudimos abrir WhatsApp» with the text, never «Abierto».
   { name: "blocked", view: "detail", query: "&block=1", wait: "guest-whatsapp", steps: async (page) => { await page.getByTestId("whatsapp-invite").click(); await page.getByTestId("guest-whatsapp-picker-confirmed").waitFor(); await page.getByTestId("guest-whatsapp-picker-open").click(); await page.getByTestId("guest-whatsapp-picker-fallback-status").waitFor(); } },
   { name: "no-phone", view: "detail-nophone", wait: "guest-whatsapp-no-phone" },
+  // W6-8 (guest-rsvp 1.17.0) · «Agregar número» / «Cambiar número»: the field open with the focus, the error on save without a number, the
+  // result announced with the WhatsApp actions back, and the change with its note about the old chat. Run alone with
+  //   --scenes no-phone,add-phone,add-phone-required,add-phone-saved,change-phone --out ../../docs/progress/evidence/w6-8-telefono-invitado
+  { name: "add-phone", view: "detail-nophone", wait: "whatsapp-add-phone", steps: async (page) => { await page.getByTestId("whatsapp-add-phone").click(); await page.getByTestId("guest-phone-editor").waitFor(); await page.getByTestId("guest-phone-editor").scrollIntoViewIfNeeded(); } },
+  { name: "add-phone-required", view: "detail-nophone", wait: "whatsapp-add-phone", steps: async (page) => { await page.getByTestId("whatsapp-add-phone").click(); await page.getByTestId("guest-phone-save").click(); await page.getByTestId("guest-phone-editor").scrollIntoViewIfNeeded(); } },
+  { name: "add-phone-saved", view: "detail-nophone", wait: "whatsapp-add-phone", steps: async (page) => { await page.getByTestId("whatsapp-add-phone").click(); await page.getByTestId("guest-phone").fill("71234567"); await page.getByTestId("guest-phone-save").click(); await page.getByTestId("guest-phone-saved").waitFor(); await page.getByTestId("whatsapp-change-phone").waitFor(); await page.getByTestId("guest-whatsapp").scrollIntoViewIfNeeded(); } },
+  { name: "change-phone", view: "detail", wait: "whatsapp-change-phone", steps: async (page) => { await page.getByTestId("whatsapp-change-phone").click(); await page.getByTestId("guest-phone-change-note").waitFor(); await page.getByTestId("guest-phone-editor").scrollIntoViewIfNeeded(); } },
   { name: "not-published", view: "detail-notpublished", wait: "guest-whatsapp", steps: async (page) => { await page.getByTestId("whatsapp-invite").click(); await page.getByTestId("guest-whatsapp-picker-confirmed").waitFor(); await page.getByTestId("guest-whatsapp-picker-open").click(); await page.getByTestId("guest-whatsapp-picker-fallback").waitFor(); await page.getByTestId("guest-whatsapp-picker-close").click(); await page.getByTestId("guest-whatsapp-problem").waitFor(); } },
   { name: "list", view: "list", wait: "whatsapp-queue-invite", sizes: true },
   { name: "queue-picker", view: "list", wait: "whatsapp-queue-invite", steps: async (page) => { await page.getByTestId("whatsapp-queue-invite").click(); await page.getByTestId("whatsapp-queue-picker-confirmed").waitFor(); } },

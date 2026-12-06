@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guestEmailProblem, guestSchema, rsvpSchema, unregisteredRsvpSchema } from './rsvp.js';
+import { guestEmailProblem, guestPhoneSchema, guestSchema, rsvpSchema, unregisteredRsvpSchema } from './rsvp.js';
 
 const issues = (result: { success: boolean; error?: { issues: { path: (string | number)[]; message: string }[] } }) => (result.error?.issues ?? []).map((issue) => `${issue.path.join('.')}:${issue.message}`);
 
@@ -18,6 +18,16 @@ describe('REQ-F15-05 · unregistered registration requires name, e-mail and expl
   it('negative: no consent, bad e-mail, empty name', () => {
     expect(issues(unregisteredRsvpSchema.safeParse({ ...ok, consent: false }))).toEqual(['consent:consent']);
     expect(issues(unregisteredRsvpSchema.safeParse({ ...ok, email: 'nope', name: ' ' }))).toEqual(['name:required', 'email:email']);
+  });
+});
+
+describe('W6-8 · an existing guest\'s phone (guest-rsvp 1.17.0, ChangeGuestPhone)', () => {
+  it('is required here, E.164 with the separators stripped, and Bolivian numbers keep their 8 digits', () => {
+    expect(guestPhoneSchema.parse({ phone: '+591 7123-4567' }).phone).toBe('+59171234567');
+    expect(issues(guestPhoneSchema.safeParse({ phone: '' }))).toEqual(['phone:required']);
+    expect(issues(guestPhoneSchema.safeParse({ phone: '   ' }))).toEqual(['phone:required']);
+    expect(issues(guestPhoneSchema.safeParse({ phone: '71234567' }))).toEqual(['phone:phone']);
+    expect(issues(guestPhoneSchema.safeParse({ phone: '+5917123456' }))).toEqual(['phone:phone']);
   });
 });
 

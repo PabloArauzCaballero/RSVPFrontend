@@ -226,13 +226,14 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     expect(screen.getByTestId("guest-whatsapp-picker-open").getAttribute("aria-disabled")).not.toBe("true");
   });
 
-  it("negative: no phone says why and offers no WhatsApp action; not published says so with «Ir a publicar»; a tab the browser blocks shows the fallback with the message and is never «Abierto»", async () => {
+  it("negative: no phone says why, offers «Agregar número» and no WhatsApp chat action; not published says so with «Ir a publicar»; a tab the browser blocks shows the fallback with the message and is never «Abierto»", async () => {
     const noPhone = world((mock) => mock.addGuest({ name: "Beto", email: "beto@example.com", id: "00000000-0000-4000-8000-000000000102" }));
     const view = renderApp(<GuestDetailScreen celebrationId={noPhone.id} guestId="00000000-0000-4000-8000-000000000102" onNavigate={navigate} />, noPhone.client);
     expect((await screen.findByTestId("guest-whatsapp-no-phone")).textContent).toBe(es("hostMessages.detail.noPhone", { name: "Beto" }));
-    // W6-8: there is no way to add a number to an existing guest, so the words give the reason and never ask for an action that does not exist.
-    expect(screen.getByTestId("guest-whatsapp-no-phone").textContent).not.toMatch(/agr[eé]g|a[nñ]ad/iu);
+    // W6-8 (guest-rsvp 1.17.0): the number can be added from here, so the words ask for it and the action exists; the flow itself is in w6-8-guest-phone.test.tsx.
+    expect(screen.getByTestId("whatsapp-add-phone").textContent).toContain(es("hostMessages.phone.add"));
     expect(screen.queryByTestId("whatsapp-invite")).toBeNull();
+    expect(screen.queryByTestId("whatsapp-remind")).toBeNull();
     view.unmount();
 
     const draft = world((mock) => { withPhone(mock); mock.state.whatsapp.published = false; });
