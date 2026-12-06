@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Platform, Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useColors } from "@rsvp/ui";
 import {
@@ -132,6 +132,8 @@ export function PhotoUploader({ sheet, providerId, locale, reordering, onReorder
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t(kind === "service" ? "portal.services.photos.intro" : "portal.product.photos.intro")}</Text>
+      {/* V80 · the phone's picker hands over a JPEG (`pick-image.ts`, compatible mode); only a browser can send the HEIC original the catalog refuses. */}
+      {Platform.OS === "web" ? <Text style={styles.muted} testID="photo-heic-web">{t("portal.product.photos.heicWeb")}</Text> : null}
       <Text style={styles.muted} testID="photo-count">{t("portal.product.photos.count", { count: active.length, max: MAX_PHOTOS })}</Text>
       {photos.length ? (
         <View role="list" aria-label={t("portal.product.steps.photos")}>

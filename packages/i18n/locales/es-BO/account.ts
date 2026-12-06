@@ -13,7 +13,7 @@ export const accountEsBO = {
       title: "Cómo funciona",
       send: "Nos envías esta solicitud con los datos de tu negocio.",
       call: "El equipo la revisa y te contacta por WhatsApp o por teléfono.",
-      kyp: "Después te pedimos los documentos KYP (NIT, carnet de identidad y comprobante de domicilio) para verificar tu negocio y crear tu cuenta de partner."
+      documents: "Después te pedimos los documentos de tu negocio (NIT, carnet de identidad y comprobante de domicilio) para verificarlo y crear tu cuenta de partner."
     },
     noEmail: "Por ahora no enviamos avisos por correo: vuelve a esta página para ver cómo va tu solicitud.",
     formLabel: "Solicitud para ser partner",
@@ -59,7 +59,7 @@ export const accountEsBO = {
     statusBody: {
       OPEN: "La recibimos el {{date}}. El equipo la revisará y te contactará por {{channel}} al {{phone}}.",
       IN_REVIEW: "El equipo ya la está revisando y te contactará por {{channel}} al {{phone}}.",
-      CONVERTED: "El equipo aprobó tu solicitud y está preparando tu cuenta de partner. Te pedirá los documentos KYP para terminar; cuando esté lista, vuelve a iniciar sesión para ver tu portal.",
+      CONVERTED: "El equipo aprobó tu solicitud y está preparando tu cuenta de partner. Te pedirá los documentos de tu negocio (NIT, carnet y comprobante de domicilio) para terminar; cuando esté lista, vuelve a iniciar sesión para ver tu portal.",
       REJECTED: "El equipo no pudo aprobarla. Motivo: {{reason}}",
       WITHDRAWN: "La retiraste el {{date}}."
     },

@@ -42,6 +42,7 @@ import { giftsPtBR } from "../locales/pt-BR/gifts.js";
 import { moderationPtBR } from "../locales/pt-BR/moderation.js";
 import { directoryPtBR } from "../locales/pt-BR/directory.js";
 import { partnerContactPtBR, partnerDestinationPtBR, partnerRedirectPtBR } from "../locales/pt-BR/partner.js";
+import { searchPtBR } from "../locales/pt-BR/search.js";
 import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.js";
 import { whatsappEnUS } from "../locales/en-US/whatsapp.js";
 import { whatsappEsBO } from "../locales/es-BO/whatsapp.js";
@@ -60,11 +61,15 @@ const enUS = { ...enUSCommon, moderation: moderationEnUS, celebration: celebrati
  * form and the shared chrome: `common`, `celebration`, `rsvp`, `gifts` without `host`, `moderation` without `admin`, `directory`)
  * is written in Portuguese and typed key by key against es-BO, so a missing guest key fails `tsc`. The host's screens (host, admin,
  * portal, the gift assistant…) are not offered in Portuguese: the app's own language stays es-BO/en-US (`supportedLocales`), and
- * those namespaces carry the es-BO text in the pt-BR resource only so its shape is complete. The public site's frame around a pt-BR
+ * those namespaces carry the es-BO text in the pt-BR resource only so its shape is complete. The provider's microsite (`partner`, `catalog`,
+ * `fulfillment`, `detail`, `agenda`, `quote`) is not offered in Portuguese either: the app renders it whole in its own language (V68), so
+ * a pt-BR phone never reads it half in Portuguese and half in Spanish. The public site's frame around a pt-BR
  * invitation (`landing.nav`, `landing.footer`, `legal.links`) is Portuguese too, so `<html lang="pt-BR">` never wraps Spanish chrome.
  */
 const ptBR = {
   ...esBO, ...ptBRCommon, celebration: celebrationPtBR, rsvp: rsvpPtBR, directory: directoryPtBR,
+  // V68 · the proximity filter is part of the public directory a guest reads in Portuguese.
+  search: searchPtBR,
   gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin },
   // V35 · the error page of the partner redirector (`/r/{id}`) is reached by guests: `partner.redirect` is Portuguese, the microsite stays es-BO.
   // W5-3/W5-6: so are the contact buttons and the message choice a guest uses from the gift list.
@@ -124,4 +129,28 @@ export function createTranslator(locale: GuestLocale): Translate {
   const translate: Translate = (key, values) => instance.t(key, values ?? {});
   translators.set(locale, translate);
   return translate;
+}
+
+/** Dotted paths, from the es-BO resource, of every value that is a list of strings (`portal.agenda.weekday`). */
+type ListPaths<T, Prefix extends string = ""> = {
+  [K in keyof T & string]: T[K] extends readonly string[] ? `${Prefix}${K}` : T[K] extends object ? ListPaths<T[K], `${Prefix}${K}.`> : never
+}[keyof T & string];
+export type TranslationListKey = ListPaths<typeof esBO>;
+
+function listAt(root: unknown, key: string): readonly string[] | undefined {
+  let node: unknown = root;
+  for (const part of key.split(".")) {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return undefined;
+    node = Reflect.get(node, part);
+  }
+  return Array.isArray(node) && node.every((item): item is string => typeof item === "string") ? node : undefined;
+}
+
+/**
+ * A list kept in the resources (the short days of the week, Sunday first), in `locale`, falling back to es-BO like `t`.
+ * The only way to read one: `t(key, { returnObjects: true })` returns a string in our `Translate` type, so each screen had to cast it.
+ * The key is typed: a path that is not a list of strings fails `tsc`.
+ */
+export function translationList(locale: GuestLocale, key: TranslationListKey): readonly string[] {
+  return listAt(resources[locale], key) ?? listAt(resources[defaultLocale], key) ?? [];
 }

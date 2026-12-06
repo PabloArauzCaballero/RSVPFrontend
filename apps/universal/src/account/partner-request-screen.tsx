@@ -18,7 +18,7 @@ import { PhoneField } from "../platform/phone-field";
 
 /**
  * DPA-10 · «Solicita ser partner»: any signed-in account (the (account) group, no PROVIDER needed after DPA-1) tells the team about
- * its events business; the team calls back, then asks for the KYP documents and creates the partner. The latest request decides
+ * its events business; the team calls back, then asks for the documents of the business (KYP) and creates the partner. The latest request decides
  * what is shown (newest first from /mine): a live one (OPEN, IN_REVIEW) or a CONVERTED one replaces the form; a REJECTED or
  * withdrawn one shows its reason and the form to try again. There are no e-mails yet (B3), so the screen asks to come back here.
  */
@@ -220,7 +220,7 @@ function Steps(): ReactNode {
   return (
     <View style={{ gap: spacing[2], maxWidth: 640 }} testID="partner-request-steps">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("account.partnerRequest.steps.title")}</Text>
-      {(["send", "call", "kyp"] as const).map((step, index) => <Text key={step} style={styles.body}>{`${index + 1}. ${t(`account.partnerRequest.steps.${step}`)}`}</Text>)}
+      {(["send", "call", "documents"] as const).map((step, index) => <Text key={step} style={styles.body}>{`${index + 1}. ${t(`account.partnerRequest.steps.${step}`)}`}</Text>)}
       <Text style={styles.muted}>{t("account.partnerRequest.noEmail")}</Text>
     </View>
   );

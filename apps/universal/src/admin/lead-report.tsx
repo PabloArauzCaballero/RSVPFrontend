@@ -5,7 +5,8 @@ import { isReportMonth, useAdminLeadReport, useDownloadLeadReportCsv } from "@rs
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { saveTextFile } from "../platform/files";
 import { ActionButton, FilterSelect, Notice, useStyles } from "../host/ui";
-import { ProviderTotals, ReportRows, monthLabel, recentMonths } from "../provider/lead-report-view";
+import { monthLabel } from "@rsvp/i18n";
+import { ProviderTotals, ReportRows, recentMonths } from "../provider/lead-report-view";
 import { QueryBoundary } from "./shared";
 
 /** Provider-catalog groups a provider's month by its own time zone; the panel's «current month» is the market's (Bolivia). */

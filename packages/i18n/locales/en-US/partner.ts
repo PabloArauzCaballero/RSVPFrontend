@@ -17,6 +17,7 @@ export const partnerEnUS: DeepStrings<typeof partnerEsBO> = {
   imageAlt: "{{name}}, {{category}} in {{city}}",
   noSummary: "This vendor has not added a description yet.",
   coverage: "Coverage area",
+  hours: "Opening hours",
   noCoverage: "Serves {{city}}. Ask the vendor whether they reach other areas.",
   services: "What they offer",
   catalogLink: "See the full catalog",

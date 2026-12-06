@@ -194,7 +194,9 @@ describe("Espejo web · B8/B9 quote", () => {
     let body: Record<string, unknown> = {};
     show((go) => <QuoteScreen slug="dulce-sol" preselected={L1} onNavigate={go} />, { [`POST /providers/${PROVIDER}/quotes`]: (call) => { body = call.body as Record<string, unknown>; return { id: "q1234567890", status: "REQUESTED", leadId: "l", disclaimer: "DOne conecta.", listings: [] }; } });
     await screen.findByTestId("quote-items");
-    expect(screen.getByTestId("quote-summary").textContent).toContain("Torta de tres pisos");
+    // V79 · the selection names the offer by its name («Torta de bodas»), never by its summary («Torta de tres pisos»).
+    expect(screen.getByTestId("quote-summary").textContent).toContain("Torta de bodas");
+    expect(screen.getByTestId("quote-summary").textContent).not.toContain("Torta de tres pisos");
     fill();
     fireEvent.change(screen.getByTestId("quote-budget"), { target: { value: "1500.50" } });
     fireEvent.click(screen.getByTestId("quote-submit"));
