@@ -94,6 +94,24 @@ describe("B6 · legal texts", () => {
     expect(policy("en-US")).toContain("### Within DOne\n- The host and the organizers the host authorizes see their guests and replies.\n- The host can use a guest's phone number to write to them from the host's own WhatsApp with the personal link to their invitation: DOne builds the WhatsApp link with the message, but does not send it or read the conversation; the host sends it from their own WhatsApp.\n");
   });
 
+  it("PF-1 / PF-10 · the privacy policy says what happens when a guest writes to the host on WhatsApp (P-2, decision of 2026-12-06, W6-5)", () => {
+    // W6-5 (`guestToHostMessage`): the hosts' published contact phone (`hostContact`, with consent) and DOne's greeting with the invitation's
+    // title; a plain wa.me link, no request to DOne. The line is its own item, right after the host → guest one, and quotes the button.
+    const line = {
+      "es-BO": "- Si el anfitrión publicó un teléfono de contacto en la invitación, el invitado puede tocar «Escribir por WhatsApp» para escribirle: DOne abre un chat de WhatsApp con ese número y un saludo con el título de la invitación, que el invitado puede cambiar; DOne no envía ese mensaje, no lo guarda ni registra que se tocó el botón.\n",
+      "en-US": "- If the host published a contact phone number on the invitation, the guest can tap «Write on WhatsApp» to write to them: DOne opens a WhatsApp chat with that number and a greeting with the invitation's title, which the guest can change; DOne does not send that message, store it or record that the button was tapped.\n"
+    } as const;
+    for (const locale of ["es-BO", "en-US"] as const) {
+      const t = createTranslator(locale);
+      const policy = t("legal.privacy.sections.sharing.body");
+      const hostToGuestEnd = locale === "es-BO" ? "el envío lo hace el anfitrión desde su WhatsApp.\n" : "the host sends it from their own WhatsApp.\n";
+      expect(policy).toContain(`${hostToGuestEnd}${line[locale]}`);
+      expect(line[locale]).toContain(`«${t("hostMessages.guestToHost.action")}»`);
+    }
+    // pt-BR has no legal texts of its own: a pt-BR reader gets the es-BO policy, line included.
+    expect(createTranslator("pt-BR")("legal.privacy.sections.sharing.body")).toBe(createTranslator("es-BO")("legal.privacy.sections.sharing.body"));
+  });
+
   it("L5 · marks the missing legal details and splits a text around them", async () => {
     const { legalPlaceholders, legalSegments } = await import("../src/index.js");
     expect(legalPlaceholders("Es [RAZÓN SOCIAL], NIT [NIT]. Escribe a [CORREO DE PRIVACIDAD] o a [NIT].")).toEqual(["[RAZÓN SOCIAL]", "[NIT]", "[CORREO DE PRIVACIDAD]"]);
