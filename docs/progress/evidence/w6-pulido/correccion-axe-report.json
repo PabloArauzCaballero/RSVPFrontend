@@ -1,0 +1,652 @@
+{
+  "date": "2026-12-06T16:10:49.785Z",
+  "reducedMotion": "reduce",
+  "results": [
+    {
+      "name": "w6-detail-es-BO-light-390x844.png",
+      "scene": "detail",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-detail-en-US-light-390x844.png",
+      "scene": "detail",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-detail-es-BO-dark-390x844.png",
+      "scene": "detail",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-detail-en-US-dark-390x844.png",
+      "scene": "detail",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-es-BO-light-390x844.png",
+      "scene": "picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-en-US-light-390x844.png",
+      "scene": "picker",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-es-BO-dark-390x844.png",
+      "scene": "picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-en-US-dark-390x844.png",
+      "scene": "picker",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-opened-es-BO-light-390x844.png",
+      "scene": "opened",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-opened-en-US-light-390x844.png",
+      "scene": "opened",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-opened-es-BO-dark-390x844.png",
+      "scene": "opened",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-opened-en-US-dark-390x844.png",
+      "scene": "opened",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-es-BO-light-390x844.png",
+      "scene": "blocked",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-en-US-light-390x844.png",
+      "scene": "blocked",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-es-BO-dark-390x844.png",
+      "scene": "blocked",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-en-US-dark-390x844.png",
+      "scene": "blocked",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-390x844.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-360x740.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 360,
+      "height": 740,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-768x1024.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 768,
+      "height": 1024,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-1280x800.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 800,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "targets": [
+            ".r-minWidth-bcqeeo",
+            ".r-paddingBottom-11rk87y > .css-text-146c3p1[dir=\"auto\"]",
+            ".r-alignSelf-1kihuf0.r-maxWidth-1ge9hsw.r-paddingInline-o8wjku:nth-child(2)"
+          ]
+        }
+      ],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-en-US-light-390x844.png",
+      "scene": "list",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-390x844.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-360x740.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 360,
+      "height": 740,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-768x1024.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 768,
+      "height": 1024,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-1280x800.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 800,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "targets": [
+            ".r-minWidth-bcqeeo",
+            ".r-paddingBottom-11rk87y > .css-text-146c3p1[dir=\"auto\"]",
+            ".r-alignSelf-1kihuf0.r-maxWidth-1ge9hsw.r-paddingInline-o8wjku:nth-child(2)"
+          ]
+        }
+      ],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-en-US-dark-390x844.png",
+      "scene": "list",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-es-BO-light-390x844.png",
+      "scene": "queue-picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-en-US-light-390x844.png",
+      "scene": "queue-picker",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-es-BO-dark-390x844.png",
+      "scene": "queue-picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-en-US-dark-390x844.png",
+      "scene": "queue-picker",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-es-BO-light-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-en-US-light-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-pt-BR-light-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-es-BO-dark-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-en-US-dark-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-guest-to-host-pt-BR-dark-390x844.png",
+      "scene": "guest-to-host",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [],
+      "known": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-es-BO-light-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "div[aria-label=\"Mostrar en buscadores\"]"
+          ]
+        }
+      ],
+      "known": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "catalog": "W6-11",
+          "target": "div[aria-label=\"Mostrar en buscadores\"]"
+        }
+      ],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-en-US-light-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "div[aria-label=\"Show in search engines\"]"
+          ]
+        }
+      ],
+      "known": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "catalog": "W6-11",
+          "target": "div[aria-label=\"Show in search engines\"]"
+        }
+      ],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-es-BO-dark-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "div[aria-label=\"Mostrar en buscadores\"]"
+          ]
+        }
+      ],
+      "known": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "catalog": "W6-11",
+          "target": "div[aria-label=\"Mostrar en buscadores\"]"
+        }
+      ],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-en-US-dark-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "looseHints": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "div[aria-label=\"Show in search engines\"]"
+          ]
+        }
+      ],
+      "known": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "catalog": "W6-11",
+          "target": "div[aria-label=\"Show in search engines\"]"
+        }
+      ],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    }
+  ]
+}

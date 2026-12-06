@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useRef, useState, type PropsWithChildren, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { whatsappPhoneLabel } from "@rsvp/forms/whatsapp";
 import { NavIcon, OverlayEnter, overlayAnimation, useTheme } from "@rsvp/ui";
+import { useAccessibilityHint } from "./a11y-hint";
 import { copyText } from "./clipboard";
 import { moveFocus } from "./move-focus";
 import { useT } from "./providers";
@@ -21,8 +22,6 @@ import type { WhatsappOpenOutcome } from "./whatsapp";
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
 /** Text that receives focus by script (`moveFocus`) is not a control: no focus ring around it on the web. */
 const NO_OUTLINE = Platform.select({ web: { outlineStyle: "none" }, default: {} }) as object;
-/** Out of sight, still read by screen readers (a hint, a counter's announcement). */
-export const VISUALLY_HIDDEN = { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 } as const;
 
 /** The bottom sheet both the picker and the fallback use: DOne's sheet look, the safe area, a scrollable body and its own close label. */
 export function WhatsappSheet({ visible, title, closeLabel, onClose, testID, scroll = true, footer, children }: PropsWithChildren<{ readonly visible: boolean; readonly title: string; readonly closeLabel: string; readonly onClose: () => void; readonly testID?: string; /** Short states (loading, error, empty) have nothing to scroll: no scroll region without content to reach. */ readonly scroll?: boolean; /** The main action, kept in sight under the scrolling body. */ readonly footer?: ReactNode }>): ReactNode {
@@ -48,25 +47,23 @@ export function WhatsappSheet({ visible, title, closeLabel, onClose, testID, scr
   );
 }
 
-/** A 44 px button with icon + text (house rule), DOne's look, and an optional hint (iOS/Android) that is `aria-description` on the web. */
+/** A 44 px button with icon + text (house rule), DOne's look, and an optional hint (iOS/Android) that is `aria-describedby` on the web (`useAccessibilityHint`). */
 export function SheetButton({ label, accessibilityLabel, hint, icon, variant = "primary", disabled = false, onPress, testID, buttonRef, color }: {
   readonly label: string; readonly accessibilityLabel?: string; readonly hint?: string; readonly icon: string; readonly variant?: "primary" | "secondary";
   readonly disabled?: boolean; readonly onPress: () => void; readonly testID?: string | undefined; readonly buttonRef?: React.Ref<View>; readonly color?: string;
 }): ReactNode {
   const { palette, styles } = useTheme();
-  const hintId = `${useId()}-hint`;
+  const described = useAccessibilityHint(hint);
   const primary = variant === "primary";
   const tint = color ?? (primary ? palette.onPrimary : palette.text);
-  // iOS and Android read `accessibilityHint`; react-native-web drops it, so the web ties the same words with aria-describedby.
-  const web = Platform.OS === "web" && hint;
   return (
     <>
-      <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} testID={testID} {...(web ? { "aria-describedby": hintId } : {})}
+      <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} testID={testID} {...described.props}
         style={({ pressed }) => [styles.button, !primary && styles.buttonSecondary, disabled && styles.buttonDisabled, pressed && !disabled ? { opacity: 0.85 } : null, { width: "100%" }]}>
         <NavIcon name={icon} size={18} color={tint} />
         <Text style={[styles.buttonText, !primary && styles.buttonTextSecondary]}>{label}</Text>
       </Pressable>
-      {web ? <Text id={hintId} nativeID={hintId} style={VISUALLY_HIDDEN}>{hint}</Text> : null}
+      {described.node}
     </>
   );
 }

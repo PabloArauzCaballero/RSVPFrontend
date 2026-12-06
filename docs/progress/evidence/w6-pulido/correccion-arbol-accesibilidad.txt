@@ -1,0 +1,14 @@
+### ANTES (412cec5)
+- listitem:
+  - 'button "Ana Pérez +591… · Acompañantes permitidos: 1 Sin responder"'
+  - text: Abre los datos y la respuesta de esta persona Sin correo
+  - button "Escribir a Ana Pérez por WhatsApp": WhatsApp
+StaticText con la pista, sin ignorar: 5
+button: "Ana Pérez +591… · Acompañantes permitidos: 1 SIN RESPONDER" description: "Abre los datos y la respuesta de esta persona"
+### DESPUÉS
+- listitem:
+  - 'button "Ana Pérez +591… · Acompañantes permitidos: 1 Sin responder"'
+  - text: Sin correo
+  - button "Escribir a Ana Pérez por WhatsApp": WhatsApp
+StaticText con la pista, sin ignorar: 0
+button: "Ana Pérez +591… · Acompañantes permitidos: 1 SIN RESPONDER" description: "Abre los datos y la respuesta de esta persona"

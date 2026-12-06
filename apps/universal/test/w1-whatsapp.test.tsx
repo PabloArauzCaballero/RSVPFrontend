@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, isInaccessible, screen, waitFor } from "@testing-library/react";
 import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { libraryDefault, renderMessage } from "@rsvp/forms/whatsapp";
@@ -95,6 +95,9 @@ describe("W1-6 · MessagePicker (web)", () => {
     const { onResult } = picker({ defaultRef: OWN.ref });
     const open = screen.getByRole("button", { name: "Abrir WhatsApp para escribir a Ana" });
     expect(document.getElementById(open.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Sale de DOne");
+    // Said once, as the button's description (accname 1.2 reads the hidden node it points to), never again as loose text (W6-10).
+    expect(screen.getByRole("button", { description: "Sale de DOne" })).toBe(open);
+    expect(screen.getAllByText("Sale de DOne").filter((node) => !isInaccessible(node))).toEqual([]);
     await act(async () => { fireEvent.click(open); });
     const text = "Hola Ana, te espero en Boda de Ana y Luis: https://done.example/c/boda/rsvp/x1";
     expect(openURL).toHaveBeenCalledWith(`https://wa.me/59177377232?text=${encodeURIComponent(text)}`);

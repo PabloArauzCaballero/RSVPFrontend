@@ -11,7 +11,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createApiClient, toApiError } from "@rsvp/api-client";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
-import { contractClient, fakeClient, HttpFailure, renderApp, type Handler } from "./support";
+import { contractClient, fakeClient, HttpFailure, renderApp, type Handler, guestRowName } from "./support";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
 const navigate = vi.fn();
@@ -25,7 +25,7 @@ function world(setup?: (mock: ContractMock) => void) {
 }
 const sends = (mock: ContractMock) => mock.state.log.filter((call) => call.method === "POST" && call.path.endsWith("/invitations/email/send"));
 const previews = (mock: ContractMock) => mock.state.log.filter((call) => call.method === "POST" && call.path.endsWith("/invitations/email/preview"));
-const open = (id: string) => screen.findByLabelText("Abrir a " + id);
+const open = (id: string) => screen.findByRole("button", { name: guestRowName(id) });
 
 beforeEach(() => { navigate.mockClear(); resetSecureStore(); clipboard.value = ""; vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -278,7 +278,7 @@ describe("Language and layout", () => {
   it("speaks English in the summary", async () => {
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client, undefined, "en-US");
-    await screen.findByLabelText("Open Ana Pérez");
+    await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     fireEvent.click(screen.getByTestId("send-email"));
     expect(screen.getByText("Who do you send the invitation to?")).toBeTruthy();
     fireEvent.click(screen.getByTestId("audience-all"));
@@ -446,7 +446,9 @@ describe("Correo APAGADO (503 DependencyUnavailable, o 404 de un backend anterio
       return out;
     };
     const [a, b] = [await html("503"), await html("404")];
-    expect(a.replace(/00000000-0000-4000-8000-\d+/g, "ID")).toBe(b.replace(/00000000-0000-4000-8000-\d+/g, "ID"));
+    // Guest ids differ per world, and so do React's `useId` values («r…», the rows' hint ids, W6-10): neither is markup.
+    const same = (markup: string): string => markup.replace(/00000000-0000-4000-8000-\d+/g, "ID").replace(/«r\w+»/g, "RID");
+    expect(same(a)).toBe(same(b));
     expect(a).not.toContain("Enviar por correo");
   });
 

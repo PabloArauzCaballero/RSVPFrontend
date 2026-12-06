@@ -1,0 +1,328 @@
+{
+  "date": "2026-12-06T15:05:39.005Z",
+  "reducedMotion": "reduce",
+  "results": [
+    {
+      "name": "w6-list-es-BO-light-390x844.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-360x740.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 360,
+      "height": 740,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-768x1024.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 768,
+      "height": 1024,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]",
+            "button[aria-label=\"Abrir a Beto Ramos\"]",
+            "button[aria-label=\"Abrir a Carla Vega\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-light-1280x800.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 800,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 3,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]",
+            "button[aria-label=\"Abrir a Beto Ramos\"]",
+            "button[aria-label=\"Abrir a Carla Vega\"]"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "targets": [
+            ".r-minWidth-bcqeeo",
+            ".r-paddingBottom-11rk87y > .css-text-146c3p1[dir=\"auto\"]",
+            ".r-alignSelf-1kihuf0.r-maxWidth-1ge9hsw.r-paddingInline-o8wjku:nth-child(2)"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-en-US-light-390x844.png",
+      "scene": "list",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Open Ann Parker\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-390x844.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-360x740.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 360,
+      "height": 740,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-768x1024.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 768,
+      "height": 1024,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 4,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]",
+            "button[aria-label=\"Abrir a Beto Ramos\"]",
+            "button[aria-label=\"Abrir a Carla Vega\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-es-BO-dark-1280x800.png",
+      "scene": "list",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 800,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 3,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]",
+            "button[aria-label=\"Abrir a Beto Ramos\"]",
+            "button[aria-label=\"Abrir a Carla Vega\"]"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 3,
+          "targets": [
+            ".r-minWidth-bcqeeo",
+            ".r-paddingBottom-11rk87y > .css-text-146c3p1[dir=\"auto\"]",
+            ".r-alignSelf-1kihuf0.r-maxWidth-1ge9hsw.r-paddingInline-o8wjku:nth-child(2)"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-list-en-US-dark-390x844.png",
+      "scene": "list",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Open Ann Parker\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-es-BO-light-390x844.png",
+      "scene": "queue-picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-en-US-light-390x844.png",
+      "scene": "queue-picker",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Open Ann Parker\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-es-BO-dark-390x844.png",
+      "scene": "queue-picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Abrir a Ana Pérez\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-queue-picker-en-US-dark-390x844.png",
+      "scene": "queue-picker",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "button[aria-label=\"Open Ann Parker\"]"
+          ]
+        }
+      ],
+      "seriousOrCritical": 1,
+      "pageErrors": []
+    }
+  ]
+}
