@@ -16,7 +16,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
       title: "How it works",
       send: "You send us this request with your business details.",
       call: "The team reviews it and contacts you on WhatsApp or by phone.",
-      kyp: "Then we ask for the KYP documents (tax ID, identity card and proof of address) to verify your business and create your partner account."
+      documents: "Then we ask for your business documents (tax ID, identity card and proof of address) to verify it and create your partner account."
     },
     noEmail: "We don't send e-mail updates yet: come back to this page to see how your request is going.",
     formLabel: "Partner request",
@@ -27,7 +27,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
       businessName: "Business name", businessNameHelp: "The name your customers know. Up to 120 characters.",
       category: "Category", department: "Department", city: "City", cityFirst: "Choose the department first.",
       channel: "How should we contact you?", whatsapp: "WhatsApp number", phone: "Phone number",
-      phoneHelp: "With the country code if it isn't Bolivian, for example +591 70000000.",
+      phoneHelp: "The team contacts you at this number.",
       message: "Message (optional)", messageHelp: "What you offer, since when and where you work. {{count}} of {{max}} characters.",
       consent: "I agree that the DOne team may contact me at this number about my request."
     },
@@ -35,7 +35,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
     channelNames: { WHATSAPP: "WhatsApp", PHONE: "phone" },
     codes: {
       REQUIRED: "This is missing.", TOO_LONG: "It's too long.", UNKNOWN_CATEGORY: "That category is no longer available. Choose another one.", UNKNOWN_DEPARTMENT: "Choose a department from the list.",
-      UNKNOWN_CITY: "Choose a city from the list.", CITY_NOT_IN_DEPARTMENT: "That city isn't in that department. Choose another one.", INVALID_PHONE: "Type only the number, 7 to 20 digits, with an optional + at the start.",
+      UNKNOWN_CITY: "Choose a city from the list.", CITY_NOT_IN_DEPARTMENT: "That city isn't in that department. Choose another one.", INVALID_PHONE: "Check the number: digits are missing or there are too many.",
       INVALID_CHANNEL: "Choose WhatsApp or phone call.", CONSENT_REQUIRED: "Tick the box so we can contact you.", INVALID: "Check this field."
     },
     tooLong: { businessName: "Use up to 120 characters.", contactPhone: "It's too long: type only the number.", message: "Use up to 1000 characters." },
@@ -62,7 +62,7 @@ export const accountEnUS: DeepStrings<typeof accountEsBO> = {
     statusBody: {
       OPEN: "We received it on {{date}}. The team will review it and contact you on {{channel}} at {{phone}}.",
       IN_REVIEW: "The team is reviewing it and will contact you on {{channel}} at {{phone}}.",
-      CONVERTED: "The team approved your request and is setting up your partner account. They will ask for the KYP documents to finish; once it's ready, sign in again to see your portal.",
+      CONVERTED: "The team approved your request and is setting up your partner account. They will ask for your business documents (tax ID, identity card and proof of address) to finish; once it's ready, sign in again to see your portal.",
       REJECTED: "The team couldn't approve it. Reason: {{reason}}",
       WITHDRAWN: "You withdrew it on {{date}}."
     },

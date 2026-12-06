@@ -6,7 +6,7 @@ const leaves = (tree: Tree, prefix = ""): [string, string][] =>
   Object.entries(tree).flatMap(([key, value]) => (typeof value === "string" ? [[`${prefix}${key}`, value] as [string, string]] : leaves(value, `${prefix}${key}.`)));
 
 /** What a guest reads: the public invitation, RSVP, gifts, the guest marketplace, the report form and the shared chrome. */
-const GUEST_NAMESPACES = ["common", "ui", "errors", "notFound", "language", "invitation", "celebration", "rsvp", "directory", "moderation.reasons", "moderation.report", "gifts.guest", "gifts.card", "gifts.detail", "gifts.filters", "gifts.outcome", "gifts.error", "gifts.empty", "gifts.notFound", "gifts.meta"] as const;
+const GUEST_NAMESPACES = ["common", "ui", "errors", "notFound", "language", "invitation", "celebration", "rsvp", "directory", "search", "moderation.reasons", "moderation.report", "gifts.guest", "gifts.card", "gifts.detail", "gifts.filters", "gifts.outcome", "gifts.error", "gifts.empty", "gifts.notFound", "gifts.meta", "partner.redirect"] as const;
 const subtree = (root: Tree, path: string): Tree => path.split(".").reduce<Tree>((node, key) => node[key] as Tree, root);
 
 describe("L7 · pt-BR for guests", () => {

@@ -5,7 +5,7 @@ import { PartnerLink, type PartnerDestination } from "@rsvp/ui-web";
 import type { Partner } from "../lib/partner";
 import { CheckMark } from "./brand/check-mark";
 import { OfflineArt } from "./brand/illustrations";
-import { categoryLabel, FACT_LEAD_KEY, offerKind, zoneName, type OfferCategory } from "@rsvp/query-hooks";
+import { categoryLabel, FACT_LEAD_KEY, hoursLines, offerKind, zoneName, type OfferCategory } from "@rsvp/query-hooks";
 import { LocationView, locationLabels } from "@rsvp/celebration-theme";
 import { guestApiBase } from "../lib/guest-client";
 import { categoryNamesOf, PROVIDER_CATEGORIES } from "../lib/providers";
@@ -13,6 +13,8 @@ import { Breadcrumbs } from "./provider-directory";
 import { BackToInvitation } from "./marketplace/back-to-invitation";
 import { OriginLinks } from "./marketplace/origin-links";
 import { ProviderGallery, ProviderImage } from "./brand/provider-image";
+import { WhatsappContact } from "./whatsapp/message-choice";
+import { isGuestLocale } from "@rsvp/i18n/server";
 
 const MINOR_UNIT_DIGITS = 2;
 
@@ -31,6 +33,8 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
   const base = `/p/${encodeURIComponent(partner.slug)}`;
   const categorySlug = PROVIDER_CATEGORIES.find((entry) => entry.code === partner.category)?.slug;
   const facts = { name: partner.name, category: category.toLocaleLowerCase(locale), city: partner.city };
+  // V70 · the days in the page's language (`partner.hours` is es-BO text, kept for the JSON-LD and older callers).
+  const hours = hoursLines(partner.businessHours ?? partner.hours, locale);
   const heroAlt = partner.logoUrl ? t("partner.logoAlt", { name: partner.name }) : t("partner.imageAlt", { name: partner.name, category, city: partner.city });
   const jsonLd = {
     ...localBusinessJsonLd({ name: partner.name, url: `${siteUrl()}${base}`, category, offers: partner.listings.map((listing) => ({ name: listing.name, description: listing.summary, priceFrom: listing.priceFrom })) }),
@@ -108,9 +112,16 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
               <LocationView name={partner.name} lines={partner.address ? [partner.address] : []} location={{ lat: partner.point.lat, lng: partner.point.lng, source: "pin" }} labels={locationLabels(t, partner.name)} mapConfigUrl={`${guestApiBase().replace(/\/$/, "")}/providers/geo/map-config`} />
               </div>
             ) : partner.address ? <p>{partner.address}</p> : null}
-            {partner.hours.length ? <ul className="partner-hours">{partner.hours.map((line) => <li key={line}>{line}</li>)}</ul> : null}
           </section>
         </div>
+
+        {/* V70 · the hours are not coverage: their own section and heading. */}
+        {hours.length ? (
+          <section aria-labelledby="partner-hours" className="partner-section" data-testid="partner-hours">
+            <h2 id="partner-hours">{t("partner.hours")}</h2>
+            <ul className="partner-hours">{hours.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+        ) : null}
 
         {partner.gallery?.length ? <ProviderGallery pictures={partner.gallery} name={partner.name} heading={t("partner.gallery")} headingId="partner-gallery" /> : null}
 
@@ -119,8 +130,14 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
           <p className="partner-disclaimer" data-testid="partner-disclaimer"><strong>{t("partner.fineprint")}.</strong> {t("partner.disclaimer", { name: partner.name })}</p>
           {partner.destinations.length ? (
             <ul className="partner-actions">
-              {partner.destinations.map((destination) => (
-                <li key={destination}><PartnerLink listingId={partner.primaryListingId} destination={destination as PartnerDestination} surface="PUBLIC_SITE" disclaimer={false}>{t(`partner.destination.${destination}`, { name: partner.name })}</PartnerLink></li>
+              {partner.destinations.map((destination) => destination === "WHATSAPP" ? (
+                // W5-1: the microsite is the provider's card, not one offer: PROVIDER_INBOUND_GENERAL, the visitor's language, and the message picked first.
+                <li key={destination} className="partner-actions__wide">
+                  <WhatsappContact locale={isGuestLocale(locale) ? locale : "es-BO"} provider={{ slug: partner.slug }} preview={{ providerName: partner.name }} label={t("partner.destination.WHATSAPP", { name: partner.name })}
+                    link={{ listingId: partner.primaryListingId, destination: "WHATSAPP", surface: "PUBLIC_SITE", locale, messageCase: "PROVIDER_INBOUND_GENERAL" }} testId="partner-whatsapp" />
+                </li>
+              ) : (
+                <li key={destination}><PartnerLink listingId={partner.primaryListingId} destination={destination as PartnerDestination} surface="PUBLIC_SITE" locale={locale} disclaimer={false}>{t(`partner.destination.${destination}`, { name: partner.name })}</PartnerLink></li>
               ))}
             </ul>
           ) : <p role="status" className="directory-status">{t("partner.noContact")}</p>}

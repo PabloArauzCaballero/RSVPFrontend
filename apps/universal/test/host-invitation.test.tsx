@@ -100,7 +100,7 @@ describe("parts of the invitation and their progress", () => {
     fireEvent.change(venue, { target: { value: "floresta" } });
     expect(calls.some((call) => call.path === "/providers/geo/search")).toBe(false);
     fireEvent.click(screen.getByTestId("field-venue-search"));
-    const result = await screen.findByRole("button", { name: "Floresta, Santa Cruz, Bolivia" });
+    const result = await screen.findByRole("button", { name: /^Floresta\s*Santa Cruz, Bolivia$/ });
     expect(new URL(`https://x${calls.find((call) => call.path === "/providers/geo/search")?.url}`).searchParams.get("q")).toBe("floresta");
     fireEvent.click(result);
     expect(venue.value).toBe("Floresta");
@@ -168,7 +168,7 @@ describe("parts of the invitation and their progress", () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1": () => base, "GET /providers/geo/search": () => ({ items: [place], attribution: "x" }), "PATCH /celebrations/c-1": () => ({ ...base, version: 4 }) });
     renderApp(<ContentEditorScreen section="lugares" celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("field-venue-new-search"));
-    fireEvent.click(await screen.findByRole("button", { name: "Catedral, La Paz" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Catedral\s*La Paz$/ }));
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(patchBody(calls)).toBeTruthy());
     const venues = patchBody(calls).content["venues"] as { key?: string }[];

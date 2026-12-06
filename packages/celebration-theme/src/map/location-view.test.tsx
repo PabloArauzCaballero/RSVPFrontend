@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocationView, type LocationLabels } from "./location-view.js";
+import { LocationView, MapsOpenByDefault, type LocationLabels } from "./location-view.js";
 
 const labels: LocationLabels = { showMap: "Ver mapa", hideMap: "Ocultar mapa", directions: "Cómo llegar", copy: "Copiar dirección", copied: "Copiada", copyFailed: "No se copió", mapLabel: "Mapa de Salón", privacy: "Se conecta a OpenStreetMap", loading: "Cargando", unavailable: "Sin mapa", openInOsm: "Abrir en OSM", unverified: "Sin verificar", searchNote: "Es una búsqueda" };
 const PIN = { lat: -16.5, lng: -68.15, source: "pin" as const };
@@ -26,6 +26,23 @@ describe("LocationView", () => {
     expect(view.getByRole("button", { name: "Ocultar mapa" }).getAttribute("aria-expanded")).toBe("true");
     expect(view.getByRole("link", { name: "Cómo llegar" }).getAttribute("href")).toBe("https://www.openstreetmap.org/directions?route=%3B-16.500000%2C-68.150000");
     expect(view.container.innerHTML).not.toContain("google");
+  });
+
+  it("V-E · inside an editor's preview the map starts open with the pin, and «Ocultar mapa» still closes it; the guest's page starts closed", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    const editor = render(<MapsOpenByDefault.Provider value><LocationView name="Salón" lines={["Av. Mutualista"]} location={PIN} labels={labels} mapConfigUrl="https://api.example/x" /></MapsOpenByDefault.Provider>);
+    await waitFor(() => expect(editor.container.querySelector(".celebration-map")).not.toBeNull());
+    const hide = editor.getByRole("button", { name: "Ocultar mapa" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    // The same two actions as the guest's page: OpenStreetMap's directions to the pin and the address to copy.
+    expect(editor.getByRole("link", { name: "Cómo llegar" }).getAttribute("href")).toBe("https://www.openstreetmap.org/directions?route=%3B-16.500000%2C-68.150000");
+    expect(editor.getByRole("button", { name: "Copiar dirección" })).toBeTruthy();
+    fireEvent.click(hide);
+    expect(editor.container.querySelector(".celebration-map")).toBeNull();
+    cleanup();
+    const guest = render(<LocationView name="Salón" lines={["Av. Mutualista"]} location={PIN} labels={labels} />);
+    expect(guest.getByRole("button", { name: "Ver mapa" }).getAttribute("aria-expanded")).toBe("false");
+    expect(guest.container.querySelector(".celebration-map")).toBeNull();
   });
 
   it("without map settings reachable it falls back to OpenStreetMap's own server, and without a point only text and copy are offered", async () => {

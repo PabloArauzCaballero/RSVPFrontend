@@ -27,10 +27,13 @@ describe("M1 · a celebration that did not load offers to try again (every host 
     renderApp(<SummaryScreen celebrationId={id} onNavigate={vi.fn()} />, client);
     const retry = await screen.findByTestId("celebration-load-retry");
     expect(retry.textContent).toContain("Reintentar");
-    expect(screen.getByText(/Revisa tu conexión/)).toBeTruthy();
+    const message = screen.getByText(/Revisa tu conexión/).textContent ?? "";
     fireEvent.click(retry);
     await waitFor(() => expect(screen.queryByTestId("celebration-load-retry")).toBeNull());
-    expect(screen.queryByText(/Revisa tu conexión/)).toBeNull();
+    // The gate's own sentence is gone. Matched in full: Inicio's providers section has its own «Revisa tu conexión» when the catalogue does not answer
+    // (this contract mock serves no `view=host` catalogue), and a loose pattern made this test depend on which of the two reads finished first.
+    expect(message).not.toBe("");
+    expect(screen.queryByText(message)).toBeNull();
     expect(reads).toHaveLength(2);
   });
 

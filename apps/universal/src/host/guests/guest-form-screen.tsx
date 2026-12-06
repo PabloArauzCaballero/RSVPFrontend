@@ -10,11 +10,12 @@ import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, ConfirmDialog, Field, FilterSelect, ScreenActions, useStyles, SuccessNote } from "../ui";
 import { FailureNotice, formErrors, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { PhoneField } from "../../platform/phone-field";
 import { rememberGuest } from "./recent-guests";
 
 type NewGuest = Parameters<ReturnType<typeof useRegisterGuest>["mutate"]>[0];
 
-/** C20 · Add one guest, with validation as you leave the field and on save (REQ-F16-02). The group is chosen here: the contract assigns it at creation. */
+/** C20 · Add one guest, with validation as you leave the field and on save (REQ-F16-02), never on each key (V2). The phone is a country and a number, saved in E.164 (V1, V4). The group is chosen here: the contract assigns it at creation. */
 
 function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void; readonly groupId?: string }): ReactNode {
   const styles = useStyles();
@@ -44,6 +45,8 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
   const errors = parsed.success ? {} : formErrors(parsed.error.issues, t);
   const shown = (field: string): string | undefined => (touched[field] ? errors[field] : undefined);
   const touch = (field: string) => setTouched((current) => ({ ...current, [field]: true }));
+  /** V2: typing hides that field's message until the person leaves it again (or saves): a check never runs on each key. */
+  const edit = (field: string) => setTouched((current) => (current[field] ? { ...current, [field]: false } : current));
   const groups = groupList.data?.items ?? [];
 
   const send = (input: NewGuest): void => {
@@ -84,10 +87,10 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
         </Celebrate></Enter>
       ) : null}
       <View style={[styles.card, { maxWidth: 720 }]}>
-        <Field label={t("guests.form.name")} value={draft.name} error={shown("name")} onChange={(name) => { setSaved(null); touch("name"); setDraft({ ...draft, name }); }} testID="guest-name" />
-        <Field label={t("guests.form.email")} help={t("guests.form.emailHelp")} keyboardType="email-address" value={draft.email} error={shown("email")} onChange={(email) => { setSaved(null); touch("email"); setDraft({ ...draft, email }); }} testID="guest-email" />
-        <Field label={t("guests.form.phone")} help={t("guests.form.phoneHelp")} keyboardType="phone-pad" value={draft.phone} error={shown("phone")} onChange={(phone) => { setSaved(null); touch("phone"); setDraft({ ...draft, phone }); }} testID="guest-phone" />
-        <Field label={t("guests.form.companions")} help={t("guests.form.companionsHelp")} keyboardType="number-pad" value={draft.allowedCompanions} error={shown("allowedCompanions")} onChange={(allowedCompanions) => { setSaved(null); touch("allowedCompanions"); setDraft({ ...draft, allowedCompanions }); }} />
+        <Field label={t("guests.form.name")} value={draft.name} error={shown("name")} onChange={(name) => { setSaved(null); edit("name"); setDraft({ ...draft, name }); }} onBlur={() => touch("name")} testID="guest-name" />
+        <Field label={t("guests.form.email")} help={t("guests.form.emailHelp")} keyboardType="email-address" value={draft.email} error={shown("email")} onChange={(email) => { setSaved(null); edit("email"); setDraft({ ...draft, email }); }} onBlur={() => touch("email")} testID="guest-email" />
+        <PhoneField label={t("guests.form.phone")} help={t("guests.form.phoneHelp")} value={draft.phone} error={shown("phone")} onChange={(phone) => { setSaved(null); edit("phone"); setDraft((current) => ({ ...current, phone })); }} onBlur={() => touch("phone")} testID="guest-phone" />
+        <Field label={t("guests.form.companions")} help={t("guests.form.companionsHelp")} keyboardType="number-pad" value={draft.allowedCompanions} error={shown("allowedCompanions")} onChange={(allowedCompanions) => { setSaved(null); edit("allowedCompanions"); setDraft({ ...draft, allowedCompanions }); }} onBlur={() => touch("allowedCompanions")} />
         {groups.length ? (
           <View style={{ gap: spacing[2] }}>
             <Text style={styles.label}>{t("guests.form.group")}</Text>

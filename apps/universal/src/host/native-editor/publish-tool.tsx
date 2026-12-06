@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
-import type { PublishOutcome, RestoreDraftResult, VersionSummary } from "@rsvp/design-editor/core";
+import { refusalWords, type PublishOutcome, type RestoreDraftResult, type VersionSummary } from "@rsvp/design-editor/core";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Input, NavIcon, useColors } from "@rsvp/ui";
 import { useLocale, useT } from "../../platform/providers";
@@ -23,7 +23,7 @@ export function outcomeText(outcome: PublishOutcome, t: ReturnType<typeof useT>)
     case "conflict": return t("designEditor.publish.conflict");
     case "signIn": return t("designEditor.publish.signIn");
     case "forbidden": return t("designEditor.publish.forbidden");
-    case "rejected": return t("designEditor.publish.notPublishable", { code: outcome.code });
+    case "rejected": return refusalWords(outcome.code, t, "designEditor.publish.notPublishable"); // V53, the same words as the web editor
     case "failed": return t("designEditor.publish.failed");
   }
 }

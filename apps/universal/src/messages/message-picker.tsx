@@ -1,0 +1,178 @@
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { radius, spacing, typography } from "@rsvp/design-tokens";
+import { WHATSAPP_TEXT_MAX, isWhatsappPhone, whatsappLink, type MessageCase, type MessageValues } from "@rsvp/forms/whatsapp";
+import { useTheme } from "@rsvp/ui";
+import { useT } from "../platform/providers";
+import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
+import { SheetButton, VISUALLY_HIDDEN, WhatsappFallbackContent, WhatsappSheet } from "../platform/whatsapp-fallback";
+import { announcedCount, characterCount, editProblem, initialChoice, orderChoices, previewText, type MessageChoice } from "./model";
+
+/**
+ * W1-6 · MessagePicker (plan WhatsApp 04-12 §2.6, §2.7 and §2.10): before WhatsApp opens, the person picks the message and reads the
+ * exact final text. Used by W4 (reply to a quote), W5 (write to a provider) and W6 (invite and remind guests); this lane ships the
+ * component, its states and its tests, not a screen.
+ *
+ * - A radio group with the owner's default checked and labelled «Por defecto»: own templates first, then «De DOne».
+ * - The preview is `renderMessage` of the shared core with the real values, in an `aria-live="polite"` region, with the n/1000 counter
+ *   (announced every 100 characters, never on each key).
+ * - «Editar este mensaje» (only when `editable`, flows b and c): an edit for this send only, never saved, refused when empty or over
+ *   1000 characters (the core would cut it), with the error tied to the field.
+ * - «Abrir WhatsApp» says who it writes to and that it leaves DOne. What follows is «Abierto en WhatsApp» or «No pudimos abrir
+ *   WhatsApp», always with the message and the number to copy (PF-2: opening is never «sent»).
+ */
+export interface MessagePickerProps {
+  readonly visible: boolean;
+  readonly onClose: () => void;
+  readonly messageCase: MessageCase;
+  /** Own templates and DOne's, unresolved (with `{variables}`), in the reader's language. */
+  readonly choices: readonly MessageChoice[];
+  /** The owner's default for the case (`own:` or `done:`). Without it, DOne's default. */
+  readonly defaultRef?: string | null | undefined;
+  /** The real values of the variables (never a phone or an id: the case has no variable for them). */
+  readonly values: MessageValues;
+  /** The recipient in E.164, or null to pick the chat in WhatsApp. */
+  readonly phoneE164: string | null;
+  /** Who the message goes to, for «Abrir WhatsApp para escribir a {nombre}». */
+  readonly recipientName?: string | undefined;
+  /** Flows (b) and (c): the text can be edited for this send. Flow (a) never: `/r` resolves the text. */
+  readonly editable?: boolean;
+  /** The choices are still loading, or could not be loaded. */
+  readonly state?: "ready" | "loading" | "error";
+  readonly onRetryLoad?: () => void;
+  /** After each attempt: W6 reports `…/opened` only for "opened"; nothing is ever marked as sent. */
+  readonly onResult?: (result: WhatsappOpenResult & { readonly ref: string; readonly edited: boolean }) => void;
+  /**
+   * W5 · flow (a): the person writes to a provider through `/r/{listingId}` (the lead is counted and the provider's number never reaches the
+   * client), so the caller opens that link with the chosen template instead of a `wa.me` built here. It must not throw: a refusal is "failed".
+   * The text is the preview, shown and copied by the fallback; `phoneE164` is then null (nobody has the number to copy).
+   */
+  readonly opener?: (text: string, choice: MessageChoice) => Promise<WhatsappOpenResult>;
+  /** The heading of the `own` group. Default «Tus mensajes»; W5 says «Del proveedor», because the client picks among the provider's messages. */
+  readonly ownHeading?: string;
+  /** A line under the preview, for what the preview cannot show (W5: the version of a gift, which only `/r` knows). */
+  readonly previewNote?: string | undefined;
+  /** What the fallback says after an attempt, instead of the generic copy-and-pick-the-chat line (W5: there is no number to copy). */
+  readonly fallbackNotes?: { readonly opened: string; readonly failed: string };
+  readonly testID?: string;
+}
+
+
+export function MessagePicker({ visible, onClose, messageCase, choices, defaultRef, values, phoneE164, recipientName, editable = false, state = "ready", onRetryLoad, onResult, opener, ownHeading, previewNote, fallbackNotes, testID = "message-picker" }: MessagePickerProps): ReactNode {
+  const t = useT();
+  const { palette, styles } = useTheme();
+  const groups = useMemo(() => orderChoices(choices), [choices]);
+  const start = useMemo(() => initialChoice(choices, defaultRef), [choices, defaultRef]);
+  const [ref, setRef] = useState(start?.ref);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<WhatsappOpenResult | undefined>();
+  const editId = useId();
+
+  // Every opening starts from the owner's default and the template text: an edit is for one send only (P-4).
+  useEffect(() => {
+    if (!visible) return;
+    setRef(start?.ref); setEditing(false); setDraft(""); setResult(undefined); setBusy(false);
+  }, [visible, start?.ref]);
+
+  const selected = choices.find((choice) => choice.ref === ref) ?? start;
+  const preview = selected ? previewText(selected, values, messageCase) : "";
+  const finalText = editing ? draft : preview;
+  const count = characterCount(finalText);
+  const problem = editing ? editProblem(draft) : finalText.trim() === "" ? "empty" : undefined;
+  const title = result ? t("whatsapp.word") : recipientName ? t("whatsapp.picker.titleFor", { name: recipientName }) : t("whatsapp.picker.title");
+
+  const open = async () => {
+    if (!selected || problem || busy) return;
+    setBusy(true);
+    const phone = phoneE164 !== null && isWhatsappPhone(phoneE164) ? phoneE164 : null;
+    // An invalid recipient is a caller's error: it fails visibly with the text to copy, never a link to a wrong chat.
+    const outcome: WhatsappOpenResult = opener
+      ? await opener(finalText, selected)
+      : phoneE164 !== null && phone === null
+        ? { outcome: "failed", text: finalText, phoneE164: null }
+        : await openWhatsapp(whatsappLink({ phone, text: finalText }), { phoneE164: phone, text: finalText });
+    setBusy(false);
+    setResult(outcome);
+    onResult?.({ ...outcome, ref: selected.ref, edited: editing });
+  };
+
+  const radio = (choice: MessageChoice) => {
+    const checked = choice.ref === selected?.ref;
+    const isDefault = choice.ref === start?.ref;
+    const label = isDefault ? `${choice.name}, ${t("whatsapp.picker.defaultBadge")}` : choice.name;
+    return (
+      <Pressable key={choice.ref} accessibilityRole="radio" role="radio" aria-checked={checked} accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => { setRef(choice.ref); setEditing(false); }} testID={`${testID}-choice-${choice.ref}`}
+        style={({ pressed }) => [styles.option, { flexDirection: "row", alignItems: "center", gap: spacing[3], borderRadius: radius.button, borderWidth: 1, borderColor: checked ? palette.primary : palette.border }, checked && styles.optionSelected, pressed && { opacity: 0.85 }]}>
+        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: checked ? palette.primary : palette.fieldBorder, alignItems: "center", justifyContent: "center" }}>
+          {checked ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: palette.primary }} /> : null}
+        </View>
+        <Text style={[styles.body, { color: palette.text, flex: 1, fontWeight: checked ? "600" : "400" }]}>{choice.name}</Text>
+        {isDefault ? <Text style={[styles.label, { marginBottom: 0, color: palette.textMuted }]}>{t("whatsapp.picker.defaultBadge")}</Text> : null}
+      </Pressable>
+    );
+  };
+
+  const groupHeading = (text: string) => <Text accessibilityRole="header" style={[styles.label, { marginTop: spacing[2], marginBottom: 0 }]}>{text}</Text>;
+
+  let body: ReactNode;
+  if (result) {
+    body = <WhatsappFallbackContent outcome={result.outcome} text={result.text} phoneE164={result.phoneE164 ?? null} note={fallbackNotes?.[result.outcome]} onRetry={() => { void open(); }} testID={`${testID}-fallback`} />;
+  } else if (state === "loading") {
+    body = <View style={{ flexDirection: "row", gap: spacing[3], alignItems: "center" }} testID={`${testID}-loading`}><ActivityIndicator color={palette.primary} accessibilityLabel={t("whatsapp.picker.loading")} aria-label={t("whatsapp.picker.loading")} /><Text style={styles.body}>{t("whatsapp.picker.loading")}</Text></View>;
+  } else if (state === "error") {
+    body = (
+      <View style={{ gap: spacing[3] }} testID={`${testID}-error`}>
+        <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]}>{t("whatsapp.picker.error")}</Text>
+        {onRetryLoad ? <SheetButton variant="secondary" icon="refresh" label={t("whatsapp.picker.retry")} onPress={onRetryLoad} testID={`${testID}-retry-load`} /> : null}
+      </View>
+    );
+  } else if (!selected) {
+    body = <Text style={styles.body} testID={`${testID}-empty`}>{t("whatsapp.picker.noTemplates")}</Text>;
+  } else {
+    body = (
+      <>
+        <View accessibilityRole="radiogroup" role="radiogroup" accessibilityLabel={t("whatsapp.picker.group")} aria-label={t("whatsapp.picker.group")} style={{ gap: spacing[2] }} testID={`${testID}-group`}>
+          {groups.own.length ? <>{groupHeading(ownHeading ?? t("whatsapp.picker.own"))}{groups.own.map(radio)}</> : null}
+          {groups.done.length ? <>{groupHeading(t("whatsapp.picker.done"))}{groups.done.map(radio)}</> : null}
+        </View>
+        <View style={{ gap: spacing[2] }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+            <Text style={[styles.label, { marginBottom: 0 }]}>{t("whatsapp.picker.preview")}</Text>
+            <Text style={[styles.body, { fontSize: typography.fontSize.sm, fontVariant: ["tabular-nums"], color: count > WHATSAPP_TEXT_MAX ? palette.danger : palette.textMuted }]} testID={`${testID}-count`}>{t("whatsapp.picker.count", { count, max: WHATSAPP_TEXT_MAX })}</Text>
+          </View>
+          {editing ? (
+            <View style={{ gap: spacing[2] }}>
+              <Text nativeID={`${editId}-label`} style={[styles.body, { color: palette.text, fontWeight: "600" }]}>{t("whatsapp.picker.editLabel")}</Text>
+              <TextInput value={draft} onChangeText={setDraft} multiline accessibilityLabel={t("whatsapp.picker.editLabel")} aria-labelledby={`${editId}-label`} aria-describedby={problem ? `${editId}-error` : `${editId}-help`} aria-invalid={problem ? true : undefined}
+                style={[styles.input, problem && styles.inputError, { minHeight: 140, paddingVertical: spacing[3], textAlignVertical: "top" }]} testID={`${testID}-edit`} />
+              {problem ? (
+                <Text nativeID={`${editId}-error`} id={`${editId}-error`} accessibilityRole="alert" style={styles.help} testID={`${testID}-edit-error`}>{problem === "empty" ? t("whatsapp.picker.empty") : t("whatsapp.picker.tooLong", { count, max: WHATSAPP_TEXT_MAX })}</Text>
+              ) : <Text nativeID={`${editId}-help`} id={`${editId}-help`} style={[styles.body, { fontSize: typography.fontSize.sm }]}>{t("whatsapp.picker.editHelp")}</Text>}
+              <SheetButton variant="secondary" icon="undo" label={t("whatsapp.picker.editReset")} onPress={() => setEditing(false)} testID={`${testID}-edit-reset`} />
+            </View>
+          ) : (
+            <View aria-live="polite" accessibilityLiveRegion="polite" style={{ borderWidth: 1, borderColor: palette.border, borderRadius: radius.button, backgroundColor: palette.surfaceMuted, padding: spacing[4] }} testID={`${testID}-preview`}>
+              <Text selectable style={[styles.body, { color: palette.text }]}>{preview}</Text>
+            </View>
+          )}
+          <Text aria-live="polite" accessibilityLiveRegion="polite" style={VISUALLY_HIDDEN} testID={`${testID}-count-announce`}>{t("whatsapp.picker.countAnnounce", { count: announcedCount(count), max: WHATSAPP_TEXT_MAX })}</Text>
+          {!editing ? <Text style={[styles.body, { fontSize: typography.fontSize.sm }]}>{t("whatsapp.picker.previewHint")}</Text> : null}
+          {!editing && previewNote ? <Text style={[styles.body, { fontSize: typography.fontSize.sm }]} testID={`${testID}-preview-note`}>{previewNote}</Text> : null}
+          {editable && !editing ? <SheetButton variant="secondary" icon="text" label={t("whatsapp.picker.edit")} onPress={() => { setDraft(preview); setEditing(true); }} testID={`${testID}-edit-open`} /> : null}
+        </View>
+      </>
+    );
+  }
+  const footer = !result && state === "ready" && selected ? (
+    <SheetButton icon="share" label={busy ? t("whatsapp.open.opening") : t("whatsapp.open.action")} accessibilityLabel={recipientName ? t("whatsapp.open.actionFor", { name: recipientName }) : t("whatsapp.open.action")}
+      hint={t("whatsapp.open.hint")} disabled={Boolean(problem) || busy} onPress={() => { void open(); }} testID={`${testID}-open`} />
+  ) : null;
+
+  return (
+    <WhatsappSheet visible={visible} title={title} closeLabel={t("whatsapp.fallback.close")} onClose={onClose} testID={testID} scroll={Boolean(result) || (state === "ready" && Boolean(selected))} footer={footer}>
+      {body}
+    </WhatsappSheet>
+  );
+}

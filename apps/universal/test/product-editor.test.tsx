@@ -4,8 +4,8 @@ import { toApiError } from "@rsvp/api-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NewProductScreen, ProductEditorScreen } from "../src/provider/product-editor/product-editor-screen";
 import { ServicesScreen } from "../src/provider/services-screen";
-import { DestinationsScreen } from "../src/provider/destinations-screen";
-import { createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepStep, keepSteps, MISSING_STEP, patchBody, stepFromSlug, stepProblems, waLink, waNumber, type SheetDraft } from "../src/provider/product-editor/model";
+import { MessagesScreen } from "../src/provider/messages-screen";
+import { createBody, draftFromSheet, ideasAllowed, EMPTY_DRAFT, keepStep, keepSteps, keptLocales, MISSING_STEP, patchBody, stepFromSlug, stepProblems, whatsappDestination, type SheetDraft } from "../src/provider/product-editor/model";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 import { resetRouter, routerCalls, setSearchParams } from "./stubs/expo-router";
@@ -65,10 +65,14 @@ describe("model (pure)", () => {
     expect(stepFromSlug("fotos", "summary")).toBe("photos");
     expect(stepFromSlug("nada", "summary")).toBe("summary");
   });
-  it("WhatsApp numbers become wa.me links without text, and back", () => {
-    expect(waLink("+591 700-12345")).toBe("https://wa.me/59170012345");
-    expect(waLink("12")).toBeNull();
-    expect(waNumber("https://wa.me/59170012345")).toBe("+59170012345");
+  it("W4-2: the WhatsApp destination is the number in E.164, never a wa.me link built by the app", () => {
+    expect(whatsappDestination("+591 700-12345")).toBe("+59170012345");
+    expect(whatsappDestination("12")).toBeNull();
+    // V1: the phone field's value; a Bolivian number short of its 8 digits is not a number.
+    expect(whatsappDestination("+59177377232")).toBe("+59177377232");
+    expect(whatsappDestination("+591700")).toBeNull();
+    // Without a country code nothing is guessed (plan §2.1): it is not read as Bolivian.
+    expect(whatsappDestination("70012345")).toBeNull();
   });
   it("versions: priceMinor follows the default version, kept ids are sent, exactly one default", () => {
     const draft: SheetDraft = { ...EMPTY_DRAFT, hasVariants: true, variants: [
@@ -108,6 +112,9 @@ describe("model (pure)", () => {
     const loaded = { ...SHEET, whatsappTemplate: { "es-BO": "Hola", "en-US": "Hi {proveedor}" } } as never;
     expect(patchBody("contact", { ...EMPTY_DRAFT, ownTemplate: true, template: "Hola {proveedor}" }, loaded)).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}", "es-BO": "Hola {proveedor}" } });
     expect(patchBody("contact", { ...EMPTY_DRAFT, ownTemplate: false }, loaded)).toEqual({ whatsappTemplate: { "en-US": "Hi {proveedor}" } });
+    // The field names the languages that stay when the own message is off (empty ones are not named).
+    expect(keptLocales({ "es-BO": "Hola", "en-US": "Hi {proveedor}", "pt-BR": " " })).toEqual(["en-US"]);
+    expect(keptLocales(null)).toEqual([]);
   });
   it("local rules of each step", () => {
     expect(stepProblems("basic", { ...EMPTY_DRAFT, title: "ab", category: "" }, { creating: true })).toEqual(["title", "category", "whatsapp"]);
@@ -116,7 +123,7 @@ describe("model (pure)", () => {
     expect(stepProblems("ideas", EMPTY_DRAFT)).toEqual(["ideas"]);
   });
   it("a new draft carries the WhatsApp the catalog needs to create it; a reload keeps what was typed in the open step only", () => {
-    expect(createBody({ ...EMPTY_DRAFT, title: " Copas ", category: "TABLEWARE", whatsapp: "+59170012345" })).toEqual({ type: "PRODUCT", category: "TABLEWARE", city: "la-paz", titles: { "es-BO": "Copas" }, destinations: { WHATSAPP: "https://wa.me/59170012345" } });
+    expect(createBody({ ...EMPTY_DRAFT, title: " Copas ", category: "TABLEWARE", whatsapp: "+59170012345" })).toEqual({ type: "PRODUCT", category: "TABLEWARE", city: "la-paz", titles: { "es-BO": "Copas" }, destinations: { WHATSAPP: "+59170012345" } });
     const fresh = draftFromSheet(SHEET as never);
     const typed = { ...fresh, price: "999", title: "Otro" };
     expect(keepSteps(["price", "basic"], { ...fresh, title: "Del servidor" }, typed).title).toBe("Otro");
@@ -147,7 +154,7 @@ describe("new product (Básico creates the draft)", () => {
     await screen.findByTestId("product-title");
     fireEvent.click(screen.getByTestId("step-next"));
     expect(await screen.findByText("Escribe un nombre de 3 a 120 caracteres.")).toBeTruthy();
-    expect(screen.getByText(/número con código de país/)).toBeTruthy();
+    expect(screen.getByText("Revisa el número: faltan o sobran dígitos.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // Steps after Básico need the draft: they are listed but not yet reachable.
     expect(screen.getByTestId("step-fotos").getAttribute("aria-disabled")).toBe("true");
@@ -157,7 +164,7 @@ describe("new product (Básico creates the draft)", () => {
     fireEvent.click(screen.getByTestId("step-next"));
     await waitFor(() => expect(routerCalls).toContainEqual({ method: "replace", target: "/portal/productos/new-1?paso=ideas" }));
     const post = calls.find((call) => call.method === "POST");
-    expect(post?.body).toEqual({ type: "PRODUCT", category: "TABLEWARE", city: "la-paz", titles: { "es-BO": "Juego de 6 copas" }, destinations: { WHATSAPP: "https://wa.me/59170012345" } });
+    expect(post?.body).toEqual({ type: "PRODUCT", category: "TABLEWARE", city: "la-paz", titles: { "es-BO": "Juego de 6 copas" }, destinations: { WHATSAPP: "+59170012345" } });
     expect(post?.headers.get("idempotency-key")).toMatch(/.+/);
   });
 
@@ -180,6 +187,20 @@ describe("new product (Básico creates the draft)", () => {
 });
 
 describe("editing a product", () => {
+  it("Rules of Hooks: going from «loading» to the product calls the same hooks in the same order (no React hooks-order error)", async () => {
+    // useScreenActionsInHeader ran after the early returns (loading, error, not a product), so the first render with data called one hook more.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      setSearchParams({ lid: LID, paso: "resumen" });
+      const { client } = fakeClient(handlers());
+      renderApp(<ProductEditorScreen />, client, HOST);
+      expect(await screen.findByTestId("preview-card")).toBeTruthy();
+      const hookErrors = errors.mock.calls.map((call) => call.map(String).join(" ")).filter((line) => /order of Hooks|Rendered (more|fewer) hooks/.test(line));
+      expect(hookErrors).toEqual([]);
+    } finally {
+      errors.mockRestore();
+    }
+  });
   it("a product hidden by the admin shows adminHiddenReason in the summary (not Listing.hiddenReason)", async () => {
     setSearchParams({ lid: LID, paso: "resumen" });
     const { client } = fakeClient(handlers({ [`GET /providers/${PID}/listings/${LID}`]: () => ({ ...SHEET, completeness: "HIDDEN_BY_ADMIN", missing: [], adminHiddenReason: "Foto con marca de agua", hiddenReason: "CATEGORY_TYPE_MISMATCH" }) }));
@@ -614,11 +635,11 @@ describe("photos of each version (§5.1, decision 13)", () => {
   });
 });
 
-describe("the business WhatsApp message (§5.8, «Cómo te contactan»)", () => {
-  const destinationHandlers = (extra: Record<string, Handler> = {}): Record<string, Handler> => handlers({ [`GET /providers/${PID}`]: () => ({ ...profile, leadConfig: { enabledDestinations: ["WHATSAPP"], utmSource: "done", utmMedium: "referral", dedupeMinutes: 60, monthlyCap: 0, billingModel: "CPC" } }), ...extra });
+describe("the business WhatsApp message (§5.8, in «Mis mensajes» since W4-3)", () => {
+  const destinationHandlers = (extra: Record<string, Handler> = {}): Record<string, Handler> => handlers({ [`GET /providers/${PID}`]: () => ({ ...profile, leadConfig: { enabledDestinations: ["WHATSAPP"], utmSource: "done", utmMedium: "referral", dedupeMinutes: 60, monthlyCap: 0, billingModel: "CPC" } }), [`GET /providers/${PID}/message-templates`]: () => ({ items: [], defaults: {}, library: [] }), ...extra });
   it("writes the message with variables, previews it with sample data and saves it with PUT; turning it off clears it", async () => {
     const { client, calls } = fakeClient(destinationHandlers({ [`PUT /providers/${PID}/whatsapp-template`]: (call) => ({ ...TEMPLATE, template: (call.body as { template: unknown }).template }) }));
-    renderApp(<DestinationsScreen />, client, HOST);
+    renderApp(<MessagesScreen />, client, HOST);
     const section = await screen.findByTestId("business-template");
     await waitFor(() => expect(within(section).getByTestId("template-preview").textContent).toMatch(/^Hola Cristalería Andina, quiero Juego de 6 copas \(Dorado\)/));
     fireEvent.click(within(section).getByTestId("template-own"));
@@ -639,7 +660,7 @@ describe("the business WhatsApp message (§5.8, «Cómo te contactan»)", () => 
 
   it("422 CONTACT_IN_TEXT on the template names the fragment and keeps what was typed", async () => {
     const { client } = fakeClient(destinationHandlers({ [`PUT /providers/${PID}/whatsapp-template`]: () => new HttpFailure(422, { code: "CONTACT_IN_TEXT", details: { field: "whatsappTemplate", fragment: "www.copas.bo" } }) }));
-    renderApp(<DestinationsScreen />, client, HOST);
+    renderApp(<MessagesScreen />, client, HOST);
     const section = await screen.findByTestId("business-template");
     await within(section).findByTestId("template-preview");
     fireEvent.click(within(section).getByTestId("template-own"));
@@ -651,11 +672,11 @@ describe("the business WhatsApp message (§5.8, «Cómo te contactan»)", () => 
 
   it("a stored message opens switched on, and a failed read offers «Reintentar»", async () => {
     const { client } = fakeClient(destinationHandlers({ [`GET /providers/${PID}/whatsapp-template`]: () => ({ ...TEMPLATE, template: { "es-BO": "Hola {proveedor}" } }) }));
-    renderApp(<DestinationsScreen />, client, HOST);
+    renderApp(<MessagesScreen />, client, HOST);
     expect((await screen.findByTestId("template-text") as HTMLTextAreaElement).value).toBe("Hola {proveedor}");
     cleanup();
     const failing = fakeClient(destinationHandlers({ [`GET /providers/${PID}/whatsapp-template`]: () => new HttpFailure(503, { code: "UNAVAILABLE" }) }));
-    renderApp(<DestinationsScreen />, failing.client, HOST);
+    renderApp(<MessagesScreen />, failing.client, HOST);
     expect(await within(await screen.findByTestId("business-template")).findByRole("button", { name: /Reintentar/ })).toBeTruthy();
   });
 });

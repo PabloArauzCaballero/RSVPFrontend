@@ -6,8 +6,8 @@ import type { legalEsBO } from "../es-BO/legal.js";
  * Missing legal details stay as the same bracketed Spanish markers ([RAZÓN SOCIAL], [NIT]…) so one search finds them in both.
  */
 export const legalEnUS: DeepStrings<typeof legalEsBO> = {
-  version: "2026-12-05",
-  effectiveDate: "December 5, 2026",
+  version: "2026-12-06",
+  effectiveDate: "December 6, 2026",
   updated: "Version {{version}} · In effect since {{date}}",
   contents: "On this page",
   backToTop: "Back to contents",

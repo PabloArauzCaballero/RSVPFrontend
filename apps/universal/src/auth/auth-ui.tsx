@@ -2,7 +2,9 @@ import { useRef, useState, type PropsWithChildren, type ReactNode, type Ref } fr
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
 import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
-import type { AppLocale } from "@rsvp/i18n";
+import type { GuestLocale } from "@rsvp/i18n";
+import { useGuestLanguageControl } from "../guest/guest-language";
+import { PhoneField, type PhoneFieldProps } from "../platform/phone-field";
 import { useLocalePreference, useT } from "../platform/providers";
 
 /**
@@ -105,11 +107,16 @@ export function LanguageSwitch(): ReactNode {
   const authStyles = useAuthStyles();
   const focusRing = useAuthFocusRing();
   const t = useT();
-  const { locale, setLocale, options } = useLocalePreference();
+  const app = useLocalePreference();
+  // V26: inside the guest screens the switch shows and sets the guest language (ES · EN · PT), the one the screen is really in.
+  const guest = useGuestLanguageControl();
+  const locale: GuestLocale = guest?.locale ?? app.locale;
+  const options: readonly GuestLocale[] = guest?.options ?? app.options;
+  const choose = (option: GuestLocale): void => { if (guest) guest.choose(option); else if (option !== "pt-BR") app.setLocale(option); };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t("language.label")} style={authStyles.languages} testID="auth-language">
-      {options.map((option: AppLocale) => (
-        <Pressable key={option} accessibilityRole="radio" aria-checked={option === locale} accessibilityState={{ checked: option === locale }} accessibilityLabel={t(`language.${option}`)} onPress={() => setLocale(option)} style={[authStyles.language, option === locale && authStyles.languageActive, focusRing]} testID={`auth-language-${option}`}>
+      {options.map((option) => (
+        <Pressable key={option} accessibilityRole="radio" aria-checked={option === locale} accessibilityState={{ checked: option === locale }} accessibilityLabel={t(`language.${option}`)} onPress={() => choose(option)} style={[authStyles.language, option === locale && authStyles.languageActive, focusRing]} testID={`auth-language-${option}`}>
           <Text aria-hidden style={[authStyles.languageText, option === locale && authStyles.languageTextActive]}>{option.slice(0, 2).toUpperCase()}</Text>
         </Pressable>
       ))}
@@ -153,7 +160,7 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
         </View>
       ) : null}
       <ActionDock fixed inset={spacing[6]} style={wide ? authStyles.panelWide : undefined}>
-      <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled">
+      <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><View style={authStyles.headEnd}><LanguageSwitch /><Illustration name={illustration} tone="auto" size="sm" pastel={authPastel(illustration)} /></View></View>}
         <View style={authStyles.column}>
           {progress}
@@ -184,6 +191,13 @@ export interface AuthFieldProps extends Pick<TextInputProps, "autoComplete" | "k
   readonly success?: string;
   /** The text field itself, so «Siguiente» on the keyboard can move the focus to it. */
   readonly inputRef?: Ref<TextInput>;
+}
+
+/** V1 · The sign-up's phone: the app's one phone field (country picker and number, saved in E.164) drawn with the sign-up's look. */
+export function AuthPhoneField({ hint, error, ...props }: Omit<PhoneFieldProps, "appearance" | "help" | "own"> & { readonly hint?: string }): ReactNode {
+  const authStyles = useAuthStyles();
+  const focusRing = useAuthFocusRing();
+  return <PhoneField {...props} own {...(error ? { error } : hint ? { help: hint } : {})} appearance={{ label: authStyles.label, input: [authStyles.input, focusRing], inputError: authStyles.inputError, help: authStyles.hint, error: authStyles.fieldError }} />;
 }
 
 /**

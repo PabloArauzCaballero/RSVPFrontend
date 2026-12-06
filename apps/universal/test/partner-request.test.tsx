@@ -84,7 +84,9 @@ describe("DPA-10 · requester screen states", () => {
     render(handlers(() => []));
     expect(screen.getByText("Cargando tu solicitud…")).toBeTruthy();
     expect(await screen.findByTestId("partner-request-form")).toBeTruthy();
-    expect(screen.getByText(/te pedimos los documentos KYP/)).toBeTruthy();
+    // V72 · the steps name the documents in plain words; «KYP» is the team's jargon and never reaches the person.
+    expect(screen.getByText(/te pedimos los documentos de tu negocio \(NIT, carnet/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/KYP/);
     expect(screen.getByText("Por ahora no enviamos avisos por correo: vuelve a esta página para ver cómo va tu solicitud.")).toBeTruthy();
     expect(screen.queryByTestId("partner-request-status")).toBeNull();
   });
@@ -107,7 +109,7 @@ describe("DPA-10 · requester screen states", () => {
   it.each([
     ["OPEN", {}, "Recibida", /te contactará por WhatsApp al \+59170012345/],
     ["IN_REVIEW", { status: "IN_REVIEW" }, "En revisión", /ya la está revisando/],
-    ["CONVERTED", { status: "CONVERTED", convertedIntakeId: "i-1" }, "Aprobada", /documentos KYP para terminar/]
+    ["CONVERTED", { status: "CONVERTED", convertedIntakeId: "i-1" }, "Aprobada", /documentos de tu negocio \(NIT, carnet y comprobante de domicilio\) para terminar/]
   ] as const)("%s: the status replaces the form", async (_name, patch, label, body) => {
     render(handlers(() => [{ ...REQUEST, ...patch }]));
     const card = await screen.findByTestId("partner-request-status");
@@ -173,7 +175,7 @@ describe("DPA-10 · sending", () => {
     await fill();
     type("Número de WhatsApp", "700 12");
     submit();
-    expect(screen.getByText("Escribe solo el número, de 7 a 20 dígitos, con + opcional al inicio.")).toBeTruthy();
+    expect(screen.getByText("Revisa el número: faltan o sobran dígitos.")).toBeTruthy();
     expect(posts(calls)).toHaveLength(0);
   });
 

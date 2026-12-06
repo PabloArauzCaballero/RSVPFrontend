@@ -10,8 +10,8 @@
  * lista y "### " un subtítulo.
  */
 export const legalEsBO = {
-  version: "2026-12-05",
-  effectiveDate: "5 de diciembre de 2026",
+  version: "2026-12-06",
+  effectiveDate: "6 de diciembre de 2026",
   updated: "Versión {{version}} · Vigente desde el {{date}}",
   contents: "En esta página",
   backToTop: "Volver al índice",

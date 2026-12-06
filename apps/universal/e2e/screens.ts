@@ -2,11 +2,24 @@ import { MOCK_CELEBRATION_ID, MOCK_SLUG, MOCK_VALID_TOKEN } from "@rsvp/testing/
 
 /** Every screen the visual gate walks. Add a route here when you add a screen: a screen not listed is a screen nobody looks at. */
 const C = `?c=${MOCK_CELEBRATION_ID}`;
-export interface VisualScreen { readonly name: string; readonly path: string }
+/**
+ * `below`: a part of the screen further down than the first view that the gate must also see (V44: the providers of Inicio, decision 4 of
+ * 2026-12-04). The spec brings `testID` into view and takes a second picture named `{name}-{below.name}-{width}`.
+ */
+export interface VisualScreen { readonly name: string; readonly path: string; readonly below?: { readonly name: string; readonly testID: string } }
+
+/**
+ * The browser of every gate run speaks Bolivian Spanish and lives in La Paz, like the people the app is for (V44): the references used to come
+ * out in English, so nobody reviewing them read the words the hosts see. Fixed here, not by the machine that runs the gate.
+ */
+export const VISUAL_CONTEXT = { locale: "es-BO", timezoneId: "America/La_Paz" } as const;
+
+/** The contract mock the gate's Expo servers talk to (`MOCK_PORT` in playwright.config.ts): the requests a screen must see answered (V96). */
+export const VISUAL_API = `http://localhost:${process.env["MOCK_PORT"] ?? 28300}`;
 
 export const AUTHED_SCREENS: readonly VisualScreen[] = [
   { name: "host-celebraciones", path: "/celebraciones?lista=1" },
-  { name: "host-resumen", path: `/inicio${C}` },
+  { name: "host-resumen", path: `/inicio${C}`, below: { name: "proveedores", testID: "home-providers" } },
   { name: "host-invitados", path: `/invitados${C}` },
   { name: "host-invitado-nuevo", path: `/invitados/nuevo${C}` },
   { name: "host-invitados-importar", path: `/invitados/importar${C}` },
@@ -36,6 +49,7 @@ export const AUTHED_SCREENS: readonly VisualScreen[] = [
   { name: "admin-geografia", path: "/admin/geografia" },
   { name: "admin-verificacion", path: "/admin/verificacion" },
   { name: "admin-moderacion", path: "/admin/moderacion" },
+  { name: "admin-productos", path: "/admin/productos" },
   { name: "admin-usuarios", path: "/admin/usuarios" },
   { name: "admin-organizaciones", path: "/admin/organizaciones" },
   { name: "admin-metricas", path: "/admin/metricas" },

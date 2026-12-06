@@ -6,7 +6,8 @@ import { Skeleton, useColors } from "@rsvp/ui";
 import { ActionButton } from "../host/ui";
 import type { FramePhase } from "../platform/site-frame-types";
 import { SiteFrame } from "../platform/site-frame";
-import { useLocalePreference, useT } from "../platform/providers";
+import { useT } from "../platform/providers";
+import { useGuestLocale } from "./guest-language";
 import { publicSiteOrigin } from "../platform/site-origin";
 import { readGiftCredential } from "./gift-credential";
 import { invitationUrl } from "./invitation-web-model";
@@ -95,7 +96,8 @@ export function InvitationScreen(props: InvitationScreenProps): ReactNode {
 
 function Invitation({ slug, only, onNavigate, openUrl = openExternally }: InvitationScreenProps & { readonly only?: SectionId }): ReactNode {
   const t = useT();
-  const { locale } = useLocalePreference();
+  // V27: the invitation is asked in the language of the frame around it (pt-BR included), not the app's.
+  const locale = useGuestLocale();
   const origin = publicSiteOrigin();
   const url = useMemo(() => invitationUrl(origin, slug, only ?? null, locale), [origin, slug, only, locale]);
   // Read once per visit: the credential lives in memory (native) or in this tab's sessionStorage (web), never in the address.

@@ -3,6 +3,7 @@ import { publicClient } from "./api";
 import { resolveProviderId } from "./catalog";
 import { partnerFromListings, withMicrositePictures, type Partner, type PartnerLookup } from "@rsvp/query-hooks";
 import { searchProviders, type ProviderCard } from "./providers";
+import type { PartnerDestination, PartnerSurface } from "@rsvp/ui-web";
 
 /**
  * Partner microsite data (F25), read from GET /providers?slug= (verified, published listings only).
@@ -50,9 +51,15 @@ async function withBusinessName(partner: Partner, client: ApiClient): Promise<Pa
   }
 }
 
-/** The only way a partner contact is linked: through the redirector, tagged with the surface it came from. */
-export function contactHref(listingId: string, destination: string, surface = "PUBLIC_SITE"): string {
-  return `/r/${encodeURIComponent(listingId)}?destination=${destination}&surface=${surface}`;
+/**
+ * The only way a partner contact is linked: through the redirector, tagged with the surface it came from. W5-1: with the reader's language
+ * (`locale`), so a WhatsApp message comes in it. Server-side twin of `partnerRedirectHref` (`@rsvp/ui-web` is a client module, which a server
+ * component cannot call): same parameter order, never a partner URL.
+ */
+export function contactHref(listingId: string, destination: PartnerDestination, options: { readonly surface?: PartnerSurface; readonly locale?: string } = {}): string {
+  const query = new URLSearchParams({ destination, surface: options.surface ?? "PUBLIC_SITE" });
+  if (options.locale) query.set("locale", options.locale);
+  return `/r/${encodeURIComponent(listingId)}?${query.toString()}`;
 }
 
 /** Slugs for the sitemap: walks the directory pages (bounded) and keeps each verified partner once. */

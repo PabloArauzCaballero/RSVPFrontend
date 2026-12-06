@@ -13,7 +13,7 @@ export const accountEsBO = {
       title: "Cómo funciona",
       send: "Nos envías esta solicitud con los datos de tu negocio.",
       call: "El equipo la revisa y te contacta por WhatsApp o por teléfono.",
-      kyp: "Después te pedimos los documentos KYP (NIT, carnet de identidad y comprobante de domicilio) para verificar tu negocio y crear tu cuenta de partner."
+      documents: "Después te pedimos los documentos de tu negocio (NIT, carnet de identidad y comprobante de domicilio) para verificarlo y crear tu cuenta de partner."
     },
     noEmail: "Por ahora no enviamos avisos por correo: vuelve a esta página para ver cómo va tu solicitud.",
     formLabel: "Solicitud para ser partner",
@@ -24,7 +24,7 @@ export const accountEsBO = {
       businessName: "Nombre comercial", businessNameHelp: "Como te conocen tus clientes. Hasta 120 caracteres.",
       category: "Categoría", department: "Departamento", city: "Ciudad", cityFirst: "Elige primero el departamento.",
       channel: "¿Cómo te contactamos?", whatsapp: "Número de WhatsApp", phone: "Número de teléfono",
-      phoneHelp: "Con código de país si no es de Bolivia, por ejemplo +591 70000000.",
+      phoneHelp: "El equipo te contacta a este número.",
       message: "Mensaje (opcional)", messageHelp: "Qué ofreces, desde cuándo y dónde trabajas. {{count}} de {{max}} caracteres.",
       consent: "Acepto que el equipo de DOne me contacte a este número por mi solicitud."
     },
@@ -32,7 +32,7 @@ export const accountEsBO = {
     channelNames: { WHATSAPP: "WhatsApp", PHONE: "teléfono" },
     codes: {
       REQUIRED: "Falta este dato.", TOO_LONG: "Es demasiado largo.", UNKNOWN_CATEGORY: "Esa categoría ya no está disponible. Elige otra.", UNKNOWN_DEPARTMENT: "Elige un departamento de la lista.",
-      UNKNOWN_CITY: "Elige una ciudad de la lista.", CITY_NOT_IN_DEPARTMENT: "Esa ciudad no es de ese departamento. Elige otra.", INVALID_PHONE: "Escribe solo el número, de 7 a 20 dígitos, con + opcional al inicio.",
+      UNKNOWN_CITY: "Elige una ciudad de la lista.", CITY_NOT_IN_DEPARTMENT: "Esa ciudad no es de ese departamento. Elige otra.", INVALID_PHONE: "Revisa el número: faltan o sobran dígitos.",
       INVALID_CHANNEL: "Elige WhatsApp o llamada.", CONSENT_REQUIRED: "Marca la casilla para que podamos contactarte.", INVALID: "Revisa este dato."
     },
     tooLong: { businessName: "Usa hasta 120 caracteres.", contactPhone: "Es demasiado largo: escribe solo el número.", message: "Usa hasta 1000 caracteres." },
@@ -59,7 +59,7 @@ export const accountEsBO = {
     statusBody: {
       OPEN: "La recibimos el {{date}}. El equipo la revisará y te contactará por {{channel}} al {{phone}}.",
       IN_REVIEW: "El equipo ya la está revisando y te contactará por {{channel}} al {{phone}}.",
-      CONVERTED: "El equipo aprobó tu solicitud y está preparando tu cuenta de partner. Te pedirá los documentos KYP para terminar; cuando esté lista, vuelve a iniciar sesión para ver tu portal.",
+      CONVERTED: "El equipo aprobó tu solicitud y está preparando tu cuenta de partner. Te pedirá los documentos de tu negocio (NIT, carnet y comprobante de domicilio) para terminar; cuando esté lista, vuelve a iniciar sesión para ver tu portal.",
       REJECTED: "El equipo no pudo aprobarla. Motivo: {{reason}}",
       WITHDRAWN: "La retiraste el {{date}}."
     },

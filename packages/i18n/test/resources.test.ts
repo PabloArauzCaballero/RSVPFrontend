@@ -66,13 +66,13 @@ describe("B6 · legal texts", () => {
 
   it("L5 · the version line shows the version and the date it took effect", async () => {
     const { legalVersionLine } = await import("../src/index.js");
-    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-05 · Vigente desde el 5 de diciembre de 2026");
-    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-05 · In effect since December 5, 2026");
+    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026");
+    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-06 · In effect since December 6, 2026");
   });
 
   it("L5 · sign-up can only send a dated release as termsVersion, never a draft", async () => {
     const { acceptedLegalVersion } = await import("../src/index.js");
-    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-05");
+    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-06");
     const fake = (version: string) => (key: string) => key === "legal.version" ? version : key;
     for (const version of ["2026-12-01-borrador", "Borrador-2026", "legal.version", ""]) expect(() => acceptedLegalVersion(fake(version))).toThrow(/cannot be accepted/);
   });

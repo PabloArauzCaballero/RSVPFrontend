@@ -14,8 +14,8 @@ describe("B6 / L5 · legal texts inside the app", () => {
     render(<AppProviders locale="es-BO" claims={CLAIMS}><LegalScreen document="privacy" onNavigate={navigate} /></AppProviders>);
     const t = createTranslator("es-BO");
     // The version people accept is a dated release: no draft notice, no "borrador" anywhere on the page.
-    expect(t("legal.version")).toBe("2026-12-05");
-    expect(screen.getByText("Versión 2026-12-05 · Vigente desde el 5 de diciembre de 2026")).toBeTruthy();
+    expect(t("legal.version")).toBe("2026-12-06");
+    expect(screen.getByText("Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026")).toBeTruthy();
     expect(screen.queryByText(/borrador/i)).toBeNull();
     const index = screen.getByRole("navigation", { name: "En esta página" });
     LEGAL_DOCUMENTS.privacy.sections.forEach((section, position) => {
@@ -48,7 +48,7 @@ describe("B6 / L5 · legal texts inside the app", () => {
     const navigate = vi.fn();
     render(<AppProviders locale="en-US" claims={CLAIMS}><LegalScreen document="terms" onNavigate={navigate} /></AppProviders>);
     expect(screen.getAllByText("Terms of use").length).toBeGreaterThan(0);
-    expect(screen.getByText("Version 2026-12-05 · In effect since December 5, 2026")).toBeTruthy();
+    expect(screen.getByText("Version 2026-12-06 · In effect since December 6, 2026")).toBeTruthy();
     expect(screen.queryByText(/draft|borrador/i)).toBeNull();
     const index = screen.getByRole("navigation", { name: "On this page" });
     expect(within(index).getAllByRole("link")).toHaveLength(LEGAL_DOCUMENTS.terms.sections.length);

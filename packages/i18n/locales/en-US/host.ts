@@ -3,6 +3,8 @@ import type { hostEsBO } from "../es-BO/host.js";
 
 /** Host workspace: onboarding, editor, templates, preview, publishing and settings (F11–F13). */
 export const hostEnUS: DeepStrings<typeof hostEsBO> = {
+  /** V48 · a reservation whose gift is not in the list says so in words, never with a piece of its id. */
+  giftInbox: { giftLoading: "Loading the gift's name…", giftUnknown: "A gift from your list", giftGone: "A gift that is no longer on your list", listFailed: "We could not load the names of your gifts." },
   common: {
     save: "Save", saving: "Saving…", saved: "Changes saved.", retry: "Try again", reload: "See the new version", cancel: "Cancel", confirm: "Confirm",
     back: "Back", next: "Next", loading: "Loading…", add: "Add", remove: "Remove", moveUp: "Move up", moveDown: "Move down",
@@ -51,7 +53,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     markedNear: "Point marked near “{{address}}”.", unmarked: "No point: your guests will see only the name and address.", unmarkedNoSearch: "No point: your guests will see only the name and address.",
     needsReview: "You changed the venue name. Check that the point is still in the right place.", reference: "Reference (optional)", referenceHelp: "A hint to find it: \"across from the square\", \"second floor\".", referencePlaceholder: "Across from the square, second floor",
     privacy: "Anyone with the link will see the exact point. If it is a home, do not mark it.",
-    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Venue name or street", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.",
+    pickerTitle: "Mark the place on the map", search: "Search for a place or address", searchPlaceholder: "Venue name or street", searchButton: "Search", searchPrivacy: "Search uses OpenStreetMap. Do not type personal data.", searchFirstIn: "We search {{city}} first.", zoomIn: "Zoom in", zoomOut: "Zoom out",
     results: "Search results", noResults: "We could not find that place. Try the street or area, or mark it on the map.", searchError: "We could not search right now. Try again or mark it on the map.",
     searchBusy: "There are a lot of searches right now. Wait a few seconds and try again.", searchOff: "Search is not available right now. Mark the point on the map or write the place as text.", searching: "Searching for places…",
     resultsCount_one: "We found one place", resultsCount_other: "We found {{count}} places", attribution: "© OpenStreetMap", locationError: "We could not get your location. Check the browser permission or search for the place by name.",
@@ -71,11 +73,12 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   providers: {
     home: {
       title: "Providers for your event", inCity: "Providers in {{city}}", nationwide: "Providers across Bolivia", categoriesLabel: "Provider categories for your event",
-      count_one: "{{count}} provider", count_other: "{{count}} providers", openCategory: "{{name}}: {{count}}",
-      seeAll: "See all providers", myQuotes: "My quotes", loading: "Loading providers…",
-      emptyCityTitle: "No providers in {{city}} yet", emptyCityBody: "See the ones across the country: many travel to work events.", widen: "See the whole country",
+      count_one: "{{count}} provider", count_other: "{{count}} providers",
+      seeAll: "See all providers", seeAllHint: "Filter by category, city and price", myQuotes: "My quotes", myQuotesHint: "What you asked for and where it stands", loading: "Loading providers…",
+      fallbackCity: "No providers in {{city}} yet. Here are the ones across Bolivia: many travel to work events.",
+      swipeHint: "Swipe to see more", featuredTitle: "Featured", featuredLabel: "Featured providers",
       emptyTitle: "Providers will show up here soon", emptyBody: "There are no verified providers for this kind of event yet. Check again in a few days.",
-      error: "We could not load the providers. Check your connection and try again.", retry: "Try again", onlyCity: "Only {{city}}"
+      error: "We could not load the providers. Check your connection and try again.", retry: "Try again"
     },
     list: {
       title: "Providers for your event", intro: "Verified providers. Ask for a quote and we fill in your event details for you.",
@@ -295,14 +298,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     schedule: {
       title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}",
-      zoneHelp: "Write the event's local time ({{timeZone}}).", venue: "Venue (optional)", noVenue: "No venue",
+      zoneHelp: "Enter times in the event's time zone: {{timeZone}}.", venue: "Venue (optional)", noVenue: "No venue",
       startInvalid: "Choose a valid date and time for this activity.",
       startNotFuture: "That time has passed. Pick a later one.",
       outOfRange: "Pick a day within the event dates.",
       endBeforeStart: "The last day can't be before the first.",
       day: "Day (optional)"
     },
-    extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "Partner code (optional)", listingHelp: "If it's a partner, its link goes through our redirector.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
+    extra: { dressCode: "Dress code", faq: "FAQ", question: "Question", answer: "Answer", addFaq: "Add question", recommendations: "Recommendations", recommendationName: "Name", recommendationDescription: "Description", recommendationKind: "Type", kinds: { lodging: "Lodging", transport: "Transport", other: "Other" }, listingId: "DOne provider (optional)", listingHelp: "If the recommendation is a DOne provider, choose it: its link goes through our redirector.", listingNone: "None", listingSaved: "The provider you chose before", listingShown: "Showing {{shown}} of {{total}} providers in the city. Search by name or load more.", listingMore: "Load more providers", listingFailed: "We could not load the providers. You can save without choosing one.", addRecommendation: "Add recommendation", item: "Item {{n}}" }
   },
   gallery: {
     processing: "Preparing {{name}}… It will appear here when it's ready.", processingSlow: "{{name}} is taking longer than usual. You can check again or delete it and try another photo.", checkAgain: "Check again", rejected: "We couldn't prepare {{name}}. Delete this photo and try uploading another.", refreshFailedTitle: "We couldn't refresh your photos",
@@ -372,7 +375,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     loadFailedTitle: "We couldn't load the styles", preview: "Preview of {{name}}", list: "Available styles", seeFull: "See it full size"
   },
   preview: {
-    title: "Preview", intro: "This is how your invitation looks on each screen.", devices: { mobile: "Phone", tablet: "Tablet", desktop: "Desktop" }, device: "Size", frame: "Preview of your invitation",
+    title: "Preview", intro: "This is how your invitation looks on each screen.", devices: { mobile: "Phone", tablet: "Tablet", desktop: "Computer" }, device: "Size", widerScreen: "To see it as on a computer, open this screen on a wider screen.", frame: "Preview of your invitation",
     openPublic: "Open my published invitation", templateFallback: "Meanwhile we use the basic design, not the style you picked.", notPublished: "It isn't published yet: this is how it will look when you publish.", changeStyle: "Change style", language: "Preview language", designUnpublished: "Your design has unpublished changes: you see the new version here, but your guests still see the previous one.", designNeverPublished: "Your design is not published yet: your guests see the template's basic style.", publishDesign: "Publish my design"
   },
   publish: {
@@ -390,7 +393,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
   },
   settings: {
     title: "Settings", intro: "Languages and RSVP deadline for your celebration.", general: "Languages", saved: "Settings saved.", languages: "Site languages", defaultLanguage: "Main language", timeZone: "Time zone", currency: "Currency", more: "More options", format: "Time and currency", formatHelp: "They already match your area. Change them only if your celebration is somewhere else.",
-    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Event local time ({{timeZone}}).", none: "No deadline: your guests reply whenever they like.", clear: "Remove deadline",
+    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Enter the date and time in the event's time zone: {{timeZone}}.", none: "No deadline: your guests reply whenever they like.", clear: "Remove deadline",
       past: "That date has passed: your guests can no longer reply or change their answer.", effect: "Your guests can reply until {{date}} ({{zone}})." }
   },
   settingsExtra: {
@@ -438,9 +441,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     back: "Back to profile",
     details: {
       title: "Personal details", intro: "This is how your team and the providers you talk to see you. Your e-mail can't be changed here.",
-      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "With the country code, for example +591 71234567.", city: "City", country: "Country",
+      email: "E-mail", givenName: "First name", familyName: "Last name", phone: "Mobile", phoneHelp: "We use it for important notices.", city: "City", country: "Country",
       save: "Save changes", saving: "Saving…", saved: "Your details are saved.", unchanged: "There are no changes to save.",
-      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: include the country code, for example +591 71234567.",
+      tooLong: "Up to {{max}} characters.", invalidPhone: "Check the mobile number: digits are missing or there are too many.",
       invalid: "Check «{{field}}»: we couldn't save it like that."
     },
     password: {

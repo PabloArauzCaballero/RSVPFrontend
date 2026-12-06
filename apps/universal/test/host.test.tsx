@@ -217,7 +217,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(screen.queryByLabelText("Enlace del mapa")).toBeNull();
     expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-venue-search"));
-    fireEvent.click(await screen.findByRole("button", { name: "Salón Las Palmas, Santa Cruz, Bolivia" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Salón Las Palmas\s*Santa Cruz, Bolivia$/ }));
     expect(screen.getByText(/Punto marcado cerca de/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-next"));
     fireEvent.click(screen.getByTestId("onboarding-create"));
@@ -525,7 +525,9 @@ describe("C13–C16 · translations, templates, preview, publishing", () => {
     const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0] });
     renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByTestId("preview-mobile")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /Escritorio/ }));
+    // V57 · sizes by name, without pixel widths («Computadora», not «Escritorio · 1280 px»).
+    expect(screen.queryByText(/\d+ px/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Computadora" }));
     expect(screen.getByTestId("preview-desktop")).toBeTruthy();
   });
 

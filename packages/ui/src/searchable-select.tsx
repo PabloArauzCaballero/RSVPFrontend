@@ -3,8 +3,9 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Tex
 import { radius, spacing, typography } from '@rsvp/design-tokens';
 import { fonts } from './fonts';
 import { filterBySearch } from './search-text';
+import { sheetMaxHeight, useSheetBottom } from './sheet-room';
 import { useTheme } from './theme';
-import type { FilterSelectProps } from './filter-select';
+import type { FilterOption, SearchableSelectProps } from './filter-select';
 
 const TOUCH = 44;
 const DESKTOP_MIN_WIDTH = 960;
@@ -24,6 +25,8 @@ function useVisibleHeight(active: boolean, height: number): number {
 }
 
 const text = (option: { label: string; count?: number }): string => (option.count === undefined ? option.label : `${option.label} (${option.count})`);
+/** What a row or the closed button draws: the label after its `leading` mark (a flag). The accessible name is `text`, without the mark. */
+const drawn = (option: FilterOption, body: string): string => (option.leading ? `${option.leading}  ${body}` : body);
 
 /**
  * The sheet opens with `animationType="none"` on purpose: iOS' fade starts the content at opacity 0 and, with the keyboard
@@ -33,12 +36,13 @@ const text = (option: { label: string; count?: number }): string => (option.coun
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
  */
-export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false }: FilterSelectProps<T>) {
-  const { palette, strings } = useTheme();
+export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false, triggerText, triggerStyle, invalid = false, disabled = false }: SearchableSelectProps<T>) {
+  const { palette, strings, styles } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const window = useWindowDimensions();
   const height = useVisibleHeight(open, window.height);
+  const sheetBottom = useSheetBottom();
   const desktop = compactOnDesktop && Platform.OS === 'web' && window.width >= DESKTOP_MIN_WIDTH;
   const input = useRef<TextInput>(null);
   const trigger = useRef<View>(null);
@@ -56,9 +60,9 @@ export function SearchableSelect<T extends string = string>({ label, options, va
 
   return (
     <View>
-      <Pressable ref={trigger} role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} aria-controls={listId} testID={testID} onPress={() => setOpen(true)} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }]}>
+      <Pressable ref={trigger} role="combobox" accessibilityLabel={`${label}: ${text(current)}`} aria-expanded={open} aria-controls={listId} aria-disabled={disabled || undefined} accessibilityState={{ disabled, expanded: open }} disabled={disabled} testID={testID} onPress={() => { if (!disabled) setOpen(true); }} style={[box, { justifyContent: 'center', paddingHorizontal: spacing[3] }, triggerStyle, invalid && { borderColor: styles.inputError.borderColor }, disabled && styles.buttonDisabled]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-          <Text style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{text(current)}</Text>
+          <Text numberOfLines={triggerText ? 1 : undefined} style={{ flexShrink: 1, color: palette.text, fontFamily: fonts.sans, fontSize: typography.fontSize.base, fontWeight: '500' }}>{drawn(current, triggerText ? triggerText(current) : text(current))}</Text>
           <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 8, height: 8, marginTop: -4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: palette.textMuted, transform: [{ rotate: '45deg' }] }} />
         </View>
       </Pressable>
@@ -72,7 +76,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                 { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: spacing[3], gap: spacing[2] },
                 desktop
                   ? { width: '100%', maxWidth: DESKTOP_PANEL_SIZE, maxHeight: Math.min(DESKTOP_PANEL_SIZE, height * 0.8), borderRadius: radius.lg }
-                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing[6], maxHeight: Math.max(240, height * 0.8) }
+                  : { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: sheetBottom, maxHeight: sheetMaxHeight(height) }
               ]}
             >
               {/* With `sheetTitle`, the sheet says what is being chosen («Ciudad»), as an iOS sheet does, above its search field. */}
@@ -100,7 +104,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                     return (
                       <Pressable key={option.value} role="radio" aria-checked={on} accessibilityLabel={text(option)} testID={testID ? `${testID}-option-${option.value}` : undefined} onPress={() => { closeAndFocus(); onChange(option.value); }} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: on ? palette.primaryMuted : 'transparent' }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-                          <Text style={{ flexShrink: 1, color: palette.text, fontSize: typography.fontSize.base, fontFamily: fonts.sans, fontWeight: on ? '600' : '400' }}>{text(option)}</Text>
+                          <Text style={{ flexShrink: 1, color: palette.text, fontSize: typography.fontSize.base, fontFamily: fonts.sans, fontWeight: on ? '600' : '400' }}>{drawn(option, text(option))}</Text>
                           {on ? <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: palette.primary, fontSize: typography.fontSize.base, fontWeight: '700' }}>✓</Text> : null}
                         </View>
                       </Pressable>

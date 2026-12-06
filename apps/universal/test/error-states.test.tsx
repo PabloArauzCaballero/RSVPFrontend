@@ -29,9 +29,12 @@ describe("ErrorNotice per HTTP status", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver la versión nueva" }));
     expect(reload).toHaveBeenCalled();
   });
-  it("422: shows the field-level detail from the problem", () => {
-    show(failure(422, "El título es obligatorio"));
-    expect(screen.getByRole("alert").textContent).toContain("El título es obligatorio");
+  // V40 (plan visual 04-12): the problem's `title` is the server's own summary, in English for developers; the host reads what to do, in their language.
+  it("422: asks to check what was typed, never with the server's title", () => {
+    show(failure(422, "Request body failed validation"));
+    const text = screen.getByRole("alert").textContent ?? "";
+    expect(text).toContain("Un dato no es válido. Revisa lo que escribiste");
+    expect(text).not.toContain("Request body");
   });
   it("any other failure gets the generic message; nothing renders without an error", () => {
     const { unmount } = show(new Error("boom"));

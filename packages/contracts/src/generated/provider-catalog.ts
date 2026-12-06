@@ -777,6 +777,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/providers/{providerId}/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's own WhatsApp templates, defaults and DOne's library
+         * @description 3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.
+         */
+        get: operations["listProviderMessageTemplates"];
+        put?: never;
+        /**
+         * Create an own WhatsApp template
+         * @description 3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.
+         */
+        post: operations["createProviderMessageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{providerId}/message-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an own WhatsApp template
+         * @description 3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.
+         */
+        put: operations["replaceProviderMessageTemplate"];
+        post?: never;
+        /**
+         * Delete an own WhatsApp template
+         * @description 3.19.0 (W2-4). Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.
+         */
+        delete: operations["deleteProviderMessageTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{providerId}/message-templates/defaults/{case}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the provider's default template of a case
+         * @description 3.19.0 (W2-4): own:<id> of this provider and case, done:<id> of DOne's library for the case, or null (DOne's default again). Idempotent. Owner of the provider (PROVIDER role) or ADMIN (PF-3): another provider, a host, a guest or a service token is 403; no token 401. Rows are isolated by FORCE ROW LEVEL SECURITY.
+         */
+        put: operations["setProviderMessageTemplateDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/providers/{providerId}/metrics": {
         parameters: {
             query?: never;
@@ -803,7 +871,7 @@ export interface paths {
         };
         /**
          * Public profile (public once VERIFIED; owner/admin also see the draft)
-         * @description 3.15.1 (behavior, no schema change): the logo and the gallery images the team has not approved yet are left out of the PUBLIC profile (logo null, gallery without them; the text stays public). The owner and administrators read every picture. A picture is approved when an administrator approves the MICROSITE item of the moderation queue (it approves the pictures the profile shows then) or when an administrator saves the profile. The directory card (ProviderCard.logoUrl) follows the same rule.
+         * @description 3.15.1 (behavior, no schema change): the logo and the gallery images the team has not approved yet are left out of the PUBLIC profile (logo null, gallery without them; the text stays public). The owner and administrators read every picture. A picture is approved when an administrator approves the MICROSITE item of the moderation queue (it approves the pictures the profile shows then) or when an administrator saves the profile. The directory card (ProviderCard.logoUrl) follows the same rule. 3.18.1 (V-P, behavior, no schema change): the public profile shows only pictures that are approved, READY photos uploaded as files; an entry saved before uploads existed (an address typed by hand) is left out of it too, and so is it from ProviderCard.logoUrl. It stays stored, and the owner and administrators still read it (the editor sends it back unchanged).
          */
         get: operations["getMicrosite"];
         /** Replace the profile: description, gallery (media references), hours, social networks, address (owner/admin) */
@@ -840,7 +908,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Quote requests received by the provider (owner only), newest first */
+        /**
+         * Quote requests received by the provider (owner only), newest first
+         * @description 3.19.0 (W2-8): name and phone are sealed at rest. A row whose contact cannot be opened is never a ciphertext and never fails the page: it comes with contactName null (degraded row) and is counted without data (quote_contact_unreadable_total).
+         */
         get: operations["listProviderQuotes"];
         put?: never;
         /**
@@ -950,6 +1021,26 @@ export interface paths {
         get: operations["getProviderWhatsappTemplate"];
         /** Replace the provider's WhatsApp message template (R2 stores it; R5 resolves it) */
         put: operations["putProviderWhatsappTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{slug}/contact-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a client may pick before writing to the provider (public)
+         * @description 3.19.0 (W2-5): the provider's own templates it offers to clients (at most 3) and DOne's default for the case, plus what /r sends by default. An unknown or not VERIFIED slug, or a listing of another provider or not published, is 404.
+         */
+        get: operations["listProviderContactTemplates"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1696,7 +1787,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search a place by name or address (explicit search only, never autocomplete) */
+        /**
+         * Search a place by name or address (explicit search only, never autocomplete)
+         * @description Explicit search only. Order (V11): inside the celebration's city (when `city` is given), then the country (`country`, BO by default), then the rest of the world only if neither gave a place. Results are cached per text, language, country and city.
+         */
         get: operations["searchPlaces"];
         put?: never;
         post?: never;
@@ -1812,6 +1906,26 @@ export interface paths {
          * @description 3.17.0. Keyset page ordered by creation time, newest first; follow nextCursor until it is null. Only the caller's own requests (row-level scope of the requester). Any other query parameter is 422 INVALID_QUERY, also next to locale. A service token is 403 USER_REQUIRED. Answered with Cache-Control: private, no-store.
          */
         get: operations["listMyQuotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/message-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * DOne's message library of the provider cases (public)
+         * @description 3.19.0 (W2-5): the templates of DOne for PROVIDER_* cases (es-BO, en-US, pt-BR). A case or locale outside the enum is 422.
+         */
+        get: operations["listProviderMessageLibrary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1985,7 +2099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One partner redirector (A23). The own gift-catalog products (H05B) resolve their PRODUCT_PAGE through the H05B boundary: the stored validated officialProductUrl with controlled UTM and correlationId, an anonymous nonbillable click (valid:false, reason unassessed) and its provider.lead.marked-invalid.v1 outbox committed atomically before the 302; a suspended provider records the click (reason suspended) and answers 404 without Location; unknown or duplicate query keys (url, next, redirect...) answer 422. Every other listing and destination (OFFICIAL_SITE, LANDING, WHATSAPP, PHONE, EMAIL, INSTAGRAM, PRODUCT_PAGE) is resolved by the marketplace redirector: the lead (valid, or invalid dup/bot) and its event are stored in one transaction before the 302 (never 301). Only a destination stored on the listing, enabled in its lead configuration and still passing its whitelist can become the Location; anything else is 404. tel: and mailto: targets are returned intact; https targets get utm_source, utm_medium, utm_campaign and correlationId. Failure to persist the click or its outbox answers 503 and never 302. Since 3.9.0 (R5) a PRODUCT's WHATSAPP redirect carries the provider's message in the text parameter of the wa.me link (see the API description); no query parameter can add text to it. */
+        /** @description One partner redirector (A23). The own gift-catalog products (H05B) resolve their PRODUCT_PAGE through the H05B boundary: the stored validated officialProductUrl with controlled UTM and correlationId, an anonymous nonbillable click (valid:false, reason unassessed) and its provider.lead.marked-invalid.v1 outbox committed atomically before the 302; a suspended provider records the click (reason suspended) and answers 404 without Location; unknown or duplicate query keys (url, next, redirect...) answer 422. Every other listing and destination (OFFICIAL_SITE, LANDING, WHATSAPP, PHONE, EMAIL, INSTAGRAM, PRODUCT_PAGE) is resolved by the marketplace redirector: the lead (valid, or invalid dup/bot) and its event are stored in one transaction before the 302 (never 301). Only a destination stored on the listing, enabled in its lead configuration and still passing its whitelist can become the Location; anything else is 404. tel: and mailto: targets are returned intact; https targets get utm_source, utm_medium, utm_campaign and correlationId. Failure to persist the click or its outbox answers 503 and never 302. Since 3.9.0 (R5) a PRODUCT's WHATSAPP redirect carries the provider's message in the text parameter of the wa.me link (see the API description); no query parameter can add text to it. 3.19.0 (W2-2, W2-5): a WHATSAPP click, of a PRODUCT or a SERVICE, always lands on https://wa.me/<E.164 digits>?text=<message> built with whatsappLink: never utm_* or correlationId (they used to reach a SERVICE's chat, finding B4) and spaces as %20. The message is resolved here in this order: the offered `template` → the offer's whatsappTemplate → the provider's default of the case (PUT …/message-templates/defaults/{case}) → the provider's general template → the ?text= of a deprecated wa.me destination → DOne's default of the case. A stored WhatsApp value that cannot be read as a number without guessing the country is 404 DESTINATION_NOT_FOUND (counted in whatsapp_destination_unreadable_total, without data). */
         get: operations["resolveListingRedirect"];
         put?: never;
         post?: never;
@@ -2281,6 +2395,7 @@ export interface components {
             OFFICIAL_SITE?: string;
             PHONE?: string;
             PRODUCT_PAGE?: string;
+            /** @description 3.19.0 (W2-1): the WhatsApp number in E.164 (preferred, stored as sent). The wa.me link of before is still accepted (deprecated) and stored as sent; no row is ever rewritten. /r and GET /providers/{slug}/contact-templates read both forms with readWhatsappNumber; a value they cannot read answers 404 DESTINATION_NOT_FOUND on /r and is counted without data (whatsapp_destination_unreadable_total). Listing completeness only checks that a WHATSAPP destination is present, and listing views return only the destination names, never the number. Example: +59170000000. */
             WHATSAPP?: string;
         };
         /** @description Server-controlled operational text version1; human text review remains pending. No legal approval or delivery state is claimed. */
@@ -2739,6 +2854,29 @@ export interface components {
          * @enum {string}
          */
         CompletenessState: "COMPLETE" | "INCOMPLETE" | "HIDDEN_BY_ADMIN";
+        /** @description 3.19.0 (W2-5): what a client may pick before writing to the provider, for the selector and the preview. Texts only: no number, no link, nobody's data. */
+        ContactTemplates: {
+            /** @description What /r sends when the client picks nothing. */
+            default: {
+                /** @description own:/done: when the default is one; null when it is the offer's or the provider's general template. */
+                templateRef: string | null;
+                /** @description Unresolved: with its {variables}. */
+                text: string;
+            };
+            /** @description The provider's templates offered to clients (at most 3) and DOne's default: what `template` of /r accepts. */
+            items: {
+                name: string;
+                /** @enum {string} */
+                source: "own" | "done";
+                templateRef: string;
+                /** @description Unresolved: with its {variables}. */
+                text: string;
+            }[];
+            /** @enum {string} */
+            locale: "es-BO" | "en-US" | "pt-BR";
+            /** @enum {string} */
+            messageCase: "PROVIDER_INBOUND_PRODUCT" | "PROVIDER_INBOUND_SERVICE" | "PROVIDER_INBOUND_GENERAL";
+        };
         /** @description R2 (3.5.0): a PRODUCT also takes the product-sheet fields (a SERVICE sending them is 422 PRODUCT_FIELDS_ONLY). Send delivery or fulfillment, not both. Titles and descriptions of a PRODUCT may not carry phones or web addresses (422 CONTACT_IN_TEXT with details.fragment) and the es-BO description may not repeat the title (422 DESCRIPTION_REPEATS_TITLE). */
         CreateListing: {
             category: string;
@@ -2748,7 +2886,7 @@ export interface components {
             descriptions?: {
                 [key: string]: string;
             };
-            /** @description Destination -> URL (https; tel: for PHONE; mailto: for EMAIL). */
+            /** @description Destination -> value (https; tel: for PHONE; mailto: for EMAIL; WHATSAPP: the number in E.164 like +59170000000, or the deprecated https://wa.me/<number>). */
             destinations: {
                 [key: string]: string;
             };
@@ -3757,6 +3895,27 @@ export interface components {
             providerName: string;
             validLeads: number;
         };
+        /** @description A template of DOne's library (3.19.0, W2-5). With ?locale= the maps carry only that language. */
+        LibraryMessageTemplate: {
+            case: components["schemas"]["MessageCase"];
+            /** @description «La de DOne»: exactly one per case. */
+            default: boolean;
+            /** @description Stable id, never renamed (done.<case>.<style>). */
+            id: string;
+            name: {
+                "en-US"?: string;
+                "es-BO"?: string;
+                "pt-BR"?: string;
+            };
+            templateRef: string;
+            text: {
+                "en-US"?: string;
+                "es-BO"?: string;
+                "pt-BR"?: string;
+            };
+            /** @description Changes when the text changes; done:<id> always uses the current one. */
+            version: number;
+        };
         Listing: {
             category: string;
             city: string;
@@ -3782,7 +3941,7 @@ export interface components {
             hiddenReason?: "CATEGORY_TYPE_MISMATCH" | null;
             /** Format: uuid */
             id: string;
-            /** @description For a PRODUCT, the card rendition of its cover photo (R2); an external URL stored before R2 is kept as a fallback. */
+            /** @description The card rendition of the offer's uploaded cover photo (R2). Absent when the offer has no uploaded photo: since 3.18.1 the external URL stored before R2 is never returned. */
             imageUrl?: string;
             /**
              * @description Only on a product of the own gift catalog (SNAPSHOT_V1); when present, completeness is INCOMPLETE and missing is always empty (there is no sheet to complete, so no step to open). It has no product sheet in R2 (PATCH, photos and delivery answer 409 LISTING_NOT_EDITABLE / PHOTOS_PRODUCT_ONLY) and is not offered as a gift. The portal shows «Completa tu ficha para aparecer como regalo»; the sheet is enabled for these products in a later stage (see DECISIONS).
@@ -3929,7 +4088,10 @@ export interface components {
             giftEligible?: boolean;
             /** Format: uuid */
             id: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description The card rendition of the offer's uploaded cover photo. Absent when the offer has no uploaded photo: since 3.18.1 the address stored before uploads existed is never returned.
+             */
             imageUrl?: string;
             priceFrom?: components["schemas"]["Money"];
             /** Format: uuid */
@@ -3950,6 +4112,64 @@ export interface components {
             searchEnabled: boolean;
             /** @description Tile template with {z}/{x}/{y}. */
             tileUrl: string;
+        };
+        /**
+         * @description 3.19.0 (W2-4): the provider's message cases (plan WhatsApp 04-12 §2.2). INBOUND: a client writes to the provider through /r. REPLY: the provider answers a client (the frontend builds that link with the shared builder).
+         * @enum {string}
+         */
+        MessageCase: "PROVIDER_INBOUND_PRODUCT" | "PROVIDER_INBOUND_SERVICE" | "PROVIDER_INBOUND_GENERAL" | "PROVIDER_REPLY_QUOTE" | "PROVIDER_REPLY_AVAILABILITY" | "PROVIDER_REPLY_THANKS";
+        MessageTemplateDefault: {
+            case: components["schemas"]["MessageCase"];
+            templateRef: string | null;
+        };
+        MessageTemplateDefaultInput: {
+            templateRef: string | null;
+        };
+        /** @example {
+         *       "case": "PROVIDER_INBOUND_SERVICE",
+         *       "name": "Consultar fecha",
+         *       "texts": {
+         *         "es-BO": "Hola {proveedor}, ¿tienes {servicio} libre el {fecha}?"
+         *       },
+         *       "offerToClients": true
+         *     } */
+        MessageTemplateInput: {
+            case: components["schemas"]["MessageCase"];
+            /** @description One line, in the owner's language. */
+            name: string;
+            /**
+             * @description Only PROVIDER_INBOUND_* (422 otherwise): the client may pick it before writing (at most 3 per case, 422 TEMPLATE_OFFER_LIMIT).
+             * @default false
+             */
+            offerToClients: boolean;
+            texts: components["schemas"]["MessageTemplateTexts"];
+        };
+        MessageTemplateList: {
+            /** @description The provider's default per case; a case without one uses DOne's default. */
+            defaults: {
+                PROVIDER_INBOUND_GENERAL?: string;
+                PROVIDER_INBOUND_PRODUCT?: string;
+                PROVIDER_INBOUND_SERVICE?: string;
+                PROVIDER_REPLY_AVAILABILITY?: string;
+                PROVIDER_REPLY_QUOTE?: string;
+                PROVIDER_REPLY_THANKS?: string;
+            };
+            items: components["schemas"]["OwnMessageTemplate"][];
+            library: components["schemas"]["LibraryMessageTemplate"][];
+        };
+        /** @description Whole replace of name, texts and offerToClients. case may be omitted; if sent it must be the stored one (422). */
+        MessageTemplateReplace: {
+            case?: components["schemas"]["MessageCase"];
+            name: string;
+            /** @default false */
+            offerToClients: boolean;
+            texts: components["schemas"]["MessageTemplateTexts"];
+        };
+        /** @description Text per language, with the {variables} of its case only (422 UNKNOWN_TEMPLATE_VARIABLE with details.allowed). A phone or a web address is 422 CONTACT_IN_TEXT. Never anybody's data. */
+        MessageTemplateTexts: {
+            "en-US"?: string;
+            "es-BO"?: string;
+            "pt-BR"?: string;
         };
         Metrics: {
             /** Format: date */
@@ -4045,6 +4265,7 @@ export interface components {
                 tiktok?: string;
                 /** Format: uri */
                 website?: string;
+                /** @description 3.19.0 (W2-9): only the number in E.164 (+ and 8 to 15 digits, e.g. +59170000000). Narrowed from 3.18, which also took 6 to 15 digits without +: that is now 422 INVALID_MICROSITE, because a number without its country code cannot be read without guessing the country. Responses give it in E.164; a stored value that is not +E.164 (including the digits without + that 3.18 accepted) is left out of the response, never guessed and never rewritten. */
                 whatsapp?: string;
                 /** Format: uri */
                 youtube?: string;
@@ -4156,6 +4377,22 @@ export interface components {
         };
         OptionalReasonRequest: {
             reason?: string;
+        };
+        OwnMessageTemplate: {
+            case: components["schemas"]["MessageCase"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            offerToClients: boolean;
+            /** @description own:<id>: what defaults and /r take. */
+            templateRef: string;
+            texts: components["schemas"]["MessageTemplateTexts"];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description For If-Match. */
+            version: number;
         };
         PartnerContact: {
             phone?: string;
@@ -4394,7 +4631,7 @@ export interface components {
             descriptions?: {
                 [key: string]: string;
             };
-            /** @description Destination -> URL (https; tel: for PHONE; mailto: for EMAIL). */
+            /** @description Destination -> value (https; tel: for PHONE; mailto: for EMAIL; WHATSAPP: the number in E.164 like +59170000000, or the deprecated https://wa.me/<number>). */
             destinations?: {
                 [key: string]: string;
             };
@@ -4703,7 +4940,7 @@ export interface components {
             destinations: components["schemas"]["Destination"][];
             fulfillment?: components["schemas"]["FulfillmentView"];
             hours?: components["schemas"]["BusinessHours"];
-            /** @description The offer's uploaded cover photo (card rendition); the address stored before uploads existed only as fallback. */
+            /** @description The offer's uploaded cover photo (card rendition). Absent when the offer has no uploaded photo: since 3.18.1 the address stored before uploads existed is never returned. */
             imageUrl?: string;
             /** Format: uuid */
             listingId: string;
@@ -4712,7 +4949,7 @@ export interface components {
              * @enum {string}
              */
             listingType?: "SERVICE" | "PRODUCT";
-            /** @description The provider's logo (published microsite), when it has one. */
+            /** @description The provider's logo (published microsite), when it has one. Since 3.18.1 only a photo the provider uploaded as a file, READY and approved by an administrator (the public microsite rule); a logo saved before uploads existed (an address typed by hand) is not returned. */
             logoUrl?: string;
             name: string;
             priceFrom?: components["schemas"]["Money"];
@@ -4855,11 +5092,17 @@ export interface components {
                 amountMinor: number;
                 currency: string;
             };
+            /** @description The contact the requester gave so the provider can answer. 3.19.0 (W2-8): name and phone are sealed at rest; the detail answers Cache-Control: no-store. */
             contact: {
                 /** Format: email */
                 email: string;
                 name: string;
                 phone: string | null;
+                /**
+                 * @description 3.19.0 (W2-7): contact.phone read as a WhatsApp number in E.164 (for «Responder por WhatsApp»), also for requests stored before. null when there is no phone or it cannot be read without guessing the country (a local number typed without +).
+                 * @example +59170000000
+                 */
+                whatsapp: string | null;
             };
             contactName: string;
             /** Format: date-time */
@@ -4889,7 +5132,8 @@ export interface components {
                 amountMinor: number;
                 currency: string;
             };
-            contactName: string;
+            /** @description 3.19.0 (W2-8): the requester's name. null only when this row's sealed contact cannot be opened (no key in this environment or a rotated key): the row is degraded and the rest of the inbox answers as usual; its detail answers 503 QUOTE_CONTACT_UNAVAILABLE. */
+            contactName: string | null;
             /** Format: date-time */
             createdAt: string;
             eventCity: string | null;
@@ -5098,13 +5342,14 @@ export interface components {
              * @enum {string}
              */
             channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH";
+            /** @description 3.19.0 (W2-10): with channel EMAIL (the default), an e-mail address; with WHATSAPP or SMS, the phone in E.164 (+ and 8 to 15 digits, e.g. +59170000000), else 422 INVALID_SETTINGS. Narrowed from 3.18, which did not check it. Only new writes are checked: a stored destination is never rewritten. */
             destination: string;
             /**
              * @default es-BO
              * @enum {string}
              */
             locale: "es-BO" | "en-US";
-        };
+        } & unknown;
         VerificationItem: {
             /** @description Category code of the oldest listing, empty when none. */
             category: string;
@@ -5118,10 +5363,11 @@ export interface components {
             /** Format: date-time */
             submittedAt: string;
         };
-        /** @description WhatsApp message by locale (§5.8). Variables: {producto} {version} {precio} {cantidad} {celebracion} {fecha} {ciudad} {entrega} {proveedor}; any other is 422 UNKNOWN_TEMPLATE_VARIABLE; a phone or web address is 422 CONTACT_IN_TEXT (details {field, fragment}, the same code as titles and descriptions). Stored in R2, resolved by /r in R5. Never guest data. null or {} clears it. */
+        /** @description WhatsApp message by locale (§5.8). Variables: {producto} {version} {precio} {cantidad} {celebracion} {fecha} {ciudad} {entrega} {proveedor}; any other is 422 UNKNOWN_TEMPLATE_VARIABLE; a phone or web address is 422 CONTACT_IN_TEXT (details {field, fragment}, the same code as titles and descriptions). Stored in R2, resolved by /r in R5. Never guest data. null or {} clears it. 3.19.0 (W2-3, W2-6): pt-BR is a message language too (the catalogue keeps es-BO and en-US), and a SERVICE takes its own template with the variables of PROVIDER_INBOUND_SERVICE: {proveedor} {servicio} {precio} {celebracion} {fecha} {ciudad}. */
         WhatsappTemplate: {
             "en-US"?: string;
             "es-BO"?: string;
+            "pt-BR"?: string;
         } | null;
         WhatsappTemplateView: {
             /** @description Used when neither the product nor the provider wrote one. */
@@ -8349,6 +8595,201 @@ export interface operations {
             };
         };
     };
+    listProviderMessageTemplates: {
+        parameters: {
+            query?: {
+                case?: components["schemas"]["MessageCase"];
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+        };
+    };
+    createProviderMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description "<version>" for the next If-Match. */
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnMessageTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VALIDATION_FAILED, UNKNOWN_TEMPLATE_VARIABLE, CONTACT_IN_TEXT, TEMPLATE_LIMIT (10 per case) or TEMPLATE_OFFER_LIMIT (3 offered per case) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replaceProviderMessageTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version read (ETag). Without it 428 IF_MATCH_REQUIRED; a stale one 412 TEMPLATE_VERSION_CONFLICT (details.currentVersion). */
+                "If-Match": string;
+            };
+            path: {
+                providerId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplateReplace"];
+            };
+        };
+        responses: {
+            /** @description Replaced */
+            200: {
+                headers: {
+                    /** @description "<version>" for the next If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnMessageTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description TEMPLATE_VERSION_CONFLICT: If-Match is not the current version (details.currentVersion) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description VALIDATION_FAILED (also a different case), UNKNOWN_TEMPLATE_VARIABLE, CONTACT_IN_TEXT or TEMPLATE_OFFER_LIMIT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description IF_MATCH_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteProviderMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted; if it was a default, that case uses DOne's again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setProviderMessageTemplateDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: components["schemas"]["MessageCase"];
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplateDefaultInput"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateDefault"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description UNKNOWN_TEMPLATE (not own of this provider and case, nor DOne's of the case) or VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getMetrics: {
         parameters: {
             query?: {
@@ -8567,9 +9008,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Quote request */
+            /** @description Quote request (contact included; 503 QUOTE_CONTACT_UNAVAILABLE when the sealed contact cannot be opened in this environment). */
             200: {
                 headers: {
+                    /** @description 3.19.0: the detail carries the requester's contact. */
+                    "Cache-Control"?: "no-store, private";
                     [name: string]: unknown;
                 };
                 content: {
@@ -8758,6 +9201,39 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    listProviderContactTemplates: {
+        parameters: {
+            query?: {
+                /** @description The offer (published, of this provider). Without it the case is PROVIDER_INBOUND_GENERAL. */
+                listingId?: string;
+                /** @description Overrides Accept-Language (es → es-BO, en → en-US, pt → pt-BR). */
+                locale?: "es-BO" | "en-US" | "pt-BR";
+                /** @description PROVIDER_INBOUND_GENERAL (microsite, card); any other value is ignored, as in /r. */
+                messageCase?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Offered templates and DOne's default, unresolved */
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=60";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactTemplates"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            429: components["responses"]["RateLimited"];
         };
     };
     adminListCategories: {
@@ -10282,6 +10758,10 @@ export interface operations {
     searchPlaces: {
         parameters: {
             query: {
+                /** @description V11 · Slug of the celebration's city (GET /providers/geo). When it is a city of the catalogue in `country`, the search asks inside that city first. A slug the catalogue does not have is ignored and the search starts at the country. */
+                city?: string;
+                /** @description V11 · ISO 3166-1 alpha-2 code of the celebration's country, in capitals. The search asks this country first and the rest of the world only when the city and the country give nothing. Absent: BO. */
+                country?: string;
                 lang?: "es-BO" | "en-US";
                 q: string;
             };
@@ -10487,6 +10967,33 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+        };
+    };
+    listProviderMessageLibrary: {
+        parameters: {
+            query?: {
+                case?: components["schemas"]["MessageCase"];
+                locale?: "es-BO" | "en-US" | "pt-BR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Library, default first per case */
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=300";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["LibraryMessageTemplate"][];
+                    };
                 };
             };
             422: components["responses"]["Validation"];
@@ -11037,8 +11544,10 @@ export interface operations {
                 giftItemId?: string;
                 /** @description Deprecated and ignored since 3.15.0 (PF-1): accepted so old clients do not fail, never stored and never the actor of the lead event. */
                 guestId?: string;
-                /** @description es-BO or en-US (or an Accept-Language value). Since 3.9.0 it picks the template language and the formats of price and date of the WhatsApp message. */
+                /** @description es-BO, en-US or pt-BR (or an Accept-Language value). Picks the template language and the formats of price and date of the WhatsApp message (pt-BR since 3.19.0, W2-6). The lead and its events keep the catalogue language (es-BO or en-US). */
                 locale?: string;
+                /** @description 3.19.0 (W2-5): PROVIDER_INBOUND_GENERAL from the microsite or the provider card (no specific offer). Absent or any other value: the case comes from the listing type (PROVIDER_INBOUND_PRODUCT or PROVIDER_INBOUND_SERVICE). Never an error. */
+                messageCase?: string;
                 /** @description Since 3.9.0 (R5): units the guest wants; {cantidad} of the WhatsApp message (default 1). A value above 200 (the most a gift can hold) is cut to 200, so the redirect always lands; 422 INVALID_QUANTITY only when it is not a positive integer. */
                 quantity?: number;
                 /** @description Referrer; defaults to the Referer header. Only the origin is kept when the path is under /c/ (invitation and guest pages). */
@@ -11047,6 +11556,8 @@ export interface operations {
                 sessionId?: string;
                 /** @description Where the link was shown. PREVIEW (R6a, 3.8.0): a preview in the provider portal or in moderation; since 3.10.0 (M-2) it only counts with a ctx issued for that listing (issueLeadContext, relation PREVIEW). Without it the click is evaluated like any other and recorded as PUBLIC_SITE. CELEBRATION_SITE (guest marketplace tab) is one valid lead per visitor, offer and button every 24 hours. */
                 surface?: "PUBLIC_SITE" | "SEARCH" | "CELEBRATION_SITE" | "GIFT_LIST" | "EMAIL" | "APP" | "QUOTE_FORM" | "PREVIEW";
+                /** @description 3.19.0 (W2-5): the message the sender picked, only for destination=WHATSAPP: own:<id> of a template this provider offers to clients for the case, or done:<id> of DOne's library for the case (GET /providers/{slug}/contact-templates lists them). It picks among stored texts and never carries text. Any other value is ignored and the default applies: never an error, the redirect always lands. */
+                template?: string;
                 /** @description Since 3.9.0 (R5): the id of the product version (gift-list variantCode). Sets {version} and the price of the WhatsApp message; an id that is not a version of the product is ignored (the product's price, no version). */
                 variant?: string;
             };

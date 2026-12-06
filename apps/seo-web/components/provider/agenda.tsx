@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ApiError } from '@rsvp/api-client';
 import { createTranslator, type AppLocale } from '@rsvp/i18n/server';
+import { monthLabel as monthName, monthPhrase, timeZoneName } from '@rsvp/i18n/format';
 import { agendaEmptiness, dayState, shiftMonth, useBookDate, useMonthCalendar } from '@rsvp/query-hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { appUrl, LOGIN_PATH } from '../../lib/app-url';
@@ -27,7 +28,10 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
   const [outcome, setOutcome] = useState<{ kind: 'requested' | 'blocked' | 'full' | 'signin' | 'generic'; text: string } | null>(null);
   const calendar = useMonthCalendar(api, providerId, month);
   const book = useBookDate(api, providerId);
-  const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  // V74-b · only the first letter is raised («Noviembre de 2026»), the same title as the app's agenda.
+  const monthLabel = monthName(month, locale);
+  // Inside a sentence the month keeps its lower case («para febrero de 2027»).
+  const monthInText = monthPhrase(month, locale);
   const dateLabel = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + index))));
 
@@ -54,7 +58,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
     <main className="directory partner">
       <a href={`/p/${encodeURIComponent(slug)}`}>{providerName}</a>
       <h1>{t('agenda.title', { name: providerName })}</h1>
-      <p>{t('agenda.intro', { zone: calendar.data?.timeZone ?? timeZone })}</p>
+      <p>{t('agenda.intro', { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })}</p>
       <div className="agenda-bar">
         <button type="button" className="rsvp-button rsvp-button--secondary" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null); }}>{t('agenda.prev')}</button>
         <h2 aria-live="polite">{monthLabel}</h2>
@@ -64,7 +68,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
       {calendar.isError ? <div role="alert"><p>{t('agenda.error')}</p><button type="button" className="rsvp-button" onClick={() => { void calendar.refetch(); }}>{t('agenda.retry')}</button></div> : null}
       {empty ? (
         <section className="gifts__notice" role="status" aria-labelledby="agenda-empty-title" data-testid="agenda-empty" data-empty={empty}>
-          <h2 id="agenda-empty-title">{t(`agenda.empty.${empty}Title`, { name: providerName, month: monthLabel })}</h2>
+          <h2 id="agenda-empty-title">{t(`agenda.empty.${empty}Title`, { name: providerName, month: monthInText })}</h2>
           <p>{t(`agenda.empty.${empty}Body`)}</p>
           <div className="rsvp-actions">
             <a className="rsvp-button" href={`/p/${encodeURIComponent(slug)}/cotizar`}>{t('agenda.empty.quote')}</a>
@@ -73,7 +77,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
         </section>
       ) : null}
       {calendar.data && empty !== 'unpublished' ? (
-        <div role="group" aria-label={t('agenda.month', { month: monthLabel })}>
+        <div role="group" aria-label={t('agenda.month', { month: monthInText })}>
           <ul className="agenda-grid" aria-hidden="true">{weekdays.map((name, index) => <li key={index} className="agenda-head">{name}</li>)}</ul>
           <ul className="agenda-grid" data-testid="agenda-grid">
             {Array.from({ length: lead }, (_, index) => <li key={`pad-${index}`} aria-hidden="true" />)}
@@ -88,7 +92,8 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
               );
             })}
           </ul>
-          <ul className="agenda-legend"><li>{t('agenda.free')}</li><li>{t('agenda.blocked')}</li><li>{t('agenda.full')}</li></ul>
+          {/* V74 · each kind of day has its own look, and the legend shows that look next to its name (never colour alone). */}
+          <ul className="agenda-legend" data-testid="agenda-legend">{(['free', 'blocked', 'full'] as const).map((kind) => <li key={kind} data-state={kind}>{t(`agenda.${kind}`)}</li>)}</ul>
         </div>
       ) : null}
       <div aria-live="polite" data-testid="agenda-outcome">

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@rsvp/api-client": "workspace:*",
+    "@rsvp/forms": "workspace:*",
     "zod": "^3.24.2"
   },
   "devDependencies": {

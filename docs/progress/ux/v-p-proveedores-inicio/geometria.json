@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "id": "home-category-CATERING",
+      "w": 126,
+      "h": 168
+    },
+    {
+      "id": "home-category-HOTEL",
+      "w": 126,
+      "h": 168
+    },
+    {
+      "id": "home-category-MUSIC",
+      "w": 126,
+      "h": 168
+    },
+    {
+      "id": "home-category-PHOTOGRAPHY",
+      "w": 126,
+      "h": 168
+    },
+    {
+      "id": "home-category-SOUND",
+      "w": 126,
+      "h": 168
+    }
+  ],
+  "actions": [
+    {
+      "id": "home-providers-see-all",
+      "w": 340,
+      "h": 68
+    },
+    {
+      "id": "home-providers-my-quotes",
+      "w": 340,
+      "h": 68
+    }
+  ]
+}

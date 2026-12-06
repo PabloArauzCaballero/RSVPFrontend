@@ -9,6 +9,8 @@ import { PreviewFrame } from "../src/host/preview-stage";
 import { DesignEditorScreen as NativeEditor } from "../src/host/design-editor-screen.native";
 import { DesignEditorScreen as WebEditor } from "../src/host/design-editor-screen";
 import { catalogueStylesheetUrl, fontFileFromCss } from "../src/host/native-editor/catalogue-fonts-model";
+import { thumbSize } from "../src/host/native-editor/templates-tool";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { baseHandlers, fakeClient, HttpFailure, renderApp, TEMPLATES, type Call, type Handler } from "./support";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
 import { previewSeenBy } from "./preview-frame";
@@ -159,6 +161,20 @@ describe("L4 · editor nativo en el teléfono", () => {
     const sample = screen.getByTestId("font-heading-great-vibes");
     expect(within(sample).getByText("Great Vibes").style.fontFamily).toContain("Great Vibes");
     fireEvent.click(sample);
+    // V52 · the colours are tapped, not typed: the accent of «Salvia» is a named swatch, chosen; the code waits behind «Otro color».
+    expect(screen.getByRole("radio", { name: "Color de la paleta Salvia para Acento" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByTestId("colour-light-accent")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Color de la paleta Marfil y oro para Acento" }));
+    await waitFor(() => expect(saved(calls).at(-1)?.tokens.palettes.light.accent).toBe("#7A5230"));
+    // V52 · «Otro color (código)» is a secondary button (a border and 44 pt), never bold text that reads as a heading.
+    const other = screen.getByTestId("colour-other-light-accent");
+    expect(other.getAttribute("role")).toBe("button");
+    expect(other.textContent).toBe("Otro color (código)");
+    const box = getComputedStyle(other.firstElementChild as HTMLElement);
+    expect(Number.parseFloat(box.borderTopWidth)).toBeGreaterThanOrEqual(1);
+    expect(box.borderTopStyle).toBe("solid");
+    expect(Number.parseFloat(box.minHeight)).toBeGreaterThanOrEqual(44);
+    fireEvent.click(other);
     const accent = screen.getByTestId("colour-light-accent");
     fireEvent.change(accent, { target: { value: "#12345" } });
     // A code being typed is not wrong yet: the error waits until the host leaves the field.
@@ -195,6 +211,18 @@ describe("L4 · editor nativo en el teléfono", () => {
     expect(await screen.findByText("Publicada la versión 2.")).toBeTruthy();
     const order = calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path} ${call.headers.get("if-match")}`);
     expect(order).toEqual(['PUT /media/designs/d-1/draft "4"', 'POST /media/designs/d-1/publish "5"']);
+  });
+
+  it("V53 · Publicar: si el servidor no lo acepta, lo dice en palabras y nunca muestra su código", async () => {
+    let code = "DESIGN_TOO_LARGE";
+    await openNative({ "POST /media/designs/d-1/publish": () => new HttpFailure(422, { code }) });
+    tool("publish");
+    fireEvent.click(screen.getByTestId("publish-action"));
+    expect(await screen.findByText("El diseño es demasiado grande para guardarlo. Quita imágenes o elementos que no necesites.")).toBeTruthy();
+    code = "SOMETHING_NEW";
+    fireEvent.click(screen.getByTestId("publish-action"));
+    expect(await screen.findByText("Todavía no se puede publicar este diseño. Revisa los avisos del editor e inténtalo de nuevo.")).toBeTruthy();
+    expect(screen.queryByText(/DESIGN_TOO_LARGE|SOMETHING_NEW|servidor no aceptó/)).toBeNull();
   });
 
   it("si el servidor rechaza el guardado lo dice, deja reintentar y atrás pregunta antes de perder cambios", async () => {
@@ -471,5 +499,60 @@ describe("L4 · letras reales del catálogo en el teléfono", () => {
     expect(fontFileFromCss("src: url(https://fonts.gstatic.com/s/x/a.woff2) format('woff2');")).toBeNull();
     expect(fontFileFromCss("src: url(https://evil.example/a.ttf) format('truetype');")).toBeNull();
     expect(fontFileFromCss("src: url(http://fonts.gstatic.com/a.ttf);")).toBeNull();
+  });
+});
+
+describe("V-E · «Tu invitación» es la invitación como la ve el invitado", () => {
+  it("la vista previa va de borde a borde, sin marco ni escala, desde el sitio público (publicSiteOrigin), con los mapas abiertos y sin cabecera", async () => {
+    // Two different origins, as in TEST: the personal links' app and the public site. The preview must load the site.
+    vi.stubEnv("EXPO_PUBLIC_RSVP_ORIGIN", "https://app.example.test");
+    vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://site.example.test");
+    try {
+      await openNative();
+      const area = screen.getByTestId("editor-preview");
+      const fill = await within(area).findByTestId("preview-fill");
+      // No device frame: no 360 px box with a border and a scale, the page takes the area itself.
+      expect(within(area).queryByTestId("preview-mobile")).toBeNull();
+      expect(fill.getAttribute("aria-label")).toBe("Vista previa de tu invitación");
+      expect(within(fill).getByTestId("preview-frame-mobile")).toBeTruthy();
+      expect(webViews.byId.get("preview-frame-mobile")?.source?.uri).toBe("https://site.example.test/vista-previa");
+      const sent = JSON.parse(previewSeenBy("preview-frame-mobile"));
+      expect(sent.chrome).toBe("bare");
+      expect(sent.maps).toBe("open");
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("las miniaturas de Plantillas no piden mapas: son una imagen para elegir", async () => {
+    await openNative();
+    tool("templates");
+    await screen.findByRole("button", { name: "Usar la plantilla Minimalista" });
+    // The last frame created is a thumbnail's (they share the phone canvas id): its payload has no map.
+    expect(JSON.parse(previewSeenBy("preview-frame-mobile"))).not.toHaveProperty("maps");
+  });
+
+  it("la barra de herramientas respeta la zona del indicador de inicio y cada pestaña reparte el ancho por igual", async () => {
+    const api = fakeClient(handlers());
+    renderApp(<SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 34, left: 0, right: 0 }}><NativeEditor celebrationId="c-1" onNavigate={vi.fn()} debounceMs={20} /></SafeAreaInsetsContext.Provider>, api.client);
+    await screen.findByTestId("tool-templates");
+    const bar = screen.getByTestId("editor-toolbar");
+    expect(getComputedStyle(bar).paddingBottom).toBe("34px");
+    expect(getComputedStyle(screen.getByTestId("design-editor-native")).paddingTop).toBe("47px");
+    for (const tab of within(bar).getAllByRole("tab")) {
+      const style = getComputedStyle(tab);
+      // Equal columns: every tab starts from zero and takes the same share, whatever its label says.
+      expect(style.flexGrow).toBe("1");
+      expect(style.flexBasis).toMatch(/^0(px|%)?$/);
+      expect(Number.parseFloat(style.minHeight)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("las tarjetas de Plantillas tienen ancho para la palabra más larga de un nombre, también con letra grande", () => {
+    // iPhone SE (667 pt): before, 77 pt, and «Minimalista» broke inside the word.
+    expect(thumbSize(667).width).toBeGreaterThanOrEqual(116);
+    expect(thumbSize(667).height).toBe(120);
+    expect(thumbSize(844).width).toBeGreaterThanOrEqual(116);
+    expect(thumbSize(667, 1.5).width).toBe(174);
+    // A tall phone keeps the phone's proportions when they are already wide enough.
+    expect(thumbSize(1400)).toEqual({ width: 148, height: 232 });
   });
 });

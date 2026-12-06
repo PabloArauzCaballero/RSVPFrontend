@@ -92,10 +92,11 @@ export function FreshnessLine({ freshness, timeZone, now = Date.now(), onRefresh
   const locale = useLocale();
   const lagSeconds = freshness.oldestPendingAt ? Math.max(0, Math.round((now - Date.parse(freshness.oldestPendingAt)) / 1000)) : 0;
   return (
-    <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
+    <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite" testID="freshness">
       <Text style={styles.muted}>{freshness.updatedAt ? t("guests.fresh.updated", { date: formatCelebrationDate(freshness.updatedAt, { locale, timeZone }) }) : t("guests.fresh.never")}</Text>
-      {freshness.stale ? <Notice kind="error">{t("guests.fresh.stale", { seconds: lagSeconds })}</Notice> : freshness.pendingEvents > 0 ? <Notice>{t("guests.fresh.lag", { count: freshness.pendingEvents })}</Notice> : null}
-      {onRefresh ? <TextAction label={t("guests.fresh.refresh")} onPress={onRefresh} /> : null}
+      {/* V58 · numbers that catch up a few seconds late are normal, not a failure: an information notice, never the red error one. */}
+      {freshness.stale || freshness.pendingEvents > 0 ? <Notice>{freshness.stale ? t("guests.fresh.stale", { seconds: lagSeconds }) : t("guests.fresh.lag", { count: freshness.pendingEvents })}</Notice> : null}
+      {onRefresh ? <View style={{ alignSelf: "flex-start" }}><ActionButton icon="refresh" variant="secondary" label={t("guests.fresh.refresh")} onPress={onRefresh} testID="freshness-refresh" /></View> : null}
     </View>
   );
 }

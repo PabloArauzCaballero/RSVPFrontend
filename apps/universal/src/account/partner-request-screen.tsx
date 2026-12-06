@@ -14,10 +14,11 @@ import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Loading, Notice, useSt
 import { Screen } from "../host/shell";
 import { failureKind, isRetryable } from "../provider/errors";
 import { homeFor } from "../auth/routes";
+import { PhoneField } from "../platform/phone-field";
 
 /**
  * DPA-10 · «Solicita ser partner»: any signed-in account (the (account) group, no PROVIDER needed after DPA-1) tells the team about
- * its events business; the team calls back, then asks for the KYP documents and creates the partner. The latest request decides
+ * its events business; the team calls back, then asks for the documents of the business (KYP) and creates the partner. The latest request decides
  * what is shown (newest first from /mine): a live one (OPEN, IN_REVIEW) or a CONVERTED one replaces the form; a REJECTED or
  * withdrawn one shows its reason and the form to try again. There are no e-mails yet (B3), so the screen asks to come back here.
  */
@@ -107,6 +108,8 @@ function RequestForm({ onNavigate, again, onSent }: { readonly onNavigate: (href
   const [values, setValues] = useState<Values>(EMPTY);
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  // V2: while the phone is being typed its message waits; it comes back when the person leaves the field (or sends).
+  const [typingPhone, setTypingPhone] = useState(false);
 
   const cities = useMemo(() => [...(geo.data?.items ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [geo.data]);
   const departments = useMemo(() => [...new Map(cities.map((city) => [city.departmentCode, { code: city.departmentCode, name: city.department }])).values()].sort((a, b) => a.name.localeCompare(b.name)), [cities]);
@@ -117,7 +120,7 @@ function RequestForm({ onNavigate, again, onSent }: { readonly onNavigate: (href
   } : undefined), [categories.data, geo.data, departments, cities]);
   const clientErrors = submitted ? partnerRequestErrors(values, reference) : {};
   const errors: Record<string, string> = { ...serverErrors, ...clientErrors };
-  const err = (field: keyof Values): string | undefined => fieldText(field, errors[field]);
+  const err = (field: keyof Values): string | undefined => (field === "contactPhone" && typingPhone ? undefined : fieldText(field, errors[field]));
   const set = (patch: Partial<Values>): void => {
     setValues((current) => ({ ...current, ...patch }));
     setServerErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
@@ -125,6 +128,7 @@ function RequestForm({ onNavigate, again, onSent }: { readonly onNavigate: (href
 
   const send = (): void => {
     setSubmitted(true);
+    setTypingPhone(false);
     const found = partnerRequestErrors(values, reference);
     if (Object.keys(found).length) return;
     submitOnce(partnerRequestPayload(values), {
@@ -158,7 +162,7 @@ function RequestForm({ onNavigate, again, onSent }: { readonly onNavigate: (href
       </View>
       <ChoiceGroup label={t("account.partnerRequest.fields.channel")} value={values.contactChannel as (typeof CONTACT_CHANNELS)[number]} onChange={(contactChannel) => set({ contactChannel })} choices={CONTACT_CHANNELS.map((channel) => ({ value: channel, label: t(`account.partnerRequest.channels.${channel}`), testID: `request-channel-${channel}` }))} />
       {err("contactChannel") ? <Text role="alert" style={styles.muted}>{err("contactChannel")}</Text> : null}
-      <Field label={phoneLabel} help={t("account.partnerRequest.fields.phoneHelp")} value={values.contactPhone} onChange={(contactPhone) => set({ contactPhone })} keyboardType="phone-pad" testID="request-phone" {...(err("contactPhone") ? { error: err("contactPhone") as string } : {})} />
+      <PhoneField label={phoneLabel} help={t("account.partnerRequest.fields.phoneHelp")} value={values.contactPhone} onChange={(contactPhone) => { setTypingPhone(true); set({ contactPhone }); }} onBlur={() => setTypingPhone(false)} own testID="request-phone" error={err("contactPhone")} />
       <Field label={t("account.partnerRequest.fields.message")} help={t("account.partnerRequest.fields.messageHelp", { count: values.message.length, max: PARTNER_REQUEST_MESSAGE_MAX })} value={values.message} onChange={(message) => set({ message })} multiline maxLength={PARTNER_REQUEST_MESSAGE_MAX} testID="request-message" {...(err("message") ? { error: err("message") as string } : {})} />
       <Checkbox label={t("account.partnerRequest.fields.consent")} value={values.contactConsent} onChange={(contactConsent) => set({ contactConsent })} {...(err("contactConsent") ? { error: err("contactConsent") as string } : {})} />
       {submit.error ? <SubmitFailure error={submit.error} onNavigate={onNavigate} /> : null}
@@ -216,7 +220,7 @@ function Steps(): ReactNode {
   return (
     <View style={{ gap: spacing[2], maxWidth: 640 }} testID="partner-request-steps">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("account.partnerRequest.steps.title")}</Text>
-      {(["send", "call", "kyp"] as const).map((step, index) => <Text key={step} style={styles.body}>{`${index + 1}. ${t(`account.partnerRequest.steps.${step}`)}`}</Text>)}
+      {(["send", "call", "documents"] as const).map((step, index) => <Text key={step} style={styles.body}>{`${index + 1}. ${t(`account.partnerRequest.steps.${step}`)}`}</Text>)}
       <Text style={styles.muted}>{t("account.partnerRequest.noEmail")}</Text>
     </View>
   );

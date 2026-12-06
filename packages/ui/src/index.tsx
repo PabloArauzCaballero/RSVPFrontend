@@ -25,11 +25,14 @@ export { EmptyState, PageIntro, SuccessNote, Celebrate, type EmptyStateProps } f
 export { StickyActions, type StickyActionsProps } from './sticky-actions';
 export { ActionDock } from './action-dock';
 export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from './overflow-menu';
-export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps } from './filter-select';
+export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps, type SearchableSelectProps } from './filter-select';
+export { SearchableSelect } from './searchable-select';
+export { sheetMaxHeight, useSheetBottom, type SheetBottomOptions } from './sheet-room';
 export { ButtonAlignContext, pressVisual } from './press-visual';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';
 export { defaultStrings, stringsFor, type UiStrings } from './strings';
+export { formatClock, formatDay, formatWallClock } from './date-format';
 
 export type State = 'default' | 'loading' | 'error' | 'empty' | 'disabled';
 export const componentStates: State[] = ['default', 'loading', 'error', 'empty', 'disabled'];

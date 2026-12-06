@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RSVP Guest and RSVP API",
-    "version": "1.15.1",
-    "description": "Additive lanes 17/18/19: guest management, opaque credentials and token-authenticated RSVP. Public APIs use Authorization Bearer, never a token in the URL. Lane 20 adds companion counts, scoped host decisions and public registration with safe approval defaults. Lane 21 adds host-only event-driven read models with freshness metadata and tenant-scoped replay operations documented in the service runbook. 1.9.0: optional email plus E.164 phone (at least one contact), explicit consent origin, respondedAt, group listing and reassignment, authoritative open companion-request total, paginated catering report, canonical invitation URL on token issue (see docs/ACCESS_TOKENS.md). Compatibility: Guest.email and GuestListItem.email may now be null (clients must tolerate null); every previously valid request remains valid. 1.10.0: POST /rsvp/resolve (credential -> celebrationId and slug, for legacy /rsvp/{token} links) and GET /rsvp/celebrations/{id}/public-settings (whether public registration of unregistered guests is enabled). Both public, additive, no-store. 1.12.0 (A12, additive; after 1.11.0 of PR #27): internal service-only GET /internal/v1/celebrations/{celebrationId}/guests/{guestId}/notification-profile, so Notification can reach a guest it does not know yet (for instance one who registered on their own). Requires a bearer JWT with role SERVICE (Identity client_credentials); not exposed as a public route. 1.12.1 (correction, no runtime change): GET/PATCH /rsvp/{token}, POST /rsvp/resolve and GET /rsvp/celebrations/{celebrationId}/public-settings declare the gateway root server, like the other /rsvp/* operations: the gateway serves them at /rsvp (public, rate-limited), never under /guests (JWT). GET/PATCH /rsvp/{token} are marked deprecated: the service never implemented them (404) and the guest credential travels only in the Authorization header (docs/ACCESS_TOKENS.md). 1.13.0 (F7: A11, A13): POST .../access-token answers 409 ACCESS_LINK_ACTIVE (with expiresAt) when the guest has a working link and the body does not say rotate: true, so no client replaces a link silently; the default lifetime follows the event (a week after it, at least 7 days, at most 365 days, 30 days without event date) and ttlSeconds accepts up to 31536000; GET .../access-token tells whether a working link exists and until when, without revealing it. Guest and GuestListItem carry contactsHidden: true (email and phone null) for READ collaborators and for a platform ADMIN that does not send X-Access-Reason (10-200 characters, recorded). 1.14.0 (additive, host event table): GET /celebrations/summary?celebrationIds=a,b,c returns the guest counts of up to 50 celebrations in one call (see GuestCount for what «confirmed» means). 1.14.1 (declared responses of GET /celebrations/summary aligned with Gift List: 401, 404, 422, 503; a token Celebration refuses is 401). 1.15.0 (additive, stacked on 1.14.1): the internal GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} requires its own scope guest:invitation-email:resolve (role SERVICE, audience guest-rsvp-service) because it hands out an address and a personal link; guest:notification-profile:read is still accepted while Identity rolls out the new grant (Identity 2.4.1). Invitation e-mail limits: besides 3 sends per guest there are 6 attempts in total per guest (failed ones included, GUEST_INVITATION_EMAIL_MAX_ATTEMPTS), the hour between two attempts also holds after a FAILED one, and a failure that already reached the provider (for instance a temporary bounce) counts as a send for the per-guest cap and the daily and celebration totals. 1.15.1 (correction, no runtime change for existing clients): the e-mail address is NOT unique per celebration (no 409 GUEST_EMAIL_DUPLICATE, no CSV row error for a repeated address): couples and families keep sharing one address, as before 1.15.0. Invitations by e-mail (decisions 14 and 15 of 2026-11-29): invitations by e-mail. POST /celebrations/{celebrationId}/invitations/email/preview (previewInvitationEmail) says who would receive the e-mail and why the others would not, with masked addresses and the remaining limits, and writes nothing. POST .../send (sendInvitationEmail) queues one e-mail per eligible guest and answers 202 {batchId, queued}; it is idempotent by `idempotencyKey` (same key and audience: the same batch; another audience: 409) and answers 403 EMAIL_VERIFICATION_REQUIRED when the access token does not carry email_verified=true (the host must verify the address first), 409 CELEBRATION_NOT_PUBLISHED, 404 when a guestId is not a live guest of the celebration and 429 INVITATION_LIMIT_REACHED when the limits leave nothing to send. GET .../status (getInvitationEmailStatus) lists, for every guest, NONE or the last status (QUEUED, SENT, DELIVERED, BOUNCED, FAILED, UNSUBSCRIBED), the last send and the number of sends. The three are MANAGE only. Limits (environment, safe defaults): 1000 sends per celebration, 500 per rolling 24 hours, 3 per guest and 1 hour between two sends to the same guest. The e-mail address stays optional per guest and is now validated (RFC 5322 shape, 254/64 characters, IDN to punycode, no whitespace) and may be shared: two guests of a celebration (a couple, a family) can carry the same address, as before this change; each has their own personal link and a bounce or unsubscribe of the address stops both. The personal link in the e-mail is a separate credential of the guest (it does not replace the link the host copies and it is never returned by this API). GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} is service-to-service (role SERVICE, scope guest:notification-profile:read, audience guest-rsvp-service): Notification asks, when it delivers, for the recipient and the link of one QUEUED send; once the send leaves QUEUED it answers 410."
+    "version": "1.16.0",
+    "description": "Additive lanes 17/18/19: guest management, opaque credentials and token-authenticated RSVP. Public APIs use Authorization Bearer, never a token in the URL. Lane 20 adds companion counts, scoped host decisions and public registration with safe approval defaults. Lane 21 adds host-only event-driven read models with freshness metadata and tenant-scoped replay operations documented in the service runbook. 1.9.0: optional email plus E.164 phone (at least one contact), explicit consent origin, respondedAt, group listing and reassignment, authoritative open companion-request total, paginated catering report, canonical invitation URL on token issue (see docs/ACCESS_TOKENS.md). Compatibility: Guest.email and GuestListItem.email may now be null (clients must tolerate null); every previously valid request remains valid. 1.10.0: POST /rsvp/resolve (credential -> celebrationId and slug, for legacy /rsvp/{token} links) and GET /rsvp/celebrations/{id}/public-settings (whether public registration of unregistered guests is enabled). Both public, additive, no-store. 1.12.0 (A12, additive; after 1.11.0 of PR #27): internal service-only GET /internal/v1/celebrations/{celebrationId}/guests/{guestId}/notification-profile, so Notification can reach a guest it does not know yet (for instance one who registered on their own). Requires a bearer JWT with role SERVICE (Identity client_credentials); not exposed as a public route. 1.12.1 (correction, no runtime change): GET/PATCH /rsvp/{token}, POST /rsvp/resolve and GET /rsvp/celebrations/{celebrationId}/public-settings declare the gateway root server, like the other /rsvp/* operations: the gateway serves them at /rsvp (public, rate-limited), never under /guests (JWT). GET/PATCH /rsvp/{token} are marked deprecated: the service never implemented them (404) and the guest credential travels only in the Authorization header (docs/ACCESS_TOKENS.md). 1.13.0 (F7: A11, A13): POST .../access-token answers 409 ACCESS_LINK_ACTIVE (with expiresAt) when the guest has a working link and the body does not say rotate: true, so no client replaces a link silently; the default lifetime follows the event (a week after it, at least 7 days, at most 365 days, 30 days without event date) and ttlSeconds accepts up to 31536000; GET .../access-token tells whether a working link exists and until when, without revealing it. Guest and GuestListItem carry contactsHidden: true (email and phone null) for READ collaborators and for a platform ADMIN that does not send X-Access-Reason (10-200 characters, recorded). 1.14.0 (additive, host event table): GET /celebrations/summary?celebrationIds=a,b,c returns the guest counts of up to 50 celebrations in one call (see GuestCount for what «confirmed» means). 1.14.1 (declared responses of GET /celebrations/summary aligned with Gift List: 401, 404, 422, 503; a token Celebration refuses is 401). 1.15.0 (additive, stacked on 1.14.1): the internal GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} requires its own scope guest:invitation-email:resolve (role SERVICE, audience guest-rsvp-service) because it hands out an address and a personal link; guest:notification-profile:read is still accepted while Identity rolls out the new grant (Identity 2.4.1). Invitation e-mail limits: besides 3 sends per guest there are 6 attempts in total per guest (failed ones included, GUEST_INVITATION_EMAIL_MAX_ATTEMPTS), the hour between two attempts also holds after a FAILED one, and a failure that already reached the provider (for instance a temporary bounce) counts as a send for the per-guest cap and the daily and celebration totals. 1.15.1 (correction, no runtime change for existing clients): the e-mail address is NOT unique per celebration (no 409 GUEST_EMAIL_DUPLICATE, no CSV row error for a repeated address): couples and families keep sharing one address, as before 1.15.0. Invitations by e-mail (decisions 14 and 15 of 2026-11-29): invitations by e-mail. POST /celebrations/{celebrationId}/invitations/email/preview (previewInvitationEmail) says who would receive the e-mail and why the others would not, with masked addresses and the remaining limits, and writes nothing. POST .../send (sendInvitationEmail) queues one e-mail per eligible guest and answers 202 {batchId, queued}; it is idempotent by `idempotencyKey` (same key and audience: the same batch; another audience: 409) and answers 403 EMAIL_VERIFICATION_REQUIRED when the access token does not carry email_verified=true (the host must verify the address first), 409 CELEBRATION_NOT_PUBLISHED, 404 when a guestId is not a live guest of the celebration and 429 INVITATION_LIMIT_REACHED when the limits leave nothing to send. GET .../status (getInvitationEmailStatus) lists, for every guest, NONE or the last status (QUEUED, SENT, DELIVERED, BOUNCED, FAILED, UNSUBSCRIBED), the last send and the number of sends. The three are MANAGE only. Limits (environment, safe defaults): 1000 sends per celebration, 500 per rolling 24 hours, 3 per guest and 1 hour between two sends to the same guest. The e-mail address stays optional per guest and is now validated (RFC 5322 shape, 254/64 characters, IDN to punycode, no whitespace) and may be shared: two guests of a celebration (a couple, a family) can carry the same address, as before this change; each has their own personal link and a bounce or unsubscribe of the address stops both. The personal link in the e-mail is a separate credential of the guest (it does not replace the link the host copies and it is never returned by this API). GET /internal/v1/celebrations/{celebrationId}/invitations/email/{sendId} is service-to-service (role SERVICE, scope guest:notification-profile:read, audience guest-rsvp-service): Notification asks, when it delivers, for the recipient and the link of one QUEUED send; once the send leaves QUEUED it answers 410. 1.16.0 (additive, W3 of plan WhatsApp 04-12, issue FE #296): a host writes to each guest from their OWN WhatsApp with the guest's personal link. DOne builds the wa.me link and never sends, reads or confirms anything (P-1: no WhatsApp Business API). GET /message-library lists DOne's HOST_* templates (HOST_INVITATION, HOST_REMINDER, HOST_THANKS) in es-BO, en-US and pt-BR; no data of anyone. GET/POST /me/message-templates, PUT/DELETE /me/message-templates/{templateId} (If-Match: the template version; 412 when stale, 428 when missing) and PUT /me/message-templates/defaults/{case} manage the host's own templates per ACCOUNT (P-4: they serve every celebration; only the account itself, PF-3): 1 to 600 characters per language, only the case's variables (422 UNKNOWN_TEMPLATE_VARIABLE with `allowed`), at most 10 per case (422 TEMPLATE_LIMIT); a host's text MAY carry contact details (no CONTACT_IN_TEXT). POST /celebrations/{celebrationId}/invitations/whatsapp/preview returns the exact text with the personal link shown as .../rsvp/•••; POST .../whatsapp/links (Idempotency-Key required, PF-4: the same key and body answer the same links and text, whoever repeats it; a platform ADMIN needs X-Access-Reason, recorded, as for reading contacts) returns, per guest with a phone, https://wa.me/<E.164 digits>?text=<message with the personal link>; the link's credential is derived from the send id like the invitation e-mail's, so it never rotates or revokes the link the guest already has; a guest without a phone, opted out, or over the limits is listed with reason NO_PHONE, OPTED_OUT or LIMIT and no link (BOUNCED is reserved and not emitted in 1.16.0). POST .../whatsapp/sends/{sendId}/opened (204, idempotent) records that the host's app opened WhatsApp: the state is OPENED_IN_WHATSAPP, never SENT (PF-2). GuestListItem gains the optional whatsappStatus. Every answer is Cache-Control: no-store. AsyncAPI unchanged: Guest/RSVP now also consumes identity.user.deleted.v1 (already declared) to erase the account's templates (D-5)."
   },
   "servers": [
     {
@@ -2498,6 +2498,560 @@
           }
         }
       }
+    },
+    "/message-library": {
+      "get": {
+        "operationId": "getHostMessageLibrary",
+        "summary": "DOne's WhatsApp templates for hosts",
+        "description": "DOne's HOST_* templates in es-BO, en-US and pt-BR, default first. The same for everyone and with no account, celebration or guest data: the service answers it without a token; the gateway serves it under /guests, which asks for a session.",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HostMessageCase"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MessageLocale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMessageLibrary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/me/message-templates": {
+      "get": {
+        "operationId": "listHostMessageTemplates",
+        "summary": "The host's own WhatsApp templates",
+        "description": "The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401.",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HostMessageCase"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own templates, defaults per case and DOne's library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMessageTemplateList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Scoped or service token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createHostMessageTemplate",
+        "summary": "Create an own WhatsApp template",
+        "description": "The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. At most 10 per case (422 TEMPLATE_LIMIT). Only the case's variables (422 UNKNOWN_TEMPLATE_VARIABLE with allowed).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostMessageTemplateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMessageTemplate"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Scoped or service token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      }
+    },
+    "/me/message-templates/{templateId}": {
+      "put": {
+        "operationId": "replaceHostMessageTemplate",
+        "summary": "Replace an own WhatsApp template",
+        "description": "The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. If-Match carries the version read (412 TEMPLATE_VERSION_MISMATCH when stale, 428 IF_MATCH_REQUIRED when missing). Another account's id is 404.",
+        "parameters": [
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[1-9][0-9]{0,8}\"?$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostMessageTemplateReplace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMessageTemplate"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Scoped or service token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "description": "TEMPLATE_VERSION_MISMATCH: the template changed since it was read (currentVersion).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "428": {
+            "description": "IF_MATCH_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteHostMessageTemplate",
+        "summary": "Delete an own WhatsApp template",
+        "description": "The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. When it was the default of its case, the case goes back to DOne's default.",
+        "parameters": [
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Scoped or service token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/me/message-templates/defaults/{case}": {
+      "put": {
+        "operationId": "setHostMessageTemplateDefault",
+        "summary": "Choose the default template of a case",
+        "description": "The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. templateRef must be done:<id> of DOne's library of the case or own:<id> of one of the account's templates of the case (422 UNKNOWN_TEMPLATE); null goes back to DOne's.",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/HostMessageCase"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostMessageTemplateDefaultInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default of the case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMessageTemplateDefault"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Scoped or service token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/whatsapp/preview": {
+      "post": {
+        "operationId": "previewWhatsappInvitation",
+        "summary": "Exact text of a WhatsApp message to a guest",
+        "description": "MANAGE only (a READ collaborator is 403; another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Reads only. The personal link appears as .../rsvp/•••: the text of links for the same guest, template and data differs only in the credential. Templates are the caller's own (P-4) or DOne's.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsappPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exact text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsappPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/whatsapp/links": {
+      "post": {
+        "operationId": "requestWhatsappInvitationLinks",
+        "summary": "WhatsApp links to invite or remind guests",
+        "description": "MANAGE only (a READ collaborator is 403; a platform ADMIN is 403 ACCESS_REASON_REQUIRED unless X-Access-Reason states why, and that read is recorded, because each link carries the guest's phone and a credential to the guest's RSVP (A13, SEG-002); another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Idempotency-Key is required (PF-4): the same key and body replays the first answer and creates nothing, whoever repeats it and whatever happened to the templates since (the batch keeps the resolved templateRef and templateVersion, a copy of an own template, the celebration's words and each guest's language; the invitation address, the guest's name and phone are read again, so an erased guest or a removed phone is left out); the same key with another body is 409. Each link is https://wa.me/<guest's E.164 digits>?text=<message>, built by @rsvp/platform-whatsapp; the message carries the guest's personal link with a credential derived from sendId (it does not rotate or revoke the link the guest has). A guest that already has an unopened link of the case with a valid credential gets the same send again. HOST_REMINDER with PENDING leaves out who already answered. Limits are the invitation e-mail's (per celebration, per rolling day, per guest and the pause after an opened chat), counted for WhatsApp; 429 INVITATION_LIMIT_REACHED when nothing can be linked because of them. Published invitation only (409 CELEBRATION_NOT_PUBLISHED); 403 EMAIL_VERIFICATION_REQUIRED under the same switch as the access-token route.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$"
+            }
+          },
+          {
+            "name": "X-Access-Reason",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 200
+            },
+            "description": "Platform ADMIN only: why the guests' WhatsApp links (phone and personal credential) are obtained. Without it a platform ADMIN gets 403 ACCESS_REASON_REQUIRED; with it the read is recorded (who, celebration, reason, batch)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsappLinksRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Links per guest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsappLinksBatch"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "description": "Read-only actor, service token, platform ADMIN without X-Access-Reason (ACCESS_REASON_REQUIRED), or EMAIL_VERIFICATION_REQUIRED.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "CELEBRATION_NOT_PUBLISHED, or the Idempotency-Key was used for another request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "422": {
+            "description": "Invalid body or Idempotency-Key, unknown template (UNKNOWN_TEMPLATE) or variable, or X-Access-Reason outside 10 to 200 printable characters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "INVITATION_LIMIT_REACHED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/celebrations/{celebrationId}/invitations/whatsapp/sends/{sendId}/opened": {
+      "post": {
+        "operationId": "markWhatsappInvitationOpened",
+        "summary": "The host's app opened WhatsApp with this link",
+        "description": "MANAGE only (a READ collaborator is 403; another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Idempotent: the first call records OPENED_IN_WHATSAPP and its instant; later calls change nothing. Never SENT (PF-2).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CelebrationId"
+          },
+          {
+            "name": "sendId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Dependency"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3536,6 +4090,14 @@
             "type": "boolean",
             "const": true,
             "description": "Present when email and phone are withheld from this actor (READ access, or platform ADMIN without X-Access-Reason)."
+          },
+          "whatsappStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WhatsappGuestStatus"
+              }
+            ],
+            "description": "W3: the last chat the host's app opened in WhatsApp for this guest. Absent when none."
           }
         }
       },
@@ -4275,6 +4837,562 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "HostMessageCase": {
+        "type": "string",
+        "enum": [
+          "HOST_INVITATION",
+          "HOST_REMINDER",
+          "HOST_THANKS"
+        ],
+        "description": "Stable ids of the host's message cases (plan WhatsApp 04-12 §2.2). Variables per case: HOST_INVITATION {nombre} {anfitrion} {celebracion} {fecha} {hora} {lugar} {enlace}; HOST_REMINDER {nombre} {anfitrion} {celebracion} {fecha} {fechaLimite} {enlace}; HOST_THANKS {nombre} {anfitrion} {celebracion}. {nombre} is the guest's name as the host typed it; {enlace} the guest's personal link. No variable carries a phone, an id or a token."
+      },
+      "MessageLocale": {
+        "type": "string",
+        "enum": [
+          "es-BO",
+          "en-US",
+          "pt-BR"
+        ]
+      },
+      "TemplateRef": {
+        "type": "string",
+        "pattern": "^(done|own):[A-Za-z0-9._-]{1,120}$",
+        "description": "done:<DOne library id> (always its current version) or own:<template id> of the caller's account.",
+        "examples": [
+          "done:done.host.invitation.cordial",
+          "own:6f1c2b9e-1d2a-4c55-9a41-2a3b4c5d6e7f"
+        ]
+      },
+      "LocalizedTexts": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "es-BO": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "en-US": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "pt-BR": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        }
+      },
+      "HostLibraryTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateRef",
+          "id",
+          "version",
+          "case",
+          "default",
+          "name",
+          "text"
+        ],
+        "properties": {
+          "templateRef": {
+            "$ref": "#/components/schemas/TemplateRef"
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "default": {
+            "type": "boolean",
+            "description": "DOne's default of the case (exactly one per case)."
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTexts"
+          },
+          "text": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTexts"
+              }
+            ],
+            "description": "With ?locale= only that language."
+          }
+        }
+      },
+      "HostMessageLibrary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostLibraryTemplate"
+            }
+          }
+        }
+      },
+      "HostMessageTemplateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "name",
+          "texts"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "texts": {
+            "$ref": "#/components/schemas/LocalizedTexts"
+          }
+        },
+        "examples": [
+          {
+            "case": "HOST_INVITATION",
+            "name": "Mi invitación",
+            "texts": {
+              "es-BO": "¡Hola {nombre}! Te esperamos en {celebracion}. Confirma aquí: {enlace}"
+            }
+          }
+        ]
+      },
+      "HostMessageTemplateReplace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "texts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "texts": {
+            "$ref": "#/components/schemas/LocalizedTexts"
+          }
+        }
+      },
+      "HostMessageTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "templateRef",
+          "case",
+          "name",
+          "texts",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateRef": {
+            "$ref": "#/components/schemas/TemplateRef"
+          },
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "name": {
+            "type": "string"
+          },
+          "texts": {
+            "$ref": "#/components/schemas/LocalizedTexts"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Send it back in If-Match to replace the template."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HostMessageTemplateDefaults": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "HOST_INVITATION": {
+            "$ref": "#/components/schemas/TemplateRef"
+          },
+          "HOST_REMINDER": {
+            "$ref": "#/components/schemas/TemplateRef"
+          },
+          "HOST_THANKS": {
+            "$ref": "#/components/schemas/TemplateRef"
+          }
+        },
+        "description": "The account's default per case; a case without an entry uses DOne's default."
+      },
+      "HostMessageTemplateList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "defaults",
+          "library"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostMessageTemplate"
+            }
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/HostMessageTemplateDefaults"
+          },
+          "library": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostLibraryTemplate"
+            }
+          }
+        }
+      },
+      "HostMessageTemplateDefault": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "templateRef"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "HostMessageTemplateDefaultInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateRef"
+        ],
+        "properties": {
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null goes back to DOne's default."
+          }
+        }
+      },
+      "WhatsappPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted: the account's default of the case, else DOne's. Not with text."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "A text edited for this send only (P-4): validated like a template of the case and never stored. Not with templateRef."
+          },
+          "guestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "With a guest: their name and language."
+          }
+        }
+      },
+      "WhatsappPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "text",
+          "locale",
+          "templateRef",
+          "templateVersion"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The exact text; the personal link appears as <origin>/c/<slug>/rsvp/•••."
+          },
+          "locale": {
+            "$ref": "#/components/schemas/MessageLocale"
+          },
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "templateVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "examples": [
+          {
+            "case": "HOST_INVITATION",
+            "text": "¡Hola Ana! Te invito a Boda de Sol y Luis el 20 de diciembre de 2026 (18:00) en Salón Los Pinos. Confirma tu asistencia aquí: https://done.example/c/boda-sol-luis/rsvp/•••",
+            "locale": "es-BO",
+            "templateRef": "done:done.host.invitation.cordial",
+            "templateVersion": 1
+          }
+        ]
+      },
+      "WhatsappLinksRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "audience"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted: the account's default of the case, else DOne's. Not with text."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "A text edited for this send only (P-4): validated like a template of the case and never stored. Not with templateRef."
+          },
+          "audience": {
+            "$ref": "#/components/schemas/InvitationAudience"
+          },
+          "guestIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only with audience SELECTED."
+          }
+        }
+      },
+      "WhatsappSkipReason": {
+        "type": "string",
+        "enum": [
+          "NO_PHONE",
+          "OPTED_OUT",
+          "LIMIT",
+          "BOUNCED"
+        ],
+        "description": "NO_PHONE: the guest has no phone. OPTED_OUT: the guest unsubscribed from invitations. LIMIT: per-guest cap, the pause after an opened chat, or the celebration's totals. BOUNCED: reserved; a wa.me link has no bounce signal and 1.16.0 never emits it."
+      },
+      "WhatsappLinkItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guestId",
+          "sendId",
+          "displayName",
+          "locale",
+          "whatsappUrl",
+          "expiresAt"
+        ],
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sendId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/MessageLocale"
+          },
+          "whatsappUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^https://wa\\.me/[1-9][0-9]{6,14}(\\?text=.+)?$",
+            "description": "Opens a chat with the guest and the message written in. null with a reason."
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the personal link in the message stops working."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/WhatsappSkipReason"
+          }
+        }
+      },
+      "WhatsappLinksBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batchId",
+          "case",
+          "templateRef",
+          "templateVersion",
+          "items",
+          "expiresAt"
+        ],
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "case": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "templateRef": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TemplateRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "templateVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatsappLinkItem"
+            }
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The earliest expiry of the links."
+          }
+        }
+      },
+      "WhatsappGuestStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "lastCase",
+          "openedAt"
+        ],
+        "properties": {
+          "status": {
+            "const": "OPENED_IN_WHATSAPP",
+            "description": "Never SENT: DOne cannot know whether the host sent it (PF-2)."
+          },
+          "lastCase": {
+            "$ref": "#/components/schemas/HostMessageCase"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

@@ -1,5 +1,5 @@
 import { colors } from "@rsvp/design-tokens";
-import { createTranslator, type AppLocale } from "@rsvp/i18n/server";
+import { createTranslator, type GuestLocale } from "@rsvp/i18n/server";
 import type { RedirectFailure } from "./redirect";
 
 /** Standalone HTML for the redirector failures (a route handler has no layout), noindex. */
@@ -14,8 +14,8 @@ const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => 
  */
 const STRIP_CTX = `try{var u=new URL(location.href);if(u.searchParams.has("ctx")){u.searchParams.delete("ctx");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}`;
 
-/** `locale` is the visitor's (the `locale` the redirect link carries), so an English guest does not read Spanish on a failure. */
-export function redirectErrorPage(reason: RedirectFailure, back: string, locale: AppLocale): string {
+/** `locale` is the visitor's (the link's `locale`, else the browser's), so an English or Portuguese guest does not read Spanish on a failure (V35). */
+export function redirectErrorPage(reason: RedirectFailure, back: string, locale: GuestLocale): string {
   const t = createTranslator(locale);
   const title = t(`partner.redirect.${reason}.title`);
   const body = t(`partner.redirect.${reason}.body`);

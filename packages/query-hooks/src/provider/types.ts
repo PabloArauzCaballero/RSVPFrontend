@@ -16,7 +16,8 @@ export type ListingHiddenReason = "CATEGORY_TYPE_MISMATCH";
 export interface OwnListing { readonly hiddenReason?: ListingHiddenReason | null; readonly id: string; readonly providerId: string; readonly type: string; readonly category: string; readonly city: string; readonly title: string; readonly published: boolean; readonly priceFromMinor?: number; readonly imageUrl?: string; readonly destinations?: readonly Destination[]; readonly fulfillment?: FulfillmentView;
   /** Provider Catalog 3.5.0 (R2): optimistic-lock version, completeness of a PRODUCT (null for a SERVICE) and what it still lacks, in fixed order. */
   readonly version?: number; readonly completeness?: "COMPLETE" | "INCOMPLETE" | "HIDDEN_BY_ADMIN" | null; readonly incompleteReason?: "OWN_CATALOG_NO_SHEET"; readonly missing?: readonly ("TITLE" | "DESCRIPTION" | "CATEGORY" | "GIFT_IDEA" | "PHOTO" | "PRICE" | "STOCK" | "COVERAGE" | "DELIVERY" | "DESTINATION")[] }
-export interface CreateListingInput { readonly type: "SERVICE" | "PRODUCT"; readonly category: string; readonly city: string; readonly titles: Readonly<Record<string, string>>; readonly descriptions?: Readonly<Record<string, string>>; readonly destinations: Readonly<Record<string, string>>; readonly fulfillment?: Fulfillment; readonly priceFromMinor?: number }
+/** 3.19.0: `destinations.WHATSAPP` is the number in E.164 (W2-1), and a SERVICE takes its own WhatsApp message with the variables of PROVIDER_INBOUND_SERVICE (W2-3). */
+export interface CreateListingInput { readonly type: "SERVICE" | "PRODUCT"; readonly category: string; readonly city: string; readonly titles: Readonly<Record<string, string>>; readonly descriptions?: Readonly<Record<string, string>>; readonly destinations: Readonly<Record<string, string>>; readonly fulfillment?: Fulfillment; readonly priceFromMinor?: number; readonly whatsappTemplate?: ProviderCatalogComponents["schemas"]["WhatsappTemplate"] }
 /** What the provider sees of a click (provider-catalog 3.9.0, D-10 #34, A35, PF-1): product, button, date, event type and city. `context` is closed: never a celebration, a guest or a referrer. Derived from the generated contract. */
 type GeneratedLead = ProviderCatalogComponents["schemas"]["Lead"];
 export type LeadContextView = NonNullable<GeneratedLead["context"]>;
@@ -45,9 +46,13 @@ export interface QuoteOrigin { readonly surface: "CELEBRATION_SITE" | "PUBLIC_SI
 export interface QuoteProofAnswer { readonly challenge: string; readonly nonce: string }
 /** GET /providers/quote-access (3.15.0): whether anonymous quotes are open here and, in proof mode, a fresh challenge. */
 export interface QuoteAccess { readonly anonymousQuotes: "off" | "captcha" | "proof" | "open"; readonly proof?: { readonly challenge: string; readonly difficulty: number; readonly expiresAt: string } }
-/** Provider Catalog 2.5.0 (B11): the provider's quote inbox. The list carries no e-mail or phone; the detail does. */
-export interface ProviderQuoteSummary { readonly id: string; readonly providerId: string; readonly status: "REQUESTED"; readonly eventDate: string; readonly guestCount: number; readonly budget: { readonly amountMinor: number; readonly currency: string } | null; readonly eventCity: string | null; readonly listingIds: readonly string[]; readonly locale: string; readonly contactName: string; readonly hasMessage: boolean; readonly createdAt: string }
-export interface ProviderQuote extends ProviderQuoteSummary { readonly contact: { readonly name: string; readonly email: string; readonly phone: string | null }; readonly message: string | null; readonly leadId: string | null }
+/**
+ * Provider Catalog 2.5.0 (B11): the provider's quote inbox. The list carries no e-mail or phone; the detail does.
+ * 3.19.0 (W2-8): `contactName` is null only on a row whose sealed contact cannot be opened (its detail answers 503 QUOTE_CONTACT_UNAVAILABLE).
+ */
+export interface ProviderQuoteSummary { readonly id: string; readonly providerId: string; readonly status: "REQUESTED"; readonly eventDate: string; readonly guestCount: number; readonly budget: { readonly amountMinor: number; readonly currency: string } | null; readonly eventCity: string | null; readonly listingIds: readonly string[]; readonly locale: string; readonly contactName: string | null; readonly hasMessage: boolean; readonly createdAt: string }
+/** 3.19.0 (W2-7): `contact.whatsapp` is `contact.phone` read as a WhatsApp number in E.164, or null when it cannot be read without guessing the country. */
+export interface ProviderQuote extends Omit<ProviderQuoteSummary, "contactName"> { readonly contactName: string; readonly contact: { readonly name: string; readonly email: string; readonly phone: string | null; readonly whatsapp: string | null }; readonly message: string | null; readonly leadId: string | null }
 export interface ProviderQuotePage { readonly items: readonly ProviderQuoteSummary[]; readonly nextCursor: string | null }
 export interface QuoteReceipt { readonly id: string; readonly providerId?: string; readonly status: "REQUESTED"; readonly leadId: string; readonly disclaimer: string; readonly listings: readonly { readonly listingId: string; readonly fulfillment?: FulfillmentView }[] }
 /** A GET /listings hit for the gift picker. `type` comes from the contract (ListingSummary, required since 3.4.0). */

@@ -84,6 +84,8 @@ describe("M13 · lazyScreen", () => {
     try {
       renderApp(<Lazy name="Ana" />, client);
       expect(screen.getByTestId("screen-loading")).toBeTruthy();
+      // V96: busy for the whole wait, also before the delayed placeholder shows (the gate and screen readers read it).
+      expect(screen.getByTestId("screen-loading").getAttribute("aria-busy")).toBe("true");
       expect(screen.getByRole("heading", { name: "Modos de control" })).toBeTruthy();
       // Title and menu are there at once; the skeleton only after MOTION.loadingDelayMs, so a cached chunk never flashes it.
       expect(screen.queryByTestId("loading-modes")).toBeNull();

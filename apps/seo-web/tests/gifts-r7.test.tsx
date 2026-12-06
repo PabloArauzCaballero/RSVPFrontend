@@ -55,7 +55,7 @@ describe("M41 · the public site never shows an unavailable gift to a guest", ()
 
   it("the same gift AVAILABLE again is the normal card, with both buttons through /r", async () => {
     items = [gift()]; stub(); renderList();
-    expect(await screen.findByRole("link", { name: "Pedir por WhatsApp" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Abrir WhatsApp" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ver en la tienda" }).getAttribute("href")).toContain(`/r/${LISTING}`);
   });
 });

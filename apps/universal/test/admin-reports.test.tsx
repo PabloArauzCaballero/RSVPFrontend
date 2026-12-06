@@ -23,7 +23,7 @@ const ASSETS = { items: [
 const LINK = { url: "https://media.test/public/previews/token-1", expiresAt: "2026-11-27T12:05:00Z", variant: "thumb", singleUse: true };
 const queue = (items: readonly object[]): Record<string, Handler> => ({ "GET /celebrations/admin/reports": () => ({ items }) });
 const withDetail = (extra: Record<string, Handler> = {}): Record<string, Handler> => ({ ...queue([REPORT, MUSIC_REPORT]), "GET /celebrations/admin/reports/r-1": () => DETAIL, "GET /media/celebrations/11111111-1111-4111-8111-111111111111/assets": () => ASSETS, ...extra });
-const openDetail = async (): Promise<void> => { fireEvent.click(await screen.findByRole("button", { name: "Abrir denuncia ana-y-luis" })); await screen.findByTestId("report-comment"); };
+const openDetail = async (name = "Ver la denuncia: Toda la invitación · Spam"): Promise<void> => { fireEvent.click(await screen.findByRole("button", { name })); await screen.findByTestId("report-comment"); };
 
 describe("access", () => {
   it.each([["HOST", HOST], ["GUEST", GUEST]] as const)("%s sees access denied and no request leaves", (_role, claims) => {
@@ -44,9 +44,11 @@ describe("the queue", () => {
   it("shows a skeleton while it loads, then each report with its target, reason and moment", async () => {
     const { client } = fakeClient(queue([REPORT, MUSIC_REPORT]));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText("ana-y-luis")).toBeTruthy();
-    expect(screen.getByText(/Toda la invitación · Spam · /)).toBeTruthy();
-    expect(screen.getByText(/La música · Derechos de autor · /)).toBeTruthy();
+    // V86 · a report is titled by what was reported and why; the invitation's address and the moment go below.
+    expect(await screen.findByRole("heading", { name: "Toda la invitación · Spam" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "La música · Derechos de autor" })).toBeTruthy();
+    expect(screen.getAllByText(/^Invitación \/c\/[a-z-]+ · /).length).toBe(2);
+    expect(screen.queryByRole("heading", { name: "ana-y-luis" })).toBeNull();
   });
 
   it("says plainly that nothing is open, and asks for the state chosen", async () => {
@@ -63,7 +65,7 @@ describe("the queue", () => {
     const retry = await screen.findByTestId("admin-retry");
     fail = false;
     fireEvent.click(retry);
-    expect(await screen.findByText("ana-y-luis")).toBeTruthy();
+    expect(await screen.findByText(/^Invitación \/c\/ana-y-luis · /)).toBeTruthy();
   });
 });
 
@@ -105,13 +107,13 @@ describe("one report", () => {
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
     await openDetail();
     fireEvent.click(screen.getByTestId("report-back"));
-    expect(await screen.findByRole("button", { name: "Abrir denuncia marta-xv" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" })).toBeTruthy();
   });
 
   it("offers a retry when the report cannot be read", async () => {
     const { client } = fakeClient({ ...queue([REPORT]), "GET /celebrations/admin/reports/r-1": () => new HttpFailure(500) });
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir denuncia ana-y-luis" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver la denuncia: Toda la invitación · Spam" }));
     expect(await screen.findByTestId("report-retry")).toBeTruthy();
   });
 });
@@ -123,7 +125,7 @@ describe("the focus follows the administrator", () => {
   it("opening a report moves it to the heading of the new view, already while it loads", async () => {
     const { client } = fakeClient(withDetail({ "GET /celebrations/admin/reports/r-1": () => new Promise(() => undefined) }));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    const open = await screen.findByRole("button", { name: "Abrir denuncia ana-y-luis" });
+    const open = await screen.findByRole("button", { name: "Ver la denuncia: Toda la invitación · Spam" });
     open.focus();
     fireEvent.click(open);
     const heading = await screen.findByText("Denuncia de ana-y-luis");
@@ -140,10 +142,10 @@ describe("the focus follows the administrator", () => {
   it("going back returns it to the button that opened that report", async () => {
     const { client } = fakeClient(withDetail({ "GET /celebrations/admin/reports/r-2": () => ({ ...DETAIL, report: MUSIC_REPORT }) }));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir denuncia marta-xv" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" }));
     await screen.findByTestId("report-comment");
     fireEvent.click(screen.getByTestId("report-back"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abrir denuncia marta-xv" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" })));
   });
 
   it("goes back to the introduction of the queue when that report is no longer listed", async () => {
@@ -159,7 +161,7 @@ describe("the focus follows the administrator", () => {
     act(() => { focusManager.setFocused(false); focusManager.setFocused(true); });
     await waitFor(() => expect(reads()).toBe(2));
     fireEvent.click(screen.getByTestId("report-back"));
-    await screen.findByRole("button", { name: "Abrir denuncia marta-xv" });
+    await screen.findByRole("button", { name: "Ver la denuncia: La música · Derechos de autor" });
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
     expect(focused()).toBe("Denuncias de las invitaciones públicas. Abre una para ver el detalle y mirar los archivos ocultos.");
     focusManager.setFocused(undefined);
@@ -189,7 +191,7 @@ describe("the focus follows the administrator", () => {
     let fail = true;
     const { client } = fakeClient({ ...queue([REPORT]), "GET /celebrations/admin/reports/r-1": () => (fail ? new HttpFailure(500) : DETAIL), "GET /media/celebrations/11111111-1111-4111-8111-111111111111/assets": () => ASSETS });
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir denuncia ana-y-luis" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver la denuncia: Toda la invitación · Spam" }));
     const retry = await screen.findByTestId("report-retry");
     retry.focus();
     fail = false;
@@ -222,20 +224,22 @@ describe("no contract value reaches the screen untranslated", () => {
   const ELEMENT_REPORT = { ...REPORT, element: { kind: "IMAGE", id: "img-123456789" } };
   const detailWith = (patch: object): Record<string, Handler> => withDetail({ ...queue([ELEMENT_REPORT]), "GET /celebrations/admin/reports/r-1": () => ({ ...DETAIL, report: ELEMENT_REPORT, ...patch }) });
 
-  it("names the kind of element in words and keeps its id as a secondary reference", async () => {
+  it("names the kind of element in words; its id is not in the queue and only its first characters in the report (V86)", async () => {
     const { client } = fakeClient(detailWith({}));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    expect(await screen.findByText(/^Una imagen · Spam · /)).toBeTruthy();
-    expect(screen.getByText("Referencia interna: img-123456789")).toBeTruthy();
-    await openDetail();
+    expect(await screen.findByRole("heading", { name: "Una imagen · Spam" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/img-|Referencia interna/);
+    await openDetail("Ver la denuncia: Una imagen · Spam");
     expect(screen.getByText("Una imagen · Spam")).toBeTruthy();
+    expect(screen.getByText("Referencia interna: img-1234")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("img-123456789");
     expect(document.body.textContent).not.toMatch(/IMAGE|Elemento/);
   });
 
   it.each([["DRAFT", "borrador"], ["PUBLISHED", "publicada"], ["ARCHIVED", "archivada"], ["SOMETHING_NEW", "no reconocido"]] as const)("says the celebration state %s in words", async (status, words) => {
     const { client } = fakeClient(detailWith({ celebration: { ...DETAIL.celebration, status } }));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    await openDetail();
+    await openDetail("Ver la denuncia: Una imagen · Spam");
     expect(screen.getByText(`Estado de la celebración: ${words}`)).toBeTruthy();
     expect(document.body.textContent).not.toContain(status);
   });
@@ -245,7 +249,7 @@ describe("no contract value reaches the screen untranslated", () => {
     const entry = DETAIL.audit[0];
     const { client } = fakeClient(detailWith({ audit: [{ ...entry, id: "e-2", action: "CONTENT_RESTORED" }, { ...entry, id: "e-3", action: "FUTURE_ACTION" }] }));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    await openDetail();
+    await openDetail("Ver la denuncia: Una imagen · Spam");
     expect(screen.getByText(/^Contenido restaurado · /)).toBeTruthy();
     expect(screen.getByText(/^Otra acción · /)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/auditActions|CONTENT_RESTORED|FUTURE_ACTION/);
@@ -254,10 +258,11 @@ describe("no contract value reaches the screen untranslated", () => {
   it("says the same in en-US", async () => {
     const { client } = fakeClient(detailWith({}));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN, "en-US");
-    expect(await screen.findByText(/^An image · Spam · /)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open report ana-y-luis" }));
+    expect(await screen.findByRole("heading", { name: "An image · Spam" })).toBeTruthy();
+    expect(screen.getByText(/^Invitation \/c\/ana-y-luis · /)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "View report: An image · Spam" }));
     expect(await screen.findByText("Celebration status: published")).toBeTruthy();
-    expect(screen.getByText("Internal reference: img-123456789")).toBeTruthy();
+    expect(screen.getByText("Internal reference: img-1234")).toBeTruthy();
   });
 });
 
@@ -276,7 +281,7 @@ describe("a queue longer than one page", () => {
   it("says nothing with 99", async () => {
     const { client } = fakeClient(queue(many(99)));
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN);
-    await screen.findByText("celebracion-0");
+    await screen.findByText(/^Invitación \/c\/celebracion-0 · /);
     expect(screen.queryByTestId("reports-truncated")).toBeNull();
   });
 });
@@ -341,7 +346,7 @@ describe("looking at a hidden file", () => {
   it("speaks English in en-US", async () => {
     const { client } = fakeClient(withDetail());
     renderApp(<ReportsScreen onNavigate={navigate} />, client, ADMIN, "en-US");
-    fireEvent.click(await screen.findByRole("button", { name: "Open report ana-y-luis" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View report: The whole invitation · Spam" }));
     expect(await screen.findByText("Hidden files")).toBeTruthy();
     expect(await screen.findByText("boda.jpg · Photo")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "View hidden file" }).length).toBeGreaterThan(0);

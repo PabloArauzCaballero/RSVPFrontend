@@ -6,7 +6,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   more: "More options",
   loading: "Loading…",
   errors: {
-    invalid: "Check this detail and try again.", invalidField: { name: "Check this detail: the name must be 1 to 200 characters.", email: "Check this detail: enter a valid email.", phone: "Check this detail: enter the phone with country code.", contact: "Check this detail: an email or a phone number is missing.", allowedCompanions: "Check this detail: companions are a whole number, 0 or more.", groupId: "Check this detail: that group no longer exists.", locale: "Check this detail: the language is not valid.", retentionDays: "Check this detail: days go from 1 to 36500.", csv: "Check this detail: the file is not in the expected format." },
+    invalid: "Check this detail and try again.", invalidField: { name: "Check this detail: the name must be 1 to 200 characters.", email: "Check this detail: enter a valid email.", phone: "Check this detail: the phone number is not valid.", contact: "Check this detail: an email or a phone number is missing.", allowedCompanions: "Check this detail: companions are a whole number, 0 or more.", groupId: "Check this detail: that group no longer exists.", locale: "Check this detail: the language is not valid.", retentionDays: "Check this detail: days go from 1 to 36500.", csv: "Check this detail: the file is not in the expected format." },
     rateLimited: "There are too many requests in a row. Wait a moment and try again.",
     rateLimitedWait: "There are too many requests in a row. Try again in {{seconds}} s.",
     unavailable: "The service is not available right now. What you typed is still here: try again in a few minutes.",
@@ -37,7 +37,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     updated: "Updated {{date}}", never: "No processed data yet.",
     lag_one: "The latest changes can take a few seconds to show ({{count}} waiting to be processed).",
     lag_other: "The latest changes can take a few seconds to show ({{count}} waiting to be processed).",
-    stale: "Some changes have not shown up for {{seconds}} s. The numbers will catch up on their own.", refresh: "Refresh"
+    stale: "We are still adding up the latest changes ({{seconds}} s ago). The numbers catch up on their own; there is nothing you need to do.", refresh: "Refresh"
   },
   summary: {
     myCelebrations: "My celebrations", createAnother: "Create another celebration",
@@ -47,7 +47,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     steps: {
       published: "Invitation published", publishedDone: "Your guests can open it now", publishedTodo: "It is still a draft",
       guests: "Guests on your list", guestsNone: "Nobody yet", guestsSome: "You can give them their link now",
-      answers: "Replies", answersNone: "Once you add guests you will see who replies here", answersSome: "{{answered}} of {{total}} have replied"
+      answers: "Replies", answersEmptyTitle: "You have no guests yet", answersEmptyBody: "Once you add them and share their link, you will see here who is coming, who cannot make it and who has not replied.", answersEmptyAction: "Add guests", answersSome: "{{answered}} of {{total}} have replied"
     },
     next: {
       publish: { title: "Publish your invitation", body: "Until it is published, your guests cannot open it or reply.", action: "Publish" },
@@ -78,12 +78,12 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     duplicateTitle: "Add anyway?", duplicateBody: "There is already a guest with this same contact: {{name}}. If you add them, you will have two records and two different links.", duplicateConfirm: "Add anyway",
     group: "Family group", noGroup: "No group", save: "Add to my list", saving: "Adding…", saved: "{{name}} is on your list.", savedDetail: "It can take a few seconds to show in the list. Type the next one whenever you like.", back: "Back to the list",
     firstTitle: "You have your first guest", firstBody: "Now give them their personal link so they can reply in one tap.", firstAction: "See my list",
-    phone: "Phone (WhatsApp)", phoneHelp: "Optional if you enter an email. With country code.",
-    errors: { contact: "Enter an email or a phone number.", phone: "Enter the phone with country code, for example +59171234567.", companions: "Enter a whole number, 0 or more.", tooLong: "This text is too long.", required: "This field is required.", email: "Enter a valid email, for example name@mail.com." }
+    phone: "Phone (WhatsApp)", phoneHelp: "Optional if you enter an email.",
+    errors: { contact: "Enter an email or a phone number.", phone: "Check the number: digits are missing or there are too many.", companions: "Enter a whole number, 0 or more.", tooLong: "This text is too long.", required: "This field is required.", email: "Enter a valid email, for example name@mail.com." }
   },
   import: {
-    title: "Import guests", intro: "Bring your whole list at once from a CSV file.", steps: "The first row must be:", header: "name,email,phone,locale,allowedCompanions,groupId",
-    headerNote: "groupId is optional. Each row needs an email or a phone with country code; with an email you can send them the invitation. Up to 1000 rows.", example: "Example row:", exampleRow: "Ana Perez,ana@mail.com,+59171234567,en-US,1,", copyExample: "Copy header and example", exampleCopied: "Copied. Paste it into your spreadsheet.", checkTitle: "Check these emails before importing", checkBody: "These rows will be skipped if you import now. Fix them in the file or import the rest.", checkAnyway: "Import the rest", checkFix: "Fix the file", csvLabel: "Or paste the CSV here", chooseFile: "Choose CSV file",
+    title: "Import guests", intro: "Bring your whole list at once from a CSV file.", howTitle: "How to prepare the file", columns: "One row per guest, with these columns in this order: name, email, phone, language, companions allowed and group.", header: "name,email,phone,locale,allowedCompanions,groupId",
+    headerNote: "Each row needs an email or a phone with country code (+591…); with an email you can send them the invitation. The language is en-US (English) or es-BO (Spanish). Leave the group column empty: you choose it later on each guest's page. Up to 1000 rows.", example: "Example row:", exampleRow: "Ana Perez,ana@mail.com,+59171234567,en-US,1,", copyExample: "Copy the first row and an example", exampleCopied: "Copied. Paste it into your spreadsheet.", checkTitle: "Check these emails before importing", checkBody: "These rows will be skipped if you import now. Fix them in the file or import the rest.", checkAnyway: "Import the rest", checkFix: "Fix the file", csvLabel: "Or paste the CSV text here", chooseFile: "Choose CSV file", fileChosen: "File chosen: {{name}}. Check it below and tap “Import”.", fileUnreadable: "We could not read that file. Choose a CSV or paste its text below.",
     run: "Import", running: "Importing…", empty: "Paste or choose a CSV first.", tooManyRows: "The CSV has more than 1000 rows. Split it into smaller files.", fileTooBig: "The file is larger than 1 MB.", result: "Import result",
     fields: { name: "name", email: "email", phone: "phone", contact: "contact", csv: "file", locale: "language", allowedCompanions: "companions", groupId: "group" }, reasons: { email: "The email is not valid.", contact: "An email or a phone number is missing.", header: "The first row is not in the expected format.", name: "The name is missing or too long (1 to 200 characters).", phone: "The phone needs a country code, for example +59171234567.", locale: "The language is not valid.", companions: "Companions are a whole number, 0 or more.", group: "That group does not exist.", other: "Check this row." },
     summary: "{{imported}} imported, {{failed}} with errors, out of {{total}} rows.", errorsTitle: "Rows to review", line: "Line {{line}}", field: "Field: {{field}}",
@@ -117,7 +117,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     retentionConfirmTitle: "Save this period?", retentionConfirmBody: "Each guest's data will be erased {{count}} days after they registered. This cannot be undone.", clearTitle: "Remove the period?", clearBody: "Guest data will be kept until you delete it yourself."
   },
   report: {
-    title: "Replies", intro: "Who replied, how many are coming and what they need.", filterLabel: "Filter by reply", export: "Export CSV", exporting: "Preparing…", exported: "File {{name}} ready.", exportFailed: "We could not prepare the file. Try again.", exportCatering: "Export for catering", exportCateringNote: "The catering file has no names or contacts, only diets and head count.",
+    title: "Replies", intro: "Who replied, how many are coming and what they need.", filterLabel: "Filter by reply", export: "Export CSV", exporting: "Preparing…", exported: "File {{name}} downloaded.", exportShared: "File {{name}} ready: you sent it from the share menu.", exportSaved: "We saved {{name}} in the folder you chose.", exportFailed: "We could not prepare the file. Try again.", exportCatering: "Export for catering", exportCateringNote: "The catering file has no names or contacts, only diets and head count.",
     emptyTitle: "Replies will show up here", empty: "When your guests answer, you will see how many are coming, their diets and their messages.", emptyFiltered: "Nobody has given that reply yet.", dietary: "Diet: {{value}}", message: "Message: {{value}}", requested: "Asked for {{requested}} · approved {{approved}}",
     requestsLink_one: "You have {{count}} companion request to review", requestsLink_other: "You have {{count}} companion requests to review", requestsAction: "Review requests",
     columns: { name: "Name", email: "Email", phone: "Phone", guestKey: "Guest key", group: "Group", partySize: "People", status: "Reply", allowed: "Companions allowed", requested: "Companions requested", approved: "Companions approved", dietary: "Dietary restrictions", message: "Message" }
@@ -147,7 +147,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   preferences: {
     title: "How you want to hear", intro: "Choose where notices reach you. We honor your choice when sending.", channelsTitle: "Channels",
     EMAIL: "Email", SMS: "SMS", WHATSAPP: "WhatsApp", PUSH: "Push notifications", saved: "Preference saved.", saveFailed: "It could not be saved; we restored the previous value.", on: "On", off: "Off",
-    quietTitle: "Quiet hours", quietIntro: "During this window, in your celebration's time, notices wait and arrive when it ends. None are lost.", quietStart: "From (hour, 0–23)", quietEnd: "Until (hour, 0–23)", quietSave: "Save quiet hours", quietDefault: "Use the service's hours", quietCurrent: "Quiet from {{start}}:00 to {{end}}:00", quietOff: "No quiet hours", quietSourceDefault: "Service hours", quietSourceMine: "Your hours", quietInvalid: "Enter whole hours between 0 and 23.", eventsTitle: "Which notices you want", eventsIntro: "The ones you do not change stay on.", event: { celebrationPublished: "My celebration was published", companionRequested: "A guest asks for more companions", giftRequested: "Someone asks to reserve a gift", leadCapReached: "A vendor reached its inquiry cap" }, pushSetup: "Set up notices on this device"
+    quietTitle: "Quiet hours", quietIntro: "During this window, in your celebration's time, notices wait and arrive when it ends. None are lost.", quietStart: "From", quietEnd: "Until", quietSave: "Save quiet hours", quietDefault: "Use the service's hours", quietCurrent: "Quiet from {{start}} to {{end}}", quietOff: "No quiet hours", quietSourceDefault: "Service hours", quietSourceMine: "Your hours", quietSameHour: "With the same hour in both, there are no quiet hours.", eventsTitle: "Which notices you want", eventsIntro: "The ones you do not change stay on.", event: { celebrationPublished: "My celebration was published", companionRequested: "A guest asks for more companions", giftRequested: "Someone asks to reserve a gift", leadCapReached: "A vendor reached its inquiry cap" }, pushSetup: "Set up notices on this device"
   },
   push: {
     back: "Back to notice preferences",
@@ -163,6 +163,6 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     test: "Send a test notice", testQueued: "Test notice on its way.", removeTitle: "Remove this device?", removeBody: "It will stop receiving push notices for this celebration. You can turn it on again from the phone.",
     deliveriesTitle: "Recent deliveries", deliveriesIntro: "What happened to each push notice sent to your devices.", deliveriesEmpty: "No push notice has been sent yet.",
     delivery: { PENDING: "Queued", SENDING: "Sending", TICKETED: "Handed to the push service", ACCEPTED: "Accepted by the device", RETRY: "Retrying", FAILED: "Could not be sent", UNCERTAIN: "Unconfirmed", DEFERRED: "Deferred", SUPPRESSED: "Skipped per your preferences", CANCELLED: "Canceled" },
-    attempts: "{{count}} attempts · available from {{date}}", lastError: "Detail: {{detail}}"
+    attempts: "{{count}} attempts · available from {{date}}", problem: { deviceGone: "This phone is no longer registered for notices. Turn them on again from the phone.", other: "The notice service could not deliver this notice." }
   }
 };

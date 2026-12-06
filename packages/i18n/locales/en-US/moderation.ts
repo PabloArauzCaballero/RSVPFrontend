@@ -23,7 +23,7 @@ export const moderationEnUS = {
   admin: {
     title: "Reports", intro: "Reports about public invitations. Open one to see the detail and look at hidden files.",
     statuses: { OPEN: "Open", DISMISSED: "Dismissed", ACTIONED: "Decided" }, state: { OPEN: "Open", DISMISSED: "Dismissed", ACTIONED: "Decided" },
-    empty: "There are no {{status}} reports.", open: "Open report {{slug}}", back: "Back to reports",
+    empty: "There are no {{status}} reports.", open: "View report", openNamed: "View report: {{target}} · {{reason}}", back: "Back to reports",
     row: "{{target}} · {{reason}} · {{when}}", target: { page: "The whole invitation", music: "The music", kinds: { SECTION: "A section", BLOCK: "A block", IMAGE: "An image" } }, reference: "Internal reference: {{id}}",
     detailTitle: "Report of {{slug}}", comment: "Reporter's comment", noComment: "No comment.", reporter: "Reporter (anonymous reference): {{ref}}",
     counts: "Open reports for this invitation: {{open}}, from {{reporters}} distinct reporters.", celebrationStatus: "Celebration status: {{status}}",

@@ -150,10 +150,10 @@ describe("REQ-F05-01 · sign up and recovery", () => {
   it("cross-field rules: different passwords, a malformed phone and a missing company are reported together", async () => {
     const { calls } = setup(<RegisterScreen onNavigate={vi.fn()} />);
     fireEvent.click(screen.getByRole("radio", { name: /Ayudo a organizar/ }));
-    fillSignUp(); type("Repite la contraseña", "otra-contrasena-larga"); type("Celular", "71234567");
+    fillSignUp(); type("Repite la contraseña", "otra-contrasena-larga"); type("Celular", "7123456");
     press("Crear mi cuenta");
     expect(await screen.findByText("Las contraseñas no coinciden.")).toBeTruthy();
-    expect(screen.getByText("Revisa el celular: escribe el código de país, por ejemplo +591 71234567.")).toBeTruthy();
+    expect(screen.getByText("Revisa el celular: faltan o sobran dígitos.")).toBeTruthy();
     expect(screen.getAllByText("Falta este dato.")).toHaveLength(1);
     expect(calls).toHaveLength(0);
   });

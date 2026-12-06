@@ -51,13 +51,15 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
   // E-mails the server would refuse, found before sending (same rule as the add form); the person fixes the file or imports the rest.
   const [badEmails, setBadEmails] = useState<readonly CsvEmailProblem[]>([]);
   const [copied, setCopied] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
   const flight = useSingleFlightGate();
 
   const choose = async (): Promise<void> => {
-    const file = await pickTextFile();
+    let file: Awaited<ReturnType<typeof pickTextFile>>;
+    try { file = await pickTextFile(MAX_CSV_BYTES); } catch { setProblem(t("guests.import.fileUnreadable")); return; }
     if (!file) return;
-    if (file.size > MAX_CSV_BYTES) { setProblem(t("guests.import.fileTooBig")); return; }
-    setProblem(""); setCsv(file.text);
+    if (file.text === null || file.size > MAX_CSV_BYTES) { setProblem(t("guests.import.fileTooBig")); return; }
+    setProblem(""); setBadEmails([]); setCsv(file.text); setFileName(file.name);
   };
   const start = (): void => {
     if (!flight.begin()) return;
@@ -80,13 +82,17 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
           <ImportReport report={run.data} />
           <View style={styles.row}>
             <ActionButton icon="arrow" label={t("guests.import.viewList")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
-            <ActionButton icon="refresh" variant="secondary" label={t("guests.import.again")} onPress={() => { run.reset(); setCsv(""); }} />
+            <ActionButton icon="refresh" variant="secondary" label={t("guests.import.again")} onPress={() => { run.reset(); setCsv(""); setFileName(null); }} />
           </View>
         </>
       ) : (
         <View style={[styles.card, { maxWidth: 720 }]}>
-          <Text style={styles.body}>{t("guests.import.steps")}</Text>
-          <Text selectable style={[styles.muted, { fontFamily: fonts.mono, fontWeight: "600" }]}>{t("guests.import.header").split(",").join(",\u200b")}</Text>
+          {/* V46 · the file comes first, on the iPhone too (system file picker); pasting stays as the other way in. */}
+          {canPickTextFile ? <ActionButton icon="plus" variant="secondary" label={t("guests.import.chooseFile")} onPress={() => { void choose(); }} testID="choose-csv-file" /> : null}
+          {fileName ? <Text accessibilityLiveRegion="polite" testID="csv-file-name" style={styles.body}>{t("guests.import.fileChosen", { name: fileName })}</Text> : null}
+          {/* The columns in the host's words. The technical first row the server reads travels in the copied template, never as text to decipher. */}
+          <Text accessibilityRole="header" style={styles.label}>{t("guests.import.howTitle")}</Text>
+          <Text style={styles.body}>{t("guests.import.columns")}</Text>
           <Text style={styles.muted}>{t("guests.import.headerNote")}</Text>
           <Text style={styles.muted}>{t("guests.import.example")}</Text>
           <Text selectable testID="csv-example" style={[styles.muted, { fontFamily: fonts.mono }]}>{t("guests.import.exampleRow").split(",").join(",\u200b")}</Text>
@@ -94,8 +100,7 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
             <ActionButton icon="copy" variant="secondary" label={t("guests.import.copyExample")} onPress={() => { void copyExample(); }} testID="copy-csv-example" />
             {copied ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{t("guests.import.exampleCopied")}</Text> : null}
           </View>
-          {canPickTextFile ? <ActionButton icon="plus" variant="secondary" label={t("guests.import.chooseFile")} onPress={() => { void choose(); }} /> : null}
-          <Field label={t("guests.import.csvLabel")} multiline mono value={csv} onChange={(value) => { setCsv(value); setProblem(""); setBadEmails([]); }} error={problem || undefined} testID="csv-input" />
+          <Field label={t("guests.import.csvLabel")} multiline mono value={csv} onChange={(value) => { setCsv(value); setFileName(null); setProblem(""); setBadEmails([]); }} error={problem || undefined} testID="csv-input" />
           {badEmails.length > 0 ? (
             <View testID="csv-email-check" accessibilityLiveRegion="polite" style={{ gap: spacing[2] }}>
               <Text accessibilityRole="header" style={styles.label}>{t("guests.import.checkTitle")}</Text>

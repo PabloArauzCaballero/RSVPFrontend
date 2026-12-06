@@ -135,3 +135,10 @@ export function useStamp(): (iso: string) => string {
     return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
 }
+
+const PLATFORM_ROLE_NAMES: readonly string[] = ["ADMIN", "HOST", "PLANNER", "PROVIDER"];
+/** V81 · a platform role in words («Organizador», not «PLANNER»). A role the backend adds before the app knows it shows its code instead of a missing key. */
+export function useRoleName(): (role: string) => string {
+  const t = useT();
+  return (role) => (PLATFORM_ROLE_NAMES.includes(role) ? t(`admin.roles.${role}`) : role);
+}

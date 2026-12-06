@@ -3,8 +3,10 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { ActionDockContext, createDockStore, keyboardOverlap, type DockStore } from './action-dock-shared';
 
 /**
- * Web. By default nothing to dock: `StickyActions` sticks to the bottom of its parent with `position: sticky` and clears the home
- * indicator with `env(safe-area-inset-bottom)`, so the dock is a transparent pass-through.
+ * Web. By default nothing to dock: `StickyActions` sticks to the bottom of its parent with `position: sticky`, so the dock is a
+ * transparent pass-through. The bar adds no safe-area inset of its own: the one owner of the bottom margin (home indicator) is
+ * `SafeFrame` (`apps/universal/src/platform/safe-frame.tsx`), which wraps every screen (V34-b). Adding `env(safe-area-inset-bottom)`
+ * here again would bring back the double margin.
  *
  * `fixed` is for screens whose form can be shorter than the screen (sign in, recover): a sticky bar is bounded by the box that
  * holds it, so under a short form it would float in the middle of the page. With `fixed` the dock behaves like the native one:

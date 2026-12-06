@@ -1,0 +1,215 @@
+[
+ {
+  "shot": "configuracion",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "configuracion--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "configuracion-formato",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "configuracion-formato--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "configuracion-equipo",
+  "ids": "V45",
+  "variant": "390-claro",
+  "file": "configuracion-equipo--390-claro--despues.png",
+  "errors": [],
+  "uuids": [
+   "9b2f6c1e-3a4d-4e5f-8a7b-1c2d3e4f5a6b"
+  ],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "invitados-importar",
+  "ids": "V46",
+  "variant": "390-claro",
+  "file": "invitados-importar--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "invitados-importar",
+  "ids": "V46",
+  "variant": "390-letra-grande",
+  "file": "invitados-importar--390-letra-grande--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "invitados-vacio",
+  "ids": "V46",
+  "variant": "390-claro",
+  "file": "invitados-vacio--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "invitados-atrasado",
+  "ids": "V58",
+  "variant": "390-claro",
+  "file": "invitados-atrasado--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "respuestas-atrasado",
+  "ids": "V58",
+  "variant": "390-claro",
+  "file": "respuestas-atrasado--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "regalos-bandeja-sin-regalo",
+  "ids": "V48",
+  "variant": "390-claro",
+  "file": "regalos-bandeja-sin-regalo--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-general",
+  "ids": "V50",
+  "variant": "390-claro",
+  "file": "editor-general--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "invitado-ficha",
+  "ids": "V51",
+  "variant": "390-claro",
+  "file": "invitado-ficha--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "preferencias-silencio",
+  "ids": "V55",
+  "variant": "390-claro",
+  "file": "preferencias-silencio--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "proveedores",
+  "ids": "V62",
+  "variant": "390-claro",
+  "file": "proveedores--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "proveedores",
+  "ids": "V62",
+  "variant": "390-letra-grande",
+  "file": "proveedores--390-letra-grande--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "vista-previa",
+  "ids": "V57",
+  "variant": "390-claro",
+  "file": "vista-previa--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "vista-previa",
+  "ids": "V57",
+  "variant": "390-oscuro",
+  "file": "vista-previa--390-oscuro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "onboarding-paso2",
+  "ids": "V59",
+  "variant": "390-claro",
+  "file": "onboarding-paso2--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": [],
+  "previewToggleHeight": 44
+ },
+ {
+  "shot": "organizaciones",
+  "ids": "V60",
+  "variant": "390-claro",
+  "file": "organizaciones--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-nativo-colores",
+  "ids": "V52",
+  "variant": "390-claro",
+  "file": "editor-nativo-colores--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "editor-nativo-sin-textos",
+  "ids": "V54",
+  "variant": "390-oscuro",
+  "file": "editor-nativo-sin-textos--390-oscuro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ },
+ {
+  "shot": "permisos-push-envios",
+  "ids": "V61",
+  "variant": "390-claro",
+  "file": "permisos-push-envios--390-claro--despues.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": []
+ }
+]

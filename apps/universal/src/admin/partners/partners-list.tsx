@@ -20,6 +20,8 @@ const SORT_COLUMNS = [
 const SIZE_OPTIONS = PARTNER_PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }));
 const UNAVAILABLE = "—";
 const wrapText = { minWidth: 0, flexShrink: 1, ...(Platform.OS === "web" ? { overflowWrap: "anywhere" } : {}) } as const;
+/** V85 · the name and the page link are tap targets of at least 44 pt (WCAG 2.5.5), not the height of their text. */
+const TAP = { maxWidth: "100%", minHeight: 44, justifyContent: "center" } as const;
 
 const layout = StyleSheet.create({
   panel: { width: "100%", minWidth: 0, borderRadius: radius.lg, borderWidth: 1 },
@@ -127,12 +129,12 @@ function PartnerListRow({ row, last, email, place, actions, onOpen, onNavigate, 
             accessibilityLabel={t("admin.partners.actions.viewNamed", { name: row.name })}
             onPress={() => onOpen(row.id)}
             testID={`partner-open-${row.id}`}
-            style={{ maxWidth: "100%" }}
+            style={TAP}
           >
             <Text style={[styles.itemTitle, wrapText]}>{row.name}</Text>
           </PressFeedback>
           {row.slug ? (
-            <PressFeedback accessibilityRole="link" accessibilityLabel={t("admin.partners.actions.micrositeNamed", { name: row.name })} onPress={() => onNavigate(`/p/${row.slug}`)} style={{ maxWidth: "100%" }}>
+            <PressFeedback accessibilityRole="link" accessibilityLabel={t("admin.partners.actions.micrositeNamed", { name: row.name })} onPress={() => onNavigate(`/p/${row.slug}`)} style={TAP} testID={`partner-microsite-link-${row.id}`}>
               <Text style={[styles.muted, wrapText, { textDecorationLine: "underline" }]}>{`/p/${row.slug}`}</Text>
             </PressFeedback>
           ) : <Text style={styles.muted}>{t("admin.partners.noSlug")}</Text>}

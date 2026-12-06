@@ -12,9 +12,9 @@ export const contractVersions = {
   "celebration": "8b3dc83c48d2be08",
   "gateway": "1307c08dc3ff407e",
   "gift-list": "893474c8804e4668",
-  "guest-rsvp": "e749caa37963585e",
+  "guest-rsvp": "26c49cbe0a75d647",
   "identity": "8587e79d42b32a52",
   "notification": "3fe4eaf219509eaf",
-  "provider-catalog": "c21452daf4deee60",
+  "provider-catalog": "1ccb2b2f935a0552",
   "template-media": "9af3032f538b537c"
 } as const;

@@ -16,20 +16,31 @@
 /* 7 cells x 44 px + gaps must fit a 328 px column (360 px screen): tighter gap below 26rem. */
 @media (max-width: 26rem) { .agenda-grid { gap: 1px; } }
 .agenda-head { text-align: center; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
-.agenda-day { min-height: 2.75rem; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-button, 6px); background: var(--surface); color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
-.agenda-day[data-state="free"] { background: var(--tone-green-bg, var(--success-bg)); border-color: var(--success); }
-.agenda-day[data-state="blocked"], .agenda-day[data-state="full"] { background: var(--surface-muted); color: var(--text-muted); text-decoration: line-through; cursor: not-allowed; }
+.agenda-day { position: relative; min-height: 2.75rem; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-button, 6px); background: var(--surface); color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+/* V74 · each kind of day reads the roles of `AGENDA_DAY_ROLES` (pinned in tests/p5-ficha-web.test.tsx), the same as the app: the edge reaches 3:1 against the page
+   (WCAG 1.4.11), so never the decorative --border. Blocked (the provider closed the day): an empty dashed cell with the number struck through.
+   Full (no slot left): a filled cell with a bar under the number. */
+.agenda-day[data-state="free"] { background-color: var(--success-bg); border-color: var(--success); color: var(--text); }
+.agenda-day[data-state="blocked"] { background-color: var(--canvas); border-color: var(--field-border); color: var(--text-muted); cursor: not-allowed; border-style: dashed; text-decoration: line-through; text-decoration-thickness: 2px; }
+.agenda-day[data-state="full"] { background-color: var(--surface-muted); border-color: var(--field-border); color: var(--text-muted); cursor: not-allowed; }
+.agenda-day[data-state="full"]::after { content: ""; position: absolute; left: 50%; bottom: .4rem; width: .875rem; height: 2px; margin-left: -.4375rem; border-radius: 1px; background: var(--text-muted); }
 .agenda-day[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .agenda-day:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .agenda-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
-.agenda-bar h2 { margin: 0; text-transform: capitalize; }
-.agenda-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: .9rem; }
+.agenda-bar h2 { margin: 0; }
+.agenda-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: .75rem 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: .9rem; }
 
 /* Honeypot of the anonymous quote: out of sight and out of the tab order, but present for bots. */
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .agenda-legend li { display: inline-flex; align-items: center; gap: .5rem; }
-.agenda-legend li::before { content: ""; width: .8rem; height: .8rem; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-muted); }
-.agenda-legend li:first-child::before { background: var(--tone-green-bg, var(--success-bg)); border-color: var(--success); }
+/* The sample is a small day: the same edge and ground as the cell, and the same mark (a line across for blocked, a bar low down for full). */
+.agenda-legend li::before { content: ""; box-sizing: border-box; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 4px; border: 1px solid; background-repeat: no-repeat; }
+.agenda-legend li[data-state="free"]::before { background-color: var(--success-bg); border-color: var(--success); }
+.agenda-legend li[data-state="blocked"]::before { background-color: var(--canvas); border-color: var(--field-border); border-style: dashed; background-image: linear-gradient(var(--text-muted), var(--text-muted)); background-position: center; background-size: 65% 2px; }
+.agenda-legend li[data-state="full"]::before { background-color: var(--surface-muted); border-color: var(--field-border); background-image: linear-gradient(var(--text-muted), var(--text-muted)); background-position: center 78%; background-size: 55% 2px; }
+
+/* V79 · the summary of an offer, read under its name. */
+.offer-lead { margin: 0; color: var(--text-muted); font-size: 1.05rem; line-height: 1.5; max-width: 46rem; overflow-wrap: anywhere; }
 @media (max-width: 40rem) { .agenda-bar h2 { order: -1; flex: 1 0 100%; } }
 
 /* Public provider catalog (/p/[slug]/catalogo · REQ-F25-03): dedicated grid isolated from .directory-results. */
