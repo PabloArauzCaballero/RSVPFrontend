@@ -41,7 +41,7 @@ import { rsvpPtBR } from "../locales/pt-BR/rsvp.js";
 import { giftsPtBR } from "../locales/pt-BR/gifts.js";
 import { moderationPtBR } from "../locales/pt-BR/moderation.js";
 import { directoryPtBR } from "../locales/pt-BR/directory.js";
-import { partnerRedirectPtBR } from "../locales/pt-BR/partner.js";
+import { partnerContactPtBR, partnerDestinationPtBR, partnerRedirectPtBR } from "../locales/pt-BR/partner.js";
 import { searchPtBR } from "../locales/pt-BR/search.js";
 import { landingChromePtBR, legalLinksPtBR } from "../locales/pt-BR/site-chrome.js";
 import { whatsappEnUS } from "../locales/en-US/whatsapp.js";
@@ -71,8 +71,9 @@ const ptBR = {
   // V68 · the proximity filter is part of the public directory a guest reads in Portuguese.
   search: searchPtBR,
   gifts: { ...giftsPtBR, host: giftsEsBO.host }, moderation: { ...moderationPtBR, admin: moderationEsBO.admin },
-  // V35 · the error page of the partner redirector (`/r/{id}`) is reached by guests: only `partner.redirect` is Portuguese, the microsite stays es-BO.
-  partner: { ...partnerEsBO, redirect: partnerRedirectPtBR },
+  // V35 · the error page of the partner redirector (`/r/{id}`) is reached by guests: `partner.redirect` is Portuguese, the microsite stays es-BO.
+  // W5-3/W5-6: so are the contact buttons and the message choice a guest uses from the gift list.
+  partner: { ...partnerEsBO, redirect: partnerRedirectPtBR, destination: partnerDestinationPtBR, contactMessage: partnerContactPtBR },
   // The site's frame around a pt-BR invitation (header, footer, legal links): the page around it must not read Spanish (review of #266).
   landing: { ...landingEsBO, ...landingChromePtBR }, legal: { ...legalEsBO, links: legalLinksPtBR },
   // W1-6: choosing and opening a WhatsApp message is read by guests too (W5, W6): real Portuguese, typed against es-BO.

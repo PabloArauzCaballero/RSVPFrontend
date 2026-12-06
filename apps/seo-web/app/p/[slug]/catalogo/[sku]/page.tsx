@@ -6,6 +6,8 @@ import { Breadcrumbs } from "../../../../../components/provider-directory";
 import { FulfillmentNotice } from "../../../../../components/provider/fulfillment-notice";
 import "../../../../../components/provider/provider.css";
 import { contactHref, loadPartner } from "../../../../../lib/partner";
+import { WhatsappContact } from "../../../../../components/whatsapp/message-choice";
+import type { PartnerDestination } from "@rsvp/ui-web";
 import { isSupported } from "../../../../../lib/locale-negotiation";
 import { routeMetadata } from "../../../../../lib/seo";
 
@@ -47,8 +49,15 @@ export default async function OfferPage({ params }: Props) {
         <ul className="partner-actions">
           <li><a className="rsvp-button" href={`/p/${encodeURIComponent(slug)}/cotizar?l=${listing.listingId}`}>{t("detail.quote")}</a></li>
           <li><a className="rsvp-button rsvp-button--secondary" href={`/p/${encodeURIComponent(slug)}/agenda`}>{t("detail.agenda")}</a></li>
-          {destinations.map((destination) => (
-            <li key={destination}><a className="rsvp-button rsvp-button--secondary" href={contactHref(listing.listingId, destination)} rel="sponsored nofollow">{t(`partner.destination.${destination}`, { name: partner.name })}</a></li>
+          {destinations.map((destination) => destination === "WHATSAPP" ? (
+            // W5-1: the message about THIS offer (PRODUCT or SERVICE, the listing decides), picked first, in the visitor's language.
+            <li key={destination} className="partner-actions__wide">
+              <WhatsappContact locale={isSupported(locale) ? locale : "es-BO"} provider={{ slug }} listingId={listing.listingId} label={t("partner.destination.WHATSAPP", { name: partner.name })}
+                preview={{ providerName: partner.name, offer: { title: listing.name, priceMinor: listing.priceFrom?.amountMinor, currency: listing.priceFrom?.currency } }}
+                link={{ listingId: listing.listingId, destination: "WHATSAPP", surface: "PUBLIC_SITE", locale }} testId="offer-whatsapp" />
+            </li>
+          ) : (
+            <li key={destination}><a className="rsvp-button rsvp-button--secondary" href={contactHref(listing.listingId, destination as PartnerDestination, { locale })} rel="sponsored nofollow">{t(`partner.destination.${destination}`, { name: partner.name })}</a></li>
           ))}
         </ul>
       </section>

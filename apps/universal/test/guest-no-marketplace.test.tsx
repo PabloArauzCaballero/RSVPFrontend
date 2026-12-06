@@ -12,6 +12,7 @@ import { forgetMarketplaceOrigin } from "../src/guest/marketplace-origin";
 import { PartnerScreen, QuoteScreen } from "../src/partner/partner-screens";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
 import { GUEST, fakeClient, renderApp, type Handler } from "./support";
+import { openThroughPicker, w5ProviderRoutes } from "./w5-support";
 
 /**
  * P3 · «Fuera de la invitación». Owner's decision (2026-12-01): providers are for the host; the guest does not see a marketplace in the invitation.
@@ -159,13 +160,16 @@ describe("ficha del proveedor: el origen guardado sigue funcionando para quien l
     const { rememberMarketplaceOrigin } = await import("../src/guest/marketplace-origin");
     rememberMarketplaceOrigin({ celebrationId: CELEBRATION_ID, eventType: "WEDDING", slug: SLUG });
     const open = vi.spyOn(await import("react-native").then((module) => module.Linking), "openURL").mockResolvedValue(true);
-    const { client } = providerWorld();
+    const { client } = providerWorld(w5ProviderRoutes("dulce-sol", "Dulce Sol", { messageCase: "PROVIDER_INBOUND_GENERAL" }));
     renderApp(<PartnerScreen slug="dulce-sol" onNavigate={vi.fn()} />, client, GUEST);
-    fireEvent.click(await screen.findByTestId("contact-WHATSAPP"));
+    // W5-2: the provider's messages first; then /r with the tab's celebration (and its public slug, so /r can name it), never a guest.
+    await openThroughPicker(await screen.findByTestId("contact-WHATSAPP"));
     const url = new URL(String(open.mock.calls[0]?.[0]));
     expect(url.pathname).toBe(`/r/${L3}`);
     expect(url.searchParams.get("surface")).toBe("CELEBRATION_SITE");
     expect(url.searchParams.get("celebrationId")).toBe(CELEBRATION_ID);
+    expect(url.searchParams.get("celebrationSlug")).toBe(SLUG);
+    expect(url.searchParams.get("messageCase")).toBe("PROVIDER_INBOUND_GENERAL");
     expect([...url.searchParams.keys()].some((key) => /guest|token/i.test(key))).toBe(false);
     open.mockRestore();
   });

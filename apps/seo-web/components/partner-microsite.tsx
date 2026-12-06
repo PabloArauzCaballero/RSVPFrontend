@@ -13,6 +13,8 @@ import { Breadcrumbs } from "./provider-directory";
 import { BackToInvitation } from "./marketplace/back-to-invitation";
 import { OriginLinks } from "./marketplace/origin-links";
 import { ProviderGallery, ProviderImage } from "./brand/provider-image";
+import { WhatsappContact } from "./whatsapp/message-choice";
+import { isGuestLocale } from "@rsvp/i18n/server";
 
 const MINOR_UNIT_DIGITS = 2;
 
@@ -128,8 +130,14 @@ export function PartnerMicrosite({ partner, t, locale, categories = [] }: { read
           <p className="partner-disclaimer" data-testid="partner-disclaimer"><strong>{t("partner.fineprint")}.</strong> {t("partner.disclaimer", { name: partner.name })}</p>
           {partner.destinations.length ? (
             <ul className="partner-actions">
-              {partner.destinations.map((destination) => (
-                <li key={destination}><PartnerLink listingId={partner.primaryListingId} destination={destination as PartnerDestination} surface="PUBLIC_SITE" disclaimer={false}>{t(`partner.destination.${destination}`, { name: partner.name })}</PartnerLink></li>
+              {partner.destinations.map((destination) => destination === "WHATSAPP" ? (
+                // W5-1: the microsite is the provider's card, not one offer: PROVIDER_INBOUND_GENERAL, the visitor's language, and the message picked first.
+                <li key={destination} className="partner-actions__wide">
+                  <WhatsappContact locale={isGuestLocale(locale) ? locale : "es-BO"} provider={{ slug: partner.slug }} preview={{ providerName: partner.name }} label={t("partner.destination.WHATSAPP", { name: partner.name })}
+                    link={{ listingId: partner.primaryListingId, destination: "WHATSAPP", surface: "PUBLIC_SITE", locale, messageCase: "PROVIDER_INBOUND_GENERAL" }} testId="partner-whatsapp" />
+                </li>
+              ) : (
+                <li key={destination}><PartnerLink listingId={partner.primaryListingId} destination={destination as PartnerDestination} surface="PUBLIC_SITE" locale={locale} disclaimer={false}>{t(`partner.destination.${destination}`, { name: partner.name })}</PartnerLink></li>
               ))}
             </ul>
           ) : <p role="status" className="directory-status">{t("partner.noContact")}</p>}
