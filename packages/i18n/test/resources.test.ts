@@ -66,13 +66,13 @@ describe("B6 · legal texts", () => {
 
   it("L5 · the version line shows the version and the date it took effect", async () => {
     const { legalVersionLine } = await import("../src/index.js");
-    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-04 · Vigente desde el 4 de diciembre de 2026");
-    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-04 · In effect since December 4, 2026");
+    expect(legalVersionLine(createTranslator("es-BO"))).toBe("Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026");
+    expect(legalVersionLine(createTranslator("en-US"))).toBe("Version 2026-12-06 · In effect since December 6, 2026");
   });
 
   it("L5 · sign-up can only send a dated release as termsVersion, never a draft", async () => {
     const { acceptedLegalVersion } = await import("../src/index.js");
-    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-04");
+    for (const locale of ["es-BO", "en-US"] as const) expect(acceptedLegalVersion(createTranslator(locale))).toBe("2026-12-06");
     const fake = (version: string) => (key: string) => key === "legal.version" ? version : key;
     for (const version of ["2026-12-01-borrador", "Borrador-2026", "legal.version", ""]) expect(() => acceptedLegalVersion(fake(version))).toThrow(/cannot be accepted/);
   });
@@ -85,6 +85,13 @@ describe("B6 · legal texts", () => {
     expect(createTranslator("en-US")("legal.privacy.sections.sharing.body")).toContain(
       "which receive your IP. In the invitation editor, the map of the marked place opens on its own, so the host's device downloads it without tapping «Show map»."
     );
+  });
+
+  it("PF-1 / PF-10 · the privacy policy says the host can write to a guest from their own WhatsApp (P-2, FE #296)", () => {
+    // Plan WhatsApp 04-12 (W3/W6): DOne builds the wa.me link with the guest's personal link; the host sends it, DOne does not.
+    const policy = (locale: "es-BO" | "en-US") => createTranslator(locale)("legal.privacy.sections.sharing.body");
+    expect(policy("es-BO")).toContain("### Dentro de DOne\n- El anfitrión y los organizadores que él autoriza ven a sus invitados y sus respuestas.\n- El anfitrión puede usar el teléfono de un invitado para escribirle desde su propio WhatsApp con el enlace personal de su invitación: DOne arma el enlace de WhatsApp con el mensaje, pero no lo envía ni lee la conversación; el envío lo hace el anfitrión desde su WhatsApp.\n");
+    expect(policy("en-US")).toContain("### Within DOne\n- The host and the organizers the host authorizes see their guests and replies.\n- The host can use a guest's phone number to write to them from the host's own WhatsApp with the personal link to their invitation: DOne builds the WhatsApp link with the message, but does not send it or read the conversation; the host sends it from their own WhatsApp.\n");
   });
 
   it("L5 · marks the missing legal details and splits a text around them", async () => {
