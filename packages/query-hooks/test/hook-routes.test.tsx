@@ -463,6 +463,8 @@ describe("guest and notification hooks", () => {
 
   it("group, token and companion decisions", async () => {
     const group = harness(); expect(await runMutation(group, () => hooks.useChangeGuestGroup(group.client, "c-1"), { guestId: "g-1", groupId: null })).toMatchObject({ method: "PATCH", body: { groupId: null } });
+    // W6-8 (guest-rsvp 1.17.0): PUT …/guests/{id}/phone with exactly { phone }.
+    const phone = harness(); expect(await runMutation(phone, () => hooks.useChangeGuestPhone(phone.client, "c-1"), { guestId: "g-1", phone: "+59171234567" })).toMatchObject({ method: "PUT", path: "/guests/celebrations/c-1/guests/g-1/phone", body: { phone: "+59171234567" } });
     const created = harness(); expect(await runMutation(created, () => hooks.useCreateGuestGroup(created.client, "c-1"), "Familia")).toMatchObject({ path: "/guests/celebrations/c-1/groups", body: { name: "Familia" } });
     const issue = harness(); expect(await runMutation(issue, () => hooks.useIssueGuestToken(issue.client, "c-1"), { guestId: "g-1" })).toMatchObject({ path: "/guests/celebrations/c-1/guests/g-1/access-token", body: {} });
     const rotate = harness(); expect(await runMutation(rotate, () => hooks.useIssueGuestToken(rotate.client, "c-1"), { guestId: "g-1", rotate: true })).toMatchObject({ method: "POST", body: { rotate: true } });

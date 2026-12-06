@@ -317,6 +317,28 @@ export function createContractMock(options: MockOptions = {}) {
     return problem(405, "Method not allowed");
   }
 
+  /**
+   * W6-8 · PUT /guests/celebrations/{id}/guests/{guestId}/phone (guest-rsvp 1.17.0, `changeGuestPhone`) with the server's rules: E.164 after
+   * stripping spaces, dots, dashes and parentheses (422 `field: "phone"`), a blank string or an extra field is 422, null removes the phone
+   * unless it is the only contact (422 `CONTACT_REQUIRED`), the same number again changes nothing. A real change closes the chats built on
+   * the previous number: the list loses its `whatsappStatus`, and unopened sends are no longer reused.
+   */
+  function changePhone(guest: MockGuest, method: string, body: Record<string, unknown>): MockResponse {
+    if (method !== "PUT") return problem(405, "Method not allowed");
+    if (Object.keys(body).some((key) => key !== "phone") || !("phone" in body)) return problem(422, "Only phone is accepted", { code: "VALIDATION_FAILED", field: "phone" });
+    const raw = body["phone"];
+    if (raw !== null && typeof raw !== "string") return problem(422, "phone must be E.164 or null", { code: "VALIDATION_FAILED", field: "phone" });
+    const phone = raw === null ? null : raw.replace(/[\s.()-]/g, "");
+    if (phone !== null && !/^\+[1-9][0-9]{7,14}$/.test(phone)) return problem(422, "phone must be E.164", { code: "VALIDATION_FAILED", field: "phone" });
+    if (phone === null && !guest.email) return problem(422, "A guest without e-mail keeps a phone: provide another phone instead", { code: "CONTACT_REQUIRED", field: "phone" });
+    if (guest.phone !== phone) {
+      guest.phone = phone;
+      delete (guest as { whatsappStatus?: unknown }).whatsappStatus;
+      for (const [sendId, send] of state.whatsapp.sends) if (send.guestId === guest.id) state.whatsapp.sends.delete(sendId);
+    }
+    return json(200, guestBody(guest), NO_STORE);
+  }
+
   function whatsappCelebrationRoutes(request: MockRequest, rest: string, method: string, body: Record<string, unknown>): MockResponse | undefined {
     const route = /^invitations\/whatsapp\/(preview|links|sends\/([^/]+)\/opened)$/.exec(rest);
     if (!route) return undefined;
@@ -720,10 +742,11 @@ export function createContractMock(options: MockOptions = {}) {
         return json(201, guestBody(guest));
       }
       if (rest === "guests/import" && method === "POST") return csvImport(String(bodyOf()["csv"] ?? ""));
-      const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token))?$/.exec(rest);
+      const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token|phone))?$/.exec(rest);
       if (guestRouteMatch) {
         const guest = state.guests.get(guestRouteMatch[1]!);
         if (!guest) return problem(404, "Not found");
+        if (guestRouteMatch[2] === "phone") return changePhone(guest, method, bodyOf());
         if (guestRouteMatch[2]) {
           // Guest/RSVP 1.12.0 (A11): a working link is replaced only with rotate: true; GET tells whether one works.
           const working = guest.token !== null && (!guest.tokenExpiresAt || new Date(guest.tokenExpiresAt) > now());
