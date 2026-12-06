@@ -85,6 +85,7 @@ export const PORTAL_LOADING = {
   metrics: { kind: "summary", title: "portal.metrics.title" },
   microsite: { kind: "form", title: "portal.microsite.title" },
   documents: { kind: "list", title: "portal.documents.title" },
+  messages: { kind: "list", title: "providerMessages.title", intro: "providerMessages.intro" },
   account: { kind: "list", title: "host.profile.title", intro: "host.profile.intro" },
   accountDetails: { kind: "form", title: "host.profile.details.title", intro: "host.profile.details.intro" },
   accountPassword: { kind: "form", title: "host.profile.password.title", intro: "host.profile.password.intro" },

@@ -26,6 +26,11 @@ export interface MockOptions {
    * Without it the WhatsApp routes answer 503, like a backend without the feature.
    */
   readonly whatsapp?: WhatsappMockEngine;
+  /**
+   * W4-7: DOne's provider templates the catalog serves (provider-catalog 3.19.0 `LibraryMessageTemplate`). The caller passes the shared
+   * core's library (`@rsvp/forms/whatsapp` LIBRARY), so this package needs no new dependency and cannot hold a drifting copy of the texts.
+   */
+  readonly providerLibrary?: readonly MockLibraryTemplate[];
 }
 
 /** The parts of `@rsvp/forms/whatsapp` the WhatsApp routes need (LIBRARY, caseVariables, renderMessage and whatsappLink). */
@@ -39,6 +44,25 @@ export interface WhatsappMockEngine {
 export interface MockHostTemplate { id: string; case: string; name: string; texts: Record<string, string>; version: number; createdAt: string; updatedAt: string }
 
 export interface MockGuest { id: string; name: string; email: string | null; phone: string | null; respondedAt: string | null; locale: string; allowedCompanions: number; groupId: string | null; status: "PENDING" | "CONFIRMED" | "DECLINED"; requestedCompanions: number; approvedCompanions: number; dietaryNotes: string | null; message: string | null; version: number; updatedAt: string | null; token: string | null; tokenExpiresAt: string | null; whatsappStatus?: { status: "OPENED_IN_WHATSAPP"; lastCase: string; openedAt: string } }
+
+/** W4-7 · provider-catalog 3.19.0 shapes the provider routes answer (generated `OwnMessageTemplate` / `LibraryMessageTemplate`). */
+export type MockProviderCase = "PROVIDER_INBOUND_PRODUCT" | "PROVIDER_INBOUND_SERVICE" | "PROVIDER_INBOUND_GENERAL" | "PROVIDER_REPLY_QUOTE" | "PROVIDER_REPLY_AVAILABILITY" | "PROVIDER_REPLY_THANKS";
+export interface MockLibraryTemplate { readonly id: string; readonly version: number; readonly case: string; readonly default: boolean; readonly name: Readonly<Record<string, string>>; readonly text: Readonly<Record<string, string>> }
+export interface MockOwnTemplate { id: string; templateRef: string; case: MockProviderCase; name: string; texts: Record<string, string>; offerToClients: boolean; version: number; createdAt: string; updatedAt: string }
+export interface MockQuote { id: string; providerId: string; status: "REQUESTED"; eventDate: string; guestCount: number; budget: { amountMinor: number; currency: string } | null; eventCity: string | null; listingIds: string[]; locale: string; contactName: string | null; hasMessage: boolean; createdAt: string; contact: { name: string; email: string; phone: string | null; whatsapp: string | null }; message: string | null; leadId: string | null }
+/** §2.2: the variables of each provider case (the shared core's `MESSAGE_CASES`; a test keeps both equal). */
+export const PROVIDER_CASE_VARIABLES: Readonly<Record<MockProviderCase, readonly string[]>> = {
+  PROVIDER_INBOUND_PRODUCT: ["producto", "version", "precio", "cantidad", "celebracion", "fecha", "ciudad", "entrega", "proveedor"],
+  PROVIDER_INBOUND_SERVICE: ["proveedor", "servicio", "precio", "celebracion", "fecha", "ciudad"],
+  PROVIDER_INBOUND_GENERAL: ["proveedor", "celebracion", "fecha", "ciudad"],
+  PROVIDER_REPLY_QUOTE: ["cliente", "proveedor", "oferta", "fecha", "ciudad", "invitados"],
+  PROVIDER_REPLY_AVAILABILITY: ["cliente", "proveedor", "oferta", "fecha"],
+  PROVIDER_REPLY_THANKS: ["cliente", "proveedor"]
+};
+export const MOCK_PROVIDER_ID = "4f0f2d3d-0000-4000-8000-0000000000bb";
+export const MOCK_PROVIDER_SLUG = "dulce-sol";
+
+export interface MockGuest { id: string; name: string; email: string | null; phone: string | null; respondedAt: string | null; locale: string; allowedCompanions: number; groupId: string | null; status: "PENDING" | "CONFIRMED" | "DECLINED"; requestedCompanions: number; approvedCompanions: number; dietaryNotes: string | null; message: string | null; version: number; updatedAt: string | null; token: string | null; tokenExpiresAt: string | null }
 export interface MockCompanionRequest { id: string; guestId: string; requestedCompanions: number; allowedCompanions: number; status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED"; createdAt: string; resolvedAt: string | null }
 
 export const MOCK_CELEBRATION_ID = "5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6";
@@ -77,6 +101,8 @@ export function createContractMock(options: MockOptions = {}) {
     devices: [] as unknown[],
     failNext: [] as MockResponse[],
     log: [] as MockRequest[],
+    /** W4-7: the provider's own WhatsApp templates and defaults (provider-catalog 3.19.0), and its quotes with `contact.whatsapp`. */
+    provider: { templates: new Map<string, MockOwnTemplate>(), defaults: {} as Partial<Record<MockProviderCase, string>>, library: options.providerLibrary ?? [], quotes: new Map<string, MockQuote>(), created: 0 },
     /**
      * Invitation by e-mail (decisions 14/15), written from the AGREED contract (backend OpenAPI not published yet): preview/send/status under
      * `/guests/celebrations/{id}/invitations/email` (guest-rsvp 1.14.0). Its shapes are checked against the real OpenAPI operations
@@ -355,6 +381,105 @@ export function createContractMock(options: MockOptions = {}) {
     return json(200, answer, NO_STORE);
   }
 
+  /**
+   * W4-7 · provider-catalog 3.19.0 routes of the provider portal, from the contract and the service's observable rules: owner only (a host
+   * JWT here; no bearer is 401), If-Match on PUT (428 without it, 412 TEMPLATE_VERSION_CONFLICT with a stale one), 422 UNKNOWN_TEMPLATE_VARIABLE
+   * with `allowed`, CONTACT_IN_TEXT, TEMPLATE_LIMIT (10 per case) and TEMPLATE_OFFER_LIMIT (3 offered per case), and DELETE of the default
+   * going back to DOne's. Answers never carry a phone or a link; the quote detail carries `contact.whatsapp` in E.164 or null.
+   */
+  function providerRoutes(request: MockRequest, method: string, path: string, query: URLSearchParams, bodyOf: () => Record<string, unknown>): MockResponse | undefined {
+    const provider = state.provider;
+    const cases = Object.keys(PROVIDER_CASE_VARIABLES) as MockProviderCase[];
+    const isCase = (value: unknown): value is MockProviderCase => typeof value === "string" && (cases as string[]).includes(value);
+    const libraryView = (item: MockLibraryTemplate, locale?: string) => ({
+      templateRef: `done:${item.id}`, id: item.id, version: item.version, case: item.case, default: item.default,
+      name: locale ? { [locale]: item.name[locale] ?? "" } : item.name, text: locale ? { [locale]: item.text[locale] ?? "" } : item.text
+    });
+    if (method === "GET" && path === "/providers/message-library") {
+      const messageCase = query.get("case"); const locale = query.get("locale") ?? undefined;
+      if ((messageCase !== null && !isCase(messageCase)) || (locale !== undefined && !["es-BO", "en-US", "pt-BR"].includes(locale))) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      return json(200, { items: provider.library.filter((item) => isCase(item.case) && (messageCase === null || item.case === messageCase)).map((item) => libraryView(item, locale)) }, { "cache-control": "public, max-age=300" });
+    }
+    if (method === "GET" && path === `/providers/${MOCK_PROVIDER_SLUG}/contact-templates`) {
+      const messageCase = query.get("messageCase") ?? "PROVIDER_INBOUND_PRODUCT"; const locale = query.get("locale") ?? "es-BO";
+      if (!messageCase.startsWith("PROVIDER_INBOUND_") || !isCase(messageCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      const done = provider.library.find((item) => item.case === messageCase && item.default);
+      const offered = [...provider.templates.values()].filter((item) => item.case === messageCase && item.offerToClients);
+      const pick = (texts: Readonly<Record<string, string>>): string => texts[locale] ?? Object.values(texts)[0] ?? "";
+      const items = [...offered.map((item) => ({ templateRef: item.templateRef, source: "own", name: item.name, text: pick(item.texts) })), ...(done ? [{ templateRef: `done:${done.id}`, source: "done", name: pick(done.name), text: pick(done.text) }] : [])];
+      const chosen = provider.defaults[messageCase];
+      const defaultText = items.find((item) => item.templateRef === chosen)?.text ?? (done ? pick(done.text) : "");
+      return json(200, { messageCase, locale, default: { templateRef: chosen ?? (done ? `done:${done.id}` : null), text: defaultText }, items });
+    }
+    const base = `/providers/${MOCK_PROVIDER_ID}`;
+    if (!path.startsWith(`${base}/message-templates`) && !path.startsWith(`${base}/quotes`)) return undefined;
+    if (!isHostBearer(request.headers["authorization"])) return problem(401, "Unauthorized", { code: "UNAUTHENTICATED" });
+    const list = () => ({ items: [...provider.templates.values()], defaults: { ...provider.defaults }, library: provider.library.filter((item) => isCase(item.case)).map((item) => libraryView(item)) });
+    if (method === "GET" && path === `${base}/quotes`) return json(200, { items: [...provider.quotes.values()].map(({ contact: _contact, message: _message, leadId: _leadId, ...summary }) => summary), nextCursor: null });
+    const quote = /^\/providers\/[^/]+\/quotes\/([^/]+)$/.exec(path)?.[1];
+    if (method === "GET" && quote) { const found = provider.quotes.get(quote); return found ? json(200, found, { "cache-control": "no-store" }) : problem(404, "Not found", { code: "QUOTE_NOT_FOUND" }); }
+    if (method === "GET" && path === `${base}/message-templates`) return json(200, list());
+    const validate = (body: Record<string, unknown>, messageCase: MockProviderCase, ownId?: string): MockResponse | undefined => {
+      const name = body["name"]; const texts = body["texts"]; const offer = body["offerToClients"] ?? false;
+      if (typeof name !== "string" || name.trim() === "" || name.length > 60) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "name" } });
+      if (!texts || typeof texts !== "object" || Object.keys(texts).length === 0) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "texts" } });
+      for (const [locale, text] of Object.entries(texts as Record<string, unknown>)) {
+        const field = `texts.${locale}`;
+        if (!["es-BO", "en-US", "pt-BR"].includes(locale) || typeof text !== "string" || text.trim() === "" || text.length > 600) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field } });
+        const allowed = PROVIDER_CASE_VARIABLES[messageCase];
+        const unknown = [...text.matchAll(/\{([^{}]*)\}/gu)].map((match) => match[1] ?? "").find((variable) => !allowed.includes(variable));
+        if (unknown !== undefined) return problem(422, "Unknown template variable", { code: "UNKNOWN_TEMPLATE_VARIABLE", details: { field, variable: `{${unknown}}`, allowed: allowed.map((variable) => `{${variable}}`) } });
+        const contact = /(?:\+?\d[\d\s-]{6,}\d)|(?:https?:\/\/|www\.)\S+/u.exec(text.replace(/\{[^{}]*\}/gu, " "))?.[0];
+        if (contact) return problem(422, "Contact in text", { code: "CONTACT_IN_TEXT", details: { field, fragment: contact } });
+      }
+      if (typeof offer !== "boolean" || (offer && !messageCase.startsWith("PROVIDER_INBOUND_"))) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "offerToClients" } });
+      if (offer && [...provider.templates.values()].filter((item) => item.case === messageCase && item.offerToClients && item.id !== ownId).length >= 3) return problem(422, "Offer limit", { code: "TEMPLATE_OFFER_LIMIT" });
+      return undefined;
+    };
+    if (method === "POST" && path === `${base}/message-templates`) {
+      const body = bodyOf(); const messageCase = body["case"];
+      if (!isCase(messageCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "case" } });
+      const refused = validate(body, messageCase); if (refused) return refused;
+      if ([...provider.templates.values()].filter((item) => item.case === messageCase).length >= 10) return problem(422, "Template limit", { code: "TEMPLATE_LIMIT" });
+      provider.created += 1;
+      const id = `00000000-0000-4000-8000-${String(700 + provider.created).padStart(12, "0")}`; const at = now().toISOString();
+      const created: MockOwnTemplate = { id, templateRef: `own:${id}`, case: messageCase, name: String(body["name"]).trim(), texts: Object.fromEntries(Object.entries(body["texts"] as Record<string, string>).map(([key, value]) => [key, value.trim()])), offerToClients: body["offerToClients"] === true, version: 1, createdAt: at, updatedAt: at };
+      provider.templates.set(id, created);
+      return json(201, created);
+    }
+    const defaultCase = /^\/providers\/[^/]+\/message-templates\/defaults\/([^/]+)$/.exec(path)?.[1];
+    if (method === "PUT" && defaultCase) {
+      if (!isCase(defaultCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      const ref = bodyOf()["templateRef"];
+      if (ref === null) { delete provider.defaults[defaultCase]; return json(200, { case: defaultCase, templateRef: null }); }
+      const own = typeof ref === "string" && ref.startsWith("own:") ? provider.templates.get(ref.slice(4)) : undefined;
+      const done = typeof ref === "string" && ref.startsWith("done:") ? provider.library.find((item) => `done:${item.id}` === ref) : undefined;
+      if ((own?.case ?? done?.case) !== defaultCase) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "templateRef" } });
+      provider.defaults[defaultCase] = ref as string;
+      return json(200, { case: defaultCase, templateRef: ref });
+    }
+    const templateId = /^\/providers\/[^/]+\/message-templates\/([^/]+)$/.exec(path)?.[1];
+    if (templateId && (method === "PUT" || method === "DELETE")) {
+      const found = provider.templates.get(templateId);
+      if (!found) return problem(404, "Not found", { code: "TEMPLATE_NOT_FOUND" });
+      if (method === "DELETE") {
+        provider.templates.delete(templateId);
+        if (provider.defaults[found.case] === found.templateRef) delete provider.defaults[found.case];
+        return { status: 204 };
+      }
+      const match = request.headers["if-match"];
+      if (!match) return problem(428, "If-Match required", { code: "IF_MATCH_REQUIRED" });
+      if (match.replace(/"/gu, "") !== String(found.version)) return problem(412, "Version conflict", { code: "TEMPLATE_VERSION_CONFLICT", details: { currentVersion: found.version } });
+      const body = bodyOf();
+      if (body["case"] !== undefined && body["case"] !== found.case) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "case" } });
+      const refused = validate(body, found.case, found.id); if (refused) return refused;
+      const next: MockOwnTemplate = { ...found, name: String(body["name"]).trim(), texts: { ...(body["texts"] as Record<string, string>) }, offerToClients: body["offerToClients"] === true, version: found.version + 1, updatedAt: now().toISOString() };
+      provider.templates.set(found.id, next);
+      return json(200, next);
+    }
+    return problem(404, "Not found");
+  }
+
   function handle(request: MockRequest): MockResponse {
     state.log.push(request);
     const url = new URL(request.path, "http://gateway.test");
@@ -364,6 +489,10 @@ export function createContractMock(options: MockOptions = {}) {
     const forced = state.failNext.shift();
     if (forced) return forced;
     const bodyOf = (): Record<string, unknown> => (request.body && typeof request.body === "object" ? request.body as Record<string, unknown> : {});
+
+    // ---- provider-catalog 3.19.0 (W4-7): the provider's WhatsApp templates, DOne's library, contact-templates and contact.whatsapp ----
+    const providerReply = providerRoutes(request, method, path, query, bodyOf);
+    if (providerReply) return providerReply;
 
     // ---- public celebration read (celebration-site-service) ----
     if (method === "GET" && path === `/celebrations/public/${slug}`) {
