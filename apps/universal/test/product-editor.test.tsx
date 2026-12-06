@@ -187,6 +187,20 @@ describe("new product (Básico creates the draft)", () => {
 });
 
 describe("editing a product", () => {
+  it("Rules of Hooks: going from «loading» to the product calls the same hooks in the same order (no React hooks-order error)", async () => {
+    // useScreenActionsInHeader ran after the early returns (loading, error, not a product), so the first render with data called one hook more.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      setSearchParams({ lid: LID, paso: "resumen" });
+      const { client } = fakeClient(handlers());
+      renderApp(<ProductEditorScreen />, client, HOST);
+      expect(await screen.findByTestId("preview-card")).toBeTruthy();
+      const hookErrors = errors.mock.calls.map((call) => call.map(String).join(" ")).filter((line) => /order of Hooks|Rendered (more|fewer) hooks/.test(line));
+      expect(hookErrors).toEqual([]);
+    } finally {
+      errors.mockRestore();
+    }
+  });
   it("a product hidden by the admin shows adminHiddenReason in the summary (not Listing.hiddenReason)", async () => {
     setSearchParams({ lid: LID, paso: "resumen" });
     const { client } = fakeClient(handlers({ [`GET /providers/${PID}/listings/${LID}`]: () => ({ ...SHEET, completeness: "HIDDEN_BY_ADMIN", missing: [], adminHiddenReason: "Foto con marca de agua", hiddenReason: "CATEGORY_TYPE_MISMATCH" }) }));

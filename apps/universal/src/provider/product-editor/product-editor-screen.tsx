@@ -218,6 +218,10 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
     sheet && !noSheet ? [{ key: "duplicate", label: duplicate.isPending ? t("portal.product.actions.duplicating") : t("portal.product.actions.duplicate"), disabled: busy || sheet.completeness === "HIDDEN_BY_ADMIN", onPress: duplicateNow }, { key: "offers", label: t("portal.product.actions.backToOffers"), disabled: checkingIdeas, onPress: () => router.push(PORTAL_ROUTES.services as Href) }] : undefined
   );
 
+  // Where the shell draws `ScreenActions` (its header from `ACTIONS_IN_HEADER`), «Atrás» sits beside them and covers nothing.
+  // A hook: it is called before the early returns below, so every render calls the same hooks in the same order (Rules of Hooks).
+  const backInHeader = useScreenActionsInHeader();
+
   if (!creating && sheetQuery.isPending) return <RowsSkeleton count={4} minHeight={96} />;
   if (!creating && sheetQuery.isError) {
     const status = sheetQuery.error instanceof ApiError ? sheetQuery.error.status : 0;
@@ -263,8 +267,6 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
   })();
 
   const back = previousStep(step);
-  // Where the shell draws `ScreenActions` (its header from `ACTIONS_IN_HEADER`), «Atrás» sits beside them and covers nothing.
-  const backInHeader = useScreenActionsInHeader();
   const backButton = !creating && back ? <ActionButton icon="back" variant="secondary" label={t("portal.product.actions.back")} disabled={busy} onPress={() => open(back)} testID="step-back" /> : null;
   return (
     <View style={{ gap: spacing[5] }}>
