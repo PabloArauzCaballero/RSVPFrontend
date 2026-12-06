@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05T19:10:23.328Z",
+  "date": "2026-12-06T02:36:14.125Z",
   "reducedMotion": "reduce",
   "results": [
     {
@@ -9,6 +9,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -20,6 +21,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -31,6 +33,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -42,6 +45,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -53,6 +57,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -64,6 +69,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -75,6 +81,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -86,6 +93,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -97,6 +105,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -108,6 +117,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -119,6 +129,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -130,6 +141,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -141,6 +153,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -152,6 +165,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -163,6 +177,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -174,6 +189,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -185,6 +201,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -196,6 +213,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -207,6 +225,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -218,6 +237,103 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-checking-es-BO-light-390x844.png",
+      "scene": "picker-checking",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-checking-en-US-light-390x844.png",
+      "scene": "picker-checking",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-checking-es-BO-dark-390x844.png",
+      "scene": "picker-checking",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-picker-checking-en-US-dark-390x844.png",
+      "scene": "picker-checking",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-es-BO-light-390x844.png",
+      "scene": "blocked",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-en-US-light-390x844.png",
+      "scene": "blocked",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-es-BO-dark-390x844.png",
+      "scene": "blocked",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-blocked-en-US-dark-390x844.png",
+      "scene": "blocked",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -229,6 +345,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -240,6 +357,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -251,6 +369,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -262,6 +381,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -273,6 +393,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -284,6 +405,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -295,6 +417,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -306,6 +429,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -317,6 +441,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -328,6 +453,7 @@
       "scheme": "light",
       "width": 360,
       "height": 740,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -339,6 +465,7 @@
       "scheme": "light",
       "width": 768,
       "height": 1024,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -350,6 +477,7 @@
       "scheme": "light",
       "width": 1280,
       "height": 800,
+      "offscreen": [],
       "violations": [
         {
           "id": "region",
@@ -372,6 +500,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -383,6 +512,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -394,6 +524,7 @@
       "scheme": "dark",
       "width": 360,
       "height": 740,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -405,6 +536,7 @@
       "scheme": "dark",
       "width": 768,
       "height": 1024,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -416,6 +548,7 @@
       "scheme": "dark",
       "width": 1280,
       "height": 800,
+      "offscreen": [],
       "violations": [
         {
           "id": "region",
@@ -438,6 +571,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -449,6 +583,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -460,6 +595,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -471,6 +607,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -482,6 +619,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -493,6 +631,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -504,6 +643,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -515,6 +655,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -526,6 +667,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -537,6 +679,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -548,6 +691,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -559,6 +703,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -570,6 +715,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -581,6 +727,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -592,6 +739,7 @@
       "scheme": "light",
       "width": 360,
       "height": 740,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -603,6 +751,7 @@
       "scheme": "light",
       "width": 768,
       "height": 1024,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -614,6 +763,7 @@
       "scheme": "light",
       "width": 1280,
       "height": 800,
+      "offscreen": [],
       "violations": [
         {
           "id": "region",
@@ -634,6 +784,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -645,6 +796,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -656,6 +808,7 @@
       "scheme": "dark",
       "width": 360,
       "height": 740,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -667,6 +820,7 @@
       "scheme": "dark",
       "width": 768,
       "height": 1024,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -678,6 +832,7 @@
       "scheme": "dark",
       "width": 1280,
       "height": 800,
+      "offscreen": [],
       "violations": [
         {
           "id": "region",
@@ -698,6 +853,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -709,6 +865,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -720,6 +877,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -731,6 +889,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -742,6 +901,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -753,6 +913,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -764,6 +925,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -775,6 +937,7 @@
       "scheme": "light",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -786,6 +949,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -797,6 +961,7 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []
@@ -808,6 +973,103 @@
       "scheme": "dark",
       "width": 390,
       "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-es-BO-light-390x844.png",
+      "scene": "publish",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-en-US-light-390x844.png",
+      "scene": "publish",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-es-BO-dark-390x844.png",
+      "scene": "publish",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-en-US-dark-390x844.png",
+      "scene": "publish",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-es-BO-light-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-en-US-light-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-es-BO-dark-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-publish-fallback-en-US-dark-390x844.png",
+      "scene": "publish-fallback",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "offscreen": [],
       "violations": [],
       "seriousOrCritical": 0,
       "pageErrors": []

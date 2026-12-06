@@ -44,7 +44,7 @@ export function draftProblems(messageCase: HostMessageCase, draft: Draft): { rea
   };
 }
 
-function Editor({ messageCase, draft, onChange, onCancel, onSaved, ownCount }: { readonly messageCase: HostMessageCase; readonly draft: Draft; readonly onChange: (draft: Draft) => void; readonly onCancel: () => void; readonly onSaved: () => void; readonly ownCount: number }): ReactNode {
+function Editor({ messageCase, draft, onChange, onCancel, onSaved, onStale, ownCount }: { readonly messageCase: HostMessageCase; readonly draft: Draft; readonly onChange: (draft: Draft) => void; readonly onCancel: () => void; readonly onSaved: () => void; readonly onStale: (templateId: string) => void; readonly ownCount: number }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -67,7 +67,10 @@ function Editor({ messageCase, draft, onChange, onCancel, onSaved, ownCount }: {
     if (invalid || busy) return;
     const texts = Object.fromEntries(MESSAGE_LOCALES.filter((locale) => draft.texts[locale].trim()).map((locale) => [locale, draft.texts[locale].trim()]));
     const body = { name: draft.name.trim(), texts };
-    if (draft.id) replace.mutate({ templateId: draft.id, version: draft.version, body }, { onSuccess: onSaved });
+    const templateId = draft.id;
+    // 412: someone saved this template elsewhere. The editor takes the version saved now (its words and its version), so «revísalo y vuelve
+    // a guardar» is true: the next «Guardar» sends the new version in If-Match instead of failing again with the old one.
+    if (templateId) replace.mutate({ templateId, version: draft.version, body }, { onSuccess: onSaved, onError: (failure) => { if (failure instanceof ApiError && failure.problem?.code === HOST_TEMPLATE_PROBLEMS.stale) onStale(templateId); } });
     else create.mutate({ case: messageCase, ...body }, { onSuccess: onSaved });
   };
   const textError = (locale: MessageLocale): string | undefined => {
@@ -156,6 +159,13 @@ function MessagesBody(): ReactNode {
   const own = data.items.filter((template) => template.case === messageCase);
   const library: readonly HostLibraryTemplate[] = data.library.filter((template) => template.case === messageCase);
   const defaultRef = data.defaults[messageCase] ?? library.find((template) => template.default)?.templateRef;
+  // After a 412 the editor shows the template as it is saved now (or, if it was deleted meanwhile, keeps the words to save as a new one).
+  const reload = (templateId: string): void => {
+    void list.refetch().then(({ data: fresh }) => {
+      const saved = fresh?.items.find((template) => template.id === templateId);
+      setDraft((current) => (current?.id !== templateId ? current : saved ? { id: saved.id, version: saved.version, name: saved.name, texts: { ...EMPTY_TEXTS, ...saved.texts } } : { ...current, id: null, version: 0 }));
+    });
+  };
   const choose = (templateRef: string, name: string): void => { setNote(""); setDefault.mutate({ messageCase, templateRef }, { onSuccess: () => setNote(t("hostMessages.messages.madeDefault", { name })) }); };
   return (
     <View style={{ gap: spacing[4] }}>
@@ -163,7 +173,7 @@ function MessagesBody(): ReactNode {
         options={HOST_MESSAGE_CASES.map((value) => ({ value, label: t(`hostMessages.cases.${value}`) }))} />
       {note ? <Notice kind="success"><Text accessibilityLiveRegion="polite" style={styles.body} testID="messages-note">{note}</Text></Notice> : null}
       {setDefault.isError || remove.isError ? <Notice kind="error"><Text accessibilityRole="alert" style={styles.body}>{t("hostMessages.messages.saveError")}</Text></Notice> : null}
-      {draft ? <Editor messageCase={messageCase} draft={draft} onChange={setDraft} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); setNote(t("hostMessages.messages.saved")); }} ownCount={own.length} /> : (
+      {draft ? <Editor messageCase={messageCase} draft={draft} onChange={setDraft} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); setNote(t("hostMessages.messages.saved")); }} onStale={reload} ownCount={own.length} /> : (
         <View style={{ alignSelf: "flex-start" }}><ActionButton icon="plus" label={t("hostMessages.messages.create")} onPress={() => { setNote(""); setDraft({ id: null, version: 0, name: "", texts: EMPTY_TEXTS }); }} testID="message-create" /></View>
       )}
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("hostMessages.messages.own")}</Text>

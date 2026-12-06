@@ -13,8 +13,7 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     intro: "Choose the message, check the text, and {{name}}'s chat opens in your WhatsApp with their personal link.",
     invite: "Invite on WhatsApp",
     remind: "Remind on WhatsApp",
-    noPhone: "{{name}} has no WhatsApp number. Add one to write from your WhatsApp.",
-    addPhone: "Add number",
+    noPhone: "{{name}} has no WhatsApp number on your list, so there is no chat to open.",
     hidden: "Only the people who manage the celebration can write to guests on WhatsApp.",
     answered: "{{name}} already answered. You can still write from your WhatsApp."
   },

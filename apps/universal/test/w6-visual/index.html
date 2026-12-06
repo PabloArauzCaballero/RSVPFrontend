@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>W6 · WhatsApp del anfitrión (arnés de evidencia)</title>
-    <style>
-      html, body, #root { height: 100%; margin: 0; }
-      body { display: flex; }
-      #root { display: flex; flex: 1; }
+    <!-- The same reset Expo Router writes into the web app's page when there is no app/+html.tsx (expo-router/build/static/html.js):
+         body is a block, #root a flex row. A flex body would let #root grow to the content's widest line and hide a real overflow. -->
+    <style id="expo-reset">
+      #root, body, html { height: 100%; }
+      body { overflow: hidden; margin: 0; }
+      #root { display: flex; }
     </style>
   </head>
   <body>

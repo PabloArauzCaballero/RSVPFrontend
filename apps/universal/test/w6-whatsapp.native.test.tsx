@@ -18,8 +18,10 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
   let openURL: ReturnType<typeof vi.spyOn>;
   let listeners: ((state: string) => void)[];
   let addListener: ReturnType<typeof vi.spyOn>;
+  let windowOpen: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     Platform.OS = os;
+    windowOpen = vi.spyOn(window, "open").mockImplementation(() => null);
     openURL = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
     listeners = [];
     addListener = vi.spyOn(AppState, "addEventListener").mockImplementation(((type: string, listener: (state: string) => void) => {
@@ -27,7 +29,7 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
       return { remove: () => { listeners = listeners.filter((item) => item !== listener); } };
     }) as never);
   });
-  afterEach(() => { Platform.OS = original; openURL.mockRestore(); addListener.mockRestore(); });
+  afterEach(() => { Platform.OS = original; openURL.mockRestore(); addListener.mockRestore(); windowOpen.mockRestore(); });
   const appState = (state: string) => act(() => { for (const listener of [...listeners]) listener(state); });
 
   it("«inactive» (the system's «open in WhatsApp?» sheet) is not leaving; background → active reports opened once and offers «Siguiente»", async () => {
@@ -41,6 +43,8 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
     expect(String(openURL.mock.calls[0]?.[0])).toMatch(/^https:\/\/wa\.me\/59170000001\?text=/u);
+    // No tab is reserved on a phone: the app hands the link to the system when it arrives (the web's popup blocker does not exist there).
+    expect(windowOpen).not.toHaveBeenCalled();
     const opened = () => mock.state.log.filter((request) => request.path.endsWith("/opened"));
     appState("inactive");
     appState("active");

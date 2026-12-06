@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import axe from "axe-core";
 import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY, caseVariables, libraryDefault, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
@@ -11,6 +12,7 @@ import { GuestDetailScreen } from "../src/host/guests/guest-detail-screen";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { HostMessagesScreen, draftProblems } from "../src/host/guests/messages-screen";
 import { hostChoices } from "../src/host/guests/whatsapp-queue";
+import { reserveWhatsapp } from "../src/platform/whatsapp";
 import { clipboard } from "./stubs/expo-clipboard";
 import { contractClient, renderApp } from "./support";
 
@@ -36,9 +38,27 @@ const leaveAndReturn = () => {
   act(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
 };
 
+/**
+ * PF-2 on the web: W6 reserves the WhatsApp tab inside the tap (`window.open("", "_blank")`, before the request for the link) and sends it
+ * to wa.me when the link arrives. A fake tab stands for the browser's: `null` is a tab the browser blocked.
+ */
+interface FakeTab { url: string | null; opener: unknown; closed: boolean; readonly location: { replace: (url: string) => void }; close: () => void }
+let tabs: FakeTab[];
+const fakeTab = (): FakeTab => {
+  const tab: FakeTab = { url: null, opener: window, closed: false, location: { replace: (url) => { tab.url = url; } }, close: () => { tab.closed = true; } };
+  tabs.push(tab);
+  return tab;
+};
+/** The wa.me links the reserved tabs were sent to, in order. */
+const navigated = (): string[] => tabs.flatMap((tab) => (tab.url ? [tab.url] : []));
 let openURL: ReturnType<typeof vi.spyOn>;
-beforeEach(() => { navigate.mockClear(); clipboard.value = ""; openURL = vi.spyOn(Linking, "openURL").mockResolvedValue(true); });
-afterEach(() => { openURL.mockRestore(); });
+let windowOpen: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  navigate.mockClear(); clipboard.value = ""; tabs = [];
+  openURL = vi.spyOn(Linking, "openURL").mockResolvedValue(true);
+  windowOpen = vi.spyOn(window, "open").mockImplementation(() => fakeTab() as unknown as Window);
+});
+afterEach(() => { openURL.mockRestore(); windowOpen.mockRestore(); });
 
 describe("W6 · pure pieces (query-hooks)", () => {
   const batch = (items: WhatsappLinksBatch["items"]): WhatsappLinksBatch => ({ batchId: "b", case: "HOST_INVITATION", templateRef: null, templateVersion: null, items, expiresAt: "2026-12-10T00:00:00Z" });
@@ -90,6 +110,28 @@ describe("W6 · pure pieces (query-hooks)", () => {
   });
 });
 
+describe("W6 · reserveWhatsapp on the web (PF-2)", () => {
+  const link = "https://wa.me/59177377232?text=Hola";
+  it("reserves an empty tab at once, cuts it from DOne and sends it to the wa.me link: «opened» only because the tab exists", async () => {
+    const chat = reserveWhatsapp();
+    expect(windowOpen).toHaveBeenCalledWith("", "_blank");
+    expect(await chat.open(link, { phoneE164: "+59177377232", text: "Hola" })).toEqual({ outcome: "opened", text: "Hola", phoneE164: "+59177377232" });
+    expect(tabs[0]).toMatchObject({ url: link, opener: null, closed: false });
+    expect(openURL).not.toHaveBeenCalled();
+  });
+  it("negative: a blocked tab (null) is «failed» with the text; a link that is not wa.me never leaves and closes the tab; cancel closes it", async () => {
+    windowOpen.mockImplementationOnce(() => null);
+    expect((await reserveWhatsapp().open(link, { text: "Hola" })).outcome).toBe("failed");
+    const wrong = reserveWhatsapp();
+    expect((await wrong.open("https://example.com/?text=Hola", { text: "Hola" })).outcome).toBe("failed");
+    expect(tabs[0]).toMatchObject({ url: null, closed: true });
+    const cancelled = reserveWhatsapp();
+    cancelled.cancel();
+    expect(tabs[1]).toMatchObject({ url: null, closed: true });
+    expect(navigated()).toEqual([]);
+  });
+});
+
 describe("W6 · i18n hostMessages", () => {
   const leaves = (tree: unknown, prefix = ""): string[] => Object.entries(tree as Record<string, unknown>).flatMap(([key, value]) => (typeof value === "string" ? [`${prefix}${key}=${value}`] : leaves(value, `${prefix}${key}.`)));
   const keys = (locale: "es-BO" | "en-US" | "pt-BR") => leaves((resources[locale] as unknown as Record<string, unknown>)["hostMessages"]).map((leaf) => leaf.split("=")[0]);
@@ -119,9 +161,15 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     expect(preview.textContent).toContain("Ana Pérez");
     expect(screen.getByTestId("guest-whatsapp-picker-confirmed").textContent).toBe(es("hostMessages.confirm.confirmed"));
     fireEvent.click(screen.getByTestId("guest-whatsapp-picker-open"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
-    const url = String(openURL.mock.calls[0]?.[0]);
+    // The tab is reserved in the tap itself, before the links request answers (PF-2: Safari only lets a page open a tab in that instant).
+    expect(windowOpen).toHaveBeenCalledTimes(1);
+    expect(windowOpen).toHaveBeenCalledWith("", "_blank");
+    expect(navigated()).toHaveLength(0);
+    await waitFor(() => expect(navigated()).toHaveLength(1));
+    const url = String(navigated()[0]);
     expect(url.startsWith("https://wa.me/59177377232?text=")).toBe(true);
+    expect(tabs[0]?.opener).toBeNull();
+    expect(openURL).not.toHaveBeenCalled();
     expect(whatsappLinkText(url)).toMatch(/https:\/\/done\.example\/c\/ana-y-luis\/rsvp\/w6c\d+/u);
     expect(whatsappLinkText(url)).not.toContain("•••");
     // PF-4: one Idempotency-Key on the links request.
@@ -153,15 +201,36 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     fireEvent.change(field, { target: { value: "Hola {nombre}, confirma: {enlace}" } });
     await waitFor(() => expect(screen.getByTestId("guest-whatsapp-picker-preview").textContent).toBe("Hola Ana Pérez, confirma: https://done.example/c/ana-y-luis/rsvp/•••"), { timeout: 3000 });
     fireEvent.click(screen.getByTestId("guest-whatsapp-picker-open"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigated()).toHaveLength(1));
     expect(requests(mock, "/invitations/whatsapp/links")[0]?.body).toMatchObject({ case: "HOST_REMINDER", text: "Hola {nombre}, confirma: {enlace}" });
     expect(mock.state.whatsapp.templates.size).toBe(0);
   });
 
-  it("negative: no phone says why and offers no WhatsApp action; not published says so with «Ir a publicar»; openURL refused shows the fallback with the message", async () => {
+  it("while an edit is being typed and checked, the old confirmed text is not offered: «Comprobando…», «Abrir WhatsApp» off, and no axe violation (the spinner is hidden from screen readers)", async () => {
+    const { client, id } = world(withPhone);
+    renderApp(<GuestDetailScreen celebrationId={id} guestId="00000000-0000-4000-8000-000000000101" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-invite"));
+    await screen.findByTestId("guest-whatsapp-picker-confirmed");
+    fireEvent.click(screen.getByTestId("guest-whatsapp-picker-edit-open"));
+    await screen.findByTestId("guest-whatsapp-picker-confirmed");
+    fireEvent.change(screen.getByTestId("guest-whatsapp-picker-edit"), { target: { value: "Hola {nombre}, ¿vienes? {enlace}" } });
+    const checking = screen.getByTestId("guest-whatsapp-picker-confirming");
+    expect(checking.textContent).toBe(es("hostMessages.confirm.checking"));
+    expect(screen.getByTestId("guest-whatsapp-picker-open").getAttribute("aria-disabled")).toBe("true");
+    const progress = checking.querySelector('[role="progressbar"]');
+    expect(progress?.closest('[aria-hidden="true"]')).not.toBeNull();
+    const result = await axe.run(screen.getByTestId("guest-whatsapp-picker"), { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+    await waitFor(() => expect(screen.getByTestId("guest-whatsapp-picker-preview").textContent).toBe("Hola Ana Pérez, ¿vienes? https://done.example/c/ana-y-luis/rsvp/•••"), { timeout: 3000 });
+    expect(screen.getByTestId("guest-whatsapp-picker-open").getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("negative: no phone says why and offers no WhatsApp action; not published says so with «Ir a publicar»; a tab the browser blocks shows the fallback with the message and is never «Abierto»", async () => {
     const noPhone = world((mock) => mock.addGuest({ name: "Beto", email: "beto@example.com", id: "00000000-0000-4000-8000-000000000102" }));
     const view = renderApp(<GuestDetailScreen celebrationId={noPhone.id} guestId="00000000-0000-4000-8000-000000000102" onNavigate={navigate} />, noPhone.client);
     expect((await screen.findByTestId("guest-whatsapp-no-phone")).textContent).toBe(es("hostMessages.detail.noPhone", { name: "Beto" }));
+    // W6-8: there is no way to add a number to an existing guest, so the words give the reason and never ask for an action that does not exist.
+    expect(screen.getByTestId("guest-whatsapp-no-phone").textContent).not.toMatch(/agr[eé]g|a[nñ]ad/iu);
     expect(screen.queryByTestId("whatsapp-invite")).toBeNull();
     view.unmount();
 
@@ -175,10 +244,14 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     expect((await screen.findByTestId("guest-whatsapp-problem")).textContent).toBe(es("hostMessages.errors.notPublished"));
     fireEvent.click(screen.getByTestId("guest-whatsapp-publish"));
     expect(navigate).toHaveBeenCalledWith(expect.stringContaining("/publicar"));
-    expect(openURL).not.toHaveBeenCalled();
+    expect(navigated()).toHaveLength(0);
+    // The tab reserved in the tap is closed when there is no link to send it to.
+    expect(tabs.length).toBeGreaterThan(0);
+    expect(tabs.every((tab) => tab.closed)).toBe(true);
     second.unmount();
 
-    openURL.mockRejectedValueOnce(new Error("no app"));
+    // The browser blocks the tab (window.open gives null): «No pudimos abrir WhatsApp» with the message, and no «…/opened» even after a return.
+    windowOpen.mockImplementationOnce(() => null);
     const refused = world(withPhone);
     renderApp(<GuestDetailScreen celebrationId={refused.id} guestId="00000000-0000-4000-8000-000000000101" onNavigate={navigate} />, refused.client);
     fireEvent.click(await screen.findByTestId("whatsapp-invite"));
@@ -187,12 +260,20 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     expect((await screen.findByTestId("guest-whatsapp-picker-fallback-status")).textContent).toBe(createTranslator("es-BO")("whatsapp.fallback.failedTitle"));
     expect(screen.getByTestId("guest-whatsapp-picker-fallback-message").textContent).toContain("Ana Pérez");
     expect(screen.getByTestId("guest-whatsapp-picker-fallback-number").textContent).toBe("+591 77377232");
-    // Retrying the same intent reuses its Idempotency-Key (PF-4): the server replays the same link.
+    expect(navigated()).toHaveLength(0);
+    leaveAndReturn();
+    expect(requests(refused.mock, "/opened")).toHaveLength(0);
+    // «Reintentar» is a new tap: a new tab, and the same intent reuses its Idempotency-Key (PF-4), so the server replays the same link.
+    const reserved = windowOpen.mock.calls.length;
     fireEvent.click(screen.getByTestId("guest-whatsapp-picker-fallback-retry"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(2));
+    expect(windowOpen.mock.calls.length).toBe(reserved + 1);
+    await waitFor(() => expect(navigated()).toHaveLength(1));
+    expect(navigated()[0]).toMatch(/^https:\/\/wa\.me\/59177377232\?text=/u);
     const keys = requests(refused.mock, "/invitations/whatsapp/links").map((request) => request.headers["idempotency-key"]);
+    expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(1);
-    expect(openURL.mock.calls[0]?.[0]).toBe(openURL.mock.calls[1]?.[0]);
+    leaveAndReturn();
+    await waitFor(() => expect(requests(refused.mock, "/opened")).toHaveLength(1));
   });
 });
 
@@ -214,8 +295,8 @@ describe("W6-2 · the queue of pending guests", () => {
     fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
-    expect(String(openURL.mock.calls[0]?.[0])).toMatch(/^https:\/\/wa\.me\/59170000001\?text=/u);
+    await waitFor(() => expect(navigated()).toHaveLength(1));
+    expect(String(navigated()[0])).toMatch(/^https:\/\/wa\.me\/59170000001\?text=/u);
     expect(requests(mock, "/invitations/whatsapp/links")).toHaveLength(1);
     expect(requests(mock, "/invitations/whatsapp/links")[0]?.body).toMatchObject({ audience: "PENDING" });
     expect((await screen.findByTestId("whatsapp-queue-left-out")).textContent).toContain(`Beto: ${es("hostMessages.reasons.NO_PHONE")}`);
@@ -227,8 +308,8 @@ describe("W6-2 · the queue of pending guests", () => {
     await waitFor(() => expect(document.activeElement).toBe(next));
     fireEvent.click(next);
     fireEvent.click(await screen.findByTestId("whatsapp-queue-open"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(2));
-    expect(String(openURL.mock.calls[1]?.[0])).toMatch(/^https:\/\/wa\.me\/59170000003\?text=/u);
+    await waitFor(() => expect(navigated()).toHaveLength(2));
+    expect(String(navigated()[1])).toMatch(/^https:\/\/wa\.me\/59170000003\?text=/u);
     const last = await screen.findByTestId("whatsapp-queue-next");
     expect(last.textContent).toBe(es("hostMessages.queue.summary"));
     fireEvent.click(last);
@@ -243,14 +324,14 @@ describe("W6-2 · the queue of pending guests", () => {
     fireEvent.click(await screen.findByTestId("whatsapp-queue-remind"));
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
-    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigated()).toHaveLength(1));
     leaveAndReturn();
     await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(1));
     fireEvent.click(await screen.findByTestId("whatsapp-queue-next"));
     expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Carla" }));
     fireEvent.click(screen.getByTestId("whatsapp-queue-skip"));
     expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Eli" }));
-    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(navigated()).toHaveLength(1);
     expect(requests(mock, "/opened")).toHaveLength(1);
     fireEvent.click(screen.getByTestId("whatsapp-queue-close"));
     expect(await screen.findByTestId("whatsapp-status-00000000-0000-4000-8000-000000000201")).toBeTruthy();
@@ -260,6 +341,51 @@ describe("W6-2 · the queue of pending guests", () => {
     expect(screen.queryByTestId("whatsapp-row-00000000-0000-4000-8000-000000000202")).toBeNull();
   });
 
+  it("«Saltar» is offered on the last guest too, and leads to the summary", async () => {
+    const { mock, client, id } = world(seed);
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await screen.findByTestId("whatsapp-queue-picker-confirmed");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
+    await screen.findByTestId("whatsapp-queue-opened");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-next"));
+    expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Carla" }));
+    fireEvent.click(screen.getByTestId("whatsapp-queue-skip"));
+    expect((await screen.findByTestId("whatsapp-queue-done")).textContent).toContain(es("hostMessages.queue.done", { opened: 1, total: 2 }));
+    expect(navigated()).toHaveLength(1);
+    expect(requests(mock, "/opened")).toHaveLength(1);
+  });
+
+  it("«Terminar» right after a chat opened (a desktop tab that never hid) reports it opened, once", async () => {
+    const { mock, client, id } = world(seed);
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await screen.findByTestId("whatsapp-queue-picker-confirmed");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
+    await screen.findByTestId("whatsapp-queue-opened");
+    expect(requests(mock, "/opened")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("whatsapp-queue-close"));
+    await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(1));
+    leaveAndReturn();
+    expect(requests(mock, "/opened")).toHaveLength(1);
+  });
+
+  it("PF-2 · a tab the browser blocks starts the queue as «No pudimos abrir WhatsApp» with the text, and is never reported opened", async () => {
+    windowOpen.mockImplementationOnce(() => null);
+    const { mock, client, id } = world(seed);
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await screen.findByTestId("whatsapp-queue-picker-confirmed");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
+    expect(await screen.findByTestId("whatsapp-queue-fallback")).toBeTruthy();
+    expect(screen.queryByTestId("whatsapp-queue-opened")).toBeNull();
+    leaveAndReturn();
+    fireEvent.click(screen.getByTestId("whatsapp-queue-close"));
+    await waitFor(() => expect(requests(mock, "/invitations/whatsapp/links")).toHaveLength(1));
+    expect(requests(mock, "/opened")).toHaveLength(0);
+    expect(navigated()).toHaveLength(0);
+  });
+
   it("negative: 429 when every pending guest is over the limit says so; nobody pending hides the queue actions", async () => {
     const limited = world((mock) => { mock.addGuest({ name: "Ana", phone: "+59170000001" }); mock.addGuest({ name: "Carla", phone: "+59170000003" }); for (const guest of mock.listGuests()) mock.state.whatsapp.limited.add(guest.id); });
     const view = renderApp(<GuestListScreen celebrationId={limited.id} onNavigate={navigate} />, limited.client);
@@ -267,12 +393,13 @@ describe("W6-2 · the queue of pending guests", () => {
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     expect((await screen.findByTestId("whatsapp-queue-problem")).textContent).toBe(es("hostMessages.errors.limit"));
-    expect(openURL).not.toHaveBeenCalled();
+    expect(navigated()).toHaveLength(0);
     view.unmount();
     const answered = world((mock) => mock.addGuest({ name: "Eva", phone: "+59170000009", status: "CONFIRMED" }));
     renderApp(<GuestListScreen celebrationId={answered.id} onNavigate={navigate} />, answered.client);
     await screen.findByTestId("guest-totals");
-    expect(screen.queryByTestId("whatsapp-queue-actions")).toBeNull();
+    expect(screen.queryByTestId("whatsapp-queue-invite")).toBeNull();
+    expect(screen.queryByTestId("whatsapp-queue-remind")).toBeNull();
   });
 });
 
@@ -300,7 +427,7 @@ describe("W6-3 · «Mis mensajes»", () => {
     expect(hostChoices({ items: [{ ...own!, templateRef: `own:${own!.id}`, case: "HOST_INVITATION" } as never], defaults: { HOST_INVITATION: `own:${own!.id}` }, library: [] }, "HOST_INVITATION", "es-BO").defaultRef).toBe(`own:${own?.id}`);
   });
 
-  it("negative: an unknown variable is refused before sending; a stale edit (412) says so and reloads", async () => {
+  it("negative: an unknown variable is refused before sending; a stale edit (412) says so, loads the version saved now, and the next save sends it and passes", async () => {
     expect(draftProblems("HOST_THANKS", { id: null, version: 0, name: "x", texts: { "es-BO": "Gracias {enlace}", "en-US": "", "pt-BR": "" } }).byLocale["es-BO"]).toMatchObject({ kind: "unknownVariable", variable: "{enlace}" });
     const { mock, client, id } = world((m) => { m.state.whatsapp.templates.set("00000000-0000-4000-8000-000000003001", { id: "00000000-0000-4000-8000-000000003001", case: "HOST_INVITATION", name: "Vieja", texts: { "es-BO": "Hola {nombre}" }, version: 1, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() }); });
     renderApp(<HostMessagesScreen celebrationId={id} onNavigate={navigate} />, client);
@@ -310,5 +437,13 @@ describe("W6-3 · «Mis mensajes»", () => {
     fireEvent.click(screen.getByTestId("message-save"));
     expect((await screen.findByTestId("message-save-error")).textContent).toBe(es("hostMessages.messages.stale"));
     expect(requests(mock, "/me/message-templates/00000000-0000-4000-8000-000000003001")[0]?.headers["if-match"]).toBe("\"1\"");
+    // «Lo cargamos de nuevo»: the editor now holds what is saved (the other change's name), not the stale edit.
+    await waitFor(() => expect((screen.getByLabelText(es("hostMessages.messages.name")) as HTMLInputElement).value).toBe("Vieja"));
+    fireEvent.change(screen.getByLabelText(es("hostMessages.messages.name")), { target: { value: "Nueva" } });
+    fireEvent.click(screen.getByTestId("message-save"));
+    expect(await screen.findByTestId("messages-note")).toBeTruthy();
+    const puts = requests(mock, "/me/message-templates/00000000-0000-4000-8000-000000003001").filter((request) => request.method === "PUT");
+    expect(puts.map((request) => request.headers["if-match"])).toEqual(["\"1\"", "\"2\""]);
+    expect(mock.state.whatsapp.templates.get("00000000-0000-4000-8000-000000003001")).toMatchObject({ name: "Nueva", version: 3 });
   });
 });

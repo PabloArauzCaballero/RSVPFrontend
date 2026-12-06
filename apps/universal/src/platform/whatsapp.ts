@@ -1,4 +1,4 @@
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 
 /**
  * W1-6 (plan WhatsApp 04-12 §2.7): the one way the app opens WhatsApp, on the web, iPhone and Android.
@@ -41,4 +41,47 @@ export async function openWhatsapp(url: string, context: WhatsappOpenContext): P
   } catch {
     return result("failed");
   }
+}
+
+/**
+ * A chat whose link arrives after the tap (W6: guest-rsvp builds the link, so a request sits between the tap and the opening).
+ * `open` hands the link over once it is known; `cancel` gives the reservation back when there is no link to open.
+ */
+export interface PendingWhatsapp {
+  readonly open: (url: string, context: WhatsappOpenContext) => Promise<WhatsappOpenResult>;
+  readonly cancel: () => void;
+}
+
+/** The part of a browser window this needs: a tab can be navigated, closed and cut from its opener. */
+interface ReservedTab { opener: unknown; readonly closed: boolean; readonly location: { replace: (url: string) => void }; close: () => void }
+
+/**
+ * Call it inside the tap, before any `await` (PF-2). On the web a browser lets a page open a tab only in the instant of the tap (Safari
+ * is the strictest), and react-native-web's `Linking.openURL` opens with `noopener`, whose `window.open` returns null whether it opened
+ * or was blocked. So the web reserves an empty tab now, while the tap still counts, and only says "opened" when that tab exists:
+ * - blocked by the browser → `window.open` gives null → "failed", and the caller shows the fallback with the text to copy;
+ * - the link arrives → the tab is cut from DOne (`opener = null`, no reverse tabnabbing) and goes to the wa.me link;
+ * - no link (a problem, nobody to write to) → `cancel` closes the empty tab.
+ * iPhone and Android have no blocker: the app opens the link when it is known, through `openWhatsapp`.
+ */
+export function reserveWhatsapp(): PendingWhatsapp {
+  if (Platform.OS !== "web" || typeof window === "undefined") return { open: openWhatsapp, cancel: () => undefined };
+  let tab: ReservedTab | null = null;
+  try { tab = window.open("", "_blank") as ReservedTab | null; } catch { tab = null; }
+  const close = (): void => { try { if (tab && !tab.closed) tab.close(); } catch { /* the tab is already gone */ } };
+  return {
+    open: async (url, context) => {
+      const result = (outcome: WhatsappOpenOutcome): WhatsappOpenResult => ({ outcome, text: context.text, phoneE164: context.phoneE164 ?? null });
+      if (!isWhatsappLink(url) || !tab || tab.closed) { close(); return result("failed"); }
+      try {
+        tab.opener = null;
+        tab.location.replace(url);
+        return result("opened");
+      } catch {
+        close();
+        return result("failed");
+      }
+    },
+    cancel: close
+  };
 }

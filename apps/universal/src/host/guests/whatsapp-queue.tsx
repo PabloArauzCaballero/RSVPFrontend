@@ -14,7 +14,7 @@ import { MessagePicker, type PickerSelection, type ServerFlow } from "../../mess
 import type { MessageChoice } from "../../messages/model";
 import { moveFocus } from "../../platform/move-focus";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
-import { openWhatsapp, type WhatsappOpenResult } from "../../platform/whatsapp";
+import { reserveWhatsapp, type PendingWhatsapp, type WhatsappOpenResult } from "../../platform/whatsapp";
 import { SheetButton, WhatsappFallbackContent, WhatsappSheet } from "../../platform/whatsapp-fallback";
 import { useStyles } from "../ui";
 
@@ -55,17 +55,29 @@ function useHostChoices(messageCase: HostMessageCase, locale: MessageLocale, ena
 const choiceOf = (selection: PickerSelection): WhatsappChoice => (selection.template !== null ? { text: selection.template } : { templateRef: selection.ref });
 const intentOf = (selection: PickerSelection, audience: string): string => JSON.stringify([audience, selection.ref, selection.template]);
 
-/** A selection that settles: an edit is confirmed after the typing pauses, a change of template at once. */
-function useSettledSelection(delayMs = 400): [PickerSelection | null, (selection: PickerSelection) => void] {
+/**
+ * A selection that settles: an edit is confirmed after the typing pauses, a change of template at once. `typing` is true from the first
+ * key until the edit settles, so the text confirmed for the previous edit is never shown as the one that will be sent.
+ */
+function useSettledSelection(delayMs = 400): [PickerSelection | null, (selection: PickerSelection) => void, boolean] {
   const [settled, setSettled] = useState<PickerSelection | null>(null);
+  const [typing, setTyping] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const update = useCallback((selection: PickerSelection) => {
     clearTimeout(timer.current);
-    if (selection.template === null) { setSettled(selection); return; }
-    timer.current = setTimeout(() => setSettled(selection), delayMs);
+    if (selection.template === null) { setTyping(false); setSettled(selection); return; }
+    setTyping(true);
+    timer.current = setTimeout(() => { setTyping(false); setSettled(selection); }, delayMs);
   }, [delayMs]);
-  return [settled, update];
+  return [settled, update, typing];
+}
+
+/** What the picker shows under the preview: «Comprobando…» while the edit is being typed or the server is asked, then its answer. */
+function confirmedOf(preview: { readonly isSuccess: boolean; readonly isError: boolean; readonly data?: { readonly text: string } | undefined; readonly refetch: () => unknown }, typing: boolean): ServerFlow["confirmed"] {
+  if (typing) return { status: "loading" };
+  if (preview.isSuccess && preview.data) return { status: "ready", text: preview.data.text };
+  return preview.isError ? { status: "error", onRetry: () => { void preview.refetch(); } } : { status: "loading" };
 }
 
 /** One Idempotency-Key per intent (audience + template + edit), the same on every retry of it (PF-4). A new intent gets a new key. */
@@ -119,13 +131,15 @@ export function GuestWhatsappPicker({ celebrationId, guest, messageCase, visible
   const appLocale = useLocale();
   const locale = readerLocale(guest.locale ?? appLocale);
   const { choices, defaultRef, state, retry } = useHostChoices(messageCase, locale, visible);
-  const [settled, settle] = useSettledSelection();
+  const [settled, settle, typing] = useSettledSelection();
   const preview = useWhatsappPreview(client, celebrationId, visible && settled ? { messageCase, choice: choiceOf(settled), guestId: guest.guestId } : null);
   const links = useRequestWhatsappLinks(client, celebrationId);
   const keys = useIntentKeys();
   const marker = useMarkOnReturn(celebrationId);
 
+  // Called inside the tap: the chat is reserved before the request, so a browser that blocks it is a "failed", never an «Abierto» (PF-2).
   const open = async (selection: PickerSelection): Promise<WhatsappOpenResult> => {
+    const chat = reserveWhatsapp();
     onProblem(null);
     const intent = intentOf(selection, guest.guestId);
     const request = (idempotencyKey: string) => links.mutateAsync({ messageCase, choice: choiceOf(selection), audience: "SELECTED", guestIds: [guest.guestId], idempotencyKey });
@@ -134,13 +148,15 @@ export function GuestWhatsappPicker({ celebrationId, guest, messageCase, visible
       if (batchExpired(batch, Date.now())) batch = await request(keys.renew(intent));
       const item = batch.items.find((entry) => entry.guestId === guest.guestId);
       if (!item?.whatsappUrl || !item.sendId) {
+        chat.cancel();
         onProblem(item?.reason ? { reason: item.reason, name: guest.name } : "generic");
         return { outcome: "failed", text: preview.data?.text ?? "", phoneE164: null };
       }
-      const result = await openWhatsapp(item.whatsappUrl, { phoneE164: whatsappLinkPhone(item.whatsappUrl), text: whatsappLinkText(item.whatsappUrl) });
+      const result = await chat.open(item.whatsappUrl, { phoneE164: whatsappLinkPhone(item.whatsappUrl), text: whatsappLinkText(item.whatsappUrl) });
       if (result.outcome === "opened") marker.expect(item.sendId);
       return result;
     } catch (error) {
+      chat.cancel();
       onProblem(sendProblemOf(error));
       return { outcome: "failed", text: preview.data?.text ?? "", phoneE164: null };
     }
@@ -148,7 +164,7 @@ export function GuestWhatsappPicker({ celebrationId, guest, messageCase, visible
 
   const server: ServerFlow = {
     onSelection: settle,
-    confirmed: preview.isSuccess ? { status: "ready", text: preview.data.text } : preview.isError ? { status: "error", onRetry: () => { void preview.refetch(); } } : { status: "loading" },
+    confirmed: confirmedOf(preview, typing),
     open,
     editProblem: (template) => templateProblem(t, messageCase, template),
     labels: { checking: t("hostMessages.confirm.checking"), confirmed: t("hostMessages.confirm.confirmed"), failed: t("hostMessages.confirm.failed"), retry: t("hostMessages.confirm.retry") }
@@ -190,7 +206,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
   const client = useApiClient();
   const locale = readerLocale(useLocale());
   const { choices, defaultRef, state, retry } = useHostChoices(messageCase, locale, visible);
-  const [settled, settle] = useSettledSelection();
+  const [settled, settle, typing] = useSettledSelection();
   const preview = useWhatsappPreview(client, celebrationId, visible && settled ? { messageCase, choice: choiceOf(settled) } : null);
   const links = useRequestWhatsappLinks(client, celebrationId);
   const keys = useIntentKeys();
@@ -227,28 +243,32 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
     return links.mutateAsync({ messageCase, choice: choiceOf(selection), audience: "PENDING", idempotencyKey: renew ? keys.renew(intent) : keys.keyFor(intent) });
   };
 
-  const openCurrent = async (queue: WhatsappQueue): Promise<WhatsappOpenResult | undefined> => {
+  /** «Abrir WhatsApp para {nombre}»: `chat` is the reservation made in the tap that started it (PF-2: see `reserveWhatsapp`). */
+  const openCurrent = async (queue: WhatsappQueue, chat: PendingWhatsapp): Promise<WhatsappOpenResult | undefined> => {
     let current = queue;
     const selection = selectionRef.current;
     if (selection && batchExpired({ expiresAt: current.entries[current.current]?.item.expiresAt ?? null }, Date.now())) {
-      try { current = refreshQueue(current, await request(selection, true)); } catch (error) { setStep({ kind: "problem", problem: sendProblemOf(error) }); return undefined; }
+      try { current = refreshQueue(current, await request(selection, true)); } catch (error) { chat.cancel(); setStep({ kind: "problem", problem: sendProblemOf(error) }); return undefined; }
     }
     const item = current.entries[current.current]?.item;
-    if (!item?.whatsappUrl) return undefined;
-    const result = await openWhatsapp(item.whatsappUrl, { phoneE164: whatsappLinkPhone(item.whatsappUrl), text: whatsappLinkText(item.whatsappUrl) });
+    if (!item?.whatsappUrl) { chat.cancel(); return undefined; }
+    const result = await chat.open(item.whatsappUrl, { phoneE164: whatsappLinkPhone(item.whatsappUrl), text: whatsappLinkText(item.whatsappUrl) });
     setStep({ kind: "queue", queue: markCurrent(current, result.outcome), last: result, back: false });
     return result;
   };
 
   // The picker's «Abrir WhatsApp» starts the queue: the links of every pending guest, then the first chat.
   const start = async (selection: PickerSelection): Promise<WhatsappOpenResult> => {
+    const chat = reserveWhatsapp();
     selectionRef.current = selection;
     try {
       const queue = createQueue(await request(selection, false));
       setStep({ kind: "queue", queue, back: false });
-      const result = queue.current >= 0 ? await openCurrent(queue) : undefined;
+      if (queue.current < 0) chat.cancel();
+      const result = queue.current >= 0 ? await openCurrent(queue, chat) : undefined;
       return result ?? { outcome: "failed", text: "", phoneE164: null };
     } catch (error) {
+      chat.cancel();
       setStep({ kind: "problem", problem: sendProblemOf(error) });
       return { outcome: "failed", text: "", phoneE164: null };
     }
@@ -256,7 +276,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
 
   const server: ServerFlow = {
     onSelection: settle,
-    confirmed: preview.isSuccess ? { status: "ready", text: preview.data.text } : preview.isError ? { status: "error", onRetry: () => { void preview.refetch(); } } : { status: "loading" },
+    confirmed: confirmedOf(preview, typing),
     open: start,
     editProblem: (template) => templateProblem(t, messageCase, template),
     labels: { checking: t("hostMessages.confirm.checking"), confirmed: t("hostMessages.confirm.confirmed"), failed: t("hostMessages.confirm.failed"), retry: t("hostMessages.confirm.retry") }
@@ -267,7 +287,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
     return <MessagePicker visible={visible} onClose={close} messageCase={messageCase} choices={choices} defaultRef={defaultRef} values={{}} phoneE164={null} editable state={state} onRetryLoad={retry} server={server} testID="whatsapp-queue-picker" />;
   }
   return (
-    <WhatsappSheet visible={visible} title={title} closeLabel={t("hostMessages.queue.finish")} onClose={close} testID="whatsapp-queue">
+    <WhatsappSheet visible={visible} title={title} closeLabel={t("hostMessages.queue.finish")} onClose={() => { reportIfOpened(step); close(); }} testID="whatsapp-queue">
       {step.kind === "problem" ? (
         <View style={{ gap: spacing[3] }}>
           <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]} testID="whatsapp-queue-problem">{problemText(step.problem)}</Text>
@@ -276,7 +296,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
         </View>
       ) : (
         <QueueBody queue={step.queue} last={step.last} back={step.back} nextButton={nextButton}
-          onOpen={() => { void openCurrent(step.queue); }}
+          onOpen={() => { void openCurrent(step.queue, reserveWhatsapp()); }}
           onNext={(skip) => { reportIfOpened(step); setStep({ kind: "queue", queue: advance(step.queue, skip), back: false }); }}
           onFinish={() => { reportIfOpened(step); close(); }} />
       )}
@@ -320,7 +340,7 @@ function QueueBody({ queue, last, back, nextButton, onOpen, onNext, onFinish }: 
       {opened || back ? (
         <SheetButton buttonRef={nextButton} icon="arrow" label={following ? t("hostMessages.queue.next", { name: following.item.displayName }) : t("hostMessages.queue.summary")} onPress={() => onNext(false)} testID="whatsapp-queue-next" />
       ) : null}
-      {following && !opened ? <SheetButton variant="secondary" icon="arrow" label={t("hostMessages.queue.skip")} onPress={() => onNext(true)} testID="whatsapp-queue-skip" /> : null}
+      {opened ? null : <SheetButton variant="secondary" icon="arrow" label={t("hostMessages.queue.skip")} onPress={() => onNext(true)} testID="whatsapp-queue-skip" />}
       {leftOut}
     </View>
   );

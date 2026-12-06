@@ -15,8 +15,7 @@ export const hostMessagesEsBO = {
     intro: "Elige el mensaje, revisa el texto y se abre el chat de {{name}} en tu WhatsApp con su enlace personal.",
     invite: "Invitar por WhatsApp",
     remind: "Recordar por WhatsApp",
-    noPhone: "{{name}} no tiene número de WhatsApp. Agrégalo para escribirle desde tu WhatsApp.",
-    addPhone: "Agregar número",
+    noPhone: "{{name}} no tiene un número de WhatsApp en tu lista, así que no hay un chat para abrir.",
     hidden: "Solo quienes administran la celebración pueden escribir a los invitados por WhatsApp.",
     answered: "{{name}} ya respondió. Puedes escribirle igual desde tu WhatsApp."
   },

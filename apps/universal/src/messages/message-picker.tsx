@@ -204,10 +204,20 @@ function PreviewBox({ text, testID }: { readonly text: string; readonly testID: 
   );
 }
 
-/** Flow (b): whether the backend has confirmed the text shown, with a retry when it could not. */
+/**
+ * Flow (b): whether the backend has confirmed the text shown, with a retry when it could not. While it checks, the words say so; the
+ * spinner beside them is decoration and is hidden from screen readers (a `progressbar` without a name is an axe «serious»).
+ */
 function ServerLine({ confirmed, labels, testID }: { readonly confirmed: ServerFlow["confirmed"]; readonly labels: ServerFlow["labels"]; readonly testID: string }): ReactNode {
   const { palette, styles } = useTheme();
-  if (confirmed.status === "loading") return <View style={{ flexDirection: "row", gap: spacing[2], alignItems: "center" }} testID={`${testID}-confirming`}><ActivityIndicator color={palette.primary} /><Text style={[styles.body, { fontSize: typography.fontSize.sm }]}>{labels.checking}</Text></View>;
+  if (confirmed.status === "loading") {
+    return (
+      <View style={{ flexDirection: "row", gap: spacing[2], alignItems: "center" }} testID={`${testID}-confirming`}>
+        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActivityIndicator color={palette.primary} /></View>
+        <Text style={[styles.body, { fontSize: typography.fontSize.sm }]}>{labels.checking}</Text>
+      </View>
+    );
+  }
   if (confirmed.status === "error") {
     return (
       <View style={{ gap: spacing[2] }} testID={`${testID}-confirm-error`}>

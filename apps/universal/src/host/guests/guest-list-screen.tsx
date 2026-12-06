@@ -169,12 +169,15 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
         </View>
       )}
       {empty ? null : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-actions">
+        // One wrapping row whose children are the buttons themselves: a row nested in a wrapping row takes the width of its content and
+        // ran off a phone screen («Recordar a los pendientes» ended at 618 px on a 390 px screen). Each button is held to the row's width, so
+        // a long label wraps inside it instead of passing the page's margin.
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], width: "100%" }} testID="whatsapp-actions">
           {summary && summary.pending > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }} testID="whatsapp-queue-actions">
-              <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.invite")} onPress={() => setQueue("HOST_INVITATION")} testID="whatsapp-queue-invite" />
-              <ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.remind")} onPress={() => setQueue("HOST_REMINDER")} testID="whatsapp-queue-remind" />
-            </View>
+            <>
+              <View style={{ maxWidth: "100%" }}><ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.invite")} onPress={() => setQueue("HOST_INVITATION")} testID="whatsapp-queue-invite" /></View>
+              <View style={{ maxWidth: "100%" }}><ActionButton icon="share" variant="secondary" label={t("hostMessages.queue.remind")} onPress={() => setQueue("HOST_REMINDER")} testID="whatsapp-queue-remind" /></View>
+            </>
           ) : null}
           {/* W6-3 · the host's WhatsApp messages, next to the actions that use them. */}
           <TextAction label={t("hostMessages.messages.entry")} onPress={go(HOST_ROUTES.guestMessages)} testID="guest-messages" />

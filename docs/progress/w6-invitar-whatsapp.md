@@ -30,12 +30,14 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 
 ## Evidencia visual
 
-`docs/progress/evidence/w6-invitar-whatsapp/`: **70 capturas** (deviceScaleFactor 2, `reducedMotion: reduce`), Chromium 1243 de Linux:
-- 390×844 claro y oscuro, es-BO y en-US: detalle, selector, edición, «Abierto en WhatsApp», estado «abierto el …», sin teléfono, no publicada, lista, selector de la cola, «Siguiente», resumen, «Mis mensajes» y editor;
-- invitado → anfitrión en es-BO, en-US y pt-BR, claro y oscuro;
+`docs/progress/evidence/w6-invitar-whatsapp/` (corrida del 06-12 sobre la corrección del VEREDICTO 6bcdfb6): **86 capturas** del arnés (deviceScaleFactor 2, `reducedMotion: reduce`), Chromium 1243 de Linux:
+- 390×844 claro y oscuro, es-BO y en-US: detalle, selector, edición, «Comprobando…» (`picker-checking`, guest-rsvp lento), pestaña bloqueada (`blocked`), «Abierto en WhatsApp», estado «abierto el …», sin teléfono, no publicada, lista, selector de la cola, «Siguiente», resumen, «Mis mensajes», editor, Publicar («Compartir por WhatsApp») y su respaldo;
+- invitado → anfitrión en la app en es-BO, en-US y pt-BR, claro y oscuro;
 - 360×740, 768×1024 y 1280×800 de la lista y de «Mis mensajes» (es-BO, claro y oscuro).
 
-`axe-report.json`: **0 resultados críticos o serios y 0 errores de página** en las 70. Arnés: `apps/universal/test/w6-visual/` (Vite + react-native-web + simulador). Comando: `cd apps/universal && node test/w6-visual/capture.mjs --chromium /opt/pw-browsers/chromium`.
+`axe-report.json`: **0 resultados críticos o serios, 0 errores de página y 0 elementos fuera de la pantalla** en las 86. El arnés usa el mismo reset de página que Expo Router. Arnés: `apps/universal/test/w6-visual/` (Vite + react-native-web + simulador; `&block=1` bloquea las pestañas nuevas, `&slow=1` hace lenta la vista previa). Comando: `cd apps/universal && node test/w6-visual/capture.mjs --chromium /opt/pw-browsers/chromium`.
+
+`web/`: **8 capturas** de la RSVP pública de seo-web (W6-5) sobre el **build de producción** (`next build` exit 0) contra el fixture (`scripts/fixture-api.mjs` + `tests/w6-visual/fixture.mjs`, que publica un teléfono de ejemplo): es-BO, en-US y pt-BR a 390×844 claro y oscuro, y es-BO a 360×740. `web/axe-report.json`: 0 críticos o serios, enlace dentro de la pantalla, 44 px de alto, `target="_blank"`, `rel="noopener noreferrer"` y `referrerpolicy="no-referrer"`. Es un fixture: prueba la presentación, no el backend.
 
 - **Referencias de la puerta visual de macOS:** no se regeneraron (son de macOS y solo se regeneran en macOS). Las pantallas cambiadas que tienen referencia (`host-invitados*`, detalle, publicar, RSVP cerrado) están en los pasos para el Mac.
 - **Movimiento:** sin animación nueva. Las hojas son las de W1 (`OverlayEnter`, respeta «Reducir movimiento»). Foco al volver de WhatsApp en «Siguiente» (probado).
@@ -54,11 +56,31 @@ Fecha de la evidencia: 2026-12-05 (UTC). Node v22.23.5 en la nube (`.nvmrc` pide
 - `apps/universal/src/messages/message-picker.tsx` (W1): prop opcional `server` (decisión 1).
 - `apps/universal/src/host/{routes.ts,screens.ts}` y `apps/universal/src/platform/loading-profiles.ts`: una línea cada uno para registrar `/invitados/mensajes` en la zona perezosa del anfitrión (regla M13; sin eso falla `test/lazy-zones.test.tsx`).
 - `packages/query-hooks/src/guest/index.ts`: dos `export *` de los archivos nuevos.
+- `apps/universal/src/platform/whatsapp.ts` (W1, corrección del 06-12): la función nueva `reserveWhatsapp`, aditiva; `openWhatsapp` no cambia (las pruebas de W1 siguen verdes). Va junto a `openWhatsapp` porque es la misma responsabilidad (la única forma en que la app abre WhatsApp).
 
 ## Hallazgo nuevo
 
-- **W6-8** · No hay ruta para agregar o cambiar el teléfono de un invitado existente: `PATCH /celebrations/{id}/guests/{guestId}` de guest-rsvp 1.16.0 solo acepta `groupId` (`ChangeGuestGroup`). El «Agregar número» del plan no se puede hacer sin un cambio de contrato; el detalle dice el motivo y no ofrece una acción falsa. PF-2 (no ofrecer lo que no ocurre). Se registra en `bugs/catalogo`.
+- **W6-8** · No hay ruta para agregar o cambiar el teléfono de un invitado existente: `PATCH /celebrations/{id}/guests/{guestId}` de guest-rsvp 1.16.0 solo acepta `groupId` (`ChangeGuestGroup`). El «Agregar número» del plan no se puede hacer sin un cambio de contrato. El detalle dice solo el motivo («{nombre} no tiene un número de WhatsApp en tu lista, así que no hay un chat para abrir») y no pide una acción que no existe; la clave `detail.addPhone`, que nadie usaba, se quitó de los tres idiomas. PF-2. Se registra en `bugs/catalogo`.
+
+## Corrección del VEREDICTO 6bcdfb6: NO LISTO (06-12, correctora del integrador)
+
+| Punto | Causa raíz | Cambio | Prueba |
+|---|---|---|---|
+| 1 · la fila de WhatsApp de la lista se salía de la pantalla | Una fila con `flexWrap` dentro de otra fila con `flexWrap`: la interna toma el ancho de su contenido, así que «Recordar a los pendientes» no bajaba de línea (terminaba a 618 px en 390 y en 360). | `guest-list-screen.tsx`: una sola fila que envuelve; cada botón es hijo directo, limitado al ancho de la fila (`maxWidth: 100%`), así una etiqueta larga baja dentro del botón. | El arnés mide ahora, en cada captura, que nada que se pueda tocar quede fuera de la pantalla, y falla si pasa (`offscreen` en `axe-report.json`). Con el código anterior la medición da `whatsapp-queue-remind [367, 618]`; con el nuevo, `[20, 271]` a 360 y a 390. |
+| 1 (nota) · «la lista ya se desbordaba antes de W6» (496 px) | **No es un bug del producto: era el arnés.** `index.html` ponía `body { display: flex }`, y así `#root` crecía hasta la línea más ancha del contenido. La app web real usa el reset de Expo Router (`#root,body,html{height:100%} body{overflow:hidden} #root{display:flex}`, `expo-router/build/static/html.js`), con `body` como bloque. | El arnés usa ahora ese mismo reset. | Con el reset real, a 360 y a 390 ningún elemento pasa el ancho de la pantalla (también con el archivo de la oficial). Se registra en `bugs/catalogo` como W6-9 descartado, con la medición. |
+| 2 · en la web podía marcar «Abierto en WhatsApp» con la ventana bloqueada (PF-2) | `openWhatsapp` se llamaba después de esperar `…/links`; react-native-web abre con `window.open(url, "_blank", "noopener")`, que devuelve `null` siempre, abra o no. Safari solo deja abrir una pestaña en el instante del toque. | `platform/whatsapp.ts` · `reserveWhatsapp()`: en la web reserva una pestaña vacía **en el toque**, antes de cualquier `await`; si el navegador la bloquea (`null`) el resultado es «failed» y se ve el respaldo con el texto; si llega el enlace, corta el `opener` y la manda a `wa.me`; si no hay enlace (problema o nadie a quien escribir), la cierra. iPhone y Android siguen con `Linking.openURL`. Lo usan el selector de un invitado, el inicio de la cola, «Abrir WhatsApp para {nombre}» y «Reintentar». | `w6-whatsapp.test.tsx`: la pestaña se reserva dentro del toque (antes de la respuesta), `opener` en `null`; pestaña bloqueada → respaldo y **nunca** `…/opened` aunque la persona vuelva (detalle y cola); sin enlace → la pestaña se cierra; `w6-whatsapp.native.test.tsx`: en iOS y Android no se reserva ninguna. Capturas `w6-blocked-*`. |
+| 3 · la evidencia era de `701c9fe1` | — | Capturas, axe y salidas de nuevo sobre la cabeza nueva. | Ver «Evidencia visual». |
+| 4 / G · choques con W4, W5 y #297 | — | Orden escrito en el cuerpo del PR (el de la orquestadora): #307 entra después de #305 y #306, hace `git merge` de la oficial, resuelve `message-picker.tsx` conservando las props de W5 y las de W6, y regenera el lock con `generate --ref ab4c7f0b`. | — |
+| A · axe «serious» `aria-progressbar-name` mientras se comprueba el texto | El `ActivityIndicator` de «Comprobando…» era un `progressbar` sin nombre. Las palabras al lado ya lo dicen. | `message-picker.tsx` (`ServerLine`): el indicador queda oculto para los lectores de pantalla (`aria-hidden`, `accessibilityElementsHidden`, `importantForAccessibility`). | Prueba con axe mientras la vista previa carga (`w6-whatsapp.test.tsx`) y escena `w6-picker-checking-*` del arnés con guest-rsvp lento (`&slow=1`). |
+| B · después de un 412 en «Mis mensajes» no se podía volver a guardar | El borrador guardaba la versión de cuando se abrió el editor y nadie la actualizaba. | `messages-screen.tsx`: ante `TEMPLATE_VERSION_MISMATCH` el editor vuelve a leer la lista y toma la versión guardada ahora (nombre, textos y versión). El aviso «Lo cargamos de nuevo: revísalo y vuelve a guardar» ahora es cierto. | La prueba del 412 sigue hasta el segundo «Guardar»: `If-Match` `"1"` y luego `"2"`, y la plantilla queda en la versión 3. |
+| C · el texto pedía una acción que no existe | — | `detail.noPhone` dice solo el motivo en es-BO, en-US y pt-BR; `detail.addPhone` se quitó. | La prueba exige el texto y que no diga «agrega/añade». |
+| D · archivos fuera de §3.2 | — | Se pide otra vez la aceptación en #296, con la lista exacta (incluye `platform/whatsapp.ts`, nuevo en esta corrección). | — |
+| E · faltaban capturas | — | Publicar («Compartir por WhatsApp» y su respaldo) en el arnés; la RSVP de seo-web sobre el **build de producción** (`next build` en 0) contra el fixture. | `w6-publish-*`, `w6-publish-fallback-*` y `web/w6-web-rsvp-guest-to-host-*` (es-BO, en-US, pt-BR; 390 y 360). |
+| F · paso de Safari con bloqueador | — | En «Pasos para Claude en el Mac» del PR. | NOT VERIFIED aquí (no hay Safari en la nube). |
+| No bloqueantes | — | «Terminar» de la hoja informa `opened` como el del resumen; «Saltar» también en el último invitado; mientras se escribe una edición, «Comprobando…» y «Abrir WhatsApp» apagado (antes se veía el texto confirmado anterior y se podía abrir). | Tres pruebas nuevas en la cola y la de axe del selector. |
+
+**Fallan sin la corrección:** con los ocho archivos de código e i18n devueltos a `6bcdfb6`, `w6-whatsapp.test.tsx` + `w6-whatsapp.native.test.tsx` dan `12 failed | 12 passed (24)`.
 
 ## No verificado (pasos para Claude en el Mac, en el PR)
 
-Backend real con W3 (Playwright con Chrome real), iPhone real con WhatsApp, simulador sin WhatsApp, Android, TEST (`GUEST_INVITATION_LINK_KEY`, `PUBLIC_WEB_ORIGIN`) y referencias visuales de macOS.
+Backend real con W3 (Playwright con Chrome real), iPhone real con WhatsApp, simulador sin WhatsApp, Android, Safari (red lenta y bloqueador de ventanas), TEST (`GUEST_INVITATION_LINK_KEY`, `PUBLIC_WEB_ORIGIN`) y referencias visuales de macOS.
