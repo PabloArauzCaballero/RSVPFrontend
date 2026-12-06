@@ -150,6 +150,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     quietTitle: "Quiet hours", quietIntro: "During this window, in your celebration's time, notices wait and arrive when it ends. None are lost.", quietStart: "From", quietEnd: "Until", quietSave: "Save quiet hours", quietDefault: "Use the service's hours", quietCurrent: "Quiet from {{start}} to {{end}}", quietOff: "No quiet hours", quietSourceDefault: "Service hours", quietSourceMine: "Your hours", quietSameHour: "With the same hour in both, there are no quiet hours.", eventsTitle: "Which notices you want", eventsIntro: "The ones you do not change stay on.", event: { celebrationPublished: "My celebration was published", companionRequested: "A guest asks for more companions", giftRequested: "Someone asks to reserve a gift", leadCapReached: "A vendor reached its inquiry cap" }, pushSetup: "Set up notices on this device"
   },
   push: {
+    channelName: "Notices from your celebrations",
     back: "Back to notice preferences",
     title: "Notices on this device", intro: "We tell you when someone confirms or asks for companions. You can turn them off any time in Preferences.",
     enable: "Turn on push notices", registering: "Turning on…", enabled: "This device will receive push notices.", denied: "Notices are blocked. Turn them on in the system settings for this app.", openSettings: "Open settings",

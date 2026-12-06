@@ -94,6 +94,7 @@ export function deliveryProblem(lastError: string): string {
 /** Permission, registration and devices, lifted to the screen: the header owns the one action ("Activar avisos push" or "Abrir ajustes"), the body explains the state. */
 function usePushState(celebrationId: string | undefined) {
   const client = useApiClient();
+  const t = useT();
   const id = celebrationId ?? "";
   const register = useRegisterHostDevice(client, id);
   const devices = useHostDevices(client, id);
@@ -107,7 +108,7 @@ function usePushState(celebrationId: string | undefined) {
     if (!flight.begin()) return;
     setBusy(true);
     try {
-      const result = await enablePush(async (body) => { const device = await register.mutateAsync(body); await rememberDevice(id, device.id); });
+      const result = await enablePush(async (body) => { const device = await register.mutateAsync(body); await rememberDevice(id, device.id); }, t("guests.push.channelName"));
       setOutcome(result);
       setPermission(await currentPermission());
     } finally { setBusy(false); flight.end(); }

@@ -147,6 +147,7 @@ export const guestsEsBO = {
     quietTitle: "Horario de silencio", quietIntro: "Durante este horario, en la hora de tu celebración, los avisos esperan y llegan al terminar. No se pierden.", quietStart: "Desde", quietEnd: "Hasta", quietSave: "Guardar horario", quietDefault: "Usar el horario del servicio", quietCurrent: "Silencio de {{start}} a {{end}}", quietOff: "Sin horario de silencio", quietSourceDefault: "Horario del servicio", quietSourceMine: "Horario tuyo", quietSameHour: "Con la misma hora en los dos, no hay horario de silencio.", eventsTitle: "Qué avisos quieres", eventsIntro: "Los que no cambies siguen activados.", event: { celebrationPublished: "Mi celebración se publicó", companionRequested: "Un invitado pide más acompañantes", giftRequested: "Alguien pide reservar un regalo", leadCapReached: "Un proveedor alcanzó su tope de consultas" }, pushSetup: "Configurar avisos en este dispositivo"
   },
   push: {
+    channelName: "Avisos de tus celebraciones",
     back: "Volver a las preferencias de avisos",
     title: "Avisos en este dispositivo", intro: "Te avisamos cuando alguien confirme o pida acompañantes. Puedes apagarlos cuando quieras en Preferencias.",
     enable: "Activar avisos push", registering: "Activando…", enabled: "Este dispositivo recibirá avisos push.", denied: "Los avisos están bloqueados. Actívalos en los ajustes del sistema para esta app.", openSettings: "Abrir ajustes",

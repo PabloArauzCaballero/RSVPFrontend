@@ -25,7 +25,18 @@ export const ANDROID_LINK_DATA: readonly { readonly pathPrefix?: string; readonl
   { pathPrefix: "/proveedores" }
 ];
 
+/**
+ * Firebase file of the Android app (FCM v1, the channel Expo delivers Android push through). It is NEVER in the repository:
+ * it lives in the EAS environment variable `GOOGLE_SERVICES_JSON` of type file, which EAS Build materialises as a path on the
+ * build machine. Without it (local development, tests, iOS-only work, `expo config`) the field is omitted and the config keeps
+ * working; only an Android build without it would lack FCM. See docs/progress/fcm-android.md.
+ */
+export function resolveGoogleServicesFile(environment: Record<string, string | undefined> = process.env): string | undefined {
+  return environment.GOOGLE_SERVICES_JSON?.trim() || undefined;
+}
+
 const linkDomain = resolveLinkDomain();
+const googleServicesFile = resolveGoogleServicesFile();
 /**
  * Identity of the app in EAS (@pablo28809s-team/rsvp) and in Apple. Neither is secret nor depends on the environment: every
  * EAS command (build, submit, update) reads them from here. The variables exist only to point a fork at another project.
@@ -68,6 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: process.env.EXPO_ANDROID_PACKAGE ?? ANDROID_PACKAGE,
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#111111" },
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     ...(linkDomain ? { intentFilters: [{ action: "VIEW", autoVerify: true, data: ANDROID_LINK_DATA.map((path) => ({ scheme: "https", host: linkDomain, ...path })), category: ["BROWSABLE", "DEFAULT"] }] } : {})
   }
 });
