@@ -51,4 +51,19 @@
 
 ## Archivos fuera de §3.2
 
-Pedidos en FE #296 (comentario 7443255709) y **pendientes de aceptación escrita del integrador**: `apps/universal/src/provider/screens.ts`, `apps/universal/src/platform/loading-profiles.ts`, `apps/universal/src/provider/destinations-screen.tsx` y `apps/universal/test/product-editor.test.tsx`. Si alguno no se acepta, se saca del PR.
+Pedidos en FE #296 (comentario 7443255709). **Aceptados por escrito por el integrador** el 2026-12-06 a las 02:08 UTC (FE #296, comentario [7449716317](https://github.com/PabloArauzCaballero/RSVPFrontend/issues/296#issuecomment-7449716317)), los 4:
+
+1. `apps/universal/src/provider/screens.ts`: la línea que exporta `MessagesScreen`.
+2. `apps/universal/src/platform/loading-profiles.ts`: la entrada `messages` en `PORTAL_LOADING`.
+3. `apps/universal/src/provider/destinations-screen.tsx`: `BusinessTemplateSection` pasa a «Mis mensajes». P5 (#303) también toca este archivo: va primero P5 y, cuando entre, W4 trae la oficial con `git merge` y resuelve.
+4. `apps/universal/test/product-editor.test.tsx`: las aserciones exigen E.164 y se mudan a la pantalla nueva, sin debilitarse.
+
+## Mitigación de W4-8 mientras el BE no lo exponga
+
+El integrador dejó W4-8 como hallazgo abierto que **no bloquea** W4 (mismo comentario). Hasta que provider-catalog diga si el WhatsApp guardado es ilegible:
+
+- El portal ya no crea valores ilegibles: productos y servicios solo envían E.164 validado por `PhoneField` (W4-2), nunca un `wa.me` armado en la app.
+- Los `wa.me` guardados antes de W4 los sigue leyendo el BE con `readWhatsappNumber` (plan §2.8, sin migración), así que `/r` funciona igual para ellos.
+- Si un valor viejo no se puede leer, `/r` responde 404 `DESTINATION_NOT_FOUND` y el BE suma `whatsapp_destination_unreadable_total` (sin datos personales).
+- El proveedor lo corrige volviendo a escribir su número: en el paso «Contacto» del producto o en «Contacto y mensaje» del servicio. Se guarda en E.164 por una acción suya.
+- Falta solo el aviso proactivo «Revisa tu número de WhatsApp» con datos reales: por eso W4-2 sigue PARCIAL en el aviso.
