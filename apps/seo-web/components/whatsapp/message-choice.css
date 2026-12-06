@@ -1,0 +1,41 @@
+/*
+ * W5 · «Escribir por WhatsApp» on the public site (plan WhatsApp 04-12 §2.6 and §2.10). DOne's tokens only: never WhatsApp's brand green.
+ * A <details> disclosure, so without JavaScript it still opens and its link still reaches /r with the provider's default message.
+ */
+.wa-choice { display: grid; gap: .75rem; width: 100%; }
+.wa-choice > summary { list-style: none; width: fit-content; }
+.wa-choice > summary::-webkit-details-marker { display: none; }
+.wa-choice > summary::after { content: ""; width: .5rem; height: .5rem; margin-left: .15rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.15rem) rotate(45deg); }
+.wa-choice[open] > summary::after { transform: translateY(.1rem) rotate(-135deg); }
+.wa-choice__panel { display: grid; gap: .9rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); }
+.wa-choice__group { display: grid; gap: .5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.wa-choice__legend { padding: 0; font-weight: 600; color: var(--text); margin-bottom: .25rem; }
+.wa-choice__heading { margin: .35rem 0 0; font-size: .85rem; font-weight: 600; color: var(--text-muted); }
+.wa-choice__option { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .5rem .85rem; border: 1px solid var(--border); border-radius: var(--radius-button); cursor: pointer; color: var(--text); }
+.wa-choice__option:has(input:checked) { border-color: var(--primary); font-weight: 600; }
+.wa-choice__option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wa-choice__option input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--primary); flex: none; }
+.wa-choice__name { flex: 1; min-width: 0; }
+.wa-choice__badge { font-size: .8rem; font-weight: 500; color: var(--text-muted); }
+.wa-choice__preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.wa-choice__preview-head p { margin: 0; font-weight: 600; }
+.wa-choice__count { font-size: .85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wa-choice__preview { margin: 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface-muted); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-choice__hint { margin: 0; font-size: .85rem; color: var(--text-muted); }
+.wa-choice__actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.wa-choice__actions > * { flex: 1 1 12rem; }
+.wa-choice__actions a, .wa-choice__actions button { width: 100%; min-height: 44px; justify-content: center; }
+.wa-choice__status { margin: 0; font-size: .9rem; }
+.wa-choice__status[data-tone="error"] { color: var(--danger); }
+.wa-choice__status:empty { display: none; }
+.wa-choice__error { margin: 0; color: var(--danger); }
+.wa-choice__hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .wa-choice[open] .wa-choice__panel { animation: wa-choice-in .18s var(--ease-out); }
+}
+@keyframes wa-choice-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* Inside the provider's contact list the disclosure takes the whole row, and the list's own link style (outlined) does not reach its main action. */
+.partner-actions__wide { flex-basis: 100%; }
+.partner-actions .wa-choice__actions a.rsvp-button:not(.rsvp-button--secondary) { background: var(--primary); color: var(--on-primary); border-color: transparent; padding: .5rem 1.25rem; justify-content: center; }
+.partner-actions .wa-choice__actions a.rsvp-button:not(.rsvp-button--secondary):hover { background: color-mix(in srgb, var(--primary) 86%, var(--canvas)); }
+.gift-actions > .wa-choice { flex: 1 1 100%; }

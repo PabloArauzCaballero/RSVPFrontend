@@ -214,6 +214,7 @@ export function useUploadDocument(client: ApiClient, providerId: string) {
 export * from "./directory.js";
 export * from "./marketplace.js";
 export * from "./marketplace-hooks.js";
+export * from "./contact-templates.js";
 export * from "./host-providers.js";
 export * from "./partner.js";
 

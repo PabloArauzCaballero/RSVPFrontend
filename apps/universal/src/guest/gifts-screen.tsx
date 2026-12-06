@@ -5,12 +5,13 @@ import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
 import { Checkbox, Chip, EmptyState, Illustration, Skeleton, Stagger, SuccessNote, useColors } from "@rsvp/ui";
-import { activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
+import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
 import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
 import { clearGiftCredential, readGiftCredential, saveGiftCredential } from "./gift-credential";
-import { partnerRedirectUrl } from "../platform/partner-link";
+import { openPartnerLink, partnerRedirectUrl } from "../platform/partner-link";
+import { ProviderWhatsappPicker, type ProviderWhatsappTarget } from "../messages/provider-contact";
 import { isSafeHttps } from "../platform/safe-https";
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from "./gift-card-parts";
 import { useGuestPurchasePrompt } from "./purchase-prompt";
@@ -53,6 +54,9 @@ export interface GuestGiftsScreenProps {
 
 const SOURCES: readonly GiftSourceFilter[] = ["all", "partner", "other"];
 const SOURCE_LABEL: Readonly<Record<GiftSourceFilter, string>> = { all: "gifts.filters.sourceAll", partner: "gifts.filters.sourcePartner", other: "gifts.filters.sourceOther" };
+
+/** A text of the public celebration content, when it is one. */
+const textOf = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
 
 export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: GuestGiftsScreenProps): ReactNode {
   const styles = useStyles();
@@ -160,13 +164,43 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
       onSettled: () => { inFlight.current = false; }
     });
   };
-  /** The provider buttons: remember the attempt on this device for «¿Compraste?», then leave through the redirector (never a partner URL). */
-  const goToPartner = (item: GiftItem, listingId: string, destination: string, quantity: number): void => {
-    prompt.record({ giftItemId: item.id, destination, units: quantity });
-    const link = celebrationId
-      ? partnerRedirectUrl(listingId, { destination, surface: "GIFT_LIST", celebrationId, celebrationSlug: slug, giftItemId: item.id, ...(item.variantCode ? { variant: item.variantCode } : {}), quantity, locale, ctx: leadCtx, ...(eventTypeCode ? { eventType: eventTypeCode } : {}) })
-      : partnerRedirectUrl(listingId, { destination, surface: "GIFT_LIST", locale });
-    void Linking.openURL(link);
+  /** The redirector link of a provider button (never a partner URL); `template` only for WhatsApp (W5-4). */
+  const partnerLink = (item: GiftItem, listingId: string, destination: string, quantity: number, template?: string): string => (celebrationId
+    ? partnerRedirectUrl(listingId, { destination, surface: "GIFT_LIST", celebrationId, celebrationSlug: slug, giftItemId: item.id, ...(item.variantCode ? { variant: item.variantCode } : {}), quantity, locale, ctx: leadCtx, ...(eventTypeCode ? { eventType: eventTypeCode } : {}), template })
+    : partnerRedirectUrl(listingId, { destination, surface: "GIFT_LIST", locale, template }));
+  // W5-5: the gift whose provider or store link the system refused; the row says so instead of a silence.
+  const [openFailed, setOpenFailed] = useState<string | null>(null);
+  // W5-3: «Pedir por WhatsApp» first shows the provider's messages (or DOne's) and the final text in the guest's language (pt-BR included).
+  const [writing, setWriting] = useState<{ readonly item: GiftItem; readonly listing: ListingSummary | undefined; readonly listingId: string; readonly quantity: number } | null>(null);
+  /** The provider buttons: leave through the redirector and, once the system took the link, remember the attempt on this device for «¿Compraste?». */
+  const goToPartner = (item: GiftItem, listing: ListingSummary | undefined, listingId: string, destination: string, quantity: number): void => {
+    setOpenFailed(null);
+    if (destination === "WHATSAPP") { setWriting({ item, listing, listingId, quantity }); return; }
+    void openPartnerLink(partnerLink(item, listingId, destination, quantity)).then((opened) => {
+      if (opened) prompt.record({ giftItemId: item.id, destination, units: quantity });
+      else setOpenFailed(item.id);
+    });
+  };
+  // Built on every render, so facts that arrive after the tap (the public page, the delivery notes, a fresher ctx) reach the preview and the link.
+  const whatsapp: ProviderWhatsappTarget | null = writing ? (() => {
+    const { item, listing, listingId, quantity } = writing;
+    const page = celebration.data;
+    const price = effectivePrice(item);
+    return {
+      provider: { providerId: listing?.providerId ?? item.providerId ?? "" }, providerName: "", listingId,
+      preview: {
+        offer: { title: listing?.title ?? item.title, priceMinor: price.amountMinor, currency: price.currency }, quantity,
+        celebration: { title: textOf(page?.content?.["title"]), eventDate: textOf(page?.content?.["eventDate"]), timeZone: page?.timeZone, deliveryNotes: list.data?.deliveryNotes }
+      },
+      link: (template) => partnerLink(item, listingId, "WHATSAPP", quantity, template),
+      // The version's name is not public: /r writes it, the preview cannot (documented limit of W5).
+      previewNote: item.variantCode ? t("partner.contactMessage.previewLimit") : undefined
+    };
+  })() : null;
+  /** «Ver en la tienda» of a gift the host added by hand: its https address, opened by the system; a refusal is shown in the row (W5-5). */
+  const goToStore = (item: GiftItem, url: string): void => {
+    setOpenFailed(null);
+    Linking.openURL(url).catch(() => setOpenFailed(item.id));
   };
   /** The answer to «¿Compraste …?»: Sí reserves (the usual form, with the units the guest meant), the others close the card. */
   const answerPrompt = (item: GiftItem, answer: "yes" | "later" | "no"): void => {
@@ -339,11 +373,12 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
               {listingId && state.showProviderButtons ? contact.map((destination) => (
                 <ActionButton key={destination} icon="arrow" variant="secondary"
                   label={t(destination === "WHATSAPP" ? "gifts.card.viaWhatsApp" : "gifts.guest.viaPartner")}
-                  onPress={() => goToPartner(item, listingId, destination, quantity)}
+                  onPress={() => goToPartner(item, listing, listingId, destination, quantity)}
                   testID={`${destination === "WHATSAPP" ? "whatsapp" : "partner"}-${item.id}`} />
               )) : null}
-              {viaOther && state.showProviderButtons ? <ActionButton icon="arrow" variant="secondary" label={t("gifts.card.viaOther")} onPress={() => { void Linking.openURL(viaOther); }} testID={`store-${item.id}`} /> : null}
+              {viaOther && state.showProviderButtons ? <ActionButton icon="arrow" variant="secondary" label={t("gifts.card.viaOther")} onPress={() => goToStore(item, viaOther)} testID={`store-${item.id}`} /> : null}
             </View>
+            {openFailed === item.id ? <Text accessibilityRole="alert" role="alert" style={[styles.body, { color: palette.danger }]} testID={`gift-open-error-${item.id}`}>{t("partner.contactMessage.openFailed")}</Text> : null}
           </View>
         )}
         {contact.length > 0 && state.showProviderButtons && !opened ? <Text style={styles.muted}>{t(onlyItemId ? "gifts.detail.partnerNote" : "gifts.guest.partnerNote")}</Text> : null}
@@ -400,6 +435,8 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
         {onlyItemId && credential ? link(t("gifts.guest.backToRsvp"), rsvpPath, "gifts-back") : null}
         {link(t("gifts.back"), invitationPath, "gifts-invitation")}
       </View> : null}
+      <ProviderWhatsappPicker target={whatsapp} locale={messageLocaleOf(locale)} onClose={() => setWriting(null)}
+        onResult={(result) => { if (result.outcome === "opened" && writing) prompt.record({ giftItemId: writing.item.id, destination: "WHATSAPP", units: writing.quantity }); }} />
       <ConfirmDialog visible={cancelTarget !== null} danger busy={cancel.isPending} title={t(leaving ? "gifts.guest.group.leaveTitle" : "gifts.guest.mine.confirmTitle")} body={cancelTarget ? t(leaving ? (listClosed ? "gifts.guest.group.leaveBodyClosed" : "gifts.guest.group.leaveBody") : (listClosed ? "gifts.guest.mine.confirmBodyClosed" : "gifts.guest.mine.confirmBody"), { title: cancelTarget.item.title }) : ""}
         confirmLabel={cancel.isPending ? t(leaving ? "gifts.guest.group.leaveBusy" : "gifts.guest.mine.cancelling") : t(leaving ? "gifts.guest.group.leaveConfirm" : "gifts.guest.mine.confirm")} cancelLabel={t(leaving ? "gifts.guest.group.leaveKeep" : "gifts.guest.mine.keep")} confirmTestID="cancel-reservation-confirm" cancelTestID="cancel-reservation-keep"
         onCancel={() => { setCancelTarget(null); cancel.reset(); }} onConfirm={confirmCancel}>

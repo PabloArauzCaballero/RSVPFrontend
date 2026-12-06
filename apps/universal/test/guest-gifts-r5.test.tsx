@@ -8,6 +8,7 @@ import { GuestGiftsScreen } from "../src/guest/gifts-screen";
 import { clearGiftCredential, saveGiftCredential } from "../src/guest/gift-credential";
 import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
 import { GUEST, HttpFailure, fakeClient, renderApp, type Handler } from "./support";
+import { W5_PROVIDER_ID, openThroughPicker, w5ProviderRoutes } from "./w5-support";
 
 /**
  * R5 FE · the guest's card in the app: units, coordinated contribution, current price, the provider buttons through /r with their context and
@@ -30,7 +31,9 @@ function show(extra: Readonly<Record<string, Handler>> = {}, locale: "es-BO" | "
     "GET /celebrations/public/ana-luis": () => ({ celebrationId: "c-1", slug: "ana-luis", content: { title: "Ana y Luis" } }),
     "GET /gifts/celebrations/c-1/items": () => ({ items, partnerPriorityEnabled: true, closed }),
     "GET /gifts/celebrations/c-1/my-reservations": () => ({ items: mine }),
-    [`GET /listings/${LISTING}`]: () => ({ id: LISTING, destinationTypes: ["PRODUCT_PAGE", "WHATSAPP"] }),
+    [`GET /listings/${LISTING}`]: () => ({ id: LISTING, providerId: W5_PROVIDER_ID, destinationTypes: ["PRODUCT_PAGE", "WHATSAPP"] }),
+    // W5-3: «Pedir por WhatsApp» first shows the provider's messages; its default is not an offered template, so /r gets no `template`.
+    ...w5ProviderRoutes("vajillas-sol", "Vajillas Sol"),
     [`POST /gifts/celebrations/c-1/items/${ID}/reservations`]: (call) => reserve(call),
     ...extra
   });
@@ -57,7 +60,7 @@ describe("R5 · units", () => {
       expect(r.getByTestId(`gift-units-${ID}`).textContent).toBe("Faltan 8 de 12");
       fireEvent.click(r.getByTestId(`units-${ID}-more`)); fireEvent.click(r.getByTestId(`units-${ID}-more`));
       expect(r.getByTestId(`units-${ID}-value`).textContent).toBe("3 unidades");
-      fireEvent.click(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toEqual({ destination: "WHATSAPP", surface: "GIFT_LIST", celebrationId: "c-1", celebrationSlug: "ana-luis", giftItemId: ID, variant: VARIANT, quantity: "3", locale: "es-BO" });
       fireEvent.click(r.getByRole("button", { name: "Ver en la tienda" }));
       expect(lastLaunch(launch)).toMatchObject({ destination: "PRODUCT_PAGE", quantity: "3" });
@@ -95,7 +98,7 @@ describe("R5 · B-1 · whoever holds units keeps the provider buttons", () => {
       expect(await r.findByText("Reservaste 2 unidades")).toBeTruthy();
       expect(r.queryByTestId(`reserve-${ID}`)).toBeNull();
       expect(r.queryByTestId(`units-${ID}`)).toBeNull();
-      fireEvent.click(r.getByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(r.getByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toMatchObject({ destination: "WHATSAPP", quantity: "2", giftItemId: ID, variant: VARIANT });
       fireEvent.click(r.getByRole("button", { name: "Ver en la tienda" }));
       expect(lastLaunch(launch)).toMatchObject({ destination: "PRODUCT_PAGE", quantity: "2" });
@@ -107,7 +110,7 @@ describe("R5 · B-1 · whoever holds units keeps the provider buttons", () => {
     try {
       items = [gift({ status: "COMMITTED", unitsLeft: 0, viewer: { reservationId: "r-1", role: "SOLE", status: "COMMITTED", units: 1 } })];
       mine = [{ id: "r-1", itemId: ID, celebrationId: "c-1", status: "COMMITTED", units: 1, role: "SOLE", requestedAt: "2026-11-01T00:00:00Z" }]; show();
-      fireEvent.click(await (await row()).findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await (await row()).findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toMatchObject({ quantity: "1" });
     } finally { launch.mockRestore(); }
   });
@@ -149,7 +152,7 @@ describe("R5 · coordinated contribution", () => {
       items = [gift({ groupGiftEnabled: true, status: "PENDING_REVIEW", quantity: 2, unitsLeft: 0, participants: 3, contributors: 2, contributorNames: ["Ana"], viewer: viewer("COORDINATOR", 2) })]; show();
       const r = await row();
       expect(r.getByTestId(`gift-names-${ID}`).textContent).toBe("Se sumaron: Ana");
-      fireEvent.click(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toMatchObject({ quantity: "2", giftItemId: ID });
     } finally { launch.mockRestore(); }
   });
@@ -180,7 +183,7 @@ describe("R5 · «¿Compraste?»", () => {
       const r = await row();
       fireEvent.click(r.getByTestId(`units-${ID}-more`));
       await waitFor(() => expect(secureStoreSnapshot().size).toBe(0));
-      fireEvent.click(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
       await waitFor(() => expect(secureStoreSnapshot().get("rsvp.gift.purchase.v1")).toContain(ID));
       const stored = JSON.parse(secureStoreSnapshot().get("rsvp.gift.purchase.v1") ?? "{}")[ID];
       expect(Object.keys(stored).sort()).toEqual(["at", "destination", "giftItemId", "phase", "units"]);
@@ -202,7 +205,7 @@ describe("R5 · «¿Compraste?»", () => {
     const launch = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     try {
       items = [gift()]; show();
-      fireEvent.click(await (await row()).findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await (await row()).findByRole("button", { name: "Pedir por WhatsApp" }));
       leaveAndReturn();
       fireEvent.click(await screen.findByTestId(`prompt-later-${ID}`));
       expect(screen.queryByTestId(`gift-prompt-${ID}`)).toBeNull();
@@ -297,7 +300,7 @@ describe("R5 · accessibility of the card (structure; contrast and screen reader
       mine = [{ id: "r-1", itemId: ID, celebrationId: "c-1", status: "PENDING_REVIEW", units: 2, role: "SOLE", requestedAt: "2026-11-01T00:00:00Z" }]; show();
       const r = await row();
       expect(await r.findByText("Reservaste 3 unidades")).toBeTruthy();
-      fireEvent.click(r.getByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(r.getByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toMatchObject({ quantity: "3" });
     } finally { launch.mockRestore(); }
   });
@@ -310,7 +313,7 @@ describe("R6b · the type of event travels in the partner link", () => {
       items = [gift({ variantCode: VARIANT })];
       show({ "GET /celebrations/public/ana-luis": () => ({ celebrationId: "c-1", slug: "ana-luis", content: { title: "Ana y Luis" }, eventType: { code: "BABY_SHOWER", name: "Baby shower", hostRoles: [] } }) });
       const r = await row();
-      fireEvent.click(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).toMatchObject({ destination: "WHATSAPP", celebrationId: "c-1", eventType: "BABY_SHOWER" });
     } finally { launch.mockRestore(); }
   });
@@ -321,7 +324,7 @@ describe("R6b · the type of event travels in the partner link", () => {
       items = [gift({ variantCode: VARIANT })];
       show();
       const r = await row();
-      fireEvent.click(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
+      await openThroughPicker(await r.findByRole("button", { name: "Pedir por WhatsApp" }));
       expect(lastLaunch(launch)).not.toHaveProperty("eventType");
       expect(new URL(String(launch.mock.calls.at(-1)?.[0])).pathname).toBe(`/r/${LISTING}`);
     } finally { launch.mockRestore(); }

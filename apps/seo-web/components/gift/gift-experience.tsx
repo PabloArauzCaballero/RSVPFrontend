@@ -5,10 +5,12 @@ import { ApiError, type ApiClient } from '@rsvp/api-client';
 import { createTranslator, formatMinor, type GuestLocale } from '@rsvp/i18n/server';
 import {
   activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, giftListBlocker, guestGiftState, guestVisible, insufficientUnitsLeft, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey,
-  reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, usePurchasePrompt, useReserveGiftItem,
+  reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, leadContextOf, useCelebrationBySlug, useGiftList, useMyGiftReservations, usePublicListing, usePurchasePrompt, useReserveGiftItem,
   type GiftFilters, type GiftItem, type GiftItemList, type GiftReservation, type GiftSourceFilter, type ListingSummary
 } from '@rsvp/query-hooks';
 import { PartnerLink } from '@rsvp/ui-web';
+import type { PublicCelebrationView } from '@rsvp/celebration-theme/model';
+import { MessageChoice } from '../whatsapp/message-choice';
 import { personalLinkPath } from '@rsvp/auth';
 import { createGuestClient } from '../../lib/guest-client';
 import { clearGuestCredential, readGuestCredential } from '../../lib/guest-credential';
@@ -63,6 +65,9 @@ function GiftWithListing({ client, item, render }: {
   return render(item, listing.isError ? undefined : listing.data);
 }
 
+/** A text of the public celebration content, when it is one. */
+const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value : undefined);
+
 /** An `https` URL without credentials: the only kind of host-typed store link the page opens. */
 function isSafeHttps(value: string): boolean {
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; } catch { return false; }
@@ -93,6 +98,8 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
   // R6a: this list is read with the guest's link credential (auth:false), and Gift List answers leadContext null to a guest, so
   // today no ctx is added here. It is wired so a member read (host list, once it shows partner links) uses the same link builder.
   const leadCtx = leadContextOf(list.data);
+  // W5-3: the public facts /r writes into the WhatsApp message ({celebracion}, {fecha} in the celebration's zone), for the preview.
+  const page = useCelebrationBySlug<PublicCelebrationView>(client, slug).data;
   const reserve = useReserveGiftItem(client, celebrationId, credential ?? null);
   // D-3 · the guest's own reservations (needs the link credential): after a reload the row still offers to cancel.
   const mineQuery = useMyGiftReservations(client, ready ? celebrationId : undefined, credential ?? null);
@@ -331,10 +338,19 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
             {state.chooseUnits ? <UnitsStepper id={`units-${item.id}`} value={chosen} max={state.unitsLeft} title={item.title} t={t} onChange={(next) => setUnits((current) => ({ ...current, [item.id]: clampUnits(next, state.unitsLeft) }))} /> : null}
             <div className="gift-actions">
               {state.canReserve && !listClosed ? <button type="button" className="rsvp-button" onClick={() => open(item)} aria-label={t(state.group ? (state.hasCoordinator ? 'gifts.guest.group.joinFor' : 'gifts.guest.group.startFor') : 'gifts.guest.reserveFor', { title: item.title })} data-testid={`reserve-${item.id}`}>{state.group ? t(state.hasCoordinator ? 'gifts.guest.group.join' : 'gifts.guest.group.start') : t('gifts.guest.reserve')}</button> : null}
-              {listingId && state.showProviderButtons ? contact.map((destination) => (
+              {listingId && state.showProviderButtons ? contact.map((destination) => destination === 'WHATSAPP' ? (
+                // W5-3: the provider's messages (or DOne's) and the final text in the guest's language, pt-BR included, before /r opens WhatsApp.
+                <MessageChoice key={destination} client={client} locale={locale} provider={{ providerId: listing?.providerId ?? item.providerId ?? '' }} listingId={listingId} label={t('gifts.card.viaWhatsApp')} testId={`gift-whatsapp-${item.id}`}
+                  preview={{ providerName: '', offer: { title: listing?.title ?? item.title, priceMinor: price.amountMinor, currency: price.currency }, quantity,
+                    celebration: { title: textOf(page?.content?.['title']) ?? celebrationTitle, eventDate: textOf(page?.content?.['eventDate']), timeZone: page?.timeZone, deliveryNotes: list.data?.deliveryNotes } }}
+                  // The version's name is not public: /r writes it, the preview cannot (documented limit of W5).
+                  previewNote={item.variantCode ? t('partner.contactMessage.previewLimit') : undefined}
+                  link={{ listingId, destination: 'WHATSAPP', surface: 'GIFT_LIST', celebrationId, celebrationSlug: slug, giftItemId: item.id, ...(item.variantCode ? { variant: item.variantCode } : {}), quantity, locale, ctx: leadCtx, ...(eventType ? { eventType } : {}) }}
+                  onFollow={() => prompt.record({ giftItemId: item.id, destination, units: quantity })} />
+              ) : (
                 <PartnerLink key={destination} listingId={listingId} destination={destination} surface="GIFT_LIST" celebrationId={celebrationId} celebrationSlug={slug} giftItemId={item.id} {...(item.variantCode ? { variant: item.variantCode } : {})} quantity={quantity} locale={locale} ctx={leadCtx} {...(eventType ? { eventType } : {})} disclaimer={false} className="gift-partner-link"
                   onFollow={() => prompt.record({ giftItemId: item.id, destination, units: quantity })}>
-                  {t(destination === 'WHATSAPP' ? 'gifts.card.viaWhatsApp' : 'gifts.guest.viaPartner')}
+                  {t('gifts.guest.viaPartner')}
                 </PartnerLink>
               )) : null}
               {viaOther && state.showProviderButtons ? <a className="rsvp-button rsvp-button--secondary" href={viaOther} rel="nofollow noopener noreferrer ugc" target="_blank">{t('gifts.card.viaOther')}</a> : null}

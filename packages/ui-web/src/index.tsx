@@ -55,6 +55,8 @@ export type ButtonProps = PropsWithChildren<{
 /** An event type code (WEDDING, BABY_SHOWER): the same shape the redirector accepts; anything else is not sent. */
 const EVENT_TYPE_SHAPE = /^[A-Z][A-Z0-9_]{1,59}$/;
 const LISTING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** W5-4 (provider-catalog 3.19.0): `template` of /r, `done:<library id>` or `own:<uuid>` (at most 120 characters). Anything else is not sent. */
+const TEMPLATE_REF = /^(?:done:[a-z0-9.]{1,115}|own:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 export type PartnerDestination = 'OFFICIAL_SITE' | 'LANDING' | 'WHATSAPP' | 'PHONE' | 'EMAIL' | 'INSTAGRAM' | 'PRODUCT_PAGE';
 /**
  * Surface of a click. `PREVIEW` (the provider portal or moderation previewing a page): per provider-catalog 3.8.0 the click is recorded as an
@@ -83,7 +85,12 @@ export interface PartnerGiftContext {
 export type PartnerLinkContext =
   | ({ celebrationId: string; ctx?: string | null } & PartnerGiftContext)
   | { celebrationId?: undefined; ctx?: undefined };
-export type PartnerRedirectOptions = { destination?: PartnerDestination; surface?: PartnerSurface; /** es-BO or en-US: the language of the provider's template. */ locale?: string } & PartnerLinkContext;
+/**
+ * W5-4: the message the visitor picked before WhatsApp opens. `template` picks among texts the provider or DOne stored (it never carries text);
+ * `messageCase` is only `PROVIDER_INBOUND_GENERAL`, from the microsite or the card (no specific offer). Neither carries the visitor's data (PF-1).
+ */
+export interface PartnerMessageChoice { template?: string | null; messageCase?: 'PROVIDER_INBOUND_GENERAL' }
+export type PartnerRedirectOptions = { destination?: PartnerDestination; surface?: PartnerSurface; /** es-BO, en-US or pt-BR (3.19.0): the language of the provider's template. */ locale?: string } & PartnerMessageChoice & PartnerLinkContext;
 
 /**
  * The only way to point at a partner: the redirector `/r/{listingId}`, which records the lead and answers 302. Never the partner URL.
@@ -105,6 +112,9 @@ export function partnerRedirectHref(listingId: string, options: PartnerRedirectO
     if (options.eventType && EVENT_TYPE_SHAPE.test(options.eventType)) query.set('eventType', options.eventType);
   }
   if (options.locale) query.set('locale', options.locale);
+  // W5-4: a malformed reference is not sent, so the provider's default applies and the redirect still lands.
+  if (options.template && TEMPLATE_REF.test(options.template)) query.set('template', options.template);
+  if (options.messageCase === 'PROVIDER_INBOUND_GENERAL') query.set('messageCase', options.messageCase);
   // R6a: the member's signed lead context (opaque, ~5 min).
   if (options.ctx) query.set('ctx', options.ctx);
   const text = query.toString();
@@ -124,9 +134,13 @@ export function partnerRedirectHref(listingId: string, options: PartnerRedirectO
  *  2. Safari fires no `click` for a middle-click on a link (it opens the `href` directly), so there the new tab carries no `ctx`.
  *  3. Before hydration the handlers do not exist: a click then follows the plain `href` and carries no `ctx`.
  */
-export function PartnerLink({ listingId, children, className, disclaimer = true, onFollow, ...link }: PropsWithChildren<{ listingId: string; className?: string; disclaimer?: boolean; /** R5: called when the visitor follows the link (click, Enter or middle click), before leaving: the gift list records the attempt for «¿Lo compraste?». */ onFollow?: () => void } & PartnerRedirectOptions>) {
+export function PartnerLink({ listingId, children, className, disclaimer = true, onFollow, accessibleName, hint, ...link }: PropsWithChildren<{ listingId: string; className?: string; disclaimer?: boolean; /** R5: called when the visitor follows the link (click, Enter or middle click), before leaving: the gift list records the attempt for «¿Lo compraste?». */ onFollow?: () => void;
+  /** W5: a fuller name for screen readers than the visible words («Abrir WhatsApp para escribir a {nombre}»). */ accessibleName?: string;
+  /** W5: where the link goes («Sale de DOne»), read after the name (aria-describedby), never shown. */ hint?: string } & PartnerRedirectOptions>) {
   const t = useStrings();
   const id = useId();
+  const hintId = `${id}-hint`;
+  const describedBy = [disclaimer ? id : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined;
   const href = partnerRedirectHref(listingId, { ...link, ctx: undefined });
   const bearer = link.ctx ? partnerRedirectHref(listingId, link) : null;
   return (
@@ -134,7 +148,8 @@ export function PartnerLink({ listingId, children, className, disclaimer = true,
       <a
         href={href}
         rel="sponsored nofollow noopener"
-        aria-describedby={disclaimer ? id : undefined}
+        aria-describedby={describedBy}
+        aria-label={accessibleName}
         className={cn(buttonVariants({ variant: 'secondary' }), className)}
         onClick={bearer || onFollow ? (event) => {
           if (event.defaultPrevented || event.altKey || event.button !== 0) return;
@@ -153,6 +168,7 @@ export function PartnerLink({ listingId, children, className, disclaimer = true,
         } : undefined}
       >{children}</a>
       {disclaimer ? <span id={id} className="text-xs text-text-muted">{t.partnerDisclaimer}</span> : null}
+      {hint ? <span id={hintId} hidden>{hint}</span> : null}
     </span>
   );
 }
