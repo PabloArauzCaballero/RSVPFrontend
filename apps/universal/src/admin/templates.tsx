@@ -13,6 +13,7 @@ import { AdminErrorNotice, AdminListError, Stack } from "./shared";
 import { AdminScreen, useHeaderSlot } from "./admin-screen";
 import { SECTION_IDS } from "./event-types";
 import { useSingleMutation } from "../platform/single-flight";
+import { focusField } from "../platform/focus-field";
 
 /** E3 · Templates as rows: create, edit, publish and archive, with a live preview of the theme. */
 
@@ -182,9 +183,8 @@ function Editor({ template, onSaved }: { readonly template: Template | undefined
       // VoiceOver and TalkBack do not read a notice that appears (`role="alert"` is the web's): say it on every press, as the guest gift list does.
       AccessibilityInfo.announceForAccessibility(invalidMessage);
       const field = colourRefs.current[first];
-      field?.focus();
-      // On the web a field just above the fixed «Guardar» bar counts as visible and the browser does not scroll: centre it explicitly.
-      (field as unknown as { scrollIntoView?: (options: ScrollIntoViewOptions) => void } | null | undefined)?.scrollIntoView?.({ block: "center" });
+      // On the web a field just above the fixed «Guardar» bar counts as visible and the browser does not scroll: `focusField` centres it.
+      focusField(field);
       return;
     }
     setBlocked(false);

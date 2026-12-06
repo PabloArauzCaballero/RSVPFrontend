@@ -40,7 +40,9 @@ const STATES = [
 const SERVICE_ID = "5e0f2d3d-0000-4000-8000-0000000000aa";
 const STATES_W48 = [
   { name: "ofertas-whatsapp-ilegible", view: "services-unreadable", ready: tid(`listing-whatsapp-unreadable-${SERVICE_ID}-fix`) },
-  { name: "servicio-corregir-numero", view: "services-unreadable", steps: [tid(`listing-whatsapp-unreadable-${SERVICE_ID}-fix`)], ready: tid(`service-whatsapp-unreadable-${SERVICE_ID}`) },
+  // `focused`: the capture keeps the scroll the app left (no scrollIntoViewIfNeeded) and fails unless the WhatsApp field has the focus and is
+  // not covered (the hit test at its centre lands on the field itself, not on the «Nueva oferta» bar fixed at the bottom edge).
+  { name: "servicio-corregir-numero", view: "services-unreadable", steps: [tid(`listing-whatsapp-unreadable-${SERVICE_ID}-fix`)], ready: tid(`service-whatsapp-${SERVICE_ID}`), focused: true },
   { name: "producto-resumen-whatsapp-ilegible", view: "product-unreadable", ready: tid("summary-whatsapp-unreadable-fix") },
   { name: "producto-contacto-whatsapp-ilegible", view: "product-contact-unreadable", ready: tid("product-whatsapp") }
 ];
@@ -77,7 +79,18 @@ try {
     for (const [selector, value] of state.fill ?? []) await page.locator(selector).first().fill(value);
     for (const step of state.after ?? []) { await page.locator(step).first().click(); await page.waitForTimeout(150); }
     await page.locator(state.ready).first().waitFor({ timeout: 15000 });
-    if (!state.dialog) await page.locator(state.ready).first().scrollIntoViewIfNeeded();
+    if (state.focused) {
+      await page.waitForFunction((selector) => document.activeElement === document.querySelector(selector), state.ready, { timeout: 15000 }).catch(() => errors.push(`focus: ${state.ready} does not have the focus`));
+      await page.waitForTimeout(300);
+      const seen = await page.evaluate((selector) => {
+        const field = document.querySelector(selector);
+        if (!field) return "missing";
+        const box = field.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return hit === field || field.contains(hit) ? "visible" : `covered by ${hit ? hit.outerHTML.slice(0, 80) : "nothing (off screen)"}`;
+      }, state.ready);
+      if (seen !== "visible") errors.push(`focus: ${state.ready} is ${seen}`);
+    } else if (!state.dialog) await page.locator(state.ready).first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     const name = `${set}-${state.name}${suffix}-${locale}-${scheme}-${width}x${height}.png`;
     await page.screenshot({ path: `${out}${name}` });

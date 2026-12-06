@@ -4,7 +4,7 @@ import type { ProviderCatalogComponents } from "@rsvp/contracts";
 import { createTranslator } from "@rsvp/i18n/server";
 import { ServicesScreen } from "../src/provider/services-screen";
 import { ProductEditorScreen } from "../src/provider/product-editor/product-editor-screen";
-import { whatsappNeedsFix } from "../src/provider/whatsapp-unreadable-notice";
+import { whatsappFixable, whatsappNeedsFix } from "../src/provider/whatsapp-unreadable-notice";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
 import { resetRouter, routerCalls, setSearchParams } from "./stubs/expo-router";
@@ -50,8 +50,14 @@ const base = (listings: () => readonly Listing[], extra: Record<string, Handler>
   ...extra
 });
 
-beforeEach(async () => { resetSecureStore(); resetRouter(); await writeLocal("rsvp.provider.u-host", PID); });
-afterEach(() => { cleanup(); });
+// jsdom has no layout, so `scrollIntoView` does not exist: record who asks to be scrolled into view, and how.
+let scrolled: { node: Element; options: unknown }[] = [];
+beforeEach(async () => {
+  resetSecureStore(); resetRouter(); await writeLocal("rsvp.provider.u-host", PID);
+  scrolled = [];
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, writable: true, value(this: Element, options: unknown) { scrolled.push({ node: this, options }); } });
+});
+afterEach(() => { cleanup(); delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView; });
 
 describe("W4-8 · whatsappNeedsFix", () => {
   it("warns only on an explicit false: absent (no WhatsApp, or a catalog before 3.20.0) and true never warn", () => {
@@ -59,6 +65,22 @@ describe("W4-8 · whatsappNeedsFix", () => {
     expect(whatsappNeedsFix({ whatsappReadable: true })).toBe(false);
     expect(whatsappNeedsFix({})).toBe(false);
     expect(whatsappNeedsFix(undefined)).toBe(false);
+  });
+
+  it("whatsappFixable is THE rule of every place that warns: unreadable AND fixable from the portal (an administrator's hide still can be fixed)", () => {
+    expect(whatsappFixable({ type: "SERVICE", completeness: null, whatsappReadable: false })).toBe(true);
+    expect(whatsappFixable({ type: "PRODUCT", completeness: "COMPLETE", whatsappReadable: false })).toBe(true);
+    expect(whatsappFixable({ type: "PRODUCT", completeness: "INCOMPLETE", whatsappReadable: false })).toBe(true);
+    // R8b: the owner still edits the sheet (PATCH accepted, HIDDEN_BY_ADMIN survives the edit) and «show» brings the button back.
+    expect(whatsappFixable({ type: "PRODUCT", completeness: "HIDDEN_BY_ADMIN", whatsappReadable: false })).toBe(true);
+    // Nothing the portal can edit: hidden by the platform (R1), own catalog without a sheet, a product with no sheet at all.
+    expect(whatsappFixable({ type: "SERVICE", completeness: null, hiddenReason: "CATEGORY_TYPE_MISMATCH", whatsappReadable: false })).toBe(false);
+    expect(whatsappFixable({ type: "PRODUCT", completeness: "INCOMPLETE", incompleteReason: "OWN_CATALOG_NO_SHEET", whatsappReadable: false })).toBe(false);
+    expect(whatsappFixable({ type: "PRODUCT", completeness: null, whatsappReadable: false })).toBe(false);
+    // And never without an explicit false.
+    expect(whatsappFixable({ type: "PRODUCT", completeness: "HIDDEN_BY_ADMIN", whatsappReadable: true })).toBe(false);
+    expect(whatsappFixable({ type: "SERVICE", completeness: null })).toBe(false);
+    expect(whatsappFixable(undefined)).toBe(false);
   });
 
   it("has its words in es-BO, en-US and pt-BR (never the fallback key)", () => {
@@ -112,6 +134,8 @@ describe("W4-8 · Ofertas: «Revisa tu número de WhatsApp»", () => {
     expect(screen.queryByTestId(`listing-whatsapp-unreadable-${SVC}`)).toBeNull();
     const input = within(editor).getByLabelText("WhatsApp");
     await waitFor(() => expect(document.activeElement).toBe(input));
+    // Below 960 px the «Nueva oferta» bar is fixed at the bottom edge and `focus()` alone leaves the field behind it: it is centred too.
+    await waitFor(() => expect(scrolled).toContainEqual({ node: input, options: { block: "center" } }));
     fireEvent.change(input, { target: { value: "70012345" } });
     fireEvent.click(within(editor).getByTestId(`service-contact-save-${SVC}`));
     expect(await within(editor).findByText("Contacto y mensaje guardados.")).toBeTruthy();
@@ -122,6 +146,19 @@ describe("W4-8 · Ofertas: «Revisa tu número de WhatsApp»", () => {
     await waitFor(() => expect(within(editor).queryByRole("status", { name: "Revisa tu número de WhatsApp" })).toBeNull());
     fireEvent.click(screen.getByTestId(`listing-contact-${SVC}`));
     await waitFor(() => expect(screen.queryByTestId(`listing-whatsapp-unreadable-${SVC}`)).toBeNull());
+  });
+
+  it("the same rule as the sheet: a product hidden by an administrator warns (its owner can fix it), one hidden by the platform does not", async () => {
+    const adminHidden: Listing = { id: PRD, providerId: PID, type: "PRODUCT", category: "TABLEWARE", city: "la-paz", title: "Juego de 6 copas", published: false, destinations: ["WHATSAPP"], version: 3, completeness: "HIDDEN_BY_ADMIN", missing: [], whatsappReadable: false };
+    const platformHidden = service(OLD, "Arreglos florales", { published: false, hiddenReason: "CATEGORY_TYPE_MISMATCH", whatsappReadable: false });
+    const { client } = fakeClient(base(() => [adminHidden, platformHidden]));
+    renderApp(<ServicesScreen />, client, HOST);
+    const notice = await screen.findByTestId(`listing-whatsapp-unreadable-${PRD}`);
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(screen.getByTestId(`listing-hidden-${OLD}`)).toBeTruthy();
+    expect(screen.queryByTestId(`listing-whatsapp-unreadable-${OLD}`)).toBeNull();
+    fireEvent.click(within(notice).getByRole("button", { name: "Volver a escribir el número de WhatsApp de «Juego de 6 copas»" }));
+    expect(routerCalls).toContainEqual({ method: "push", target: `/portal/productos/${PRD}?paso=contacto` });
   });
 
   it("a product's warning opens the «Contacto» step of its sheet", async () => {
@@ -145,6 +182,39 @@ describe("W4-8 · ficha del producto", () => {
     const inStep = await screen.findByTestId("contact-whatsapp-unreadable");
     expect(inStep.textContent).toContain("en el campo de WhatsApp de abajo");
     expect(screen.getByTestId("product-whatsapp")).toBeTruthy();
+  });
+
+  it("the same rule as the row: a sheet hidden by an administrator still warns in the summary and the step, beside the hidden notice", async () => {
+    const hidden = { ...SHEET, published: false, completeness: "HIDDEN_BY_ADMIN", adminHiddenReason: "Fotos de otra tienda" } as Sheet;
+    setSearchParams({ lid: PRD, paso: "resumen" });
+    const { client } = fakeClient(base(() => [], { [`GET /providers/${PID}/listings/${PRD}`]: () => hidden }));
+    renderApp(<ProductEditorScreen />, client, HOST);
+    const notice = await screen.findByTestId("summary-whatsapp-unreadable");
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(screen.getByText(/Fotos de otra tienda/)).toBeTruthy();
+    fireEvent.click(within(notice).getByRole("button", { name: "Volver a escribir el número" }));
+    expect(await screen.findByTestId("contact-whatsapp-unreadable")).toBeTruthy();
+  });
+
+  it("«Guardar y seguir» in «Contacto» sends the number; the sheet the PATCH answers (true) replaces the cached one and the summary stops warning", async () => {
+    setSearchParams({ lid: PRD, paso: "contacto" });
+    // The GET keeps answering the old sheet: only the PATCH response (cached by `setQueryData`) can take the warning away.
+    const { client, calls } = fakeClient(base(() => [], {
+      [`GET /providers/${PID}/listings/${PRD}`]: () => SHEET,
+      [`PATCH /providers/${PID}/listings/${PRD}`]: () => ({ ...SHEET, version: 4, whatsappReadable: true })
+    }));
+    renderApp(<ProductEditorScreen />, client, HOST);
+    expect(await screen.findByTestId("contact-whatsapp-unreadable")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("WhatsApp para pedidos"), { target: { value: "70012345" } });
+    fireEvent.click(screen.getByTestId("step-next"));
+    await waitFor(() => expect(routerCalls).toContainEqual({ method: "setParams", target: { paso: "resumen" } }));
+    const patch = calls.find((call) => call.method === "PATCH");
+    expect(patch?.headers.get("if-match")).toBe("\"3\"");
+    expect(patch?.body).toMatchObject({ destinations: { WHATSAPP: "+59170012345" } });
+    expect(await screen.findByTestId("summary-published")).toBeTruthy();
+    expect(screen.queryByTestId("summary-whatsapp-unreadable")).toBeNull();
+    expect(screen.queryByRole("status", { name: "Revisa tu número de WhatsApp" })).toBeNull();
+    expect(calls.filter((call) => call.method === "GET" && call.path.endsWith(`/listings/${PRD}`))).toHaveLength(1);
   });
 
   it("a sheet from a catalog before 3.20.0 (no field) shows no warning in the summary or the step", async () => {

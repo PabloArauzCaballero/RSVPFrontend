@@ -22,8 +22,9 @@ import { SheetErrorNotice } from "./product-editor/sheet-errors";
 import { PhotoUploader } from "./product-editor/photo-uploader";
 import type { AppLocale } from "@rsvp/i18n/server";
 import { PhoneField } from "../platform/phone-field";
+import { focusField } from "../platform/focus-field";
 import { keptLocales, whatsappDestination } from "./product-editor/model";
-import { WhatsappUnreadableNotice, whatsappNeedsFix } from "./whatsapp-unreadable-notice";
+import { WhatsappUnreadableNotice, whatsappFixable } from "./whatsapp-unreadable-notice";
 import { inboundFallback, templateBases, unknownVariables, WhatsappTemplateField } from "./product-editor/whatsapp-template-field";
 
 const MAX_TITLE = 120;
@@ -103,7 +104,8 @@ function ServiceContactEditor({ provider, listing, focusWhatsapp = false }: { re
   const [errors, setErrors] = useState<readonly string[]>([]);
   const whatsappInput = useRef<TextInput>(null);
   const loaded = sheet.isSuccess;
-  useEffect(() => { if (focusWhatsapp && loaded) whatsappInput.current?.focus(); }, [focusWhatsapp, loaded]);
+  // `focusField` also centres it: below 960 px the field would otherwise stay behind the «Nueva oferta» bar fixed at the bottom edge.
+  useEffect(() => { if (focusWhatsapp && loaded) focusField(whatsappInput.current); }, [focusWhatsapp, loaded]);
   if (sheet.isPending) return <RowsSkeleton count={2} minHeight={64} trailing={false} />;
   if (sheet.isError) return <ErrorNotice error={sheet.error} onRetry={() => { void sheet.refetch(); }} />;
   const stored = ((sheet.data.whatsappTemplate ?? {}) as Readonly<Partial<Record<string, string>>>)["es-BO"] ?? "";
@@ -138,7 +140,7 @@ function ServiceContactEditor({ provider, listing, focusWhatsapp = false }: { re
     <View style={{ gap: spacing[3] }} testID={`service-contact-${listing.id}`}>
       <Text style={styles.body}>{t("providerMessages.service.contactIntro")}</Text>
       {/* W4-8: the sheet is the owner's fresh read of the offer; the PATCH below answers with `true` and the notice goes away. */}
-      {whatsappNeedsFix(sheet.data) ? <WhatsappUnreadableNotice testID={`service-whatsapp-unreadable-${listing.id}`} /> : null}
+      {whatsappFixable(sheet.data) ? <WhatsappUnreadableNotice testID={`service-whatsapp-unreadable-${listing.id}`} /> : null}
       {saved.length ? <Text style={styles.muted} testID={`service-contact-saved-${listing.id}`}>{t("providerMessages.service.savedContacts", { list: saved.map((destination) => t(`portal.destinations.destination.${destination}`)).join(" · ") })} {t("providerMessages.service.replaceNote")}</Text> : null}
       <PhoneField label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={(value) => change(() => setWhatsapp(value))} help={t("providerMessages.phone.stored")} editable={!patch.isPending} own inputRef={whatsappInput} testID={`service-whatsapp-${listing.id}`} />
       <Field label={t("providerMessages.service.site")} value={site} onChange={(value) => change(() => setSite(value))} keyboardType="url" editable={!patch.isPending} testID={`service-site-${listing.id}`} />
@@ -203,9 +205,10 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
       <View style={{ gap: spacing[3], paddingTop: spacing[3], borderTopWidth: 1, borderTopColor: palette.border }} testID={`delivery-${listing.id}`}>
         {terms ? <><Text style={styles.muted}>{terms}</Text>{f?.conditions ? <Text style={styles.body}>{f.conditions}</Text> : null}</> : listing.published ? <Notice kind="error">{t("portal.delivery.missing")}</Notice> : null}
       </View>
-      {/* W4-8: the stored WhatsApp cannot be read (the customer's button answers 404). Shown where it can be fixed: a service's contact editor
-          (which then shows its own notice beside the field) or the product sheet's «Contacto» step. */}
-      {!hidden && whatsappNeedsFix(listing) && !contactOpen && (listing.type === "SERVICE" || (sheet && !noSheet)) ? (
+      {/* W4-8: the stored WhatsApp cannot be read (the customer's button answers 404) and the owner can fix it (`whatsappFixable`, the one
+          rule shared with the product sheet). The fix opens a service's contact editor (which then shows its own notice beside the field)
+          or the product sheet's «Contacto» step. */}
+      {whatsappFixable(listing) && !contactOpen ? (
         <WhatsappUnreadableNotice offerTitle={listing.title} testID={`listing-whatsapp-unreadable-${listing.id}`}
           onFix={() => { if (listing.type === "SERVICE") { setFixing(true); setContactOpen(true); } else router.push(productHref(listing.id, "contact") as Href); }} />
       ) : null}

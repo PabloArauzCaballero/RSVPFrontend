@@ -4,10 +4,37 @@ import { useT } from "../platform/providers";
 import { ActionButton, Notice, useStyles } from "../host/ui";
 
 /**
- * W4-8 (provider-catalog 3.20.0) · Whether the owner must enter an offer's WhatsApp again. Only an explicit `false` warns: the catalog leaves
- * the field out when the offer stores no WhatsApp, and a catalog older than 3.20.0 never sends it, so an absent field is never a problem.
+ * W4-8 (provider-catalog 3.20.0) · Whether the stored WhatsApp cannot be read. Only an explicit `false` counts: the catalog leaves the field
+ * out when the offer stores no WhatsApp, and a catalog older than 3.20.0 never sends it, so an absent field is never a problem.
  */
 export const whatsappNeedsFix = (offer: { readonly whatsappReadable?: boolean | undefined } | undefined): boolean => offer?.whatsappReadable === false;
+
+/** What `whatsappFixable` reads of an offer: the owner's row (`OwnListing`) or its sheet (`ProductSheet`, a superset of `Listing`). */
+export interface WhatsappFixSubject {
+  readonly whatsappReadable?: boolean | undefined;
+  readonly type?: string;
+  readonly hiddenReason?: string | null | undefined;
+  readonly incompleteReason?: string | undefined;
+  readonly completeness?: string | null | undefined;
+}
+
+/**
+ * W4-8 · THE rule for showing «Revisa tu número de WhatsApp», used by every place that shows it (the row in Ofertas, the service's
+ * «Contacto y mensaje», and the product sheet's summary and «Contacto» step): the number cannot be read AND the owner can fix it from
+ * the portal, because the warning is only useful when its fix is at hand.
+ * - Hidden by the platform (`hiddenReason`, R1 CATEGORY_TYPE_MISMATCH): the portal offers no editor (the provider creates it again), so no.
+ * - A product of the own gift catalog without a sheet (`OWN_CATALOG_NO_SHEET`), or a product without completeness (no sheet): PATCH
+ *   answers 409 LISTING_NOT_EDITABLE and the portal has no «Contacto» step for it, so no.
+ * - Hidden by an administrator (`HIDDEN_BY_ADMIN`, R8b): YES. The owner still edits the sheet (the PATCH is accepted and «HIDDEN_BY_ADMIN
+ *   survives the edit», provider-catalog 3.20.0), and showing the product again restores its publication: if the number stayed unreadable,
+ *   its WhatsApp button would answer 404 the moment it is back. Fixing it now is the action the owner can take.
+ */
+export const whatsappFixable = (offer: WhatsappFixSubject | undefined): boolean => {
+  if (!offer || !whatsappNeedsFix(offer)) return false;
+  if (offer.hiddenReason) return false;
+  if (offer.type === "PRODUCT" && (offer.incompleteReason === "OWN_CATALOG_NO_SHEET" || offer.completeness === undefined || offer.completeness === null)) return false;
+  return true;
+};
 
 /**
  * «Revisa tu número de WhatsApp»: the stored number cannot be read, so the offer's WhatsApp button does not open the chat (`/r` answers 404).
