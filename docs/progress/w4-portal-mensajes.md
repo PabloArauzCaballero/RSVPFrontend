@@ -46,7 +46,7 @@
 
 ## Hallazgos nuevos
 
-- **W4-8** (PF-6, PF-2): el contrato no expone si el WhatsApp guardado de una oferta es ilegible (`ProductSheet`/`OwnListing` devuelven solo el nombre del destino; `/r` responde 404 y suma `whatsapp_destination_unreadable_total` sin datos). Sin esa señal el portal no puede mostrar «Revisa tu número de WhatsApp» con datos reales. Propuesta: un campo aditivo en provider-catalog (`whatsappReadable` o un `missing` `DESTINATION_UNREADABLE`).
+- **W4-8** (PF-6, PF-2): el contrato no expone si el WhatsApp guardado de una oferta es ilegible (`ProductSheet`/`OwnListing` devuelven solo el nombre del destino; `/r` responde 404 y suma `whatsapp_destination_unreadable_total` sin datos). Sin esa señal el portal no puede mostrar «Revisa tu número de WhatsApp» con datos reales. Propuesta: un campo aditivo en provider-catalog (`whatsappReadable` o un `missing` `DESTINATION_UNREADABLE`). **Actualización 2026-12-06:** decisión de Pablo, `whatsappReadable` en provider-catalog 3.20.0 (BE #251); el aviso del portal está en [w4-8-aviso-whatsapp.md](w4-8-aviso-whatsapp.md).
 - **W4-9** (PF-6): `PATCH /providers/{id}/listings/{lid}` reemplaza el mapa `destinations` completo y ni `GET` ni la respuesta del `PATCH` devuelven los valores guardados (solo los nombres). El portal no puede mostrar el número actual ni cambiar uno sin reescribir el otro: hoy lo avisa en pantalla («Si escribes un número o un sitio, reemplazan los contactos guardados…») y un campo vacío no envía `destinations`. La solución de raíz es de contrato (devolver los valores enmascarados al dueño o un `PATCH` por destino): decisión del dueño.
 
 ## Archivos fuera de §3.2

@@ -15,7 +15,12 @@ export interface ListingSummary { readonly id: string; readonly providerId: stri
 export type ListingHiddenReason = "CATEGORY_TYPE_MISMATCH";
 export interface OwnListing { readonly hiddenReason?: ListingHiddenReason | null; readonly id: string; readonly providerId: string; readonly type: string; readonly category: string; readonly city: string; readonly title: string; readonly published: boolean; readonly priceFromMinor?: number; readonly imageUrl?: string; readonly destinations?: readonly Destination[]; readonly fulfillment?: FulfillmentView;
   /** Provider Catalog 3.5.0 (R2): optimistic-lock version, completeness of a PRODUCT (null for a SERVICE) and what it still lacks, in fixed order. */
-  readonly version?: number; readonly completeness?: "COMPLETE" | "INCOMPLETE" | "HIDDEN_BY_ADMIN" | null; readonly incompleteReason?: "OWN_CATALOG_NO_SHEET"; readonly missing?: readonly ("TITLE" | "DESCRIPTION" | "CATEGORY" | "GIFT_IDEA" | "PHOTO" | "PRICE" | "STOCK" | "COVERAGE" | "DELIVERY" | "DESTINATION")[] }
+  readonly version?: number; readonly completeness?: "COMPLETE" | "INCOMPLETE" | "HIDDEN_BY_ADMIN" | null; readonly incompleteReason?: "OWN_CATALOG_NO_SHEET"; readonly missing?: readonly ("TITLE" | "DESCRIPTION" | "CATEGORY" | "GIFT_IDEA" | "PHOTO" | "PRICE" | "STOCK" | "COVERAGE" | "DELIVERY" | "DESTINATION")[];
+  /**
+   * Provider Catalog 3.20.0 (W4-8), owner routes only: false when the WhatsApp stored for the offer cannot be read (the same rule that makes
+   * `/r` answer 404 DESTINATION_NOT_FOUND). Absent when the offer stores no WhatsApp, and from a catalog older than 3.20.0: only `false` warns.
+   */
+  readonly whatsappReadable?: ProviderCatalogComponents["schemas"]["Listing"]["whatsappReadable"] }
 /** 3.19.0: `destinations.WHATSAPP` is the number in E.164 (W2-1), and a SERVICE takes its own WhatsApp message with the variables of PROVIDER_INBOUND_SERVICE (W2-3). */
 export interface CreateListingInput { readonly type: "SERVICE" | "PRODUCT"; readonly category: string; readonly city: string; readonly titles: Readonly<Record<string, string>>; readonly descriptions?: Readonly<Record<string, string>>; readonly destinations: Readonly<Record<string, string>>; readonly fulfillment?: Fulfillment; readonly priceFromMinor?: number; readonly whatsappTemplate?: ProviderCatalogComponents["schemas"]["WhatsappTemplate"] }
 /** What the provider sees of a click (provider-catalog 3.9.0, D-10 #34, A35, PF-1): product, button, date, event type and city. `context` is closed: never a celebration, a guest or a referrer. Derived from the generated contract. */

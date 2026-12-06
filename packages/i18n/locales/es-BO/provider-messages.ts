@@ -120,6 +120,16 @@ export const providerMessagesEsBO = {
     noVersion: "No pudimos leer la versión de este servicio. Recarga y vuelve a intentar.",
     reload: "Recargar"
   },
+  /** W4-8 (provider-catalog 3.20.0): the WhatsApp stored for an offer cannot be read, so its button does not open the chat. Never the stored value (PF-1). */
+  unreadable: {
+    title: "Revisa tu número de WhatsApp",
+    bodyOffer: "No podemos leer el número de WhatsApp guardado en «{{title}}», así que tus clientes no pueden abrir el chat desde esta oferta.",
+    body: "No podemos leer el número de WhatsApp guardado en esta oferta, así que tus clientes no pueden abrir el chat desde ella.",
+    how: "Para arreglarlo, vuelve a escribir tu número con el código de país y guarda.",
+    howHere: "Para arreglarlo, vuelve a escribir tu número con el código de país en el campo de WhatsApp de abajo y guarda.",
+    fix: "Volver a escribir el número",
+    fixOffer: "Volver a escribir el número de WhatsApp de «{{title}}»"
+  },
   phone: {
     invalid: "Escribe el número de WhatsApp con el código de país, por ejemplo +591 70000000.",
     stored: "Guardamos el número con el código de país."

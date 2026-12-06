@@ -12,6 +12,7 @@ import { CoveragePicker, cityLabel } from "../coverage-picker";
 import { MoreToggle, RowsSkeleton } from "../parts";
 import type { LocalProblem, SheetDraft, VariantDraft } from "./model";
 import { PhoneField } from "../../platform/phone-field";
+import { WhatsappUnreadableNotice } from "../whatsapp-unreadable-notice";
 
 /** What every step receives: the draft, a setter, the local problems to show next to their fields, and whether a save is running. */
 export interface StepProps {
@@ -176,12 +177,13 @@ export function DeliveryStep({ draft, set, problems, disabled, cities, citiesErr
 }
 
 /** Contacto: the two destinations (§5.1) and the WhatsApp message. Saved destinations are named, since the catalog never returns their URLs. */
-export function ContactStep({ draft, set, problems, disabled, saved, template }: StepProps & { readonly saved: readonly string[]; readonly template: ReactNode }): ReactNode {
+export function ContactStep({ draft, set, problems, disabled, saved, template, unreadable = false }: StepProps & { readonly saved: readonly string[]; readonly template: ReactNode; /** W4-8: the stored WhatsApp cannot be read (provider-catalog 3.20.0 `whatsappReadable: false`). */ readonly unreadable?: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t("portal.product.contact.intro")}</Text>
+      {unreadable ? <WhatsappUnreadableNotice testID="contact-whatsapp-unreadable" /> : null}
       {saved.length ? <Text style={styles.muted} testID="contact-saved">{t("portal.product.contact.saved", { list: saved.join(" · ") })} {t("portal.product.contact.replaceNote")}</Text> : null}
       <PhoneField label={t("portal.product.contact.whatsapp")} value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} help={t("portal.product.contact.whatsappHelp")} editable={!disabled} error={problem(t, problems, "whatsapp")} own testID="product-whatsapp" />
       <Field label={t("portal.product.contact.productPage")} value={draft.productPage} onChange={(productPage) => set({ productPage })} keyboardType="url" help={t("portal.product.contact.productPageHelp")} editable={!disabled} {...errorProp(problem(t, problems, "productPage"))} testID="product-page" />

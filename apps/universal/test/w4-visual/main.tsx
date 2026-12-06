@@ -19,6 +19,8 @@ declare const __GEIST__: string;
  * W4 · evidence harness: the real portal screens (Mis mensajes, Cotizaciones, Ofertas, the product summary) against the contract mock
  * (`@rsvp/testing/contract-mock`, provider-catalog 3.19.0 shapes). Sample data only: no real person, phone or link. Never the real backend.
  *   ?view=messages|messages-loading|messages-error|messages-empty|quotes|quotes-none|services|services-locales|product&locale=es-BO|en-US&quoteLocale=es-BO|en-US|pt-BR
+ * W4-8 (provider-catalog 3.20.0) adds services-unreadable, product-unreadable and product-contact-unreadable: the offer's stored WhatsApp
+ * cannot be read (`whatsappReadable: false`), so the portal shows «Revisa tu número de WhatsApp».
  * The scheme comes from the browser (Playwright `colorScheme`), as the app reads it.
  */
 const params = new URLSearchParams(window.location.search);
@@ -39,14 +41,16 @@ const PID = MOCK_PROVIDER_ID;
 const LID = "5e0f2d3d-0000-4000-8000-0000000000aa";
 const PRODUCT = "5e0f2d3d-0000-4000-8000-0000000000ac";
 const es = locale === "es-BO";
+const unreadable = view.endsWith("-unreadable");
 const profile = { id: PID, slug: "dulce-sol", name: "Dulce Sol", status: "VERIFIED", plan: "FREE", currency: "BOB", timeZone: "America/La_Paz", version: 1, ownerId: "u-host" };
 const listings = [
-  { id: LID, providerId: PID, type: "SERVICE", category: "DECORATION", city: "la-paz", title: es ? "Decoración de salón" : "Venue decoration", published: true, priceFromMinor: 250_000, destinations: ["WHATSAPP"], version: 4, completeness: null, fulfillment: { responsible: "PROVIDER", coverageZones: ["la-paz"], leadTimeDays: 2, conditions: es ? "Con 48 h de anticipación" : "48 h ahead", disclaimer: "" } }
+  { id: LID, providerId: PID, type: "SERVICE", category: "DECORATION", city: "la-paz", title: es ? "Decoración de salón" : "Venue decoration", published: true, priceFromMinor: 250_000, destinations: ["WHATSAPP"], version: 4, completeness: null, fulfillment: { responsible: "PROVIDER", coverageZones: ["la-paz"], leadTimeDays: 2, conditions: es ? "Con 48 h de anticipación" : "48 h ahead", disclaimer: "" }, ...(unreadable ? { whatsappReadable: false } : {}) }
 ];
 const sheet = {
   id: PRODUCT, providerId: PID, type: "PRODUCT", category: "TABLEWARE", city: "la-paz", title: es ? "Juego de 6 copas" : "Set of 6 glasses", titles: { "es-BO": "Juego de 6 copas" }, descriptions: {}, published: false, version: 3,
   completeness: "COMPLETE", missing: [], destinations: ["WHATSAPP", "PRODUCT_PAGE"], priceMinor: 35_000, stock: "AVAILABLE", variants: [], photos: [], giftIdeas: ["DINNERWARE_SET"],
-  delivery: { coverageCities: ["la-paz"], leadTimeDays: 3, shippingCostMinor: 0, pickupAvailable: false, conditions: {} }, whatsappTemplate: null, disclaimer: "", featured: false
+  delivery: { coverageCities: ["la-paz"], leadTimeDays: 3, shippingCostMinor: 0, pickupAvailable: false, conditions: {} }, whatsappTemplate: null, disclaimer: "", featured: false,
+  ...(unreadable ? { whatsappReadable: false } : {})
 };
 
 const mock = createContractMock({ providerLibrary: LIBRARY, now: () => new Date("2026-12-05T12:00:00.000Z") });
@@ -92,9 +96,11 @@ const client: ApiClient = {
 
 const screens: Record<string, () => JSX.Element> = {
   messages: () => <MessagesScreen />, "messages-loading": () => <MessagesScreen />, "messages-error": () => <MessagesScreen />, "messages-empty": () => <MessagesScreen />,
-  quotes: () => <QuotesScreen />, "quotes-none": () => <QuotesScreen />, services: () => <ServicesScreen />, "services-locales": () => <ServicesScreen />, product: () => <ProductEditorScreen />
+  quotes: () => <QuotesScreen />, "quotes-none": () => <QuotesScreen />, services: () => <ServicesScreen />, "services-locales": () => <ServicesScreen />, product: () => <ProductEditorScreen />,
+  "services-unreadable": () => <ServicesScreen />, "product-unreadable": () => <ProductEditorScreen />, "product-contact-unreadable": () => <ProductEditorScreen />
 };
-if (view === "product") setSearchParams({ lid: PRODUCT, paso: "resumen" });
+if (view === "product" || view === "product-unreadable") setSearchParams({ lid: PRODUCT, paso: "resumen" });
+if (view === "product-contact-unreadable") setSearchParams({ lid: PRODUCT, paso: "contacto" });
 await writeLocal("rsvp.provider.u-host", PID);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 const Screen = screens[view] ?? screens["messages"] as () => JSX.Element;
