@@ -42,11 +42,13 @@ const googleServicesFile = resolveGoogleServicesFile();
  * EAS command (build, submit, update) reads them from here. The variables exist only to point a fork at another project.
  * The bundle id cannot change once the first build is uploaded to App Store Connect. The `testflight` profile of eas.json
  * points all three at the original app (@pablo28809/rsvp, com.pablo28809.done), whose EAS credentials carry the APNs key.
+ * The Android package differs from the iOS bundle id: `com.arauzsoftware.done_mobile` is the Android app registered in Firebase
+ * (decision of Pablo, 2026-12-06, before any Android build existed). It cannot change once the first build reaches Google Play.
  */
 const EAS_OWNER = process.env.EXPO_PUBLIC_EAS_OWNER ?? "pablo28809s-team";
 const EAS_PROJECT_ID = "a7c4435b-6494-458c-b142-83b2b0705ef1";
 const IOS_BUNDLE_ID = "com.arauzsoftware.done";
-const ANDROID_PACKAGE = "com.arauzsoftware.done";
+const ANDROID_PACKAGE = "com.arauzsoftware.done_mobile";
 const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? EAS_PROJECT_ID;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({

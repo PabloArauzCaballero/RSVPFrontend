@@ -5,8 +5,9 @@ import { resolveGoogleServicesFile } from "../app.config";
  * F19 · FCM v1 on Android. `google-services.json` never enters the repository: EAS Build hands the file variable
  * GOOGLE_SERVICES_JSON to the config as a path. Without it the config must keep working and declare no file.
  */
-type Built = { android?: { googleServicesFile?: string; package?: string }; ios?: { googleServicesFile?: string } };
+type Built = { android?: { googleServicesFile?: string; package?: string }; ios?: { googleServicesFile?: string; bundleIdentifier?: string } };
 async function build(value: string | undefined): Promise<Built> {
+  vi.stubEnv("EXPO_ANDROID_PACKAGE", undefined as unknown as string);
   if (value === undefined) vi.stubEnv("GOOGLE_SERVICES_JSON", undefined as unknown as string);
   else vi.stubEnv("GOOGLE_SERVICES_JSON", value);
   vi.resetModules();
@@ -19,7 +20,7 @@ describe("app.config: Firebase file for Android push (FCM v1)", () => {
   it("with the EAS file variable, android.googleServicesFile is that path (and iOS gets none)", async () => {
     const config = await build("/home/expo/workingdir/build/.eas/env/GOOGLE_SERVICES_JSON");
     expect(config.android?.googleServicesFile).toBe("/home/expo/workingdir/build/.eas/env/GOOGLE_SERVICES_JSON");
-    expect(config.android?.package).toBe("com.arauzsoftware.done");
+    expect(config.android?.package).toBe("com.arauzsoftware.done_mobile");
     expect(config.ios?.googleServicesFile).toBeUndefined();
   });
 
@@ -27,8 +28,18 @@ describe("app.config: Firebase file for Android push (FCM v1)", () => {
     for (const value of [undefined, "", "   "]) {
       const config = await build(value);
       expect(config.android && "googleServicesFile" in config.android).toBe(false);
-      expect(config.android?.package).toBe("com.arauzsoftware.done");
+      expect(config.android?.package).toBe("com.arauzsoftware.done_mobile");
     }
+  });
+
+  it("the Android package is com.arauzsoftware.done_mobile (the Firebase app), separate from the iOS bundle id; EXPO_ANDROID_PACKAGE still overrides it", async () => {
+    const config = await build(undefined);
+    expect(config.android?.package).toBe("com.arauzsoftware.done_mobile");
+    expect(config.ios?.bundleIdentifier).toBe("com.arauzsoftware.done");
+    vi.stubEnv("EXPO_ANDROID_PACKAGE", "com.example.fork");
+    vi.resetModules();
+    const forked = (await import("../app.config")).default({ config: {} as never }) as Built;
+    expect(forked.android?.package).toBe("com.example.fork");
   });
 
   it("resolveGoogleServicesFile trims the path and never invents one", () => {

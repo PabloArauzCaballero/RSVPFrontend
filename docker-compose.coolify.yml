@@ -67,7 +67,7 @@ services:
       # Universal links / App Links (/.well-known/apple-app-site-association y assetlinks.json). Runtime, no build: sin las
       # tres, las dos rutas responden 404 a proposito (packages/auth/src/deep-links/verification.ts). Coolify solo entrega
       # al contenedor las variables declaradas aqui. RSVP_APPLE_APP_ID = <TEAM_ID>.com.arauzsoftware.done;
-      # RSVP_ANDROID_PACKAGE = com.arauzsoftware.done; RSVP_ANDROID_SHA256_FINGERPRINTS = huellas SHA-256 de la firma, por comas.
+      # RSVP_ANDROID_PACKAGE = com.arauzsoftware.done_mobile (paquete Android, distinto del bundle iOS); RSVP_ANDROID_SHA256_FINGERPRINTS = huellas SHA-256 de la firma, por comas.
       RSVP_APPLE_APP_ID: ${RSVP_APPLE_APP_ID:-}
       RSVP_ANDROID_PACKAGE: ${RSVP_ANDROID_PACKAGE:-}
       RSVP_ANDROID_SHA256_FINGERPRINTS: ${RSVP_ANDROID_SHA256_FINGERPRINTS:-}

@@ -45,7 +45,7 @@ Si cambia código nativo, se requiere una nueva build de producción, no una act
 
 ## iOS · TestFlight (F12 / A8)
 
-- Proyecto EAS: `@pablo28809s-team/rsvp` (`a7c4435b-6494-458c-b142-83b2b0705ef1`). Bundle iOS y paquete Android: `com.arauzsoftware.done` (no se cambia después del primer build subido).
+- Proyecto EAS: `@pablo28809s-team/rsvp` (`a7c4435b-6494-458c-b142-83b2b0705ef1`). Bundle iOS: `com.arauzsoftware.done`. Paquete Android: `com.arauzsoftware.done_mobile` (decisión de Pablo del 2026-12-06: así se registró la app Android en Firebase). Ninguno se cambia después del primer build subido a su tienda. El `RSVP_ANDROID_PACKAGE` de seo-web (assetlinks) en Coolify debe ser `com.arauzsoftware.done_mobile`. Push Android (FCM v1): `docs/progress/fcm-android.md`.
 - Perfiles en `apps/universal/eas.json`; todos heredan `base`. Sin dominios fijos en el repositorio: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SITE_URL`, `EXPO_PUBLIC_RSVP_ORIGIN` y `EXPO_PUBLIC_LINK_DOMAIN` se definen como variables de EAS del entorno de cada perfil (`environment`: development, preview, production; `eas env:create`). Con una sola de las dos variables de origen basta (se respaldan entre sí) y `EXPO_PUBLIC_LINK_DOMAIN` se deriva de ellas si falta. Un build de producción sin ningún origen falla con `MissingPublicOriginError`; cambiar un valor exige un build nuevo.
 - Un build de release sin `EXPO_PUBLIC_API_URL`, o con una URL `http://`, falla al arrancar (`resolveApiUrl`, A8).
 - Primer build y envío (interactivo, requiere la cuenta de Apple Developer y su 2FA): `cd apps/universal && eas build -p ios --profile production --auto-submit`. EAS registra el bundle id, crea certificado y perfil, y `--auto-submit` crea la app en App Store Connect si no existe y sube el build a TestFlight.
