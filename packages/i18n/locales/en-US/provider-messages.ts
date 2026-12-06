@@ -120,6 +120,16 @@ export const providerMessagesEnUS: DeepStrings<typeof providerMessagesEsBO> = {
     noVersion: "We could not read this service's version. Reload and try again.",
     reload: "Reload"
   },
+  /** W4-8 (provider-catalog 3.20.0): the WhatsApp stored for an offer cannot be read, so its button does not open the chat. Never the stored value (PF-1). */
+  unreadable: {
+    title: "Check your WhatsApp number",
+    bodyOffer: "We can't read the WhatsApp number saved for «{{title}}», so your customers can't open the chat from this offer.",
+    body: "We can't read the WhatsApp number saved for this offer, so your customers can't open the chat from it.",
+    how: "To fix it, enter your number again with the country code and save.",
+    howHere: "To fix it, enter your number again with the country code in the WhatsApp field below and save.",
+    fix: "Enter the number again",
+    fixOffer: "Enter the WhatsApp number of «{{title}}» again"
+  },
   phone: {
     invalid: "Write the WhatsApp number with the country code, for example +591 70000000.",
     stored: "We store the number with its country code."

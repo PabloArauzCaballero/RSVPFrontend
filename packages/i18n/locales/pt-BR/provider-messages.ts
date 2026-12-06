@@ -120,6 +120,16 @@ export const providerMessagesPtBR: DeepStrings<typeof providerMessagesEsBO> = {
     noVersion: "Não conseguimos ler a versão deste serviço. Recarregue e tente de novo.",
     reload: "Recarregar"
   },
+  /** W4-8 (provider-catalog 3.20.0): o WhatsApp salvo de uma oferta não pode ser lido, então o botão não abre a conversa. Nunca o valor salvo (PF-1). */
+  unreadable: {
+    title: "Confira seu número de WhatsApp",
+    bodyOffer: "Não conseguimos ler o número de WhatsApp salvo em «{{title}}», então seus clientes não conseguem abrir a conversa por esta oferta.",
+    body: "Não conseguimos ler o número de WhatsApp salvo nesta oferta, então seus clientes não conseguem abrir a conversa por ela.",
+    how: "Para corrigir, digite seu número de novo com o código do país e salve.",
+    howHere: "Para corrigir, digite seu número de novo com o código do país no campo de WhatsApp abaixo e salve.",
+    fix: "Digitar o número de novo",
+    fixOffer: "Digitar de novo o número de WhatsApp de «{{title}}»"
+  },
   phone: {
     invalid: "Escreva o número de WhatsApp com o código do país, por exemplo +591 70000000.",
     stored: "Salvamos o número com o código do país."

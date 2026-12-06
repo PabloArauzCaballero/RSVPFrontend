@@ -28,6 +28,7 @@ import { PhotoUploader } from "./photo-uploader";
 import { PreviewCard, previewMessage, type PreviewDestination, type PreviewLinks } from "./preview-card";
 import { SheetErrorNotice } from "./sheet-errors";
 import { inboundFallback, templateBases, WhatsappTemplateField, type InboundFallback } from "./whatsapp-template-field";
+import { WhatsappUnreadableNotice, whatsappNeedsFix } from "../whatsapp-unreadable-notice";
 
 const ALL_STEPS: readonly EditorStep[] = [...STEPS, "summary"];
 const MIN_TOUCH = 44;
@@ -261,7 +262,7 @@ function ProductEditor({ provider, listingId, initialStep, duplicated, onBusyCha
       case "photos": return sheet ? <PhotoUploader sheet={sheet} providerId={provider.id} locale={locale} reordering={patch.isPending} onReorder={reorder} /> : null;
       case "price": return <PriceStep {...stepProps} />;
       case "delivery": return <DeliveryStep {...stepProps} cities={geo.data?.items} citiesError={geo.isError ? <PortalErrorNotice error={geo.error} onRetry={() => { void geo.refetch(); }} /> : null} />;
-      case "contact": return <ContactStep {...stepProps} saved={(sheet?.destinations ?? []).filter((destination) => destination === "WHATSAPP" || destination === "PRODUCT_PAGE").map((destination) => t(`portal.destinations.destination.${destination}`))} template={templateField} />;
+      case "contact": return <ContactStep {...stepProps} saved={(sheet?.destinations ?? []).filter((destination) => destination === "WHATSAPP" || destination === "PRODUCT_PAGE").map((destination) => t(`portal.destinations.destination.${destination}`))} unreadable={whatsappNeedsFix(sheet)} template={templateField} />;
       case "summary": return sheet ? <Summary sheet={sheet} provider={provider} published={published} onOpen={open} templates={templates.data} business={template.data} /> : null;
     }
   })();
@@ -357,6 +358,8 @@ function Summary({ sheet, provider, published, onOpen, templates, business }: { 
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t("portal.product.summary.intro")}</Text>
+      {/* W4-8: the card's WhatsApp button does not open the chat for a customer while the stored number cannot be read. */}
+      {whatsappNeedsFix(sheet) && sheet.completeness !== "HIDDEN_BY_ADMIN" ? <WhatsappUnreadableNotice onFix={() => onOpen("contact")} testID="summary-whatsapp-unreadable" /> : null}
       <PreviewCard sheet={sheet} providerName={provider.name} cities={geo.data?.items} {...(links ? { links } : {})} {...(message ? { message } : {})} />
       {sheet.completeness === "HIDDEN_BY_ADMIN" ? <Notice kind="error">{sheet.adminHiddenReason ? t("portal.product.summary.hidden", { reason: sheet.adminHiddenReason }) : t("portal.product.summary.hiddenNoReason")}</Notice> : null}
       {published ? <SuccessNote message={t("portal.product.summary.published")} detail={t("portal.product.summary.publishedDetail")} />

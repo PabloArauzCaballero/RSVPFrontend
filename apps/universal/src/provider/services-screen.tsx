@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Text, View, type TextInput } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { formatMinor, type Translate } from "@rsvp/i18n";
 import { TEMPLATE_MAX_CHARS } from "@rsvp/forms/whatsapp";
@@ -23,6 +23,7 @@ import { PhotoUploader } from "./product-editor/photo-uploader";
 import type { AppLocale } from "@rsvp/i18n/server";
 import { PhoneField } from "../platform/phone-field";
 import { keptLocales, whatsappDestination } from "./product-editor/model";
+import { WhatsappUnreadableNotice, whatsappNeedsFix } from "./whatsapp-unreadable-notice";
 import { inboundFallback, templateBases, unknownVariables, WhatsappTemplateField } from "./product-editor/whatsapp-template-field";
 
 const MAX_TITLE = 120;
@@ -88,7 +89,7 @@ function ServiceMessageField({ providerId, providerName, serviceName, price, own
  * not be edited). PATCH with If-Match = the loaded version, only what the person changed: the catalog never returns stored contacts, so a
  * typed number or site replaces the saved destinations (the screen says so) and an untouched field keeps them.
  */
-function ServiceContactEditor({ provider, listing }: { readonly provider: Provider; readonly listing: OwnListing }): ReactNode {
+function ServiceContactEditor({ provider, listing, focusWhatsapp = false }: { readonly provider: Provider; readonly listing: OwnListing; /** W4-8: opened from «Volver a escribir el número»: the WhatsApp field takes the focus once it is on screen. */ readonly focusWhatsapp?: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const locale = useLocale() as AppLocale;
@@ -100,6 +101,9 @@ function ServiceContactEditor({ provider, listing }: { readonly provider: Provid
   const [own, setOwn] = useState<boolean | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const whatsappInput = useRef<TextInput>(null);
+  const loaded = sheet.isSuccess;
+  useEffect(() => { if (focusWhatsapp && loaded) whatsappInput.current?.focus(); }, [focusWhatsapp, loaded]);
   if (sheet.isPending) return <RowsSkeleton count={2} minHeight={64} trailing={false} />;
   if (sheet.isError) return <ErrorNotice error={sheet.error} onRetry={() => { void sheet.refetch(); }} />;
   const stored = ((sheet.data.whatsappTemplate ?? {}) as Readonly<Partial<Record<string, string>>>)["es-BO"] ?? "";
@@ -133,8 +137,10 @@ function ServiceContactEditor({ provider, listing }: { readonly provider: Provid
   return (
     <View style={{ gap: spacing[3] }} testID={`service-contact-${listing.id}`}>
       <Text style={styles.body}>{t("providerMessages.service.contactIntro")}</Text>
+      {/* W4-8: the sheet is the owner's fresh read of the offer; the PATCH below answers with `true` and the notice goes away. */}
+      {whatsappNeedsFix(sheet.data) ? <WhatsappUnreadableNotice testID={`service-whatsapp-unreadable-${listing.id}`} /> : null}
       {saved.length ? <Text style={styles.muted} testID={`service-contact-saved-${listing.id}`}>{t("providerMessages.service.savedContacts", { list: saved.map((destination) => t(`portal.destinations.destination.${destination}`)).join(" · ") })} {t("providerMessages.service.replaceNote")}</Text> : null}
-      <PhoneField label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={(value) => change(() => setWhatsapp(value))} help={t("providerMessages.phone.stored")} editable={!patch.isPending} own testID={`service-whatsapp-${listing.id}`} />
+      <PhoneField label={t("portal.services.new.whatsapp")} value={whatsapp} onChange={(value) => change(() => setWhatsapp(value))} help={t("providerMessages.phone.stored")} editable={!patch.isPending} own inputRef={whatsappInput} testID={`service-whatsapp-${listing.id}`} />
       <Field label={t("providerMessages.service.site")} value={site} onChange={(value) => change(() => setSite(value))} keyboardType="url" editable={!patch.isPending} testID={`service-site-${listing.id}`} />
       <ServiceMessageField providerId={provider.id} providerName={provider.name} serviceName={listing.title} price={typeof listing.priceFromMinor === "number" ? String(listing.priceFromMinor / 100) : ""} own={ownNow} value={textNow} kept={keptLocales(others)} disabled={patch.isPending}
         onOwn={(next) => change(() => setOwn(next))} onChange={(value) => change(() => setText(value))} />
@@ -164,6 +170,7 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
   const f = listing.fulfillment;
   const [photosOpen, setPhotosOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [fixing, setFixing] = useState(false);
   // The platform hid it (type and category disagree): it cannot be published until the provider creates it again.
   const hidden = listing.hiddenReason === "CATEGORY_TYPE_MISMATCH";
   const terms = f ? [
@@ -196,6 +203,12 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
       <View style={{ gap: spacing[3], paddingTop: spacing[3], borderTopWidth: 1, borderTopColor: palette.border }} testID={`delivery-${listing.id}`}>
         {terms ? <><Text style={styles.muted}>{terms}</Text>{f?.conditions ? <Text style={styles.body}>{f.conditions}</Text> : null}</> : listing.published ? <Notice kind="error">{t("portal.delivery.missing")}</Notice> : null}
       </View>
+      {/* W4-8: the stored WhatsApp cannot be read (the customer's button answers 404). Shown where it can be fixed: a service's contact editor
+          (which then shows its own notice beside the field) or the product sheet's «Contacto» step. */}
+      {!hidden && whatsappNeedsFix(listing) && !contactOpen && (listing.type === "SERVICE" || (sheet && !noSheet)) ? (
+        <WhatsappUnreadableNotice offerTitle={listing.title} testID={`listing-whatsapp-unreadable-${listing.id}`}
+          onFix={() => { if (listing.type === "SERVICE") { setFixing(true); setContactOpen(true); } else router.push(productHref(listing.id, "contact") as Href); }} />
+      ) : null}
       {hidden ? <Notice kind="error"><Text style={styles.body} testID={`listing-hidden-${listing.id}`}>{t("portal.services.hidden.CATEGORY_TYPE_MISMATCH")}</Text></Notice> : null}
       {!sheet && !hidden && !listing.published && !listing.fulfillment ? <Text style={styles.muted} testID={`publish-blocked-${listing.id}`}>{t("portal.services.needsTerms")}</Text> : null}
       {sheet && !hidden && missing.length ? <Text style={styles.muted} testID={`listing-missing-${listing.id}`}>{missingShort(missing, t)}</Text> : null}
@@ -207,9 +220,9 @@ function OfferRow({ provider, listing, cities, publishing, duplicating, onPublis
           </View>
           {photosOpen ? <ServicePhotos providerId={provider.id} listingId={listing.id} /> : null}
           <View style={{ alignSelf: "flex-start" }}>
-            <ActionButton variant="secondary" icon="text" label={t(contactOpen ? "providerMessages.service.hideContact" : "providerMessages.service.editContact")} onPress={() => setContactOpen((current) => !current)} testID={`listing-contact-${listing.id}`} />
+            <ActionButton variant="secondary" icon="text" label={t(contactOpen ? "providerMessages.service.hideContact" : "providerMessages.service.editContact")} onPress={() => { setFixing(false); setContactOpen((current) => !current); }} testID={`listing-contact-${listing.id}`} />
           </View>
-          {contactOpen ? <ServiceContactEditor provider={provider} listing={listing} /> : null}
+          {contactOpen ? <ServiceContactEditor provider={provider} listing={listing} focusWhatsapp={fixing} /> : null}
         </View>
       ) : null}
       {sheet && !hidden && !noSheet ? (

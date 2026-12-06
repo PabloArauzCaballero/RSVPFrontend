@@ -241,14 +241,19 @@ export function ActionButton({ label, onPress, variant = "primary", busy = false
   return <Button accessibilityLabel={accessibilityLabel ?? label} icon={icon} variant={variant} state={busy ? "loading" : disabled ? "disabled" : "default"} onPress={onPress} testID={testID} buttonRef={buttonRef}>{label}</Button>;
 }
 
-export function Notice({ kind = "info", children }: PropsWithChildren<{ readonly kind?: "info" | "error" | "success" }>): ReactNode {
+/**
+ * A notice beside the content. `label` gives the region an accessible name (its visible title, so the reader and the eye agree), and `role`
+ * overrides the default live role: a lasting problem that is not the answer to what the person just did is "status", not an interrupting "alert".
+ */
+export function Notice({ kind = "info", label, role, testID, children }: PropsWithChildren<{ readonly kind?: "info" | "error" | "success"; readonly label?: string; readonly role?: "status" | "alert"; readonly testID?: string }>): ReactNode {
   const styles = useStyles();
   const tone = { info: styles.noticeInfo, error: styles.noticeError, success: styles.noticeSuccess }[kind];
   const content = typeof children === "string" ? <Text style={styles.body}>{children}</Text> : children;
   // Success carries the drawn check of the D: the one celebratory gesture of the product.
-  if (kind === "success") return <Enter from="down"><View role="status" style={[styles.notice, tone, { flexDirection: "row", alignItems: "center", gap: spacing[3] }]}><CheckMark size={24} tone="success" /><View style={{ flex: 1, gap: spacing[2] }}>{content}</View></View></Enter>;
+  const named = { ...(label ? { "aria-label": label } : {}), ...(testID ? { testID } : {}) };
+  if (kind === "success") return <Enter from="down"><View role={role ?? "status"} {...named} style={[styles.notice, tone, { flexDirection: "row", alignItems: "center", gap: spacing[3] }]}><CheckMark size={24} tone="success" /><View style={{ flex: 1, gap: spacing[2] }}>{content}</View></View></Enter>;
   // Errors and information pair the same way: one drawn mark (a disc with a stem and a dot) beside the words, top-aligned with the first line.
-  return <Enter from="down"><View role={kind === "error" ? "alert" : "status"} style={[styles.notice, tone, { flexDirection: "row", alignItems: "flex-start", gap: spacing[3] }]}><View style={{ paddingTop: 1 }}><NoticeMark tone={kind === "error" ? "error" : "info"} /></View><View style={{ flex: 1, minWidth: 0, gap: spacing[2] }}>{content}</View></View></Enter>;
+  return <Enter from="down"><View role={role ?? (kind === "error" ? "alert" : "status")} {...named} style={[styles.notice, tone, { flexDirection: "row", alignItems: "flex-start", gap: spacing[3] }]}><View style={{ paddingTop: 1 }}><NoticeMark tone={kind === "error" ? "error" : "info"} /></View><View style={{ flex: 1, minWidth: 0, gap: spacing[2] }}>{content}</View></View></Enter>;
 }
 
 /** Translates an API failure into what the person can do about it. */
