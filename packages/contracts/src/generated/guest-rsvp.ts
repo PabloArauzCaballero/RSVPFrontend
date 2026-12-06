@@ -229,6 +229,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/guests/{guestId}/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                guestId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add, change or remove the phone of an existing guest (W6-8)
+         * @description MANAGE only (owner or co-host). Sets the guest's phone in E.164, or removes it with null. The guest keeps at least one contact: removing the phone of a guest without e-mail is 422 CONTACT_REQUIRED and changes nothing. Setting the number the guest already has is a no-op: same 200, no event. A real change is stored encrypted, atomically emits guest.guest.phone-changed.v1 (ids and ADDED, CHANGED or REMOVED; never the number) and updates the projected guest list; the WhatsApp chats built on the previous number stop counting as the guest's whatsappStatus, per-guest limits and pending link. Personal links already handed out are not revoked. A foreign, unknown or erased guest is an identical 404. Never logged with the number.
+         */
+        put: operations["changeGuestPhone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/guests/import": {
         parameters: {
             query?: never;
@@ -759,6 +782,14 @@ export interface components {
              * @description Target group of the same celebration, or null to leave the current group.
              */
             groupId: string | null;
+        };
+        ChangeGuestPhone: {
+            /**
+             * @description E.164 (+ country code and number, 8 to 15 digits), the same rule as RegisterGuest.phone: spaces, dots, dashes and parentheses are stripped on input. null removes the phone; a blank string is 422 (field phone), never a removal.
+             * @example +59171234567
+             * @example null
+             */
+            phone: string | null;
         };
         ClosedRsvpWindowProblem: components["schemas"]["Problem"] & {
             /** @constant */
@@ -2082,6 +2113,46 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    changeGuestPhone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Platform ADMIN only: why a guest's contact is changed. Without it the ADMIN gets 403 ACCESS_REASON_REQUIRED before anything is read or written; with it the change is recorded (who, celebration, guest, reason). */
+                "X-Access-Reason"?: string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                guestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeGuestPhone"];
+            };
+        };
+        responses: {
+            /** @description Guest with its current phone (unchanged when the number was the same) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedType"];
+            422: components["responses"]["Validation"];
             500: components["responses"]["Internal"];
             503: components["responses"]["Dependency"];
         };

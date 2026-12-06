@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { Avatar, fonts } from "@rsvp/ui";
@@ -17,6 +17,7 @@ import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
 import { FailureNotice, RetryNotice, StatusBadge, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { GuestPhoneEditor } from "./guest-phone-editor";
 import { GuestWhatsappPicker, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
 import type { GuestListItem, HostMessageCase } from "@rsvp/query-hooks";
 
@@ -158,21 +159,46 @@ type EraseFlow = ReturnType<typeof useEraseFlow>;
 
 /**
  * W6-1 and W6-6 · «Invitar por WhatsApp» and «Recordar por WhatsApp» from the host's own WhatsApp, with the guest's personal link, and the
- * last chat opened («Abierto en WhatsApp el …», never «Enviado»). Without a number the reason is said; there is no route to add a number
- * to an existing guest (guest-rsvp 1.16.0 PATCH only takes the group: finding registered in bugs/catalogo).
+ * last chat opened («Abierto en WhatsApp el …», never «Enviado»). W6-8 (guest-rsvp 1.17.0): without a number the reason is said and
+ * «Agregar número» opens the phone field; with one, «Cambiar número» does. The result is announced (a success status) and the focus comes
+ * back to the button that opened the field, which is then «Cambiar número». READ collaborators see neither (contacts hidden; the server
+ * answers 403 anyway, PF-3).
  */
 function WhatsappSection({ celebration, guest, row, onPublish }: { readonly celebration: Celebration; readonly guest: { readonly id: string; readonly name: string; readonly phone: string | null; readonly locale: string | null; readonly contactsHidden?: boolean }; readonly row: GuestListItem | undefined; readonly onPublish: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const [open, setOpen] = useState<HostMessageCase | null>(null);
   const [problem, setProblem] = useState<SendProblem | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<"added" | "changed" | null>(null);
+  const [returnFocus, setReturnFocus] = useState<"add" | "change" | null>(null);
+  const phoneButton = useRef<View>(null);
   const problemText = useSendProblemText();
   const answered = row && row.status !== "PENDING";
+  // Closing the field puts the focus back on the phone button, once the right one is on screen: after a save the detail with the new number
+  // arrives a tick later (React Query notifies observers asynchronously), so «Agregar número» would get the focus and then disappear.
+  const hasPhone = Boolean(guest.phone);
+  useEffect(() => {
+    if (!returnFocus || editing || (returnFocus === "change") !== hasPhone) return;
+    setReturnFocus(null);
+    phoneButton.current?.focus();
+  }, [returnFocus, editing, hasPhone]);
+  const close = (outcome: "added" | "changed" | null): void => { setEditing(false); setSaved(outcome); setReturnFocus(outcome || hasPhone ? "change" : "add"); };
+  const phoneAction = guest.contactsHidden || editing ? null : (
+    <ActionButton buttonRef={phoneButton} icon={guest.phone ? "text" : "plus"} variant="secondary" label={t(guest.phone ? "hostMessages.phone.change" : "hostMessages.phone.add")}
+      accessibilityLabel={t(guest.phone ? "hostMessages.phone.changeFor" : "hostMessages.phone.addFor", { name: guest.name })}
+      onPress={() => { setSaved(null); setEditing(true); }} testID={guest.phone ? "whatsapp-change-phone" : "whatsapp-add-phone"} />
+  );
   return (
     <View style={[styles.card, { maxWidth: 720 }]} testID="guest-whatsapp">
       <Text accessibilityRole="header" style={styles.subtitle}>{t("hostMessages.detail.title")}</Text>
       {guest.contactsHidden ? <Text style={styles.body}>{t("hostMessages.detail.hidden")}</Text>
-        : !guest.phone ? <Text style={styles.body} testID="guest-whatsapp-no-phone">{t("hostMessages.detail.noPhone", { name: guest.name })}</Text>
+        : !guest.phone ? (
+          <>
+            <Text style={styles.body} testID="guest-whatsapp-no-phone">{t("hostMessages.detail.noPhone", { name: guest.name })}</Text>
+            {phoneAction ? <View style={styles.row}>{phoneAction}</View> : null}
+          </>
+        )
         : (
           <>
             <Text style={styles.body}>{t("hostMessages.detail.intro", { name: guest.name })}</Text>
@@ -180,9 +206,14 @@ function WhatsappSection({ celebration, guest, row, onPublish }: { readonly cele
             <View style={styles.row}>
               <ActionButton icon="share" variant={answered ? "secondary" : "primary"} label={t("hostMessages.detail.invite")} onPress={() => setOpen("HOST_INVITATION")} testID="whatsapp-invite" />
               {answered ? null : <ActionButton icon="share" variant="secondary" label={t("hostMessages.detail.remind")} onPress={() => setOpen("HOST_REMINDER")} testID="whatsapp-remind" />}
+              {phoneAction}
             </View>
           </>
         )}
+      {editing ? (
+        <GuestPhoneEditor celebrationId={celebration.id} guest={guest} onSaved={(added) => close(added ? "added" : "changed")} onCancel={() => close(null)} />
+      ) : null}
+      {saved ? <Notice kind="success"><Text style={styles.body} testID="guest-phone-saved">{t(saved === "added" ? "hostMessages.phone.added" : "hostMessages.phone.changed", { name: guest.name })}</Text></Notice> : null}
       <WhatsappStatusLine status={row?.whatsappStatus} timeZone={celebration.timeZone} testID="guest-whatsapp-status" />
       {problem ? (
         <Notice kind="error">

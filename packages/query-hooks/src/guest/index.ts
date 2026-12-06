@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import type { ApiClient } from "@rsvp/api-client";
+import { ApiError, type ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
 import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
@@ -132,6 +132,25 @@ export function useChangeGuestGroup(client: ApiClient, celebrationId: string) {
   return useMutation({
     mutationFn: ({ guestId, groupId }: { readonly guestId: string; readonly groupId: string | null }) => hostGuestsApi(client).changeGroup(celebrationId, guestId, groupId),
     onSuccess: (_saved, { guestId }) => refetchAll(queryClient, [...invalidation.guestsChanged(celebrationId), queryKeys.guest.detail(celebrationId, guestId)])
+  });
+}
+/**
+ * W6-8 · Adds or changes an existing guest's phone. The answer is the guest as now stored (the server normalizes the number), so the detail
+ * shows it at once; the list is a projection and is read again (its `whatsappStatus` of the previous number goes away), also after a 404. guest-rsvp itself
+ * refreshes Notification's copy of the contacts, so there is no recipients sync here.
+ */
+export function useChangeGuestPhone(client: ApiClient, celebrationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ guestId, phone }: { readonly guestId: string; readonly phone: string | null }) => hostGuestsApi(client).changePhone(celebrationId, guestId, phone),
+    onSuccess: (saved, { guestId }) => {
+      queryClient.setQueryData(queryKeys.guest.detail(celebrationId, guestId), saved);
+      return refetchAll(queryClient, invalidation.guestsChanged(celebrationId));
+    },
+    // 404: the guest was erased or never belonged here; the list and the detail are read again so neither keeps showing them.
+    onError: (error, { guestId }) => {
+      if (error instanceof ApiError && error.status === 404) void refetchAll(queryClient, [...invalidation.guestsChanged(celebrationId), queryKeys.guest.detail(celebrationId, guestId)]);
+    }
   });
 }
 export function useCreateGuestGroup(client: ApiClient, celebrationId: string) {

@@ -13,9 +13,32 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     intro: "Escolha a mensagem, confira o texto e a conversa com {{name}} abre no seu WhatsApp com o link pessoal.",
     invite: "Convidar pelo WhatsApp",
     remind: "Lembrar pelo WhatsApp",
-    noPhone: "{{name}} não tem número de WhatsApp na sua lista, então não há conversa para abrir.",
+    noPhone: "{{name}} não tem número de WhatsApp na sua lista. Adicione para abrir a conversa com o link pessoal.",
     hidden: "Só quem administra a celebração pode escrever aos convidados pelo WhatsApp.",
     answered: "{{name}} já respondeu. Você ainda pode escrever do seu WhatsApp."
+  },
+  phone: {
+    add: "Adicionar número",
+    change: "Alterar número",
+    addFor: "Adicionar número de WhatsApp de {{name}}",
+    changeFor: "Alterar número de WhatsApp de {{name}}",
+    addTitle: "Adicionar o número de {{name}}",
+    changeTitle: "Alterar o número de {{name}}",
+    label: "Número de WhatsApp de {{name}}",
+    help: "Escolha o país e digite o número sem o código.",
+    changeNote: "Se você já escreveu para o número anterior, essa conversa deixa de contar aqui. O link pessoal que a pessoa já tem continua funcionando.",
+    save: "Salvar número",
+    cancel: "Cancelar",
+    added: "Salvamos o número de {{name}}. Agora você pode escrever pelo WhatsApp.",
+    changed: "Alteramos o número de {{name}}. A próxima conversa abre com o número novo.",
+    errors: {
+      required: "Digite o número de WhatsApp de {{name}}.",
+      phone: "Confira o número: faltam ou sobram dígitos.",
+      server: "Não conseguimos salvar esse número. Escolha o país e digite o número completo, por exemplo +55 11 91234 5678.",
+      contactRequired: "{{name}} precisa de um e-mail ou telefone. Digite outro número.",
+      forbidden: "Só quem administra a celebração pode alterar o número de um convidado.",
+      missing: "Não encontramos mais {{name}} na sua lista. Volte para a lista de convidados."
+    }
   },
   status: {
     openedCase: "{{case}}: aberto no WhatsApp em {{date}}"
