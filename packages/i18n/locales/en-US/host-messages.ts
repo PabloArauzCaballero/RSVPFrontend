@@ -18,9 +18,7 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     answered: "{{name}} already answered. You can still write from your WhatsApp."
   },
   status: {
-    opened: "Opened in WhatsApp on {{date}}",
-    openedCase: "{{case}}: opened in WhatsApp on {{date}}",
-    never: "You have not opened WhatsApp for this guest yet."
+    openedCase: "{{case}}: opened in WhatsApp on {{date}}"
   },
   confirm: {
     checking: "Checking the text with DOne…",
@@ -48,11 +46,9 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     titleInvite: "Invite pending guests",
     titleRemind: "Remind pending guests",
     intro: "One chat opens at a time. Send the message in WhatsApp and come back to DOne to go on with the next one.",
-    preparing: "Preparing the links…",
     progress: "{{done}} of {{total}}",
     openFor: "Open WhatsApp for {{name}}",
     openedFor: "Opened in WhatsApp for {{name}}. When you come back, go on with the next one.",
-    failedFor: "We could not open WhatsApp for {{name}}. Copy the message or try again.",
     next: "Next: {{name}}",
     skip: "Skip",
     summary: "See the summary",
@@ -61,9 +57,7 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     none: "No pending guests with a WhatsApp number.",
     leftOutTitle: "Left out ({{count}})",
     leftOutItem: "{{name}}: {{reason}}",
-    expired: "The links expired. We are asking again, with a new link for each guest.",
     current: "Now: {{name}}",
-    choose: "Choose the message",
     rowAction: "Write to {{name}} on WhatsApp"
   },
   messages: {
@@ -96,8 +90,6 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     saved: "Message saved.",
     empty: "You have no messages of your own for this case yet.",
     loading: "Loading your messages…",
-    loadError: "We could not load your messages. Check your connection and try again.",
-    retry: "Try again",
     stale: "This message changed somewhere else. We loaded it again: check it and save again.",
     limit: "You can have up to 10 messages of your own per case. Delete one to create another.",
     unknownVariable: "{{variable}} cannot be used in this message. Use {{allowed}}.",
@@ -118,12 +110,11 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
   },
   publish: {
     share: "Share on WhatsApp",
-    shareHint: "Opens WhatsApp so you choose the chat. Leaves DOne.",
-    failed: "We could not open WhatsApp. Copy the link and paste it in the chat."
+    shareHint: "Opens WhatsApp so you choose the chat. Leaves DOne."
   },
   guestToHost: {
     action: "Write on WhatsApp",
-    actionFor: "Write to {{hosts}} on WhatsApp",
+    actionFor: "Write on WhatsApp to {{hosts}}",
     hint: "Leaves DOne and opens WhatsApp with a greeting you can change."
   }
 };

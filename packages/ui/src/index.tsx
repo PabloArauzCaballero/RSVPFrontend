@@ -309,7 +309,9 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const grounds = avatars[scheme];
   const c = grounds[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % grounds.length]!;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+    // Decorative: the name is always written next to it. `aria-hidden` is the web's switch (react-native-web ignores the other two), so the
+    // initials never lead a row's accessible name («AP Ana Pérez», W6-10).
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: c.fg, fontFamily: fonts.sans, fontSize: Math.round(size * 0.36), fontWeight: '600' }}>{initials(name)}</Text>
     </View>
   );

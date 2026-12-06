@@ -5,7 +5,8 @@ import { WHATSAPP_TEXT_MAX, isWhatsappPhone, whatsappLink, type MessageCase, typ
 import { useTheme } from "@rsvp/ui";
 import { useT } from "../platform/providers";
 import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
-import { SheetButton, VISUALLY_HIDDEN, WhatsappFallbackContent, WhatsappSheet } from "../platform/whatsapp-fallback";
+import { VISUALLY_HIDDEN } from "../platform/a11y-hint";
+import { SheetButton, WhatsappFallbackContent, WhatsappSheet } from "../platform/whatsapp-fallback";
 import { announcedCount, characterCount, editProblem, initialChoice, orderChoices, previewText, type MessageChoice } from "./model";
 
 /**

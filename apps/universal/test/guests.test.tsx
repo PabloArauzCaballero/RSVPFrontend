@@ -22,7 +22,7 @@ import { createTranslator } from "@rsvp/i18n";
 import { QueryClient } from "@tanstack/react-query";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders } from "../src/platform/providers";
-import { contractClient, HOST, renderApp } from "./support";
+import { contractClient, HOST, renderApp, guestRowName } from "./support";
 
 const saved = vi.hoisted(() => ({ files: [] as { name: string; text: string }[] }));
 vi.mock("../src/platform/files", () => ({
@@ -48,26 +48,27 @@ describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, stat
   it("lists guests with status, filters by response and searches on the server", async () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez", status: "CONFIRMED" }); m.addGuest({ name: "Beto Ramos" }); m.addGuest({ name: "Carla Vega", status: "DECLINED" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    expect(await screen.findByLabelText("Abrir a Ana Pérez")).toBeTruthy();
-    expect(screen.getByLabelText("Abrir a Beto Ramos")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: guestRowName("Ana Pérez") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: guestRowName("Beto Ramos") })).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "CONFIRMED" } });
-    await waitFor(() => expect(screen.queryByLabelText("Abrir a Beto Ramos")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Beto Ramos") })).toBeNull());
     expect(mock.state.log.some((call) => call.path.includes("status=CONFIRMED"))).toBe(true);
     fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "ALL" } });
     fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "carla" } });
-    expect(await screen.findByLabelText("Abrir a Carla Vega")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByLabelText("Abrir a Ana Pérez")).toBeNull());
+    expect(await screen.findByRole("button", { name: guestRowName("Carla Vega") })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Ana Pérez") })).toBeNull());
     expect(mock.state.log.some((call) => call.path.includes("search=carla"))).toBe(true);
   });
 
   it("500 guests stay usable: 50 per page, server paging, never 500 rows in the DOM", async () => {
     const { mock, client, id } = world((m) => { for (let n = 1; n <= 500; n += 1) m.addGuest({ name: `Invitado ${String(n).padStart(3, "0")}` }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    expect(await screen.findByLabelText("Abrir a Invitado 001")).toBeTruthy();
+    // 50 rows: `findByRole` computes every accessible name on each retry; the row's text says the page arrived (row names: w6-guest-row-name.test.tsx).
+    expect(await screen.findByText("Invitado 001")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(50);
     expect(screen.getByTestId("page-range").textContent).toBe("Mostrando 1–50 de 500");
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
-    expect(await screen.findByLabelText("Abrir a Invitado 051")).toBeTruthy();
+    expect(await screen.findByText("Invitado 051")).toBeTruthy();
     expect(mock.state.log.at(-1)?.path).toContain("offset=50");
     expect(screen.getAllByRole("listitem")).toHaveLength(50);
   });
@@ -543,7 +544,7 @@ describe("REQ-F17-02/05 · C24 report and safe CSV export", () => {
     view.unmount();
     const { mock, client, id } = world((m) => { m.addGuest({ name: "A" }); });
     renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
-    await screen.findByLabelText("Abrir a A");
+    await screen.findByRole("button", { name: guestRowName("A") });
     mock.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } });
     fireEvent.click(screen.getByTestId("export-csv"));
     expect(await screen.findByText("No pudimos preparar el archivo. Inténtalo de nuevo.")).toBeTruthy();
@@ -691,7 +692,7 @@ describe("Reorganización · una acción primaria arriba a la derecha, secundari
   it("lista: «Agregar invitado» es la única acción visible y lo demás vive en el menú «Más opciones»", async () => {
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    await screen.findByLabelText("Abrir a Ana Pérez");
+    await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     expect(screen.getAllByRole("button", { name: "Agregar invitado" })).toHaveLength(1);
     expect(screen.queryByRole("menuitem")).toBeNull(); // closed: nothing to tab through
     expect(screen.queryByRole("button", { name: "Importar CSV" })).toBeNull();

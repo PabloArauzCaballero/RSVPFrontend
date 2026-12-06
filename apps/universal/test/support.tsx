@@ -32,6 +32,8 @@ export function fakeClient(handlers: Readonly<Record<string, Handler>>): { reado
   return { client, calls };
 }
 
+/** A guest row of the host's lists by its accessible name, which is its visible text and starts with the guest's name (W6-10). */
+export const guestRowName = (name: string): RegExp => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`);
 export const HOST: SessionClaims = { userId: "u-host", roles: ["HOST"], organizationIds: [] };
 export const ADMIN: SessionClaims = { userId: "u-admin", roles: ["ADMIN"], organizationIds: [] };
 export const GUEST: SessionClaims = { userId: "u-guest", roles: ["GUEST"], organizationIds: [] };

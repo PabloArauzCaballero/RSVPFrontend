@@ -1,0 +1,17 @@
+1ae611e13f1b25dc antes/w6-list-en-US-dark-390x844.png
+1ae611e13f1b25dc despues/w6-list-en-US-dark-390x844.png
+f65634afe63ffb22 antes/w6-list-en-US-light-390x844.png
+f65634afe63ffb22 despues/w6-list-en-US-light-390x844.png
+edf277bc5ae87687 antes/w6-list-es-BO-dark-390x844.png
+edf277bc5ae87687 despues/w6-list-es-BO-dark-390x844.png
+161733d8635c8337 antes/w6-list-es-BO-light-390x844.png
+161733d8635c8337 despues/w6-list-es-BO-light-390x844.png
+# Segunda vuelta (2026-12-06): capturas de 412cec5 frente a las de la corrección (aria-hidden en la pista): idénticas.
+1ae611e13f1b25dc 412cec5/w6-list-en-US-dark-390x844.png
+1ae611e13f1b25dc correccion/w6-list-en-US-dark-390x844.png
+f65634afe63ffb22 412cec5/w6-list-en-US-light-390x844.png
+f65634afe63ffb22 correccion/w6-list-en-US-light-390x844.png
+edf277bc5ae87687 412cec5/w6-list-es-BO-dark-390x844.png
+edf277bc5ae87687 correccion/w6-list-es-BO-dark-390x844.png
+161733d8635c8337 412cec5/w6-list-es-BO-light-390x844.png
+161733d8635c8337 correccion/w6-list-es-BO-light-390x844.png

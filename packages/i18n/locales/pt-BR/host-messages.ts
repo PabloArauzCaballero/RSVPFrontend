@@ -18,9 +18,7 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     answered: "{{name}} já respondeu. Você ainda pode escrever do seu WhatsApp."
   },
   status: {
-    opened: "Aberto no WhatsApp em {{date}}",
-    openedCase: "{{case}}: aberto no WhatsApp em {{date}}",
-    never: "Você ainda não abriu o WhatsApp para este convidado."
+    openedCase: "{{case}}: aberto no WhatsApp em {{date}}"
   },
   confirm: {
     checking: "Conferindo o texto com o DOne…",
@@ -48,11 +46,9 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     titleInvite: "Convidar os pendentes",
     titleRemind: "Lembrar os pendentes",
     intro: "Abre uma conversa por vez. Envie a mensagem no WhatsApp e volte ao DOne para seguir com o próximo.",
-    preparing: "Preparando os links…",
     progress: "{{done}} de {{total}}",
     openFor: "Abrir o WhatsApp para {{name}}",
     openedFor: "Aberto no WhatsApp para {{name}}. Quando voltar, siga com o próximo.",
-    failedFor: "Não conseguimos abrir o WhatsApp para {{name}}. Copie a mensagem ou tente de novo.",
     next: "Próximo: {{name}}",
     skip: "Pular",
     summary: "Ver o resumo",
@@ -61,9 +57,7 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     none: "Não há convidados pendentes com número de WhatsApp.",
     leftOutTitle: "Ficaram de fora ({{count}})",
     leftOutItem: "{{name}}: {{reason}}",
-    expired: "Os links venceram. Pedimos de novo, com um link novo para cada convidado.",
     current: "Agora: {{name}}",
-    choose: "Escolher a mensagem",
     rowAction: "Escrever para {{name}} pelo WhatsApp"
   },
   messages: {
@@ -96,8 +90,6 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     saved: "Mensagem salva.",
     empty: "Você ainda não tem mensagens próprias para este caso.",
     loading: "Carregando suas mensagens…",
-    loadError: "Não conseguimos carregar suas mensagens. Verifique sua conexão e tente de novo.",
-    retry: "Tentar de novo",
     stale: "Esta mensagem mudou em outro lugar. Carregamos de novo: confira e salve outra vez.",
     limit: "Você pode ter até 10 mensagens próprias por caso. Exclua uma para criar outra.",
     unknownVariable: "{{variable}} não pode ser usada nesta mensagem. Use {{allowed}}.",
@@ -118,12 +110,11 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
   },
   publish: {
     share: "Compartilhar pelo WhatsApp",
-    shareHint: "Abre o WhatsApp para você escolher a conversa. Sai do DOne.",
-    failed: "Não conseguimos abrir o WhatsApp. Copie o link e cole na conversa."
+    shareHint: "Abre o WhatsApp para você escolher a conversa. Sai do DOne."
   },
   guestToHost: {
     action: "Escrever pelo WhatsApp",
-    actionFor: "Escrever para {{hosts}} pelo WhatsApp",
+    actionFor: "Escrever pelo WhatsApp para {{hosts}}",
     hint: "Sai do DOne e abre o WhatsApp com uma saudação que você pode mudar."
   }
 };

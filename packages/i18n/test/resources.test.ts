@@ -200,6 +200,15 @@ describe("R7 · WCAG 2.5.3 on the host's unavailable-gift controls", () => {
   });
 });
 
+describe("W6-5 · WCAG 2.5.3 on the guest's «Escribir por WhatsApp» (axe label-content-name-mismatch in the W6 harness)", () => {
+  it.each(["es-BO", "en-US", "pt-BR"] as const)("%s: the name with the hosts contains, in order, the words the button shows", (locale) => {
+    const t = createTranslator(locale);
+    const name = t("hostMessages.guestToHost.actionFor", { hosts: "Ana y Luis" });
+    expect(name.toLowerCase().startsWith(t("hostMessages.guestToHost.action").toLowerCase()), `${locale}: ${name}`).toBe(true);
+    expect(name).toContain("Ana y Luis");
+  });
+});
+
 describe("portal.errors.state · the titles of a whole section that failed", () => {
   // `PortalErrorState` composes `portal.errors.state.<kind>` at run time, so the type system cannot see a missing key: it would show the raw key.
   it.each(["es-BO", "en-US"] as const)("%s: every title the portal can ask for resolves to text, never to the key", (locale) => {

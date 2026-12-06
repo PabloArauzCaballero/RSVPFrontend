@@ -97,7 +97,7 @@ function ReportBody({ celebrationId, timeZone, status, onStatus, exportMessage, 
                   );
                   return (
                     <View key={guest.guestId} role="listitem" style={index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined}>
-                      <GuestRow name={guest.name} status={guest.status} label={t("guests.list.open", { name: guest.name })} onPress={() => onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId))} extra={extra} />
+                      <GuestRow name={guest.name} status={guest.status} hint={t("guests.list.openHint")} onPress={() => onNavigate(withCelebration(guestDetailPath(guest.guestId), celebrationId))} extra={extra} />
                     </View>
                   );
                 })}
