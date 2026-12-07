@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { Chip, NavIcon, PressFeedback, useColors, useTones } from "@rsvp/ui";
+import { Chip, NavIcon, PressFeedback, useColors, useTones, StatefulPressable } from "@rsvp/ui";
 import type { PartnerPage, PartnerRow, PartnerSort } from "@rsvp/query-hooks/admin";
 import { EmptyState, FilterSelect, useStyles } from "../../host/ui";
 import { useT } from "../../platform/providers";
@@ -59,7 +59,7 @@ function PartnerSortBar({ sort, onSort }: { readonly sort: PartnerSort; readonly
         const active = sort === first || sort === reverse;
         const column = t(`admin.partners.${label}`);
         return (
-          <Pressable
+          <StatefulPressable
             key={first}
             accessibilityRole="button"
             aria-pressed={active}
@@ -73,7 +73,7 @@ function PartnerSortBar({ sort, onSort }: { readonly sort: PartnerSort; readonly
           >
             <Text style={active ? styles.label : styles.muted}>{column}</Text>
             <Text aria-hidden style={active ? styles.label : styles.muted}>{active ? (desc ? "↓" : "↑") : "↕"}</Text>
-          </Pressable>
+          </StatefulPressable>
         );
       })}
     </View>
@@ -250,17 +250,17 @@ export function PartnersPagination({ data, selectedSize, busy, onPageChange, onS
         </View>
       </View>
       <View style={[styles.row, { gap: spacing[2] }]}>
-        <Pressable accessibilityRole="button" disabled={previousDisabled} onPress={() => onPageChange(page - 1)} testID="partners-pages-prev"
+        <StatefulPressable accessibilityRole="button" disabled={previousDisabled} onPress={() => onPageChange(page - 1)} testID="partners-pages-prev"
           style={({ pressed }) => [layout.control, { borderColor: previousDisabled ? palette.border : palette.fieldBorder, backgroundColor: pressed ? palette.surfaceMuted : palette.surface }]}
         >
           <Text style={previousDisabled ? styles.muted : styles.body}>{t("admin.table.prev")}</Text>
-        </Pressable>
+        </StatefulPressable>
         <Text style={styles.muted} testID="partners-pages-page">{t("admin.partners.list.page", { page: page + 1, pages })}</Text>
-        <Pressable accessibilityRole="button" disabled={nextDisabled} onPress={() => onPageChange(page + 1)} testID="partners-pages-next"
+        <StatefulPressable accessibilityRole="button" disabled={nextDisabled} onPress={() => onPageChange(page + 1)} testID="partners-pages-next"
           style={({ pressed }) => [layout.control, { borderColor: nextDisabled ? palette.border : palette.fieldBorder, backgroundColor: pressed ? palette.surfaceMuted : palette.surface }]}
         >
           <Text style={nextDisabled ? styles.muted : styles.body}>{t("admin.table.next")}</Text>
-        </Pressable>
+        </StatefulPressable>
       </View>
     </View>
   );

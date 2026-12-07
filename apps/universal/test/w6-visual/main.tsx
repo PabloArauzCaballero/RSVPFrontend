@@ -16,10 +16,11 @@ declare const __GEIST__: string;
 // W6 · evidence harness: ?view=detail|detail-nophone|detail-notpublished|list|messages|rsvp|publish&locale=es-BO|en-US|pt-BR
 //   &block=1   the browser blocks every new tab (window.open throws), as a popup blocker does
 //   &slow=1    guest-rsvp takes 5 s to confirm a preview, so «Comprobando…» can be checked with axe
+//   &preview=503|disabled|network   guest-rsvp cannot confirm the text (vite.native.config.ts adds the phone's css interop)
 // The screens run against the contract simulator with the shared WhatsApp core injected. Sample data only: no real person, phone or link.
 const params = new URLSearchParams(window.location.search);
 const view = params.get("view") ?? "detail";
-const locale = (params.get("locale") ?? "es-BO") as "es-BO" | "en-US";
+const locale = (params.get("locale") ?? "es-BO") as "es-BO" | "en-US" | "pt-BR";
 for (const [weight, file] of [[400, "400Regular/Geist_400Regular"], [500, "500Medium/Geist_500Medium"], [600, "600SemiBold/Geist_600SemiBold"]] as const) {
   const face = new FontFace("Geist", `url(${__GEIST__}${file}.ttf)`, { weight: String(weight) });
   document.fonts.add(face);
@@ -50,6 +51,7 @@ if (view === "messages") {
 }
 const host = { getAccessToken: async () => (view === "rsvp" ? null : MOCK_HOST_JWT), getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined };
 const slow = params.get("slow") === "1";
+const previewFailure = params.get("preview");
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 // What the simulator does not answer for the publish screen (sample, harness only), and the slow preview of &slow=1.
 const fetchFn: typeof fetch = async (input, init) => {
@@ -57,6 +59,12 @@ const fetchFn: typeof fetch = async (input, init) => {
   if (url.endsWith(`/celebrations/${mock.celebrationId}/publish-check`)) return json({ ready: true, missingFields: [], status: "PUBLISHED", version: 3 });
   if (url.includes(`/media/celebrations/${mock.celebrationId}/assets`)) return json({ items: [] });
   if (slow && url.endsWith("/invitations/whatsapp/preview")) await new Promise((resolve) => setTimeout(resolve, 5000));
+  // &preview=503|disabled|network: guest-rsvp cannot confirm the text (a 503 of a dependency, WhatsApp off on the server, no answer).
+  if (previewFailure && url.endsWith("/invitations/whatsapp/preview")) {
+    if (previewFailure === "network") throw new TypeError("Network request failed");
+    const code = previewFailure === "disabled" ? "WHATSAPP_INVITATIONS_DISABLED" : "DependencyUnavailable";
+    return new Response(JSON.stringify({ type: "https://rsvp.example/problems/DependencyUnavailable", title: "Service temporarily unavailable", status: 503, code }), { status: 503, headers: { "content-type": "application/problem+json" } });
+  }
   return mock.fetch(input, init);
 };
 const client = createApiClient({ baseUrl: "http://gw.test", fetchFn, tokenStore: host, refreshSession: { refresh: async () => { throw new Error("none"); } } });

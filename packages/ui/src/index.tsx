@@ -29,6 +29,7 @@ export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSe
 export { SearchableSelect } from './searchable-select';
 export { sheetMaxHeight, useSheetBottom, type SheetBottomOptions } from './sheet-room';
 export { ButtonAlignContext, pressVisual } from './press-visual';
+export { StatefulPressable, type PressStyle, type StatefulPressableProps } from './stateful-pressable';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';
 export { defaultStrings, stringsFor, type UiStrings } from './strings';

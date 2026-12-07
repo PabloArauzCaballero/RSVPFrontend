@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { whatsappPhoneLabel } from "@rsvp/forms/whatsapp";
-import { NavIcon, OverlayEnter, overlayAnimation, useTheme } from "@rsvp/ui";
+import { NavIcon, OverlayEnter, overlayAnimation, useTheme, StatefulPressable } from "@rsvp/ui";
 import { useAccessibilityHint } from "./a11y-hint";
 import { copyText } from "./clipboard";
 import { moveFocus } from "./move-focus";
@@ -58,11 +58,11 @@ export function SheetButton({ label, accessibilityLabel, hint, icon, variant = "
   const tint = color ?? (primary ? palette.onPrimary : palette.text);
   return (
     <>
-      <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} testID={testID} {...described.props}
+      <StatefulPressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} testID={testID} {...described.props}
         style={({ pressed }) => [styles.button, !primary && styles.buttonSecondary, disabled && styles.buttonDisabled, pressed && !disabled ? { opacity: 0.85 } : null, { width: "100%" }]}>
         <NavIcon name={icon} size={18} color={tint} />
         <Text style={[styles.buttonText, !primary && styles.buttonTextSecondary]}>{label}</Text>
-      </Pressable>
+      </StatefulPressable>
       {described.node}
     </>
   );

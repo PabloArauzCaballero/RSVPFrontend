@@ -47,7 +47,18 @@ export const hostMessagesPtBR: DeepStrings<typeof hostMessagesEsBO> = {
     checking: "Conferindo o texto com o DOne…",
     confirmed: "Este é o texto exato. O link pessoal aparece como ••• e é completado ao abrir o WhatsApp.",
     failed: "Não conseguimos conferir o texto. Verifique sua conexão e tente de novo.",
-    retry: "Conferir de novo"
+    retry: "Conferir de novo",
+    problems: {
+      connection: "Não conseguimos conferir o texto. Verifique sua conexão e tente de novo.",
+      unavailable: "O DOne não conseguiu preparar o texto agora. Tente de novo em alguns minutos.",
+      disabled: "Escrever pelo WhatsApp ainda não está ativado neste servidor do DOne. Avise a equipe do DOne.",
+      notPublished: "Publique o convite antes de escrever pelo WhatsApp: o link pessoal só funciona com o convite publicado.",
+      template: "Essa mensagem não está mais disponível. Escolha outra da lista.",
+      text: "O DOne não aceitou o texto editado. Confira se ele usa só as variáveis desta mensagem e se não passa do tamanho máximo.",
+      missing: "Não encontramos mais este convidado ou a celebração. Volte para a lista de convidados.",
+      forbidden: "Só quem administra a celebração pode escrever aos convidados.",
+      session: "Sua sessão terminou. Entre de novo para escrever pelo WhatsApp."
+    }
   },
   errors: {
     notPublished: "Publique o convite antes de escrever pelo WhatsApp: o link pessoal só funciona com o convite publicado.",

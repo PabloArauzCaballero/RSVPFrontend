@@ -4,16 +4,18 @@ import { spacing, typography } from "@rsvp/design-tokens";
 import { TEMPLATE_MAX_CHARS, isMessageLocale, validateTemplateText, type MessageLocale } from "@rsvp/forms/whatsapp";
 import { formatCelebrationDate } from "@rsvp/i18n";
 import {
-  advance, batchExpired, createQueue, isWhatsappLimitReached, isWhatsappNotPublished, markCurrent, newIdempotencyKey, queueCounts, refreshQueue, useHostMessageTemplates,
-  useMarkWhatsappOpened, useRequestWhatsappLinks, useWhatsappPreview, whatsappLinkPhone, whatsappLinkText,
-  type HostMessageCase, type HostMessageTemplateList, type WhatsappChoice, type WhatsappGuestStatus, type WhatsappLinkItem, type WhatsappLinksBatch, type WhatsappQueue, type WhatsappSkipReason
+  advance, batchExpired, createQueue, isTransientPreviewProblem, isWhatsappLimitReached, isWhatsappNotPublished, markCurrent, newIdempotencyKey, queueCounts, refreshQueue, useCelebration,
+  useHostMessageTemplates, useMarkWhatsappOpened, useRequestWhatsappLinks, useWhatsappPreview, whatsappLinkPhone, whatsappLinkText, whatsappPreviewProblem,
+  type Celebration, type HostMessageCase, type HostMessageTemplateList, type WhatsappChoice, type WhatsappGuestStatus, type WhatsappLinkItem, type WhatsappLinksBatch, type WhatsappQueue, type WhatsappSkipReason
 } from "@rsvp/query-hooks";
 import { useTheme } from "@rsvp/ui";
 import { subscribeReturn } from "../../guest/purchase-prompt";
 import { MessagePicker, type PickerSelection, type ServerFlow } from "../../messages/message-picker";
+import { hostMessageValues } from "../../messages/host-values";
 import type { MessageChoice } from "../../messages/model";
 import { moveFocus } from "../../platform/move-focus";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
+import { siteOrigin } from "../../platform/site-origin";
 import { reserveWhatsapp, type PendingWhatsapp, type WhatsappOpenResult } from "../../platform/whatsapp";
 import { SheetButton, WhatsappFallbackContent, WhatsappSheet } from "../../platform/whatsapp-fallback";
 import { useStyles } from "../ui";
@@ -73,11 +75,30 @@ function useSettledSelection(delayMs = 400): [PickerSelection | null, (selection
   return [settled, update, typing];
 }
 
-/** What the picker shows under the preview: «Comprobando…» while the edit is being typed or the server is asked, then its answer. */
-function confirmedOf(preview: { readonly isSuccess: boolean; readonly isError: boolean; readonly data?: { readonly text: string } | undefined; readonly refetch: () => unknown }, typing: boolean): ServerFlow["confirmed"] {
+/**
+ * What the picker shows under the preview: «Comprobando…» while the edit is being typed or the server is asked, then its answer. A failure
+ * says what happened (`whatsappPreviewProblem`): only a missing answer talks about the connection, and only a passing failure offers a retry.
+ */
+function confirmedOf(preview: { readonly isSuccess: boolean; readonly isError: boolean; readonly error?: unknown; readonly data?: { readonly text: string } | undefined; readonly refetch: () => unknown }, typing: boolean, t: ReturnType<typeof useT>): ServerFlow["confirmed"] {
   if (typing) return { status: "loading" };
   if (preview.isSuccess && preview.data) return { status: "ready", text: preview.data.text };
-  return preview.isError ? { status: "error", onRetry: () => { void preview.refetch(); } } : { status: "loading" };
+  if (!preview.isError) return { status: "loading" };
+  const problem = whatsappPreviewProblem(preview.error);
+  return { status: "error", message: t(`hostMessages.confirm.problems.${problem}`), onRetry: isTransientPreviewProblem(problem) ? () => { void preview.refetch(); } : undefined };
+}
+
+/** The public origin of the personal links, or null in a build that does not say it (the link then shows as «•••» alone). */
+function linkOrigin(): string | null {
+  try { return siteOrigin(); } catch { return null; }
+}
+
+/**
+ * The real values of the celebration for the local preview (title, hosts, date and time in its zone, venue, deadline and the personal link
+ * as `…/rsvp/•••`), read from the celebration the screen already loaded. Build 38 passed `{nombre}` alone.
+ */
+function useMessageValues(celebrationId: string, locale: MessageLocale, guestName: string | undefined) {
+  const celebration = useCelebration<Celebration>(useApiClient(), celebrationId).data;
+  return useMemo(() => hostMessageValues(celebration, locale, guestName, linkOrigin()), [celebration, locale, guestName]);
 }
 
 /** One Idempotency-Key per intent (audience + template + edit), the same on every retry of it (PF-4). A new intent gets a new key. */
@@ -136,6 +157,7 @@ export function GuestWhatsappPicker({ celebrationId, guest, messageCase, visible
   const links = useRequestWhatsappLinks(client, celebrationId);
   const keys = useIntentKeys();
   const marker = useMarkOnReturn(celebrationId);
+  const values = useMessageValues(celebrationId, locale, guest.name);
 
   // Called inside the tap: the chat is reserved before the request, so a browser that blocks it is a "failed", never an «Abierto» (PF-2).
   const open = async (selection: PickerSelection): Promise<WhatsappOpenResult> => {
@@ -164,13 +186,13 @@ export function GuestWhatsappPicker({ celebrationId, guest, messageCase, visible
 
   const server: ServerFlow = {
     onSelection: settle,
-    confirmed: confirmedOf(preview, typing),
+    confirmed: confirmedOf(preview, typing, t),
     open,
     editProblem: (template) => templateProblem(t, messageCase, template),
     labels: { checking: t("hostMessages.confirm.checking"), confirmed: t("hostMessages.confirm.confirmed"), failed: t("hostMessages.confirm.failed"), retry: t("hostMessages.confirm.retry") }
   };
   return (
-    <MessagePicker visible={visible} onClose={() => { marker.flush(); links.reset(); onClose(); }} messageCase={messageCase} choices={choices} defaultRef={defaultRef} values={{ nombre: guest.name }}
+    <MessagePicker visible={visible} onClose={() => { marker.flush(); links.reset(); onClose(); }} messageCase={messageCase} choices={choices} defaultRef={defaultRef} values={values}
       phoneE164={null} recipientName={guest.name} editable state={state} onRetryLoad={retry} server={server} testID="guest-whatsapp-picker" />
   );
 }
@@ -216,6 +238,8 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
   const problemText = useSendProblemText();
   const { palette, styles } = useTheme();
   const markOpened = useMarkWhatsappOpened(client, celebrationId).mutate;
+  // The whole queue shares one text: no guest's name, the rest of the celebration's values as for one guest.
+  const values = useMessageValues(celebrationId, locale, undefined);
 
   // Back from WhatsApp: the chat that was handed over is reported «opened», and the focus goes to «Siguiente» (§2.10).
   useEffect(() => {
@@ -276,7 +300,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
 
   const server: ServerFlow = {
     onSelection: settle,
-    confirmed: confirmedOf(preview, typing),
+    confirmed: confirmedOf(preview, typing, t),
     open: start,
     editProblem: (template) => templateProblem(t, messageCase, template),
     labels: { checking: t("hostMessages.confirm.checking"), confirmed: t("hostMessages.confirm.confirmed"), failed: t("hostMessages.confirm.failed"), retry: t("hostMessages.confirm.retry") }
@@ -284,7 +308,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
 
   const title = messageCase === "HOST_INVITATION" ? t("hostMessages.queue.titleInvite") : t("hostMessages.queue.titleRemind");
   if (step.kind === "choose") {
-    return <MessagePicker visible={visible} onClose={close} messageCase={messageCase} choices={choices} defaultRef={defaultRef} values={{}} phoneE164={null} editable state={state} onRetryLoad={retry} server={server} testID="whatsapp-queue-picker" />;
+    return <MessagePicker visible={visible} onClose={close} messageCase={messageCase} choices={choices} defaultRef={defaultRef} values={values} phoneE164={null} editable state={state} onRetryLoad={retry} server={server} testID="whatsapp-queue-picker" />;
   }
   return (
     <WhatsappSheet visible={visible} title={title} closeLabel={t("hostMessages.queue.finish")} onClose={() => { reportIfOpened(step); close(); }} testID="whatsapp-queue">

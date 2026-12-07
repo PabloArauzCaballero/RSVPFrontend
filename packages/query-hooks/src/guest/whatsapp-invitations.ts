@@ -113,7 +113,37 @@ export function useMarkWhatsappOpened(client: ApiClient, celebrationId: string) 
 }
 
 /** Problem codes the screens explain in their own words. */
-export const WHATSAPP_PROBLEMS = { notPublished: "CELEBRATION_NOT_PUBLISHED", limit: "INVITATION_LIMIT_REACHED", emailVerification: "EMAIL_VERIFICATION_REQUIRED" } as const;
+export const WHATSAPP_PROBLEMS = {
+  notPublished: "CELEBRATION_NOT_PUBLISHED", limit: "INVITATION_LIMIT_REACHED", emailVerification: "EMAIL_VERIFICATION_REQUIRED",
+  /** guest-rsvp answers 503 with this code when the server has no key for personal links (`GUEST_INVITATION_LINK_KEY`): WhatsApp is off there. */
+  disabled: "WHATSAPP_INVITATIONS_DISABLED", unknownTemplate: "UNKNOWN_TEMPLATE"
+} as const;
+
+/**
+ * Why `…/whatsapp/preview` could not confirm the text, so the picker says the right thing (build 38 said «Revisa tu conexión» for every
+ * failure, a 503 or a refused text included):
+ * - "connection": no answer at all (network down, timeout). Only this one talks about the connection;
+ * - "unavailable": the server answered with an error of its own (5xx, 429): try again in a moment;
+ * - "disabled": WhatsApp invitations are off on this server (503 WHATSAPP_INVITATIONS_DISABLED): retrying does not help;
+ * - "notPublished" (409), "template" (422 UNKNOWN_TEMPLATE), "text" (another 422: the edited text), "missing" (404: the guest or the
+ *   celebration is gone), "forbidden" (403: read-only collaborator), "session" (401 after the refresh failed).
+ */
+export type WhatsappPreviewProblem = "connection" | "unavailable" | "disabled" | "notPublished" | "template" | "text" | "missing" | "forbidden" | "session";
+
+export function whatsappPreviewProblem(error: unknown): WhatsappPreviewProblem {
+  if (!(error instanceof ApiError)) return "connection";
+  const code = error.problem?.code;
+  if (error.status === 401) return "session";
+  if (error.status === 403) return "forbidden";
+  if (error.status === 404) return "missing";
+  if (error.status === 409 && code === WHATSAPP_PROBLEMS.notPublished) return "notPublished";
+  if (error.status === 422) return code === WHATSAPP_PROBLEMS.unknownTemplate ? "template" : "text";
+  if (error.status === 503 && code === WHATSAPP_PROBLEMS.disabled) return "disabled";
+  return "unavailable";
+}
+
+/** Only a missing answer or a passing server error is worth «Confirmar de nuevo»; a refusal gives the same answer every time. */
+export const isTransientPreviewProblem = (problem: WhatsappPreviewProblem): boolean => problem === "connection" || problem === "unavailable";
 export const isWhatsappNotPublished = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && error.problem?.code === WHATSAPP_PROBLEMS.notPublished;
 export const isWhatsappLimitReached = (error: unknown): boolean => error instanceof ApiError && error.status === 429 && error.problem?.code === WHATSAPP_PROBLEMS.limit;
 

@@ -49,7 +49,18 @@ export const hostMessagesEsBO = {
     checking: "Confirmando el texto con DOne…",
     confirmed: "Este es el texto exacto. El enlace personal aparece como ••• y se completa al abrir WhatsApp.",
     failed: "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo.",
-    retry: "Confirmar de nuevo"
+    retry: "Confirmar de nuevo",
+    problems: {
+      connection: "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo.",
+      unavailable: "DOne no pudo preparar el texto en este momento. Inténtalo de nuevo en unos minutos.",
+      disabled: "Escribir por WhatsApp todavía no está activado en este servidor de DOne. Avísale al equipo de DOne.",
+      notPublished: "Publica la invitación antes de escribir por WhatsApp: el enlace personal solo funciona con la invitación publicada.",
+      template: "Ese mensaje ya no está disponible. Elige otro de la lista.",
+      text: "DOne no aceptó el texto editado. Revisa que use solo las variables de este mensaje y que no supere el largo máximo.",
+      missing: "Ya no encontramos a este invitado o la celebración. Vuelve a la lista de invitados.",
+      forbidden: "Solo quienes administran la celebración pueden escribir a los invitados.",
+      session: "Tu sesión terminó. Vuelve a entrar para escribir por WhatsApp."
+    }
   },
   errors: {
     notPublished: "Publica la invitación antes de escribir por WhatsApp: el enlace personal solo funciona con la invitación publicada.",

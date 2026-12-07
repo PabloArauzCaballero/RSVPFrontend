@@ -53,6 +53,16 @@ const codeQuality = tseslint.config(
   }
 );
 
+/**
+ * A `Pressable` never takes a style FUNCTION (`style={({ pressed }) => …}`). The app's JSX goes through NativeWind's css interop, which on
+ * iOS and Android copies the style with `{ ...declaration }` and turns a function into `{}`: the control loses its layout on a phone while
+ * the web looks right (build 38, the WhatsApp message picker). `StatefulPressable` of `@rsvp/ui` resolves the function itself.
+ */
+const NO_PRESSABLE_STYLE_FUNCTION = {
+  selector: "JSXOpeningElement[name.name='Pressable'] > JSXAttribute[name.name='style'] > JSXExpressionContainer > :matches(ArrowFunctionExpression, FunctionExpression)",
+  message: "A Pressable loses a style function on iOS/Android (NativeWind's css interop makes it {}). Use StatefulPressable from @rsvp/ui, or a plain style with onPressIn/onPressOut."
+};
+
 export default [
   { ignores: ["**/dist/**", "**/.next/**", "**/.next-*/**", "**/test-results/**", "**/playwright-report/**", "**/node_modules/**", "**/web-build/**", "**/web-build-*/**", "**/.expo/**", "**/coverage/**"] },
   ...codeQuality,
@@ -62,5 +72,10 @@ export default [
     languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" } },
     plugins: { rsvp },
     rules: { "rsvp/no-literal-strings": ["error", { allow: ALLOWED_LITERALS }] }
+  },
+  {
+    files: ["apps/universal/**/*.tsx", "packages/ui/src/**/*.tsx", "packages/celebration-theme/src/**/*.tsx"],
+    ignores: ["**/*.test.tsx", "**/test/**", "**/e2e/**"],
+    rules: { "no-restricted-syntax": ["error", NO_PRESSABLE_STYLE_FUNCTION] }
   }
 ];
