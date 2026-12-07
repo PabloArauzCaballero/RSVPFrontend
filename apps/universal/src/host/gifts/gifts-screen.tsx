@@ -281,7 +281,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
       {release.isError && !releaseTarget ? <GiftErrorNotice error={release.error} onReload={() => { void list.refetch(); }} /> : null}
       {all.length === 0 ? (
         <>
-          <EmptyState illustration="noGifts" title={t("gifts.host.list.emptyTitle")} body={t("gifts.host.list.emptyBody")} />
+          <EmptyState illustration="noGifts" pastel="green" title={t("gifts.host.list.emptyTitle")} body={t("gifts.host.list.emptyBody")} />
           {list.data ? <View style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
           <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
         </>
@@ -350,5 +350,5 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
 
 export function GiftsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="gifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} current="gifts" art="hostGifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

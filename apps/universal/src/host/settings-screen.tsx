@@ -140,7 +140,7 @@ export function SettingsScreen({ celebrationId, onNavigate }: ScreenProps): Reac
   // The form restarts after every save; whether «Más opciones» is open must outlive that.
   const [moreOpen, setMoreOpen] = useState(false);
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="settings" editable title={t("host.settings.title")} intro={t("host.settings.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="settings" editable art="hostSettings" title={t("host.settings.title")} intro={t("host.settings.intro")}>
       {({ celebration, refetch }) => <>{saved ? <Notice kind="success">{saved}</Notice> : null}<SettingsForm key={celebration.version} celebration={celebration} refetch={refetch} onSaved={setSaved} moreOpen={moreOpen} onMoreOpen={setMoreOpen} /></>}
     </CelebrationScreen>
   );

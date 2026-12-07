@@ -115,6 +115,26 @@ Originales: `invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `e
 | `welcomeProvider` | Puesto con toldo y sello | Bienvenida del proveedor |
 | `welcomeGuest` | Invitación saliendo del sobre | Bienvenida del invitado |
 
+## 7b. Escenas de las pantallas del anfitrión (C1, 2026-12-07)
+
+Pedido de Pablo del 7-12: «en la mayoría de pantallas tengamos dibujitos minimalistas». Nueve escenas nuevas en `packages/ui/src/illustrations-host.ts`, registradas en el mismo índice (`ILLUSTRATIONS`, `ILLUSTRATION_GROUPS`) y con la misma construcción de §2b: disco de piedra, sombra de contacto, figura de tinta y **una** pieza pastel. Sin texto, sin caras, sin degradados.
+
+| Nombre | Idea | Pantalla | Pastel (grupo) |
+|---|---|---|---|
+| `hostHome` | Torta de dos pisos, el de arriba pastel, una vela | Inicio (`/inicio`) | azul (`guest`) |
+| `hostGuests` | Dos tarjetas de lugar, la del frente con su sello pastel | Lista de invitados | azul (`guest`) |
+| `hostGuestCard` | La silla con el cojín pastel: el lugar que le guardas | Detalle del invitado | azul (`guest`) |
+| `hostMessages` | Mensaje de tinta con tres puntos y la respuesta pastel detrás | «Mis mensajes» (cabecera y estado vacío) | verde (`provider`) |
+| `hostGifts` | Dos cajas, la del frente con cinta y lazo pastel | Regalos del anfitrión | verde (`provider`) |
+| `hostVendors` | Fachada con puerta en arco y toldo pastel | Proveedores para tu evento | verde (`provider`) |
+| `hostChecklist` | Portapapeles con dos ítems marcados, uno pendiente y el sello pastel | Publicar | azul (`guest`) |
+| `hostSettings` | Panel con tres deslizadores, la perilla movida en pastel | Configuración de la celebración | azul (`guest`) |
+| `hostAccount` | Credencial con su pinza y el lugar de la foto en pastel (sin cara) | Perfil | azul (`guest`) |
+
+**Sin amarillo.** Pablo prohíbe el amarillo (decisión del 2026-11-21) y el pastel del grupo `host` es amarillo. Las escenas nuevas van en un grupo cuyo pastel no lo es, como ya hacían los dibujos del registro (MV-D4); no entra ningún color nuevo. En las pantallas C1, los estados vacíos que usaban un dibujo del grupo `host` (`welcomeHost`, `guestsEmpty`, `noGifts`, `invitation` en `gate.tsx`) pasan otro pastel de DOne con `EmptyState pastel`. Cambiar el pastel del grupo `host` para todo el producto toca pantallas del invitado (carril C2) y queda para Pablo.
+
+**Dónde va.** Una escena por pantalla, en la cabecera, junto a la frase de intro (`Screen art`, `CelebrationScreen art`): 64 px en el teléfono y 72 px desde 960 px, al final de la frase, nunca entre el título y la acción. Si la pantalla muestra un `EmptyState`, la escena de la cabecera se aparta (`ScreenArtScope`): nunca hay dos dibujos a la vez. Decorativa: `aria-hidden` en web y `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` en nativo, sin foco ni toque. Sin animación (§1: ninguna ilustración se mueve).
+
 ## 8. Tabla de uso por pantalla (para la tanda siguiente)
 
 `EmptyState illustration=…` salvo que se indique. Una ilustración por pantalla; nunca en cada fila. Todas con `tone="auto"` salvo indicación.

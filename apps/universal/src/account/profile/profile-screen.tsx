@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import type { AppLocale } from "@rsvp/i18n";
 import { useMe, type Me } from "@rsvp/query-hooks";
-import { CheckMark, fonts, useThemedStyles, type Palette } from "@rsvp/ui";
+import { CheckMark, fonts, useThemedStyles, type IllustrationName, type Palette } from "@rsvp/ui";
 import { useAuth } from "../../auth/auth-context";
 import { useConfirmSignOut } from "../../auth/sign-out";
 import { appVersion } from "../../platform/app-version";
@@ -92,7 +92,7 @@ export interface ProfileSlots {
   readonly roleGroups?: ReactNode;
 }
 
-export function AccountProfileScreen({ area, onNavigate, slots = {} }: { readonly area: AccountArea; readonly onNavigate: (href: string) => void; readonly slots?: ProfileSlots }): ReactNode {
+export function AccountProfileScreen({ area, onNavigate, slots = {}, art }: { readonly area: AccountArea; readonly onNavigate: (href: string) => void; readonly slots?: ProfileSlots; /** The role's header drawing (C1: only the host has one so far). */ readonly art?: IllustrationName }): ReactNode {
   const t = useT();
   const s = useThemedStyles(createProfileStyles);
   const auth = useAuth();
@@ -105,7 +105,7 @@ export function AccountProfileScreen({ area, onNavigate, slots = {} }: { readonl
   const { version, build } = appVersion();
   const { routes } = area;
   return (
-    <Screen title={t("host.profile.title")} intro={t("host.profile.intro")} nav={area.nav} current={area.current} onNavigate={onNavigate}>
+    <Screen title={t("host.profile.title")} intro={t("host.profile.intro")} {...(art ? { art } : {})} nav={area.nav} current={area.current} onNavigate={onNavigate}>
       <View style={s.column}>
         <Identity me={me.data} loading={me.isPending} failed={me.isError} verified={justVerified ? true : verified} onVerify={() => setVerifying(true)} />
         {justVerified ? <Notice kind="success">{t("host.profile.verifyDone")}</Notice> : null}

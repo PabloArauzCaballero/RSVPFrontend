@@ -244,7 +244,7 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
 export function PublishScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
   const t = useT();
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="publish" title={t("host.publish.title")} intro={t("host.publish.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="publish" art="hostChecklist" title={t("host.publish.title")} intro={t("host.publish.intro")}>
       {({ celebration, eventType, refetch }) => <Checklist celebration={celebration} eventType={eventType} onNavigate={onNavigate} refetch={refetch} />}
     </CelebrationScreen>
   );

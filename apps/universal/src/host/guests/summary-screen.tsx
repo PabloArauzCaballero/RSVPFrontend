@@ -197,7 +197,7 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
   const answered = data.confirmed + data.declined;
   return (
     <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
-      {step?.kind === "addGuests" ? <Enter key="addGuests" from="down"><EmptyState illustration="welcomeHost" title={t("guests.summary.welcome.title")} body={t("guests.summary.welcome.body")} /></Enter> : null}
+      {step?.kind === "addGuests" ? <Enter key="addGuests" from="down"><EmptyState illustration="welcomeHost" pastel="blue" title={t("guests.summary.welcome.title")} body={t("guests.summary.welcome.body")} /></Enter> : null}
       {step?.kind === "done" ? <Enter key="done" from="down"><View role="status"><EmptyState illustration="success" title={t("guests.summary.next.done.title")} body={t("guests.summary.next.done.body")} /></View></Enter> : null}
       {answered === 1 && step && step.kind !== "addGuests" && step.kind !== "done" ? (
         <Enter from="down">
@@ -262,5 +262,5 @@ export function SummaryScreen(props: ScreenProps): ReactNode {
   const action = step && step.kind !== "done"
     ? <ActionButton label={step.kind === "addGuests" ? t("guests.summary.welcome.action") : t(`guests.summary.next.${step.kind}.action`)} onPress={() => props.onNavigate(withCelebration(STEP_ROUTE[step.kind], props.celebrationId))} testID="next-step-action" />
     : undefined;
-  return <CelebrationScreen {...props} current="summary" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action} menu={<OverflowMenu testID="more-summary" items={[{ key: "list", label: t("guests.summary.myCelebrations"), onPress: () => props.onNavigate(CELEBRATION_LIST), testID: "summary-my-celebrations" }, { key: "new", label: t("guests.summary.createAnother"), onPress: () => props.onNavigate(`${HOST_ROUTES.onboarding}/1`), testID: "summary-create-another" }]} />}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} current="summary" art="hostHome" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action} menu={<OverflowMenu testID="more-summary" items={[{ key: "list", label: t("guests.summary.myCelebrations"), onPress: () => props.onNavigate(CELEBRATION_LIST), testID: "summary-my-celebrations" }, { key: "new", label: t("guests.summary.createAnother"), onPress: () => props.onNavigate(`${HOST_ROUTES.onboarding}/1`), testID: "summary-create-another" }]} />}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

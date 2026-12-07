@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import { usePathname } from "expo-router";
 import { View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
+import type { IllustrationName } from "@rsvp/ui";
 import { retryTransient, useCelebration, useEventTypes, useMyCelebrations, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { LoadingContent } from "../platform/loading-content";
 import { HOST_LOADING, loadingProfile } from "../platform/loading-profiles";
@@ -71,7 +72,7 @@ export interface Loaded {
  * screen would otherwise repeat: no celebration chosen, loading, not found, read-only. `editable` screens
  * (content, gallery, translations, templates, settings, modes) are replaced by a notice once archived.
  */
-export function CelebrationScreen({ celebrationId, onNavigate, current, title, heading, intro, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
+export function CelebrationScreen({ celebrationId, onNavigate, current, title, heading, intro, art, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's one small decorative drawing beside the intro (`Screen art`, C1). */ readonly art?: IllustrationName; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
   const t = useT();
   const client = useApiClient();
   const locale = useLocale();
@@ -93,11 +94,11 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
     const actions = header?.actions ?? (slotted.includes("a") ? <HeaderOutlet store={store} part="actions" /> : null);
     const menu = header?.menu ?? (slotted.includes("m") ? <HeaderOutlet store={store} part="menu" /> : null);
     const status = slotted.includes("s") ? <HeaderOutlet store={store} part="status" /> : null;
-    return <Screen title={screenTitle} {...(intro ? { intro } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
+    return <Screen title={screenTitle} {...(intro ? { intro } : {})} {...(art ? { art } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
   };
   if (!canUseHostWorkspace(claims)) return frame(<Notice kind="error">{t("host.common.accessDenied")}</Notice>);
   if (!celebrationId && (mine.isPending || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);
-  if (!celebrationId) return frame(<EmptyState illustration="invitation" title={t("host.common.noCelebrationTitle")} body={t("host.common.noCelebrationBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
+  if (!celebrationId) return frame(<EmptyState illustration="invitation" pastel="blue" title={t("host.common.noCelebrationTitle")} body={t("host.common.noCelebrationBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
   if (query.isPending) return frame(<LoadingContent kind={loadingKind} />);
   // M1: a load that failed for a passing reason (no answer within the deadline, offline, 5xx, 429) offers to try again; before, every
   // host screen stayed on the message with no way out but leaving. A 403/404 is final, so it keeps the message alone.
@@ -112,7 +113,7 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   const celebration = query.data;
   if (manage && celebration.access === "READ") return frame(<Notice kind="error">{t("host.common.forbidden")}</Notice>);
   // An archived celebration is read-only for the API (409 CELEBRATION_ARCHIVED): editing screens say so instead of offering buttons that cannot work.
-  if (editable && celebration.status === "ARCHIVED") return frame(<EmptyState illustration="invitation" tone="auto" title={t("host.common.archivedTitle")} body={t("host.common.archivedBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
+  if (editable && celebration.status === "ARCHIVED") return frame(<EmptyState illustration="invitation" pastel="blue" tone="auto" title={t("host.common.archivedTitle")} body={t("host.common.archivedBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
   const eventType = types.data?.items.find((type) => type.code === celebration.eventTypeCode);
   const loaded: Loaded = { celebration, eventType, refetch: () => { void query.refetch(); } };
   const resolve = (slot: ReactNode | ((loaded: Loaded) => ReactNode)): ReactNode => (typeof slot === "function" ? slot(loaded) : slot);

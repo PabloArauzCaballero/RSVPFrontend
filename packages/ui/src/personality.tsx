@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { radius, spacing, typography } from '@rsvp/design-tokens';
+import { radius, spacing, typography, type ToneName } from '@rsvp/design-tokens';
 import { CheckMark } from './scheme-check';
 import { fonts } from './fonts';
 import { Illustration } from './illustration';
 import type { IllustrationName, IllustrationTone } from './illustrations';
 import { tracking, useTheme } from './theme';
 import { ButtonAlignContext } from './press-visual';
+import { useClaimScreenArt } from './screen-art';
 
 const READABLE = 520;
 
@@ -25,14 +26,18 @@ export interface EmptyStateProps {
   /** The single first step, normally one `<Button>`. */
   action?: ReactNode;
   tone?: IllustrationTone;
+  /** Overrides the drawing's group pastel with another tone of DOne (C1: the host screens never show the host group's yellow). */
+  pastel?: ToneName;
 }
 
 /** An empty screen that answers three questions: what is this, why does it matter, what is the first tap. Not a card; it sits on the page. */
-export function EmptyState({ illustration, title, body, action, tone }: EmptyStateProps) {
+export function EmptyState({ illustration, title, body, action, tone, pastel }: EmptyStateProps) {
   const { palette } = useTheme();
+  // Its drawing is the screen's one: the header drawing (`ScreenArt`) steps aside while this is shown.
+  useClaimScreenArt();
   return (
     <View style={{ alignItems: 'center', gap: spacing[4], paddingVertical: spacing[12], paddingHorizontal: spacing[4], maxWidth: READABLE, alignSelf: 'center', width: '100%' }}>
-      <Illustration name={illustration} tone={tone ?? 'auto'} size="md" />
+      <Illustration name={illustration} tone={tone ?? 'auto'} size="md" {...(pastel ? { pastel } : {})} />
       <Text accessibilityRole="header" aria-level={2} style={{ color: palette.text, fontSize: 28, lineHeight: 32, fontWeight: '500', letterSpacing: tracking(28, -0.02), textAlign: 'center', fontFamily: fonts.display }}>{title}</Text>
       <Text style={{ color: palette.textMuted, fontSize: typography.fontSize.base, lineHeight: typography.lineHeight.base, textAlign: 'center', fontFamily: fonts.sans }}>{body}</Text>
       {action ? <View style={{ alignSelf: 'stretch', alignItems: 'center', marginTop: spacing[2] }}><ButtonAlignContext.Provider value="center">{action}</ButtonAlignContext.Provider></View> : null}

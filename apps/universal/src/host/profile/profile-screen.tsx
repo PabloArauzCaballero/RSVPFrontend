@@ -25,7 +25,7 @@ export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly 
   const inbox = useHostNotifications(client, celebrationId ?? "");
   const unread = inbox.data?.items.filter((item) => !item.readAt).length ?? 0;
   return (
-    <AccountProfileScreen area={hostAccountArea(t, celebrationId)} onNavigate={onNavigate} slots={{
+    <AccountProfileScreen area={hostAccountArea(t, celebrationId)} onNavigate={onNavigate} art="hostAccount" slots={{
       top: celebrationId ? (
         <SettingsGroup testID="profile-inbox">
           <SettingsRow icon="archive" label={t("host.profile.rows.inbox")} hint={unread ? t("host.profile.rows.unread", { count: unread }) : undefined} onPress={() => onNavigate(scoped(HOST_ROUTES.notifications))} testID="row-inbox" />

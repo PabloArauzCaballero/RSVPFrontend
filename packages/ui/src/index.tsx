@@ -22,6 +22,7 @@ export { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL, type Illu
 export * from './identity';
 export { fonts } from './fonts';
 export { EmptyState, PageIntro, SuccessNote, Celebrate, type EmptyStateProps } from './personality';
+export { ScreenArt, ScreenArtScope, SCREEN_ART_SIZES } from './screen-art';
 export { StickyActions, type StickyActionsProps } from './sticky-actions';
 export { ActionDock } from './action-dock';
 export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from './overflow-menu';

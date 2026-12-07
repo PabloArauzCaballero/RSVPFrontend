@@ -209,7 +209,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
       {list.isError ? <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} /> : null}
       {data && !list.isError ? (
         <View style={{ gap: spacing[3] }} accessibilityLiveRegion="polite">
-          {empty ? <EmptyState illustration="guestsEmpty" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<ActionButton icon="plus" variant="secondary" label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} testID="empty-import" />} />
+          {empty ? <EmptyState illustration="guestsEmpty" pastel="blue" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<ActionButton icon="plus" variant="secondary" label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} testID="empty-import" />} />
             : data.items.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
             <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden", ...depth(scheme) }}>
               {appearing.map((guest) => (
@@ -263,7 +263,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const go = (path: string, celebrationId: string) => () => props.onNavigate(withCelebration(path, celebrationId));
   return (
-    <CelebrationScreen {...props} current="guests" title={t("guests.list.title")} intro={t("guests.list.intro")}
+    <CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
       actions={({ celebration }) => <ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew, celebration.id)} testID="add-guest" />}
       menu={({ celebration }) => (
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[

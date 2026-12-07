@@ -1,4 +1,5 @@
 import { colors, illustrationTokens, ink, tones, type ToneName } from '@rsvp/design-tokens';
+import { HOST_ILLUSTRATION_GROUPS, drawHostIllustrations, type HostIllustrationName } from './illustrations-host';
 
 /**
  * Illustrations of DOne, drawn as small scenes: a stone disc, a flat contact shadow, the object as a filled ink figure and
@@ -27,7 +28,9 @@ export type IllustrationName =
   // Sign-up in four steps (MV-D4): one drawing per step, none with a face
   | 'emailCode' | 'nameBadge' | 'cityPin' | 'accessKey'
   // First-launch welcome (M5): the two ideas no other drawing already told
-  | 'templatePick' | 'giftsVendors';
+  | 'templatePick' | 'giftsVendors'
+  // Host screens (C1): one scene per screen, drawn in `illustrations-host.ts`
+  | HostIllustrationName;
 
 /**
  * Semantic tone, never a hex. `ink` draws dark ink on a light ground, `onDark` draws light ink on a dark ground and `auto`
@@ -52,7 +55,9 @@ export const ILLUSTRATION_GROUPS: Record<IllustrationName, IllustrationGroup> = 
   // The sign-up drawings are 'guest' so their one piece of colour is blue, never the host group's yellow (MV-D4).
   emailCode: 'guest', nameBadge: 'guest', cityPin: 'guest', accessKey: 'guest',
   // The vendors' drawing keeps the provider group's green; the template one is the host's.
-  templatePick: 'host', giftsVendors: 'provider'
+  templatePick: 'host', giftsVendors: 'provider',
+  // Host screens (C1): never the host group's yellow (see `illustrations-host.ts`).
+  ...HOST_ILLUSTRATION_GROUPS
 };
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_GROUPS) as IllustrationName[];
 export const ILLUSTRATION_VIEWBOX = 120;
@@ -161,7 +166,7 @@ const lens: Shape[] = [
   { layer: 'soft', d: circle(52, 52, 18) }
 ];
 
-const RAW: Record<IllustrationName, readonly Shape[]> = {
+const RAW: Record<Exclude<IllustrationName, HostIllustrationName>, readonly Shape[]> = {
   /** An envelope with the card peeking out and a pastel wax seal. */
   invitation: [
     ...stage(),
@@ -524,5 +529,5 @@ const RAW: Record<IllustrationName, readonly Shape[]> = {
   ]
 };
 
-/** The shapes of each illustration. */
-export const ILLUSTRATIONS = RAW;
+/** The shapes of each illustration: the set above and the host screens' scenes (`illustrations-host.ts`). */
+export const ILLUSTRATIONS: Record<IllustrationName, readonly Shape[]> = { ...RAW, ...drawHostIllustrations({ stage, badge, circle, rect, archCard, check }) };
