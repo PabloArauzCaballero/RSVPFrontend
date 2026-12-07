@@ -6,11 +6,11 @@ Rama `feat/dibujitos-anfitrion` → `chore/deploy-contabo-coolify` (base `8fc834
 
 ## Qué cambia
 
-Rehecho el 2026-12-07 sobre FE #316 (C2) según la decisión del integrador (issue #288): **un solo `ScreenArt`** para toda la plataforma.
+Rehecho el 2026-12-07 sobre FE #316 (C2) según la decisión del integrador (issue #288): **un solo `ScreenArt`** para toda la plataforma. #316 ya está fusionado en la base (`8f7f37cc`) y esta rama lo integra con `git merge origin/chore/deploy-contabo-coolify`.
 
-- El dibujo de cabecera es el de C2 (`packages/ui/src/screen-art.tsx` + `art-scope.tsx`): junto al título, 56 px en el teléfono y 72 px en ancho, y se retira ante **cualquier** otra ilustración de la página (`ArtScope` / `useArtClaimed`). C1 ya no tiene componente propio (se eliminaron `ScreenArtScope`, `useClaimScreenArt` y `SCREEN_ART_SIZES`).
+- El dibujo de cabecera es el de C2 (`packages/ui/src/screen-art.tsx` + `art-scope.tsx`): junto al título, 64 px en el teléfono y 72 px desde 960 px (ajuste del integrador, issue #288: 64 es el mínimo de escena de `identidad-visual.md` §5), y se retira ante **cualquier** otra ilustración de la página (`ArtScope` / `useArtClaimed`). C1 ya no tiene componente propio (se eliminaron `ScreenArtScope`, `useClaimScreenArt` y `SCREEN_ART_SIZES`).
 - 9 escenas en `packages/ui/src/illustrations-host.ts` (catálogo: `catalogo-escenas-anfitrion.png`, claro arriba y oscuro abajo, con **todas** las escenas del grupo `host`), registradas en el índice único `ILLUSTRATIONS`. Las pantallas del anfitrión las pasan con la prop `art` de `Screen` / `CelebrationScreen` / `AccountProfileScreen`.
-- **Nunca amarillo:** `ILLUSTRATION_PASTEL.host` pasa de `yellow` a `blue` (tono existente). Alcanza a toda pantalla con dibujos del grupo `host` (bienvenida, selector de celebraciones, regalos del invitado, registro, anfitrión) y a las mismas escenas del sitio público (`art--blue`; `.art--yellow` eliminada). Se quitaron `EmptyState pastel` y `authPastel`.
+- **Nunca amarillo:** `ILLUSTRATION_PASTEL.host` pasa de `yellow` a `blue` (tono existente; el mismo cambio llegó con #316 y este PR suma las pruebas de sus escenas). Alcanza a toda pantalla con dibujos del grupo `host` (bienvenida, selector de celebraciones, regalos del invitado, registro, anfitrión) y a las mismas escenas del sitio público (`art--blue`; `.art--yellow` eliminada). Se quitaron `EmptyState pastel` y `authPastel`.
 
 | Pantalla | Ruta | Escena |
 |---|---|---|
@@ -34,7 +34,7 @@ CI=1 EXPO_PUBLIC_API_URL=http://localhost:28300 EXPO_PUBLIC_DEV_ACCESS_TOKEN=<to
 CHROMIUM_PATH=/opt/pw-browsers/chromium node apps/universal/scripts/evidence/c1-dibujitos-capturas.mjs http://localhost:8310 docs/progress/evidence/dibujitos-anfitrion antes|despues
 ```
 
-«Antes» es la base `8fc834ec` (sin dibujos). «Después» se volvió a tomar tras integrar FE #316 y cambiar el pastel (cabeza de este PR).
+«Antes» es la base `8fc834ec` (sin dibujos). «Después» se volvió a tomar tras integrar FE #316 ya fusionado (`8f7f37cc`, tamaño 64/72), en la cabeza de este PR.
 
 ## Medidas (`medidas-antes.json`, `medidas-despues.json`)
 
@@ -43,7 +43,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node apps/universal/scripts/evidence/c1-
 | Capturas | 40 | 40 |
 | Pantallas con exactamente 1 dibujo | 4 (solo los estados vacíos) | **40 / 40** |
 | Escena de cabecera decorativa (`aria-hidden` en el envoltorio y el SVG, sin nada enfocable) | — | 36 / 36 (las 4 vacías no la muestran: la cede al estado vacío) |
-| Tamaño de la escena | — | 56 px en 390, 72 px en 1280 (junto al título) |
+| Tamaño de la escena | — | **64 px en 390 (18 de 18), 72 px en 1280 (18 de 18)**, junto al título |
 | Acción principal fija dentro de 390×844 | 14 / 14 | **14 / 14** |
 | Desborde horizontal | 0 | 0 |
 | axe críticos/serios (wcag2a/aa, 21a/aa) | 0 | 0 |
@@ -55,9 +55,9 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node apps/universal/scripts/evidence/c1-
 |---|---|
 | `yarn typecheck` | exit 0 (19 de 19 tareas) |
 | `yarn lint:code` | exit 0 |
-| `yarn workspace @rsvp/ui test` | 28 archivos, 656 passed (incluye «never yellow» en `identity.test.tsx`: ningún grupo amarillo y ninguna escena pinta un hex amarillo de `tones`, en claro y oscuro, con caso negativo) |
-| `yarn workspace @rsvp/universal test` | 153 archivos, 2129 passed, 1 skipped (preexistente: `invitation-email-contract` necesita el contrato publicado del backend). `test/c1-host-art.test.tsx` recorre todas las escenas |
-| `yarn workspace @rsvp/seo-web test` | 57 archivos, 490 passed (`landing-art.test.tsx`: ninguna `art--yellow`) |
+| `yarn workspace @rsvp/ui test` | 29 archivos, 661 passed (incluye «never yellow» en `identity.test.tsx`: ningún grupo amarillo y ninguna escena pinta un hex amarillo de `tones`, en claro y oscuro, con caso negativo) |
+| `yarn workspace @rsvp/universal test` | 154 archivos, 2138 passed, 1 skipped (preexistente: `invitation-email-contract` necesita el contrato publicado del backend). `test/c1-host-art.test.tsx` recorre todas las escenas |
+| `yarn workspace @rsvp/seo-web test` | 57 archivos, 491 passed (`landing-art.test.tsx`: ninguna `art--yellow`) |
 
 ## Puerta visual (referencias de macOS)
 
