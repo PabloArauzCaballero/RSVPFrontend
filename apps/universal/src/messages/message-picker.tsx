@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Text, TextInput, View } from "react-native";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { WHATSAPP_TEXT_MAX, isWhatsappPhone, whatsappLink, type MessageCase, type MessageValues } from "@rsvp/forms/whatsapp";
-import { useTheme } from "@rsvp/ui";
+import { useTheme, StatefulPressable } from "@rsvp/ui";
 import { useT } from "../platform/providers";
 import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
 import { VISUALLY_HIDDEN } from "../platform/a11y-hint";
@@ -70,7 +70,13 @@ export interface ServerFlow {
   /** Told on every change of the choice or the edit, so the caller asks the backend for the exact text. */
   readonly onSelection: (selection: PickerSelection) => void;
   /** The text the backend confirms for the current selection; shown instead of the local preview once it is ready. */
-  readonly confirmed: { readonly status: "loading" | "ready" | "error"; readonly text?: string | undefined; readonly onRetry?: () => void };
+  readonly confirmed: {
+    readonly status: "loading" | "ready" | "error"; readonly text?: string | undefined;
+    /** With "error": what went wrong in words (a connection, a text the server refused…). Without it, `labels.failed`. */
+    readonly message?: string | undefined;
+    /** With "error": only when trying again can help (a connection or the server); a refused text or a missing guest has no retry. */
+    readonly onRetry?: (() => void) | undefined;
+  };
   /** Asks the backend for the link and opens it (`openWhatsapp`). */
   readonly open: (selection: PickerSelection) => Promise<WhatsappOpenResult>;
   /** Checks an edited template text (length and the case's variables); a message to show, or undefined. */
@@ -115,7 +121,8 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
   }, [visible, start?.ref]);
 
   const selected = choices.find((choice) => choice.ref === ref) ?? start;
-  const local = selected ? previewText(selected, values, messageCase) : "";
+  // While editing, the local render is the edited text (the backend's confirmation then replaces it), never the template it started from.
+  const local = selected ? previewText(editing ? { ...selected, text: draft } : selected, values, messageCase) : "";
   // Flow (b): the backend's exact text replaces the local one as soon as it answers; until then the local render is shown, marked as unconfirmed.
   const preview = server?.confirmed.status === "ready" && server.confirmed.text !== undefined ? server.confirmed.text : local;
   const finalText = editing && !server ? draft : preview;
@@ -155,14 +162,21 @@ export function MessagePicker({ visible, onClose, messageCase, choices, defaultR
     const isDefault = choice.ref === start?.ref;
     const label = isDefault ? `${choice.name}, ${t("whatsapp.picker.defaultBadge")}` : choice.name;
     return (
-      <Pressable key={choice.ref} accessibilityRole="radio" role="radio" aria-checked={checked} accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => { setRef(choice.ref); setEditing(false); }} testID={`${testID}-choice-${choice.ref}`}
+      <StatefulPressable key={choice.ref} accessibilityRole="radio" role="radio" aria-checked={checked} accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => { setRef(choice.ref); setEditing(false); }} testID={`${testID}-choice-${choice.ref}`}
         style={({ pressed }) => [styles.option, { flexDirection: "row", alignItems: "center", gap: spacing[3], borderRadius: radius.button, borderWidth: 1, borderColor: checked ? palette.primary : palette.border }, checked && styles.optionSelected, pressed && { opacity: 0.85 }]}>
         <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: checked ? palette.primary : palette.fieldBorder, alignItems: "center", justifyContent: "center" }}>
           {checked ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: palette.primary }} /> : null}
         </View>
-        <Text style={[styles.body, { color: palette.text, flex: 1, fontWeight: checked ? "600" : "400" }]}>{choice.name}</Text>
-        {isDefault ? <Text style={[styles.label, { marginBottom: 0, color: palette.textMuted }]}>{t("whatsapp.picker.defaultBadge")}</Text> : null}
-      </Pressable>
+        {/* The name and, beside it, the «Por defecto» badge (wrapping under the name only when the name is long), never between options. */}
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[2] }}>
+          <Text style={[styles.body, { color: palette.text, flexShrink: 1, fontWeight: checked ? "600" : "400" }]}>{choice.name}</Text>
+          {isDefault ? (
+            <View style={{ borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surfaceMuted, paddingHorizontal: spacing[2], paddingVertical: 2 }} testID={`${testID}-default-badge`}>
+              <Text style={[styles.label, { marginBottom: 0, color: palette.textMuted }]}>{t("whatsapp.picker.defaultBadge")}</Text>
+            </View>
+          ) : null}
+        </View>
+      </StatefulPressable>
     );
   };
 
@@ -255,7 +269,7 @@ function ServerLine({ confirmed, labels, testID }: { readonly confirmed: ServerF
   if (confirmed.status === "error") {
     return (
       <View style={{ gap: spacing[2] }} testID={`${testID}-confirm-error`}>
-        <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]}>{labels.failed}</Text>
+        <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]} testID={`${testID}-confirm-error-text`}>{confirmed.message ?? labels.failed}</Text>
         {confirmed.onRetry ? <SheetButton variant="secondary" icon="refresh" label={labels.retry} onPress={confirmed.onRetry} testID={`${testID}-confirm-retry`} /> : null}
       </View>
     );

@@ -314,11 +314,12 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .top__inner { width: var(--wrap); margin: 0 auto; padding: 1rem 0 clamp(2.5rem, 6vw, 4rem); display: grid; gap: .75rem; }
 .top h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.25rem); line-height: 1.04; letter-spacing: -.03em; max-width: 18ch; }
 .top__lead { margin: .5rem 0 0; max-width: 38rem; font-size: clamp(1.05rem, 2vw, 1.2rem); color: var(--text-muted); }
-/* C2 · the page's one drawing beside its title: decorative (aria-hidden), small enough never to push the content down, inline SVG (no request, no effect on LCP). */
+/* C2 · the page's one drawing beside its title: decorative (aria-hidden), small enough never to push the content down, inline SVG (no request, no effect on LCP).
+   64 px on a phone and 72 px from 960 px, like the app's `ScreenArt` (`SCREEN_ART_SIZE`): 64 is the minimum for a scene (identidad-visual.md §5). */
 .top__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .top__head h1 { min-width: 0; }
-.top__art { width: 4.5rem; flex: none; }
-@media (min-width: 768px) { .top__art { width: 6rem; } }
+.top__art { width: 4rem; flex: none; }
+@media (min-width: 960px) { .top__art { width: 4.5rem; } }
 .dir-page, .partner-page { min-height: 60vh; }
 .dir-body, .partner-body { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; display: grid; gap: clamp(3rem, 7vw, 5rem); align-content: start; }
 .dir-body > section { display: grid; gap: 1.25rem; }
@@ -611,6 +612,16 @@ body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
 /* The preview an editor frames (payload `chrome: "bare"`): the invitation alone, with no site header or footer taking the little room a phone has. */
 body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }
+/* Same preview: the guest's bar (P22, «Busca tu enlace personal · Ver regalos») stays, as the guest sees it (decision 4; integrator,
+   FE #288, 2026-12-07). It is fixed to the foot of the preview's own viewport, which is the editor's frame, so it never reaches the
+   editor's tool bar under the frame nor the screen. That frame never touches the device's edge: the home-indicator inset belongs to
+   the editor's own bar, not to the preview, so the bar and the room the page keeps for it do not grow by it (iPhone build 38). The
+   content still ends above the bar; from 900 px the bar is the theme's sticky top bar, inside the frame too. */
+@media not all and (min-width: 56.25rem) {
+  body:has([data-bare-chrome]) .celebration .cdesign-dock { padding-bottom: .5rem; }
+  html body:has([data-bare-chrome]) { padding-bottom: 5.5rem; }
+  html:root:has([data-bare-chrome]) { scroll-padding-bottom: 6rem; }
+}
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
 .legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }

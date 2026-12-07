@@ -68,7 +68,7 @@ export const ILLUSTRATION_SIZES = { sm: 64, md: 104, lg: 148 } as const;
 
 /**
  * The pastel of each group: the one hue an illustration carries. Never yellow (Pablo, 2026-11-21): the host group, once
- * yellow, takes the blue of the existing tones (C1); `illustrations.test.ts` checks that no scene resolves to yellow.
+ * yellow, takes the blue of the existing tones; `identity.test.tsx` checks that no scene resolves to yellow.
  */
 export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'blue', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
  * State drawings of the public site, staged like the app's illustrations (`packages/ui/src/illustrations.ts`, same shapes):
  * a stone disc, a flat contact shadow, the object as a filled ink figure and ONE piece in a muted pastel. Colours come from
  * CSS (`.art` in globals.css) so they follow the light and dark schemes; every drawing is decorative because the text next to
- * it says the same thing. The tone class (`art--blue`, `art--green`, `art--red`, `art--gray`; never yellow) picks the pastel.
+ * it says the same thing. The tone class (`art--blue`, `art--green`, `art--red`, `art--gray`) picks the pastel; there is no yellow one (never yellow, Pablo 2026-11-21).
  * `apps/seo-web` cannot import `packages/ui`, so the paths are copied here. Each drawing names the app illustration it copies
  * ("the app's `name`"), and `apps/universal/test/site-art-sync.test.ts` fails if a copy drifts from `@rsvp/ui`.
  */
@@ -272,7 +272,7 @@ export function ProviderArt({ className = "" }: Readonly<{ className?: string }>
 }
 
 /** The landing drawings below share their frame: decorative, the tone class picks the group pastel of the app. */
-function Scene({ tone, className, children }: Readonly<{ tone: "blue"; className: string; children: ReactNode }>) {
+function Scene({ tone, className, children }: Readonly<{ tone: "blue" | "green" | "gray"; className: string; children: ReactNode }>) {
   return <svg {...base} className={`art art--${tone} ${className}`.trim()}>{children}</svg>;
 }
 

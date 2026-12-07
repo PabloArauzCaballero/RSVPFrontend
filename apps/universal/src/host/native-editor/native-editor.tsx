@@ -3,7 +3,7 @@ import { Alert, PanResponder, Platform, Pressable, ScrollView, Text, View } from
 import type { SaveStatus } from "@rsvp/design-editor/core";
 import type { PreviewFocus } from "@rsvp/celebration-theme/model";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
-import { NavIcon, useColors } from "@rsvp/ui";
+import { NavIcon, useColors, StatefulPressable } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
 import { ActionButton, useStyles } from "../ui";
 import { DesignLivePreview } from "../design-live-preview";
@@ -191,13 +191,13 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
             const ink = active ? palette.primary : palette.textMuted;
             return (
               // Five equal columns whatever the names say (flexBasis 0): the bar always spans the width and no label pushes another.
-              <Pressable key={id} accessibilityRole="tab" role="tab" accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={name(id)} testID={`tool-${id}`}
+              <StatefulPressable key={id} accessibilityRole="tab" role="tab" accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={name(id)} testID={`tool-${id}`}
                 onPress={() => setTool(active ? null : id)}
                 style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: Math.max(TAB_BAR_HEIGHT, TOUCH), paddingTop: spacing[1], paddingBottom: 2, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 2, opacity: pressed ? 0.6 : 1 })}>
                 <NavIcon name={TOOL_ICON[id]} size={24} color={ink} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
                   style={{ alignSelf: "stretch", textAlign: "center", fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, fontWeight: active ? "600" : "500", color: ink }}>{name(id)}</Text>
-              </Pressable>
+              </StatefulPressable>
             );
           })}
         </View>

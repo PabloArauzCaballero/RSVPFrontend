@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { LEGAL_DOCUMENTS, legalBlocks, legalSegments, legalVersionLine, type LegalDocument } from "@rsvp/i18n";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
-import { Logo, fonts, useColors, useReducedMotion } from "@rsvp/ui";
+import { Logo, fonts, useColors, useReducedMotion, StatefulPressable } from "@rsvp/ui";
 import { useT } from "../platform/providers";
 import { moveFocus } from "../platform/move-focus";
 import { TextLink, useAuthFocusRing, useAuthStyles } from "../auth/auth-ui";
@@ -65,10 +65,10 @@ export function LegalScreen({ document, onNavigate, onBack }: { readonly documen
               const heading = t(`legal.${document}.sections.${section}.heading`);
               return (
                 <View key={section} role="listitem">
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${index + 1}. ${heading}`} testID={`legal-toc-${section}`} onPress={() => jump(section)} style={({ pressed }) => [styles.tocItem, focusRing, pressed && { opacity: 0.6 }]}>
+                  <StatefulPressable accessibilityRole="link" accessibilityLabel={`${index + 1}. ${heading}`} testID={`legal-toc-${section}`} onPress={() => jump(section)} style={({ pressed }) => [styles.tocItem, focusRing, pressed && { opacity: 0.6 }]}>
                     <Text aria-hidden style={[muted, styles.tocNumber, { fontSize: 15, lineHeight: 22 }]}>{index + 1}.</Text>
                     <Text style={[text, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22, textDecorationLine: "underline", textDecorationColor: palette.border }]}>{heading}</Text>
-                  </Pressable>
+                  </StatefulPressable>
                 </View>
               );
             })}

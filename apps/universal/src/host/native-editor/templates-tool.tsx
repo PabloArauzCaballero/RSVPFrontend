@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Text, useWindowDimensions, View } from "react-native";
 import { applyTemplateDocument, wearsLook } from "@rsvp/design-editor/core";
 import type { TemplateChoice } from "@rsvp/design-editor/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { NavIcon, useColors } from "@rsvp/ui";
+import { NavIcon, useColors, StatefulPressable } from "@rsvp/ui";
 import type { Celebration, TranslatedEventType } from "@rsvp/query-hooks";
 import { useT } from "../../platform/providers";
 import { useStyles } from "../ui";
@@ -68,7 +68,7 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
         renderItem={({ item }) => {
           const inUse = wearsLook(session.document, item.document);
           return (
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: inUse }} aria-selected={inUse}
+            <StatefulPressable accessibilityRole="button" accessibilityState={{ selected: inUse }} aria-selected={inUse}
               accessibilityLabel={inUse ? t("designEditor.looks.templateInUse", { name: item.name }) : t("designEditor.looks.templateUse", { name: item.name })}
               onPress={() => session.edit(applyTemplateDocument(item.document))} testID={`template-card-${item.id}`}
               style={({ pressed }) => [{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
@@ -78,7 +78,7 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
                 <Text numberOfLines={2} style={[styles.label, { minHeight: 2 * NAME_LINE, lineHeight: NAME_LINE }]}>{item.name}</Text>
                 {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><NavIcon name="check" size={14} color={palette.text} /><Text style={[styles.muted, smallText]}>{t("designEditor.looks.inUse")}</Text></View> : null}
               </View>
-            </Pressable>
+            </StatefulPressable>
           );
         }}
       />

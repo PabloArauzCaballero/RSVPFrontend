@@ -105,7 +105,7 @@ describe("Bienvenida · Saltar y terminar llevan a entrar o a crear la cuenta", 
     for (const slide of WELCOME_SLIDES) expect(en(`welcome.slides.${slide.id}.body`)).not.toBe(`welcome.slides.${slide.id}.body`);
   });
 
-  it("the drawings are the system's own: every one exists in @rsvp/ui and keeps its group pastel (no new colour)", () => {
+  it("the drawings are the system's own: every one exists in @rsvp/ui and keeps its group pastel (no new colour, never yellow)", () => {
     for (const slide of WELCOME_SLIDES) {
       expect(ILLUSTRATION_NAMES).toContain(slide.illustration);
       expect(["blue", "green", "gray", "red"]).toContain(ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[slide.illustration]]);

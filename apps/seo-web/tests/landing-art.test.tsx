@@ -10,6 +10,8 @@ describe("Portada · una escena por cada lado de la fiesta", () => {
     expect(art).toHaveLength(3);
     for (const svg of art) expect(svg).toContain('aria-hidden="true"');
     expect(art.map((svg) => /art--(\w+)/.exec(svg)?.[1])).toEqual(["blue", "blue", "green"]);
+    // Never yellow (Pablo, 2026-11-21): the host group's pastel is blue since 2026-12-07.
+    expect(html).not.toContain("art--yellow");
   });
 
   it("draws the promise, one scene per tap and the closing envelope, small, decorative and only with group pastels", () => {
@@ -19,8 +21,6 @@ describe("Portada · una escena por cada lado de la fiesta", () => {
     expect(pick("steps__art").map((svg) => /art--(\w+)/.exec(svg)?.[1])).toEqual(["blue", "blue", "blue"]);
     const closing = /<span class="closing__art">(<svg[^>]*>)/.exec(html)?.[1] ?? "";
     expect(closing).toContain("art--blue");
-    // Never yellow (Pablo, 2026-11-21; C1): no drawing of the landing carries the yellow pastel.
-    expect(html).not.toContain("art--yellow");
     for (const svg of [...pick("hero__art"), ...pick("steps__art"), closing]) expect(svg).toContain('aria-hidden="true"');
     // The drawing sits next to the product picture of each step, never in its place.
     expect(html.match(/class="stepart"/g)).toHaveLength(3);

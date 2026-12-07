@@ -47,7 +47,18 @@ export const hostMessagesEnUS: DeepStrings<typeof hostMessagesEsBO> = {
     checking: "Checking the text with DOne…",
     confirmed: "This is the exact text. The personal link shows as ••• and is filled in when WhatsApp opens.",
     failed: "We could not check the text. Check your connection and try again.",
-    retry: "Check again"
+    retry: "Check again",
+    problems: {
+      connection: "We could not check the text. Check your connection and try again.",
+      unavailable: "DOne could not prepare the text right now. Try again in a few minutes.",
+      disabled: "Writing on WhatsApp is not turned on yet on this DOne server. Let the DOne team know.",
+      notPublished: "Publish the invitation before writing on WhatsApp: the personal link only works once the invitation is published.",
+      template: "That message is no longer available. Choose another one from the list.",
+      text: "DOne did not accept the edited text. Make sure it only uses this message's variables and is not too long.",
+      missing: "We can no longer find this guest or the celebration. Go back to the guest list.",
+      forbidden: "Only people who manage the celebration can write to guests.",
+      session: "Your session ended. Sign in again to write on WhatsApp."
+    }
   },
   errors: {
     notPublished: "Publish the invitation before writing on WhatsApp: the personal link only works once the invitation is published.",

@@ -19,7 +19,7 @@ export { NoticeMark, type NoticeMarkProps, type NoticeMarkTone } from './notice-
 export { NavIcon, type NavIconProps } from './nav-icon';
 export { Illustration, type IllustrationProps } from './illustration';
 export { ArtScope, useArtClaimed } from './art-scope';
-export { ScreenArt, type ScreenArtProps } from './screen-art';
+export { SCREEN_ART_SIZE, ScreenArt, type ScreenArtProps } from './screen-art';
 export { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL, type IllustrationName, type IllustrationTone } from './illustrations';
 export * from './identity';
 export { fonts } from './fonts';
@@ -31,6 +31,7 @@ export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSe
 export { SearchableSelect } from './searchable-select';
 export { sheetMaxHeight, useSheetBottom, type SheetBottomOptions } from './sheet-room';
 export { ButtonAlignContext, pressVisual } from './press-visual';
+export { StatefulPressable, type PressStyle, type StatefulPressableProps } from './stateful-pressable';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';
 export { defaultStrings, stringsFor, type UiStrings } from './strings';

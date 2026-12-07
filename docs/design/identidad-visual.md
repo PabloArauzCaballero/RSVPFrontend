@@ -73,7 +73,7 @@ Reglas: en pantallas de producto usa `tone="auto"` (el tema oscuro lo resuelve s
 
 ## 5. Tamaños y centrado óptico
 
-`sm` 64 · `md` 104 · `lg` 148 (o un número). Mínimo 64 px para escenas; por debajo de eso usa solo `verified`/`success` (una forma sola, hasta 32). Estados vacíos: `lg`; tarjetas y listas: `md`; avisos en línea: `sm`. Cada pieza está compensada ópticamente (las formas con masa a un lado, como la D o la cerradura, se desplazan hacia el centro visual, no el geométrico).
+`sm` 64 · `md` 104 · `lg` 148 (o un número). Mínimo 64 px para escenas; por debajo de eso usa solo `verified`/`success` (una forma sola, hasta 32). El dibujo de cabecera de pantalla (`ScreenArt`) mide **64 px en el teléfono y 72 px desde 960 px** (`SCREEN_ART_SIZE`, en la app y en el sitio): nunca baja del mínimo de escena. Estados vacíos: `lg`; tarjetas y listas: `md`; avisos en línea: `sm`. Cada pieza está compensada ópticamente (las formas con masa a un lado, como la D o la cerradura, se desplazan hacia el centro visual, no el geométrico).
 
 ## 6. Patrón de tejido, bandas y composiciones
 
@@ -131,15 +131,15 @@ Pedido de Pablo del 7-12: «en la mayoría de pantallas tengamos dibujitos minim
 | `hostSettings` | Panel con tres deslizadores, la perilla movida en pastel | Configuración de la celebración | azul (`host`) |
 | `hostAccount` | Credencial con su pinza y el lugar de la foto en pastel (sin cara) | Perfil | azul (`host`) |
 
-**Sin amarillo.** Pablo prohíbe el amarillo (decisión del 2026-11-21). Desde C1 el pastel del grupo `host` es **azul** (`ILLUSTRATION_PASTEL.host = 'blue'`, un tono que ya existe; ningún color nuevo), en todo el producto: bienvenida, selector de celebraciones, regalos del invitado, registro, pantallas del anfitrión y las mismas escenas del sitio público. Ningún grupo tiene pastel amarillo y una prueba recorre todas las escenas en claro y en oscuro.
+**Sin amarillo.** Pablo prohíbe el amarillo (decisión del 2026-11-21). Desde el 2026-12-07 (C2, FE #316, ya fusionado; C1 lo comparte) el pastel del grupo `host` es **azul** (`ILLUSTRATION_PASTEL.host = 'blue'`, un tono que ya existe; ningún color nuevo), en todo el producto: bienvenida, selector de celebraciones, regalos del invitado, registro, pantallas del anfitrión y las mismas escenas del sitio público. Ningún grupo tiene pastel amarillo y una prueba recorre todas las escenas en claro y en oscuro.
 
-**Dónde va.** El mismo `ScreenArt` de C2 (abajo, §8), sin componente propio: junto al título, 56 px en el teléfono y 72 px en ancho, y se retira ante cualquier otra ilustración de la página (`ArtScope`). `CelebrationScreen` pasa su `art` a `Screen`. Decisión del integrador del 2026-12-07 (`docs/progress/DECISIONS.md`).
+**Dónde va.** El mismo `ScreenArt` de C2 (abajo, §8), sin componente propio: junto al título, 64 px en el teléfono y 72 px desde 960 px (§5), y se retira ante cualquier otra ilustración de la página (`ArtScope`). `CelebrationScreen` pasa su `art` a `Screen`. Decisión del integrador del 2026-12-07 (`docs/progress/DECISIONS.md`).
 
 ## 8. Tabla de uso por pantalla (para la tanda siguiente)
 
 `EmptyState illustration=…` salvo que se indique. Una ilustración por pantalla; nunca en cada fila. Todas con `tone="auto"` salvo indicación.
 
-**Cabecera (C2, 2026-12-07).** Las pantallas del invitado, del proveedor, de la administración y las páginas públicas que no son la invitación llevan un dibujo pequeño junto al título (`ScreenArt`: 56 px en el teléfono, 72 px en ancho; 64–96 px en el sitio). Sigue habiendo **uno solo por pantalla**: si la pantalla muestra un estado vacío, un error o una bienvenida con su propio dibujo, el de cabecera se retira (`ArtScope`). Las pantallas del anfitrión (carril C1) usan el mismo componente con las escenas de §7b; la invitación renderizada, «Mis mensajes» y las pantallas de cuenta conservan su diseño.
+**Cabecera (C2, 2026-12-07).** Las pantallas del invitado, del proveedor, de la administración y las páginas públicas que no son la invitación llevan un dibujo pequeño junto al título (`ScreenArt`: 64 px en el teléfono y 72 px desde 960 px, igual en el sitio; ver §5). Es el **único** dibujo de cabecera del producto, también para las pantallas del anfitrión (decisión del integrador del 2026-12-07 en la issue #288). Sigue habiendo **uno solo por pantalla**: si la pantalla muestra un estado vacío, un error o una bienvenida con su propio dibujo, el de cabecera se retira (`ArtScope`). Las escenas y el uso en las pantallas del anfitrión son el carril C1 (#315), que entra encima de este componente; la invitación renderizada, «Mis mensajes» y las pantallas de cuenta conservan su diseño.
 
 | Superficie | Pantalla | Dibujo de cabecera |
 |---|---|---|

@@ -3,7 +3,7 @@ import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "@rsvp/api-client";
 import { createContractMock, MOCK_VALID_TOKEN, type ContractMock } from "@rsvp/testing/contract-mock";
-import { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES } from "@rsvp/ui";
+import { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL } from "@rsvp/ui";
 import { ADMIN_ART } from "../src/admin/screen-art";
 import { ADMIN_ROUTES, ADMIN_ACCOUNT_SCREENS, type AdminRoute } from "../src/admin/routes";
 import { DashboardScreen } from "../src/admin/other-screens";
@@ -36,10 +36,11 @@ describe("C2 · one drawing per portal and administration screen", () => {
     for (const route of expected) expect(ADMIN_ART[route], route).toBeTruthy();
   });
 
-  it("only known drawings, and none of the host group (its pastel is the yellow, kept out of C2)", () => {
+  it("only known drawings, none of the host group (its scenes are C1's) and never yellow", () => {
     for (const name of [...Object.values(PORTAL_ART), ...Object.values(ADMIN_ART)]) {
       expect(ILLUSTRATION_NAMES).toContain(name);
       expect(ILLUSTRATION_GROUPS[name]).not.toBe("host");
+      expect(ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[name]]).not.toBe("yellow");
     }
   });
 });
