@@ -3,6 +3,7 @@ import { LEGAL_ANCHOR_ALIASES, LEGAL_DOCUMENTS, legalBlocks, legalSegments, lega
 import { routeMetadata } from "../lib/seo";
 import { isSupported } from "../lib/locale-negotiation";
 import type { AppLocale } from "@rsvp/i18n/server";
+import { LegalArt } from "./brand/illustrations";
 
 /** B6 · Indexable like any public page: a version is always a dated release (`acceptedLegalVersion`), never a draft. */
 export function legalMetadata(document: LegalDocument, t: Translate, locale: AppLocale): Metadata {
@@ -26,7 +27,7 @@ export function LegalDocumentPage({ document, t }: Readonly<{ document: LegalDoc
     <main className="legal-page">
       <article className="legal-doc" aria-labelledby="legal-title">
         <header className="legal-header">
-          <h1 id="legal-title">{t(`legal.${document}.title`)}</h1>
+          <div className="top__head"><h1 id="legal-title">{t(`legal.${document}.title`)}</h1><LegalArt className="top__art" /></div>
           <p className="legal-version">{legalVersionLine(t)}</p>
           <p className="legal-lead">{t(`legal.${document}.lead`)}</p>
         </header>

@@ -230,7 +230,7 @@ export function GuestRsvpScreen({ slug, token }: GuestRsvpScreenProps): ReactNod
   );
   if (screen === "guest") {
     return (
-      <GuestFrame {...cover}>
+      <GuestFrame {...cover} art="rsvpAnswer">
         <View style={{ gap: spacing[2] }}>
           <Question>{t("rsvp.invite.question")}</Question>
           <Text style={styles.body}>{t("rsvp.invite.lead")}</Text>
@@ -393,7 +393,7 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
   const busy = register.isPending;
   const change = (patch: Partial<typeof draft>): void => { setDraft((current) => ({ ...current, ...patch })); setErrors({}); };
   return (
-    <GuestFrame {...cover}>
+    <GuestFrame {...cover} art="rsvpAnswer">
       <View style={{ gap: spacing[2] }}>
         <Question>{t("rsvp.invite.open.title")}</Question>
         <Text style={styles.body}>{t("rsvp.invite.open.lead")}</Text>

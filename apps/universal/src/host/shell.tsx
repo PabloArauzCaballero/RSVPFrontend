@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenTransition, SwitchRow, StickyActions, fonts, useSheetBottom, overlayAnimation, useColors, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, ArtScope, Logo, NavIcon, OverlayEnter, PageIntro, PressFeedback, ScreenArt, ScreenTransition, SwitchRow, StickyActions, fonts, useSheetBottom, overlayAnimation, useColors, useThemedStyles, type IllustrationName, type Palette } from "@rsvp/ui";
 import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
@@ -550,8 +550,10 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * `menu` stays at the top right and `actions` moves to a `StickyActions` bar fixed at the bottom edge (docked under the scroll area on native, sticky on web).
  * A form that keeps its own state states its primary action with `ScreenActions` instead of `StickyActions`: it lands in the header from 960 px and in the bar below it.
  * `status` is the one line that says where the work stands (see the prop).
+ * `art` is the screen's one drawing, at the right of the title (C2, docs/design/identidad-visual.md §8); it gives way to any other
+ * illustration on the page (an empty state, an error), so a screen never shows two.
  */
-export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, animate = true, children }: PropsWithChildren<{ readonly title: string; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -583,6 +585,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
       {back ? <BackRow back={back} /> : null}
       <View style={s.headRow}>
         <View style={s.headText}>{heading}</View>
+        {art ? <ScreenArt name={art} /> : null}
         {headerActions}
       </View>
       {intro ? <PageIntro>{intro}</PageIntro> : null}
@@ -606,7 +609,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
       </ActionDock>
     </View>
   );
-  const framed = <ScreenActionsContext.Provider value={slot}>{main}</ScreenActionsContext.Provider>;
+  const framed = <ArtScope><ScreenActionsContext.Provider value={slot}>{main}</ScreenActionsContext.Provider></ArtScope>;
   if (shell) return <>{publisher}{framed}</>;
   return <ShellChrome nav={items} current={current} onNavigate={onNavigate} drill={Boolean(back)}>{framed}</ShellChrome>;
 }

@@ -36,7 +36,7 @@ describe("short auth forms on a phone", () => {
     expect(art).not.toBeNull();
     expect(art?.getAttribute("aria-hidden")).toBe("true");
     expect(art?.getAttribute("width")).toBe("64");
-    // The host group's pastel is DOne's yellow (#FBF3DB light / #3A3012 dark): the sign-in figure belongs to that group and takes the blue one instead.
+    // Never DOne's yellow (#FBF3DB light / #3A3012 dark): the sign-in figure is of the host group, whose pastel is blue since 2026-12-07.
     expect(art?.outerHTML.toUpperCase()).not.toMatch(/FBF3DB|3A3012/);
   });
 });

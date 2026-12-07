@@ -10,6 +10,7 @@ import { useApiClient, useClaims, useT } from "../platform/providers";
 import { readLocal, writeLocal } from "../platform/local-store";
 import { ActionButton, ErrorNotice, Notice, OverflowMenu, Screen, type ScreenBack } from "../host/ui";
 import { PORTAL_ROUTES, portalActiveRoute, portalNav, type PortalRoute } from "./routes";
+import { PORTAL_ART } from "./screen-art";
 
 export { PORTAL_ROUTES, portalNav, type PortalRoute } from "./routes";
 
@@ -73,7 +74,7 @@ export function PortalScreen({ title, intro, back, current, requireProvider = tr
   const [header, setHeader] = useState<HeaderSpec | null>(null);
   const actions = header?.primary ? <ActionButton {...(header.primary.icon ? { icon: header.primary.icon } : {})} label={header.primary.label} onPress={header.primary.onPress} busy={header.primary.busy ?? false} disabled={header.primary.disabled ?? false} {...(header.primary.testID ? { testID: header.primary.testID } : {})} /> : undefined;
   const menu = header?.menu?.length ? <OverflowMenu testID="more-options" items={header.menu} /> : undefined;
-  const frame = (body: ReactNode): ReactNode => <HeaderSlot.Provider value={setHeader}><Screen title={title} {...(intro ? { intro } : {})} {...(back ? { back } : {})} nav={nav} current={active} onNavigate={(href) => router.push(href as Href)} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})}>{body}</Screen></HeaderSlot.Provider>;
+  const frame = (body: ReactNode): ReactNode => <HeaderSlot.Provider value={setHeader}><Screen title={title} art={PORTAL_ART[current]} {...(intro ? { intro } : {})} {...(back ? { back } : {})} nav={nav} current={active} onNavigate={(href) => router.push(href as Href)} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})}>{body}</Screen></HeaderSlot.Provider>;
   const loading = <LoadingContent kind={PORTAL_LOADING[!requireProvider && current === "home" ? "onboarding" : current].kind} />;
   if (providerId === undefined) return frame(loading);
   if (!providerId) return frame(requireProvider ? <View style={{ gap: spacing[3] }}><Notice>{t("portal.errors.noProvider")}</Notice><ActionButton icon="arrow" label={t("portal.errors.goOnboarding")} onPress={() => router.push(PORTAL_ROUTES.onboarding as Href)} testID="go-onboarding" /></View> : children({} as Provider, () => undefined));

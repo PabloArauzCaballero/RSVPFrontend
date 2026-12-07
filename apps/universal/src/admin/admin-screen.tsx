@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type P
 import { useClaims, useT } from "../platform/providers";
 import { ActionButton, Notice, OverflowMenu, Screen } from "../host/ui";
 import { adminNav, type AdminRoute } from "./routes";
+import { ADMIN_ART } from "./screen-art";
 
 /** Platform administration shell: only ADMIN gets past it (REQ-F14-06). */
 export { ADMIN_ROUTES, adminNav, type AdminRoute } from "./routes";
@@ -47,7 +48,7 @@ export function AdminScreen({ title, current, onNavigate, actions, menu, childre
   const shownActions = actions ?? slotActions;
   const shownMenu = menu ?? slotMenu;
   return (
-    <Screen title={title} nav={adminNav(t)} current={current} onNavigate={onNavigate} {...(shownActions ? { actions: shownActions } : {})} {...(shownMenu ? { menu: shownMenu } : {})}>
+    <Screen title={title} art={ADMIN_ART[current]} nav={adminNav(t)} current={current} onNavigate={onNavigate} {...(shownActions ? { actions: shownActions } : {})} {...(shownMenu ? { menu: shownMenu } : {})}>
       <SlotContext.Provider value={setSlot}>{children}</SlotContext.Provider>
     </Screen>
   );

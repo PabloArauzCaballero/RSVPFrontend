@@ -45,9 +45,9 @@ button, input, select, textarea { font: inherit; }
 .tag, .directory-verified, .gift-badge, .guest-chip, .guest-countdown { display: inline-flex; align-items: center; gap: .4rem; width: fit-content; max-width: 100%; padding: .2rem .65rem; border-radius: 9999px; background: var(--tone-gray-bg); color: var(--tone-gray-fg); font-family: var(--font-mono); font-size: .72rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; line-height: 1.5; }
 
 /* ===== Drawings (empty states only) and the check ===== */
-.art { display: block; width: 100%; height: auto; overflow: visible; --art-pastel: var(--pastel-yellow-bg); --art-edge: var(--pastel-yellow-fg); }
+.art { display: block; width: 100%; height: auto; overflow: visible; --art-pastel: var(--pastel-blue-bg); --art-edge: var(--pastel-blue-fg); }
 /* The same pastel pair as the app's illustrations (`tones`), with the same faint edge so a pale piece keeps its outline. */
-.art--yellow { --art-pastel: var(--pastel-yellow-bg); --art-edge: var(--pastel-yellow-fg); } .art--green { --art-pastel: var(--pastel-green-bg); --art-edge: var(--pastel-green-fg); }
+.art--green { --art-pastel: var(--pastel-green-bg); --art-edge: var(--pastel-green-fg); }
 .art--red { --art-pastel: var(--pastel-red-bg); --art-edge: var(--pastel-red-fg); } .art--gray { --art-pastel: var(--pastel-gray-bg); --art-edge: var(--pastel-gray-fg); } .art--blue { --art-pastel: var(--pastel-blue-bg); --art-edge: var(--pastel-blue-fg); }
 .art__ground { fill: var(--primary-muted); } .art__shadow { fill: var(--border); } .art__solid { fill: var(--text); } .art__stone { fill: var(--field-border); }
 .art__ink { fill: none; stroke: var(--text); } .art__knock { fill: none; stroke: var(--canvas); } .art__knock-fill { fill: var(--canvas); }
@@ -314,6 +314,12 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .top__inner { width: var(--wrap); margin: 0 auto; padding: 1rem 0 clamp(2.5rem, 6vw, 4rem); display: grid; gap: .75rem; }
 .top h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.25rem); line-height: 1.04; letter-spacing: -.03em; max-width: 18ch; }
 .top__lead { margin: .5rem 0 0; max-width: 38rem; font-size: clamp(1.05rem, 2vw, 1.2rem); color: var(--text-muted); }
+/* C2 · the page's one drawing beside its title: decorative (aria-hidden), small enough never to push the content down, inline SVG (no request, no effect on LCP).
+   64 px on a phone and 72 px from 960 px, like the app's `ScreenArt` (`SCREEN_ART_SIZE`): 64 is the minimum for a scene (identidad-visual.md §5). */
+.top__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.top__head h1 { min-width: 0; }
+.top__art { width: 4rem; flex: none; }
+@media (min-width: 960px) { .top__art { width: 4.5rem; } }
 .dir-page, .partner-page { min-height: 60vh; }
 .dir-body, .partner-body { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; display: grid; gap: clamp(3rem, 7vw, 5rem); align-content: start; }
 .dir-body > section { display: grid; gap: 1.25rem; }

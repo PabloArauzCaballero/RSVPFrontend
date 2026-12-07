@@ -399,7 +399,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     : { label: t("gifts.place.invitation"), accessibilityLabel: t("gifts.back"), onPress: () => go(invitationPath), testID: "gifts-invitation" };
 
   return (
-    <GuestFrame {...cover} scrollRef={scroller} back={back}>
+    <GuestFrame {...cover} scrollRef={scroller} back={back} art="giftList">
       {listClosed ? (
         <View ref={closedNote} tabIndex={-1} testID="gift-list-closed">
           <Notice kind="info">
