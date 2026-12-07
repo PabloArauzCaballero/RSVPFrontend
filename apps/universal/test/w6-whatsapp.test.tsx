@@ -160,7 +160,8 @@ describe("W6-1 / W6-6 · guest detail: invite and remind on WhatsApp", () => {
     const preview = await screen.findByTestId("guest-whatsapp-picker-preview");
     await waitFor(() => expect(within(preview).getByText(/•••/u)).toBeTruthy());
     expect(preview.textContent).toContain("Ana Pérez");
-    expect(screen.getByTestId("guest-whatsapp-picker-confirmed").textContent).toBe(es("hostMessages.confirm.confirmed"));
+    // The local preview already shows the link as …/rsvp/••• (the celebration's real values): wait for the server's confirmation itself.
+    expect((await screen.findByTestId("guest-whatsapp-picker-confirmed")).textContent).toBe(es("hostMessages.confirm.confirmed"));
     fireEvent.click(screen.getByTestId("guest-whatsapp-picker-open"));
     // The tab is reserved in the tap itself, before the links request answers (PF-2: Safari only lets a page open a tab in that instant).
     expect(windowOpen).toHaveBeenCalledTimes(1);

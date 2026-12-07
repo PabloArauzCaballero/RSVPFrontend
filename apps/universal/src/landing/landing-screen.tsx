@@ -5,7 +5,7 @@ import {
   LANDING_COUNTS, LANDING_FAQ, LANDING_GIFTS, LANDING_GUEST_POINTS, LANDING_GUESTS, LANDING_PROOF, LANDING_PROVIDER_CHIPS, LANDING_PROVIDERS, LANDING_STATUS,
   LANDING_STEPS, LANDING_STYLES, LANDING_TYPES, type LandingSample, type LandingStyle, type LandingTone, type Translate
 } from "@rsvp/i18n";
-import { CheckMark, Enter, Illustration, Logo, fonts, useColors, useTones } from "@rsvp/ui";
+import { CheckMark, Enter, Illustration, Logo, fonts, useColors, useTones, StatefulPressable } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { useT } from "../platform/providers";
 
@@ -68,9 +68,9 @@ function Link({ label, path, onNavigate, testID }: { readonly label: string; rea
 function Solid({ label, path, onNavigate, invert = false, testID }: { readonly label: string; readonly path: string; readonly invert?: boolean; readonly testID?: string } & LandingProps): ReactNode {
   const palette = useColors();
   return (
-    <Pressable accessibilityRole="link" onPress={() => onNavigate(path)} testID={testID} style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 26, borderRadius: radius.md, justifyContent: "center", alignSelf: "flex-start", backgroundColor: invert ? palette.onPrimary : palette.primary, opacity: pressed ? 0.85 : 1 })}>
+    <StatefulPressable accessibilityRole="link" onPress={() => onNavigate(path)} testID={testID} style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 26, borderRadius: radius.md, justifyContent: "center", alignSelf: "flex-start", backgroundColor: invert ? palette.onPrimary : palette.primary, opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ color: invert ? palette.primary : palette.onPrimary, fontFamily: fonts.sans, fontSize: 16, fontWeight: "600" }}>{label}</Text>
-    </Pressable>
+    </StatefulPressable>
   );
 }
 

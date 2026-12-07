@@ -1,0 +1,904 @@
+[
+  {
+    "scene": "picker",
+    "locale": "es-BO",
+    "scheme": "light",
+    "file": "picker-es-BO-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a Ana y Luis el 19 de diciembre de 2026 (19:00) en Hacienda El Prado. Confirma tu asistencia aquí: https://done.example/c/ana-y-luis/rsvp/•••",
+    "error": null
+  },
+  {
+    "scene": "picker",
+    "locale": "es-BO",
+    "scheme": "dark",
+    "file": "picker-es-BO-dark.png",
+    "axe": [
+      "color-contrast"
+    ],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a Ana y Luis el 19 de diciembre de 2026 (19:00) en Hacienda El Prado. Confirma tu asistencia aquí: https://done.example/c/ana-y-luis/rsvp/•••",
+    "error": null
+  },
+  {
+    "scene": "picker",
+    "locale": "en-US",
+    "scheme": "light",
+    "file": "picker-en-US-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Warm invitation, Default",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Formal invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Short invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Hi Ann Parker! You are invited to Ana y Luis on December 19, 2026 (19:00) at Hacienda El Prado. Please RSVP here: https://done.example/c/ana-y-luis/rsvp/•••",
+    "error": null
+  },
+  {
+    "scene": "picker",
+    "locale": "pt-BR",
+    "scheme": "light",
+    "file": "picker-pt-BR-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Convite caloroso, Padrão",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite curto",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Olá Ana Pérez! Quero convidar você para Ana y Luis em 19 de dezembro de 2026 (19:00) em Hacienda El Prado. Confirme sua presença aqui: https://done.example/c/ana-y-luis/rsvp/•••",
+    "error": null
+  },
+  {
+    "scene": "picker-503",
+    "locale": "es-BO",
+    "scheme": "light",
+    "file": "picker-503-es-BO-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-503",
+    "locale": "es-BO",
+    "scheme": "dark",
+    "file": "picker-503-es-BO-dark.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-503",
+    "locale": "en-US",
+    "scheme": "light",
+    "file": "picker-503-en-US-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Warm invitation, Default",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Formal invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Short invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Hi Ann Parker! You are invited to. Please RSVP here:",
+    "error": "We could not check the text. Check your connection and try again."
+  },
+  {
+    "scene": "picker-503",
+    "locale": "pt-BR",
+    "scheme": "light",
+    "file": "picker-503-pt-BR-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Convite caloroso, Padrão",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite curto",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Olá Ana Pérez! Quero convidar você. Confirme sua presença aqui:",
+    "error": "Não conseguimos conferir o texto. Verifique sua conexão e tente de novo."
+  },
+  {
+    "scene": "picker-disabled",
+    "locale": "es-BO",
+    "scheme": "light",
+    "file": "picker-disabled-es-BO-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-disabled",
+    "locale": "es-BO",
+    "scheme": "dark",
+    "file": "picker-disabled-es-BO-dark.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-disabled",
+    "locale": "en-US",
+    "scheme": "light",
+    "file": "picker-disabled-en-US-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Warm invitation, Default",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Formal invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Short invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Hi Ann Parker! You are invited to. Please RSVP here:",
+    "error": "We could not check the text. Check your connection and try again."
+  },
+  {
+    "scene": "picker-disabled",
+    "locale": "pt-BR",
+    "scheme": "light",
+    "file": "picker-disabled-pt-BR-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Convite caloroso, Padrão",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite curto",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Olá Ana Pérez! Quero convidar você. Confirme sua presença aqui:",
+    "error": "Não conseguimos conferir o texto. Verifique sua conexão e tente de novo."
+  },
+  {
+    "scene": "picker-network",
+    "locale": "es-BO",
+    "scheme": "light",
+    "file": "picker-network-es-BO-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-network",
+    "locale": "es-BO",
+    "scheme": "dark",
+    "file": "picker-network-es-BO-dark.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Invitación cordial, Por defecto",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Invitación breve",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "¡Hola Ana Pérez! Te invito a. Confirma tu asistencia aquí:",
+    "error": "No pudimos confirmar el texto. Revisa tu conexión e inténtalo de nuevo."
+  },
+  {
+    "scene": "picker-network",
+    "locale": "en-US",
+    "scheme": "light",
+    "file": "picker-network-en-US-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Warm invitation, Default",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Formal invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Short invitation",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Hi Ann Parker! You are invited to. Please RSVP here:",
+    "error": "We could not check the text. Check your connection and try again."
+  },
+  {
+    "scene": "picker-network",
+    "locale": "pt-BR",
+    "scheme": "light",
+    "file": "picker-network-pt-BR-light.png",
+    "axe": [],
+    "radios": [
+      {
+        "name": "Convite caloroso, Padrão",
+        "checked": "true",
+        "width": 340,
+        "height": 62,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite formal",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      },
+      {
+        "name": "Convite curto",
+        "checked": "false",
+        "width": 340,
+        "height": 46,
+        "oneRow": false,
+        "badgeInside": false
+      }
+    ],
+    "buttons": [
+      {
+        "id": "guest-whatsapp-picker-edit-open",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-confirm-retry",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      },
+      {
+        "id": "guest-whatsapp-picker-close",
+        "width": 340,
+        "height": 38,
+        "oneRow": false,
+        "border": "0px"
+      }
+    ],
+    "preview": "Olá Ana Pérez! Quero convidar você. Confirme sua presença aqui:",
+    "error": "Não conseguimos conferir o texto. Verifique sua conexão e tente de novo."
+  }
+]

@@ -1,8 +1,8 @@
 import { createContext, useContext, useId, useMemo, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useHostFeaturedProviders, useHostProviderCategories, type Celebration, type HostProviderCard, type HostProviderCategory } from "@rsvp/query-hooks";
-import { fonts, useColors } from "@rsvp/ui";
+import { fonts, useColors, StatefulPressable } from "@rsvp/ui";
 import { SettingsRow } from "../../account/profile/rows";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { HOST_ROUTES, hostProviderPath, hostProvidersListPath, withCelebration } from "../routes";
@@ -69,7 +69,7 @@ function CategoryCard({ category, width, onPress }: { readonly category: HostPro
   const count = t("host.providers.home.count", { count: category.count });
   const tile = Math.min(width - spacing[8], width >= 128 ? 88 : CATEGORY_TILE_SIZE);
   return (
-    <Pressable
+    <StatefulPressable
       accessibilityRole="button" {...useSwipeHintProps()} onPress={onPress} testID={`home-category-${category.code}`}
       style={({ pressed }) => ({ flex: 1, width, minHeight: MIN_TOUCH, alignItems: "center", gap: spacing[2], paddingVertical: spacing[3], paddingHorizontal: spacing[2], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: pressed ? palette.surfaceMuted : palette.surface })}
     >
@@ -77,7 +77,7 @@ function CategoryCard({ category, width, onPress }: { readonly category: HostPro
       {/* Two lines kept even when the name needs one, so every card of the row has its name, and its count, at the same height. */}
       <Text numberOfLines={2} style={{ alignSelf: "stretch", minHeight: NAME_LINE * 2, color: palette.text, fontFamily: fonts.sans, fontSize: 14, lineHeight: NAME_LINE, fontWeight: "600", textAlign: "center" }}>{category.name}</Text>
       <Text numberOfLines={1} style={{ color: palette.textMuted, fontFamily: fonts.sans, fontSize: 13, lineHeight: NAME_LINE, fontVariant: ["tabular-nums"], textAlign: "center" }}>{count}</Text>
-    </Pressable>
+    </StatefulPressable>
   );
 }
 
@@ -85,7 +85,7 @@ function ProviderCard({ card, categoryName, width, onPress }: { readonly card: H
   const palette = useColors();
   const name = card.providerName ?? card.name;
   return (
-    <Pressable
+    <StatefulPressable
       accessibilityRole="button" {...useSwipeHintProps()} onPress={onPress} testID={`home-featured-${card.providerSlug}`}
       style={({ pressed }) => ({ flex: 1, width, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: pressed ? palette.surfaceMuted : palette.surface, overflow: "hidden" })}
     >
@@ -96,7 +96,7 @@ function ProviderCard({ card, categoryName, width, onPress }: { readonly card: H
         {categoryName ? <Text numberOfLines={1} style={{ color: palette.textMuted, fontFamily: fonts.sans, fontSize: 13, lineHeight: NAME_LINE }}>{categoryName}</Text> : null}
         <Text numberOfLines={1} style={{ color: palette.textMuted, fontFamily: fonts.sans, fontSize: 13, lineHeight: NAME_LINE }}>{card.city}</Text>
       </View>
-    </Pressable>
+    </StatefulPressable>
   );
 }
 

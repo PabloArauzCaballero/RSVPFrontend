@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
-import { NavIcon, useColors } from "@rsvp/ui";
+import { NavIcon, useColors, StatefulPressable } from "@rsvp/ui";
 import { useStyles } from "../ui";
 
 /** iOS and Android touch target floor (Apple HIG 44 pt, Material 48 dp is met by the 44 + spacing around it). */
@@ -11,11 +11,11 @@ export const TOUCH = 44;
 export function IconButton({ icon, label, onPress, disabled = false, testID }: { readonly icon: string; readonly label: string; readonly onPress: () => void; readonly disabled?: boolean; readonly testID?: string }): ReactNode {
   const palette = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={onPress} hitSlop={2} testID={testID}
+    <StatefulPressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={onPress} hitSlop={2} testID={testID}
       style={({ pressed }) => ({ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.control, backgroundColor: pressed && !disabled ? palette.surfaceMuted : "transparent" })}>
       {/* Disabled is a lighter ink, not a faded one: it still reads at 3:1 (WCAG 1.4.11) so the host sees the arrow is there. */}
       <NavIcon name={icon} size={22} color={disabled ? palette.textMuted : palette.text} />
-    </Pressable>
+    </StatefulPressable>
   );
 }
 
