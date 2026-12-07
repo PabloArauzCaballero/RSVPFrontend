@@ -1,4 +1,4 @@
-// C1 · «dibujitos» del anfitrión (pedido de Pablo del 7-12): capturas «antes» y «después» de cada pantalla del anfitrión a 390×844 y 1280×800,
+// C1 · «dibujitos» del anfitrión (pedido de Pablo del 7-12) sobre el `ScreenArt` único de C2 (junto al título): capturas «antes» y «después» de cada pantalla del anfitrión a 390×844 y 1280×800,
 // en claro y oscuro, contra el simulador de contratos de la puerta visual (scripts/visual-mock.ts) y Expo web con sesión. No usa el backend real.
 //   node apps/universal/scripts/evidence/c1-dibujitos-capturas.mjs http://localhost:8310 <carpeta> <antes|despues>
 // Mide en cada captura: si está la escena de la cabecera (`screen-art`) y si es decorativa (aria-hidden, sin foco), cuántos dibujos hay

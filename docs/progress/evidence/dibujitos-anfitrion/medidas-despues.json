@@ -7,9 +7,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostHome"
@@ -27,9 +27,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostHome"
@@ -47,8 +47,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -67,8 +67,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -87,9 +87,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostGuests"
@@ -107,9 +107,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostGuests"
@@ -127,8 +127,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -147,8 +147,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -199,9 +199,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 180,
-   "bottom": 244,
-   "size": 64
+   "top": 120,
+   "bottom": 176,
+   "size": 56
   },
   "drawings": [
    "hostGuestCard"
@@ -219,9 +219,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 180,
-   "bottom": 244,
-   "size": 64
+   "top": 120,
+   "bottom": 176,
+   "size": 56
   },
   "drawings": [
    "hostGuestCard"
@@ -239,8 +239,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 180,
-   "bottom": 252,
+   "top": 120,
+   "bottom": 192,
    "size": 72
   },
   "drawings": [
@@ -259,8 +259,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 180,
-   "bottom": 252,
+   "top": 120,
+   "bottom": 192,
    "size": 72
   },
   "drawings": [
@@ -279,9 +279,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 171,
-   "bottom": 235,
-   "size": 64
+   "top": 120,
+   "bottom": 176,
+   "size": 56
   },
   "drawings": [
    "hostMessages"
@@ -299,9 +299,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 171,
-   "bottom": 235,
-   "size": 64
+   "top": 120,
+   "bottom": 176,
+   "size": 56
   },
   "drawings": [
    "hostMessages"
@@ -319,8 +319,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 176,
-   "bottom": 248,
+   "top": 120,
+   "bottom": 192,
    "size": 72
   },
   "drawings": [
@@ -339,8 +339,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 176,
-   "bottom": 248,
+   "top": 120,
+   "bottom": 192,
    "size": 72
   },
   "drawings": [
@@ -391,9 +391,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostGifts"
@@ -411,9 +411,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostGifts"
@@ -431,8 +431,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -451,8 +451,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -471,9 +471,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 179,
-   "bottom": 243,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostVendors"
@@ -491,9 +491,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 179,
-   "bottom": 243,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostVendors"
@@ -511,8 +511,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 120,
-   "bottom": 192,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -531,8 +531,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 120,
-   "bottom": 192,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -551,9 +551,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostChecklist"
@@ -571,9 +571,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 148,
-   "bottom": 212,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostChecklist"
@@ -591,8 +591,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -611,8 +611,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -631,9 +631,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostSettings"
@@ -651,9 +651,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostSettings"
@@ -671,8 +671,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -691,8 +691,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 124,
-   "bottom": 196,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -711,9 +711,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostAccount"
@@ -731,9 +731,9 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 136,
-   "bottom": 200,
-   "size": 64
+   "top": 88,
+   "bottom": 144,
+   "size": 56
   },
   "drawings": [
    "hostAccount"
@@ -751,8 +751,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 120,
-   "bottom": 192,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
@@ -771,8 +771,8 @@
   "artHidden": true,
   "artFocusable": false,
   "artBox": {
-   "top": 120,
-   "bottom": 192,
+   "top": 64,
+   "bottom": 136,
    "size": 72
   },
   "drawings": [
