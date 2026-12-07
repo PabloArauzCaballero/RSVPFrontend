@@ -1,11 +1,11 @@
 import { useContext, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 import { spacing, typography } from "@rsvp/design-tokens";
 import { NavIcon, useColors } from "@rsvp/ui";
 import { useT } from "../../platform/providers";
 import { useStyles } from "../ui";
-import { Tap, TOUCH } from "./parts";
+import { TOUCH } from "./parts";
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 } as const;
 /** The navigation bar of iOS (44 pt) plus a little air for the two-line title. */
@@ -38,11 +38,11 @@ export function EditorHeader({ onBack, status, statusTone = "muted", right }: { 
   const palette = useColors();
   return (
     <View style={{ height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[1], borderBottomWidth: 1, borderBottomColor: palette.border, backgroundColor: palette.canvas }}>
-      <Tap accessibilityRole="button" accessibilityLabel={t("designEditor.native.back")} onPress={onBack} testID="editor-back" hitSlop={4}
-        style={{ minHeight: TOUCH, minWidth: TOUCH, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[2] }} pressedStyle={{ opacity: 0.6 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.native.back")} onPress={onBack} testID="editor-back" hitSlop={4}
+        style={({ pressed }) => ({ minHeight: TOUCH, minWidth: TOUCH, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing[2], opacity: pressed ? 0.6 : 1 })}>
         <NavIcon name="back" size={20} color={palette.text} />
         <Text style={[styles.body, { marginLeft: spacing[2], color: palette.text, fontSize: 16, fontWeight: "500" }]}>{t("designEditor.native.back")}</Text>
-      </Tap>
+      </Pressable>
       <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
         <Text accessibilityRole="header" numberOfLines={1} style={[styles.itemTitle]}>{t("designEditor.native.title")}</Text>
         {status ? <Text testID="save-status" accessibilityLiveRegion="polite" aria-live="polite" numberOfLines={1} style={{ fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, color: statusTone === "danger" ? palette.danger : palette.textMuted }}>{status}</Text> : null}

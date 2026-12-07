@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Alert, Linking, Text, View } from "react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { refusalWords, type PublishOutcome, type RestoreDraftResult, type VersionSummary } from "@rsvp/design-editor/core";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Input, NavIcon, useColors } from "@rsvp/ui";
@@ -8,7 +8,7 @@ import { webAppOrigin } from "../../platform/site-origin";
 import { ActionButton, Notice, useStyles } from "../ui";
 import type { DesignEditorSources } from "../design-editor-data";
 import type { DesignSession } from "./use-design-session";
-import { SheetGroup, SheetStatus, smallText, Tap, TOUCH } from "./parts";
+import { SheetGroup, SheetStatus, smallText, TOUCH } from "./parts";
 
 /** The web editor caps the version name at the same length. */
 const LABEL_MAX = 80;
@@ -130,12 +130,12 @@ export function PublishTool({ session, sources }: { readonly session: DesignSess
               <Text style={styles.label}>{t("designEditor.publish.version", { version: item.version })}{item.label ? ` · ${item.label}` : ""}</Text>
               <Text style={[styles.muted, smallText]}>{when(item.createdAt, sources.celebration.timeZone, locale)}</Text>
             </View>
-            <Tap accessibilityRole="button" accessibilityLabel={t("designEditor.publish.restoreLabel", { version: item.version })} accessibilityState={{ disabled: busy, busy: session.restoring === item.version }} disabled={busy}
+            <Pressable accessibilityRole="button" accessibilityLabel={t("designEditor.publish.restoreLabel", { version: item.version })} accessibilityState={{ disabled: busy, busy: session.restoring === item.version }} disabled={busy}
               onPress={() => ask(item.version, UNSAVED_KINDS.has(session.status.kind))} testID={`restore-${item.version}`}
-              style={{ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: "transparent" }} pressedStyle={{ backgroundColor: palette.surfaceMuted }}>
+              style={({ pressed }) => ({ minHeight: TOUCH, justifyContent: "center", paddingHorizontal: spacing[4], borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: pressed && !busy ? palette.surfaceMuted : "transparent" })}>
               {/* Busy is a lighter ink, never a faded button: text and border keep their contrast. */}
               <Text style={[styles.body, { fontWeight: "600", color: busy ? palette.textMuted : palette.text }]}>{session.restoring === item.version ? t("designEditor.publish.restoring") : t("designEditor.publish.restore")}</Text>
-            </Tap>
+            </Pressable>
           </View>
         )) : null}
         {history.kind === "ready" && history.nextBefore !== null ? (
@@ -146,11 +146,11 @@ export function PublishTool({ session, sources }: { readonly session: DesignSess
 
       {/* Only when the build names the web app: never a link that ends in a 404. */}
       {web ? <SheetGroup title={t("designEditor.native.web.title")} hint={t("designEditor.native.web.body")}>
-        <Tap accessibilityRole="link" accessibilityLabel={t("designEditor.native.web.action")} accessibilityHint={t("designEditor.native.web.hint")} onPress={openWeb} testID="open-web-editor"
-          style={{ minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: spacing[2] }} pressedStyle={{ opacity: 0.6 }}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("designEditor.native.web.action")} accessibilityHint={t("designEditor.native.web.hint")} onPress={openWeb} testID="open-web-editor"
+          style={({ pressed }) => ({ minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: spacing[2], opacity: pressed ? 0.6 : 1 })}>
           <Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{t("designEditor.native.web.action")}</Text>
           <NavIcon name="arrow" size={18} color={palette.primary} />
-        </Tap>
+        </Pressable>
       </SheetGroup> : null}
     </View>
   );

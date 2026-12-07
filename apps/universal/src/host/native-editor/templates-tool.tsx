@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FlatList, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { applyTemplateDocument, wearsLook } from "@rsvp/design-editor/core";
 import type { TemplateChoice } from "@rsvp/design-editor/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
@@ -10,7 +10,7 @@ import { useStyles } from "../ui";
 import { DesignLivePreview } from "../design-live-preview";
 import type { DesignEditorSources } from "../design-editor-data";
 import type { DesignSession } from "./use-design-session";
-import { chosenStyle, SheetGroup, SheetStatus, smallText, Tap, useSourceList } from "./parts";
+import { chosenStyle, SheetGroup, SheetStatus, smallText, useSourceList } from "./parts";
 
 /** The thumbnail follows the screen: on an iPhone SE the whole card (picture and name) fits the half-height sheet without scrolling. */
 const THUMB_SHARE = 0.18;
@@ -68,17 +68,17 @@ export function TemplatesTool({ session, sources }: { readonly session: DesignSe
         renderItem={({ item }) => {
           const inUse = wearsLook(session.document, item.document);
           return (
-            <Tap accessibilityRole="button" accessibilityState={{ selected: inUse }} aria-selected={inUse}
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: inUse }} aria-selected={inUse}
               accessibilityLabel={inUse ? t("designEditor.looks.templateInUse", { name: item.name }) : t("designEditor.looks.templateUse", { name: item.name })}
               onPress={() => session.edit(applyTemplateDocument(item.document))} testID={`template-card-${item.id}`}
-              style={[{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg }, chosenStyle(inUse, palette)]} pressedStyle={{ opacity: 0.85 }}>
+              style={({ pressed }) => [{ width: size.width + 12, padding: 5, gap: spacing[2], borderRadius: radius.lg, opacity: pressed ? 0.85 : 1 }, chosenStyle(inUse, palette)]}>
               <TemplateThumb celebration={sources.celebration} eventType={sources.eventType} template={item} size={size} />
               <View style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: spacing[1] }}>
                 {/* Two lines of room for every name, so cards with short and long names line up. */}
                 <Text numberOfLines={2} style={[styles.label, { minHeight: 2 * NAME_LINE, lineHeight: NAME_LINE }]}>{item.name}</Text>
                 {inUse ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><NavIcon name="check" size={14} color={palette.text} /><Text style={[styles.muted, smallText]}>{t("designEditor.looks.inUse")}</Text></View> : null}
               </View>
-            </Tap>
+            </Pressable>
           );
         }}
       />
