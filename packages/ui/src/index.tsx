@@ -19,7 +19,7 @@ export { NoticeMark, type NoticeMarkProps, type NoticeMarkTone } from './notice-
 export { NavIcon, type NavIconProps } from './nav-icon';
 export { Illustration, type IllustrationProps } from './illustration';
 export { ArtScope, useArtClaimed } from './art-scope';
-export { ScreenArt, type ScreenArtProps } from './screen-art';
+export { SCREEN_ART_SIZE, ScreenArt, type ScreenArtProps } from './screen-art';
 export { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL, type IllustrationName, type IllustrationTone } from './illustrations';
 export * from './identity';
 export { fonts } from './fonts';

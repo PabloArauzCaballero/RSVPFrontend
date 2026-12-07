@@ -63,7 +63,7 @@ export const ILLUSTRATION_STROKE = 3.5;
 export const ILLUSTRATION_SIZES = { sm: 64, md: 104, lg: 148 } as const;
 
 /** The pastel of each group: the one hue an illustration carries. */
-export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'yellow', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
+export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'blue', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
 
 /**
  * Colour per layer, all from DOne's tokens. `ground` is the stone disc behind the scene, `shadow` the flat contact shadow

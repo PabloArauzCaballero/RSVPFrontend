@@ -24,6 +24,8 @@ const createFrameStyles = (palette: Palette) => StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing[2] },
   sheet: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg },
   cover: { gap: spacing[4] },
+  headRow: { flexDirection: "row", alignItems: "center", gap: spacing[4] },
+  headText: { flex: 1, minWidth: 0 },
   rule: { height: 1, backgroundColor: palette.border },
   heading: { color: palette.text, fontWeight: "500", fontFamily: fonts.display },
   lead: { color: palette.text, fontSize: 18, lineHeight: 28, fontFamily: fonts.sans },
@@ -36,7 +38,7 @@ const createFrameStyles = (palette: Palette) => StyleSheet.create({
 /** Where a guest screen goes back to (the answer, the list, the invitation): the same `ScreenBack` as every other screen. */
 export type GuestBack = ScreenBack;
 
-export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack; /** C2 · the screen's one decorative drawing, at the top of the sheet. It gives way to any other illustration on the page (`ArtScope`). */ readonly art?: IllustrationName }
+export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack; /** C2 · the screen's one decorative drawing, beside the title (at the top of the sheet when there is no title). It gives way to any other illustration on the page (`ArtScope`). */ readonly art?: IllustrationName }
 
 export function GuestFrame({ heading, lead, meta, scrollRef, back, art, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
   const s = useThemedStyles(createFrameStyles);
@@ -57,7 +59,10 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, art, children
           {heading ? (
             <Enter from="down">
               <View style={s.cover}>
-                <Text accessibilityRole="header" aria-level={1} style={[s.heading, { fontSize: size, lineHeight: Math.round(size * 1.08), letterSpacing: -size * 0.03 }]}>{heading}</Text>
+                <View style={s.headRow}>
+                  <Text accessibilityRole="header" aria-level={1} style={[s.heading, s.headText, { fontSize: size, lineHeight: Math.round(size * 1.08), letterSpacing: -size * 0.03 }]}>{heading}</Text>
+                  {art ? <ScreenArt name={art} /> : null}
+                </View>
                 {lead ? <Text style={s.lead}>{lead}</Text> : null}
                 {meta ? <Text style={s.meta}>{meta}</Text> : null}
               </View>
@@ -65,7 +70,7 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, art, children
           ) : null}
           {heading ? <View style={s.rule} /> : null}
           <View style={s.body}>
-            {art ? <View style={s.art}><ScreenArt name={art} size={compact ? 64 : 80} /></View> : null}
+            {art && !heading ? <View style={s.art}><ScreenArt name={art} /></View> : null}
             <ButtonAlignContext.Provider value="center">{children}</ButtonAlignContext.Provider>
           </View>
         </View>

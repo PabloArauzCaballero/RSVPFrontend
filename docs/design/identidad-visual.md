@@ -73,7 +73,7 @@ Reglas: en pantallas de producto usa `tone="auto"` (el tema oscuro lo resuelve s
 
 ## 5. Tamaños y centrado óptico
 
-`sm` 64 · `md` 104 · `lg` 148 (o un número). Mínimo 64 px para escenas; por debajo de eso usa solo `verified`/`success` (una forma sola, hasta 32). Estados vacíos: `lg`; tarjetas y listas: `md`; avisos en línea: `sm`. Cada pieza está compensada ópticamente (las formas con masa a un lado, como la D o la cerradura, se desplazan hacia el centro visual, no el geométrico).
+`sm` 64 · `md` 104 · `lg` 148 (o un número). Mínimo 64 px para escenas; por debajo de eso usa solo `verified`/`success` (una forma sola, hasta 32). El dibujo de cabecera de pantalla (`ScreenArt`) mide **64 px en el teléfono y 72 px desde 960 px** (`SCREEN_ART_SIZE`, en la app y en el sitio): nunca baja del mínimo de escena. Estados vacíos: `lg`; tarjetas y listas: `md`; avisos en línea: `sm`. Cada pieza está compensada ópticamente (las formas con masa a un lado, como la D o la cerradura, se desplazan hacia el centro visual, no el geométrico).
 
 ## 6. Patrón de tejido, bandas y composiciones
 
@@ -119,7 +119,7 @@ Originales: `invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `e
 
 `EmptyState illustration=…` salvo que se indique. Una ilustración por pantalla; nunca en cada fila. Todas con `tone="auto"` salvo indicación.
 
-**Cabecera (C2, 2026-12-07).** Las pantallas del invitado, del proveedor, de la administración y las páginas públicas que no son la invitación llevan un dibujo pequeño junto al título (`ScreenArt`: 56 px en el teléfono, 72 px en ancho; 64–96 px en el sitio). Sigue habiendo **uno solo por pantalla**: si la pantalla muestra un estado vacío, un error o una bienvenida con su propio dibujo, el de cabecera se retira (`ArtScope`). Las pantallas del anfitrión son el carril C1; la invitación renderizada, «Mis mensajes» y las pantallas de cuenta conservan su diseño.
+**Cabecera (C2, 2026-12-07).** Las pantallas del invitado, del proveedor, de la administración y las páginas públicas que no son la invitación llevan un dibujo pequeño junto al título (`ScreenArt`: 64 px en el teléfono y 72 px desde 960 px, igual en el sitio; ver §5). Es el **único** dibujo de cabecera del producto, también para las pantallas del anfitrión (decisión del integrador del 2026-12-07 en la issue #288). Sigue habiendo **uno solo por pantalla**: si la pantalla muestra un estado vacío, un error o una bienvenida con su propio dibujo, el de cabecera se retira (`ArtScope`). Las escenas y el uso en las pantallas del anfitrión son el carril C1 (#315), que entra encima de este componente; la invitación renderizada, «Mis mensajes» y las pantallas de cuenta conservan su diseño.
 
 | Superficie | Pantalla | Dibujo de cabecera |
 |---|---|---|

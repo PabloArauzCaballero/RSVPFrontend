@@ -1,7 +1,7 @@
 import { useRef, useState, type PropsWithChildren, type ReactNode, type Ref } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
-import { ActionDock, CheckMark, Enter, ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
+import { ActionDock, CheckMark, Enter, Illustration, Logo, NavIcon, NoticeMark, PressFeedback, StickyActions, fonts, useTheme, type IllustrationName } from "@rsvp/ui";
 import type { GuestLocale } from "@rsvp/i18n";
 import { useGuestLanguageControl } from "../guest/guest-language";
 import { PhoneField, type PhoneFieldProps } from "../platform/phone-field";
@@ -135,11 +135,6 @@ export function FormActions({ children, summary }: { readonly children: ReactNod
   return <View style={{ gap: spacing[5] }}>{children}{summary}</View>;
 }
 
-/** MV-D4: "never yellow". The host group's pastel is yellow, so a host figure on these screens takes the blue one; the other groups keep theirs. Tokens and the rest of the product are untouched. */
-function authPastel(name: IllustrationName): "blue" | undefined {
-  return ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[name]] === "yellow" ? "blue" : undefined;
-}
-
 /** Wide: a quiet editorial column (logo, serif pitch, one line illustration) beside the form. Narrow: a plain header with the logo, then the form. */
 export function AuthLayout({ title, intro, illustration = "invitation", progress, children }: PropsWithChildren<{ readonly title: string; readonly intro: string; /** Line illustration, decorative: large in the editorial column on wide screens and small beside the logo on a phone (MV-D4). */ readonly illustration?: IllustrationName; /** A progress bar kept above the title (the sign-up steps, MV-D2). */ readonly progress?: ReactNode }>): ReactNode {
   const authStyles = useAuthStyles();
@@ -152,7 +147,7 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
         <View style={authStyles.brand}>
           <View style={[authStyles.narrowHead, { paddingBottom: 0 }]}><Logo tone="auto" height={32} /><LanguageSwitch /></View>
           <View style={{ gap: spacing[6] }}>
-            <Illustration name={illustration} tone="auto" size="lg" pastel={authPastel(illustration)} />
+            <Illustration name={illustration} tone="auto" size="lg" />
             <Text accessibilityElementsHidden aria-hidden style={authStyles.pitch}>{t("auth.brandPitch")}</Text>
             <Text accessibilityElementsHidden aria-hidden style={authStyles.pitchBody}>{t("auth.brandBody")}</Text>
           </View>
@@ -161,7 +156,7 @@ export function AuthLayout({ title, intro, illustration = "invitation", progress
       ) : null}
       <ActionDock fixed inset={spacing[6]} style={wide ? authStyles.panelWide : undefined}>
       <ScrollView role="main" tabIndex={0} style={[authStyles.panel, !wide && authStyles.panelNarrow]} contentContainerStyle={[authStyles.panelContent, wide ? authStyles.panelContentWide : authStyles.panelContentNarrow]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
-        {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><View style={authStyles.headEnd}><LanguageSwitch /><Illustration name={illustration} tone="auto" size="sm" pastel={authPastel(illustration)} /></View></View>}
+        {wide ? null : <View style={[authStyles.column, authStyles.narrowHead]}><Logo tone="auto" height={28} /><View style={authStyles.headEnd}><LanguageSwitch /><Illustration name={illustration} tone="auto" size="sm" /></View></View>}
         <View style={authStyles.column}>
           {progress}
           <Enter from="down"><View style={{ gap: spacing[3] }}>

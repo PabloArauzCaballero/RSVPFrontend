@@ -89,7 +89,7 @@ export function PageTop({ items, title, lead, art, onNavigate }: { readonly item
       {art ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
           <Text accessibilityRole="header" aria-level={1} style={[s.h1, { flex: 1, minWidth: 0 }]}>{title}</Text>
-          <ScreenArt name={art} size={64} />
+          <ScreenArt name={art} />
         </View>
       ) : <Text accessibilityRole="header" aria-level={1} style={s.h1}>{title}</Text>}
       {lead ? <Text style={s.lead}>{lead}</Text> : null}

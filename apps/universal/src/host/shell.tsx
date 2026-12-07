@@ -585,7 +585,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
       {back ? <BackRow back={back} /> : null}
       <View style={s.headRow}>
         <View style={s.headText}>{heading}</View>
-        {art ? <ScreenArt name={art} size={wide ? 72 : 56} /> : null}
+        {art ? <ScreenArt name={art} /> : null}
         {headerActions}
       </View>
       {intro ? <PageIntro>{intro}</PageIntro> : null}
