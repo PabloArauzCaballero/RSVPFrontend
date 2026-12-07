@@ -10,7 +10,7 @@ import { DesignLivePreview } from "../design-live-preview";
 import { toEditable, type DesignEditorSources } from "../design-editor-data";
 import { useDesignSession, type DesignSession } from "./use-design-session";
 import { EditorHeader, useInsets, useKeyboardOpen } from "./editor-frame";
-import { IconButton, smallText, TOUCH } from "./parts";
+import { IconButton, smallText, Tap, TOUCH } from "./parts";
 import { TemplatesTool } from "./templates-tool";
 import { TextsTool } from "./texts-tool";
 import { SectionsTool } from "./sections-tool";
@@ -26,6 +26,8 @@ const TOOL_ICON: Readonly<Record<NativeTool, string>> = { templates: "catalog", 
  * under it the home indicator's strip (the safe area) in the bar's colour, as every iOS tab bar does.
  */
 export const TAB_BAR_HEIGHT = 49;
+/** One tool of the bar: a fifth of the width, at least 49 pt (and 44 pt) tall, its icon centred over its name. */
+export const TOOL_TAB = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: Math.max(TAB_BAR_HEIGHT, TOUCH), paddingTop: spacing[1], paddingBottom: 2, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 2 } as const;
 /** The label grows with the system text size up to this much and no further, like iOS's own tab bars, so five names always fit. */
 const TAB_LABEL_MAX_SCALE = 1.3;
 /** While the keyboard is up the sheet takes three quarters of what is left, so the field and its note fit above the keys. */
@@ -191,13 +193,14 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
             const ink = active ? palette.primary : palette.textMuted;
             return (
               // Five equal columns whatever the names say (flexBasis 0): the bar always spans the width and no label pushes another.
-              <Pressable key={id} accessibilityRole="tab" role="tab" accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={name(id)} testID={`tool-${id}`}
+              // A plain style (`Tap`), never a style function: on the phone the css interop dropped it and the five names ran together.
+              <Tap key={id} accessibilityRole="tab" role="tab" accessibilityState={{ selected: active }} aria-selected={active} accessibilityLabel={name(id)} testID={`tool-${id}`}
                 onPress={() => setTool(active ? null : id)}
-                style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: Math.max(TAB_BAR_HEIGHT, TOUCH), paddingTop: spacing[1], paddingBottom: 2, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 2, opacity: pressed ? 0.6 : 1 })}>
+                style={TOOL_TAB} pressedStyle={{ opacity: 0.6 }}>
                 <NavIcon name={TOOL_ICON[id]} size={24} color={ink} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
                   style={{ alignSelf: "stretch", textAlign: "center", fontSize: typography.fontSize.xs, lineHeight: typography.lineHeight.xs, fontWeight: active ? "600" : "500", color: ink }}>{name(id)}</Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>

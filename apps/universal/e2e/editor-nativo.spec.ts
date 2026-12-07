@@ -8,8 +8,8 @@ import { MOCK_CELEBRATION_ID } from "@rsvp/testing/contract-mock";
 // widths of an iPhone SE (375) and an iPhone 13-16 (390), light and dark. It proves layout on the web renderer, not on iOS or
 // Android: nothing wider than the screen, one navigation bar, five 44 pt tools, a half-height sheet below the invitation.
 // V-E · the invitation is the guest's page edge to edge (no frame, no scale), the five tools share the width equally with their
-// labels apart, the bar ends at the bottom of the screen, the place shows its map with the pin, and the page's fixed buttons leave
-// the end of the invitation in view.
+// labels apart, the bar ends at the bottom of the screen, the place shows its map with the pin, and (build 38) the page's fixed bar
+// is not drawn over the invitation: the guest's two buttons are in its flow.
 //   CHROMIUM_PATH=... yarn workspace @rsvp/universal exec playwright test --project=editor-nativo
 //   EDITOR_SHOTS=<dir> also saves the screenshots of every step.
 const DOCUMENT = JSON.parse(readFileSync(join(__dirname, "fixtures", "design-document.json"), "utf8")) as unknown;
@@ -88,13 +88,20 @@ async function namesWhole(page: Page): Promise<void> {
   expect(broken).toEqual([]);
 }
 
-/** V-E · the page's fixed buttons are the guest's two, in order, with these names (the preview's links do not navigate). */
+/**
+ * The guest's two buttons, in order, with these names (the preview's links do not navigate). iPhone build 38: in the editor the
+ * page's fixed bar is not drawn (it covered the page and sat on the editor's bar); the same two buttons are in the page's flow, in
+ * the reply block, where the guest also finds them.
+ */
 async function guestDock(frame: ReturnType<Page["frameLocator"]>, names: readonly string[]): Promise<void> {
   const dock = frame.locator("div[data-dock]");
   await expect(dock).toHaveCount(1, { timeout: 30_000 });
-  const links = dock.locator("a[data-action]");
-  await expect(links).toHaveCount(names.length);
-  for (const [index, name] of names.entries()) await expect(links.nth(index)).toHaveAccessibleName(name);
+  await expect(dock).toBeHidden();
+  const links = frame.locator(".cdesign-pages [data-actions-block] a[data-action]:not([aria-hidden='true'])");
+  await expect(links.first()).toBeAttached({ timeout: 30_000 });
+  const shown: string[] = [];
+  for (const link of await links.all()) if (await link.isVisible()) shown.push((await link.innerText()).replace(/\s+/g, " ").trim());
+  expect(shown).toEqual([...names]);
 }
 
 /** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
@@ -215,10 +222,10 @@ test("la vista previa va a la sección que se movió, también cuando se mueve l
 });
 
 // V-E · the place of the invitation, as the guest sees it: its map open with the pin, OpenStreetMap's directions and the address to
-// copy; and at the very end of the page nothing is left under the page's own fixed buttons («Ver regalos»).
+// copy; and (build 38) no fixed bar over the page: its end reaches the foot of the preview.
 // The contract mock's celebration has no marked place, so this test gives it one (only through the route of this test).
 for (const [width, height] of [[375, 667], [390, 844]] as const) {
-  test(`V-E ${width}x${height}: el lugar con su mapa y su pin, y el final de la invitación sobre los botones fijos`, async ({ page }) => {
+  test(`V-E ${width}x${height}: el lugar con su mapa y su pin, y el final de la invitación sin barra fija encima`, async ({ page }) => {
     await page.route("**/celebrations/event-types**", async (route) => {
       const response = await route.fetch();
       const body = await response.json() as { items: Record<string, unknown>[] };
@@ -233,7 +240,7 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     });
     await open(page, width, height, "light");
     const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
-    // The same fixed buttons the guest has on /c/{slug}: «Busca tu enlace personal» and «Ver regalos» (decision 4).
+    // The guest's two buttons of /c/{slug}, «Busca tu enlace personal» and «Ver regalos» (decision 4), in the page's flow.
     await guestDock(frame, ["Busca tu enlace personal", "Ver regalos"]);
     const venues = frame.locator("#venues");
     await expect(venues).toHaveCount(1, { timeout: 30_000 });
@@ -243,17 +250,19 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     await expect(venues.getByRole("button", { name: "Copiar dirección" }).first()).toBeVisible();
     await venues.evaluate((node) => node.scrollIntoView({ block: "start" }));
     await shot(page, `${width}x${height}-light-10-lugar-mapa`);
-    // The end of the page: the last thing of the invitation ends above the fixed buttons, not under them.
-    const covered = await frame.locator("body").evaluate(async () => {
+    // The end of the page (build 38): nothing fixed covers it and no empty room is held under it for a bar; the last thing of the
+    // invitation reaches the foot of the preview, right above the editor's bar.
+    const end = await frame.locator("body").evaluate(async () => {
       window.scrollTo(0, document.documentElement.scrollHeight);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const dock = document.querySelector<HTMLElement>("[data-dock]");
-      const pages = [...document.querySelectorAll<HTMLElement>(".cdesign-pages > *")];
-      const last = pages.at(-1);
-      if (!dock || !last) return "no dock or page";
-      return last.getBoundingClientRect().bottom - dock.getBoundingClientRect().top;
+      const fixed = [...document.querySelectorAll<HTMLElement>("body *")].filter((node) => { const style = getComputedStyle(node); return (style.position === "fixed" || style.position === "sticky") && style.display !== "none" && node.getBoundingClientRect().height > 0; }).map((node) => node.className);
+      const last = [...document.querySelectorAll<HTMLElement>(".cdesign-pages > *")].at(-1);
+      return { fixed, gap: last ? window.innerHeight - last.getBoundingClientRect().bottom : -1, padding: getComputedStyle(document.body).paddingBottom };
     });
-    expect(covered).toBeLessThanOrEqual(0);
+    expect(end.fixed).toEqual([]);
+    expect(end.padding).toBe("0px");
+    expect(end.gap).toBeGreaterThanOrEqual(0);
+    expect(end.gap).toBeLessThan(64);
     await shot(page, `${width}x${height}-light-11-final`);
   });
 }

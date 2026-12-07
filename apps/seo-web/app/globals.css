@@ -606,6 +606,13 @@ body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
 /* The preview an editor frames (payload `chrome: "bare"`): the invitation alone, with no site header or footer taking the little room a phone has. */
 body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }
+/* Same preview: the invitation's fixed bar (P22, «Busca tu enlace personal · Ver regalos») is the renderer's chrome, like the header,
+   and an editor does not draw it (iPhone build 38: fixed to the foot of the preview it covered the page and sat on the editor's own
+   bar). The same two buttons stay in the page's flow, in the reply block. Nothing is held back for the bar: no room under the page,
+   no scroll padding. The guest's page (/c/{slug}) never carries the mark and keeps its bar. */
+body:has([data-bare-chrome]) .celebration .cdesign-dock { display: none; }
+html body:has([data-bare-chrome]) { padding-bottom: 0; }
+html:root:has([data-bare-chrome]) { scroll-padding-bottom: 0; scroll-padding-top: 0; }
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
 .legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }

@@ -32,4 +32,16 @@ describe("L4 · /vista-previa sin la cabecera del sitio solo cuando la enmarca u
     expect(rule?.[2]).toMatch(/display:\s*none/);
     expect(rule?.[1].split(",").every((selector) => selector.includes("[data-bare-chrome]"))).toBe(true);
   });
+
+  it("en el editor la barra fija del invitado no se dibuja ni deja hueco; la página del invitado la conserva (iPhone build 38)", () => {
+    const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((match) => ({ selector: (match[1] ?? "").trim(), body: match[2] ?? "" }));
+    const dock = rules.filter((rule) => rule.selector.includes(".cdesign-dock") && /display:\s*none/.test(rule.body));
+    expect(dock).toHaveLength(1);
+    // Only an editor's preview carries the mark: /c/{slug} never hides its bar.
+    expect(dock[0]?.selector.split(",").every((selector) => selector.includes("[data-bare-chrome]"))).toBe(true);
+    // No room is left under the page for a bar that is not there, and focus is not pushed away from the bottom.
+    expect(rules.some((rule) => /^html body:has\(\[data-bare-chrome\]\)$/.test(rule.selector) && /padding-bottom:\s*0/.test(rule.body))).toBe(true);
+    expect(rules.some((rule) => rule.selector.includes(":has([data-bare-chrome])") && /scroll-padding-bottom:\s*0/.test(rule.body))).toBe(true);
+  });
 });

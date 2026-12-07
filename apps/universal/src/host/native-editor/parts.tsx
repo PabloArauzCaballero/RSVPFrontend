@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { forwardRef, useCallback, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
+import { Pressable, Text, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import { radius, spacing, typography } from "@rsvp/design-tokens";
 import { NavIcon, useColors } from "@rsvp/ui";
 import { useStyles } from "../ui";
@@ -7,15 +7,32 @@ import { useStyles } from "../ui";
 /** iOS and Android touch target floor (Apple HIG 44 pt, Material 48 dp is met by the 44 + spacing around it). */
 export const TOUCH = 44;
 
+/**
+ * The editor's pressable: its look while pressed is a plain style (`pressedStyle`), never a style FUNCTION. On iOS and Android the
+ * app's css interop (NativeWind, `jsxImportSource`) replaces a Pressable's style function with an empty object, so every size,
+ * `flexDirection` and `flexGrow` written in it is lost on the phone while react-native-web applies it: in build 38 the bottom bar's
+ * five tools collapsed into «PlantillasTextosSeccionesEstiloPublicar» and «Atrás» fell under its arrow. `test/native-press-style.test.tsx`
+ * keeps function styles out of the native editor.
+ */
+export const Tap = forwardRef<View, Omit<PressableProps, "style"> & { readonly style?: StyleProp<ViewStyle>; readonly pressedStyle?: StyleProp<ViewStyle> }>(function Tap({ style, pressedStyle, disabled, onPressIn, onPressOut, ...rest }, ref) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable ref={ref} {...rest} disabled={disabled}
+      onPressIn={(event) => { setPressed(true); onPressIn?.(event); }}
+      onPressOut={(event) => { setPressed(false); onPressOut?.(event); }}
+      style={[style, pressed && !disabled ? pressedStyle : null]} />
+  );
+});
+
 /** A square icon button of 44 pt with an accessible name: the header's history and the order arrows of the sections. */
 export function IconButton({ icon, label, onPress, disabled = false, testID }: { readonly icon: string; readonly label: string; readonly onPress: () => void; readonly disabled?: boolean; readonly testID?: string }): ReactNode {
   const palette = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={onPress} hitSlop={2} testID={testID}
-      style={({ pressed }) => ({ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.control, backgroundColor: pressed && !disabled ? palette.surfaceMuted : "transparent" })}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} aria-disabled={disabled} disabled={disabled} onPress={onPress} hitSlop={2} testID={testID}
+      style={{ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: radius.control, backgroundColor: "transparent" }} pressedStyle={{ backgroundColor: palette.surfaceMuted }}>
       {/* Disabled is a lighter ink, not a faded one: it still reads at 3:1 (WCAG 1.4.11) so the host sees the arrow is there. */}
       <NavIcon name={icon} size={22} color={disabled ? palette.textMuted : palette.text} />
-    </Pressable>
+    </Tap>
   );
 }
 
