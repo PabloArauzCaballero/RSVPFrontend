@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode, RefObject } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { ActionDock, ButtonAlignContext, Enter, Logo, fonts, useThemedStyles, type Palette } from "@rsvp/ui";
+import { ActionDock, ArtScope, ButtonAlignContext, Enter, Logo, ScreenArt, fonts, useThemedStyles, type IllustrationName, type Palette } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { BackRow, type ScreenBack } from "../host/ui";
 
@@ -29,21 +29,23 @@ const createFrameStyles = (palette: Palette) => StyleSheet.create({
   lead: { color: palette.text, fontSize: 18, lineHeight: 28, fontFamily: fonts.sans },
   meta: { color: palette.textMuted, fontSize: 13, lineHeight: 21, fontFamily: fonts.mono },
   body: { gap: spacing[6] },
+  art: { alignItems: "center" },
   head: { gap: spacing[2] }
 });
 
 /** Where a guest screen goes back to (the answer, the list, the invitation): the same `ScreenBack` as every other screen. */
 export type GuestBack = ScreenBack;
 
-export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack }
+export interface GuestFrameProps { readonly heading?: string; readonly lead?: string; /** Date and place, one line. */ readonly meta?: string; /** The page's scroller, for a screen that has to bring the guest back to a message at the top. */ readonly scrollRef?: RefObject<ScrollView | null>; /** The standard way back, at the left under the logo (never a row of links inside the sheet). */ readonly back?: GuestBack; /** C2 · the screen's one decorative drawing, at the top of the sheet. It gives way to any other illustration on the page (`ArtScope`). */ readonly art?: IllustrationName }
 
-export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
+export function GuestFrame({ heading, lead, meta, scrollRef, back, art, children }: PropsWithChildren<GuestFrameProps>): ReactNode {
   const s = useThemedStyles(createFrameStyles);
   const { width } = useWindowDimensions();
   const compact = width < COMPACT;
   const pad = compact ? spacing[6] : spacing[12];
   const size = compact ? 40 : 56;
   return (
+    <ArtScope>
     <ActionDock inset={spacing[4]}>
     <ScrollView ref={scrollRef} role="main" tabIndex={0} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
       <View style={s.inner} testID="guest-column">
@@ -63,6 +65,7 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: P
           ) : null}
           {heading ? <View style={s.rule} /> : null}
           <View style={s.body}>
+            {art ? <View style={s.art}><ScreenArt name={art} size={compact ? 64 : 80} /></View> : null}
             <ButtonAlignContext.Provider value="center">{children}</ButtonAlignContext.Provider>
           </View>
         </View>
@@ -70,5 +73,6 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, children }: P
       </View>
     </ScrollView>
     </ActionDock>
+    </ArtScope>
   );
 }

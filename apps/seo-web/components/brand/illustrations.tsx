@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
  * State drawings of the public site, staged like the app's illustrations (`packages/ui/src/illustrations.ts`, same shapes):
  * a stone disc, a flat contact shadow, the object as a filled ink figure and ONE piece in a muted pastel. Colours come from
  * CSS (`.art` in globals.css) so they follow the light and dark schemes; every drawing is decorative because the text next to
- * it says the same thing. The tone class (`art--yellow`, `art--green`, `art--red`, `art--gray`, `art--blue`) picks the pastel.
+ * it says the same thing. The tone class (`art--blue`, `art--green`, `art--red`, `art--gray`; never yellow) picks the pastel.
  * `apps/seo-web` cannot import `packages/ui`, so the paths are copied here. Each drawing names the app illustration it copies
  * ("the app's `name`"), and `apps/universal/test/site-art-sync.test.ts` fails if a copy drifts from `@rsvp/ui`.
  */
@@ -122,7 +122,7 @@ export function WelcomeGuestArt({ className = "" }: Readonly<{ className?: strin
 /** A gift was reserved: the box with its pastel ribbon and the seal with the tick (the app's `giftReserved`). */
 export function GiftReservedArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <svg {...base} data-art="giftReserved" className={`art art--yellow ${className}`.trim()}>
+    <svg {...base} data-art="giftReserved" className={`art art--blue ${className}`.trim()}>
       <path className="art__ground" d={GROUND} />
       <path className="art__shadow" d="M28 99a32 5 0 1 0 64 0a32 5 0 1 0 -64 0Z" />
       <path className="art__solid" d="M32 56H76a8 8 0 0 1 8 8V90a8 8 0 0 1 -8 8H32a8 8 0 0 1 -8 -8V64a8 8 0 0 1 8 -8Z" />
@@ -140,7 +140,7 @@ export function GiftReservedArt({ className = "" }: Readonly<{ className?: strin
 /** No gifts yet: the open box with its lid aside and a pastel tag (the app's `noGifts`). */
 export function NoGiftsArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <svg {...base} data-art="noGifts" className={`art art--yellow ${className}`.trim()}>
+    <svg {...base} data-art="noGifts" className={`art art--blue ${className}`.trim()}>
       <path className="art__ground" d={GROUND} />
       <path className="art__shadow" d="M28 99a32 5 0 1 0 64 0a32 5 0 1 0 -64 0Z" />
       <path className="art__solid" d="M36 60H84a8 8 0 0 1 8 8V90a8 8 0 0 1 -8 8H36a8 8 0 0 1 -8 -8V68a8 8 0 0 1 8 -8Z" />
@@ -151,10 +151,86 @@ export function NoGiftsArt({ className = "" }: Readonly<{ className?: string }>)
   );
 }
 
+/** Provider directory: two stalls side by side, the one in front under its pastel awning (the app's `vendorMarket`). */
+export function DirectoryArt({ className = "" }: Readonly<{ className?: string }>) {
+  return (
+    <svg {...base} data-art="vendorMarket" className={`art art--green ${className}`.trim()}>
+      <path className="art__ground" d={GROUND} />
+      <path className="art__shadow" d="M20 99a40 5 0 1 0 80 0a40 5 0 1 0 -80 0Z" />
+      <path className="art__stone" d="M62 30H102V42a5 5 0 0 1 -10 0a5 5 0 0 1 -10 0a5 5 0 0 1 -10 0a5 5 0 0 1 -10 0ZM69 46H95a5 5 0 0 1 5 5V93a5 5 0 0 1 -5 5H69a5 5 0 0 1 -5 -5V51a5 5 0 0 1 5 -5Z" />
+      <path className="art__ink" strokeWidth={4} d="M22 48V64M70 48V64" />
+      <path className="art__solid" d="M24 62H68a6 6 0 0 1 6 6V92a6 6 0 0 1 -6 6H24a6 6 0 0 1 -6 -6V68a6 6 0 0 1 6 -6Z" />
+      <path className="art__knock" strokeWidth={4} d="M36.9 80L43.4 86.5L55.1 72.2" />
+      <path className="art__pastel" d="M18 36H74V48a7 7 0 0 1 -14 0a7 7 0 0 1 -14 0a7 7 0 0 1 -14 0a7 7 0 0 1 -14 0Z" />
+    </svg>
+  );
+}
+
+/** A provider's offers: an open box with a pastel price tag (the app's `productBox`). */
+export function OffersArt({ className = "" }: Readonly<{ className?: string }>) {
+  return (
+    <svg {...base} data-art="productBox" className={`art art--green ${className}`.trim()}>
+      <path className="art__ground" d={GROUND} />
+      <path className="art__shadow" d="M26 99a34 5 0 1 0 68 0a34 5 0 1 0 -68 0Z" />
+      <path className="art__stone" d="M26 54L14 40L44 40L50 54ZM86 54L98 40L68 40L62 54Z" />
+      <path className="art__solid" d="M32 54H80a6 6 0 0 1 6 6V92a6 6 0 0 1 -6 6H32a6 6 0 0 1 -6 -6V60a6 6 0 0 1 6 -6Z" />
+      <path className="art__pastel" d="M44 70L64 70L72 79L64 88L44 88Z" />
+      <path className="art__knock-fill" d="M48.4 79a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z" />
+    </svg>
+  );
+}
+
+/** A provider's agenda: an open calendar with the pastel spot for the first booking (the app's `freeAgenda`). */
+export function AgendaArt({ className = "" }: Readonly<{ className?: string }>) {
+  return (
+    <svg {...base} data-art="freeAgenda" className={`art art--green ${className}`.trim()}>
+      <path className="art__ground" d={GROUND} />
+      <path className="art__shadow" d="M28 99a32 5 0 1 0 64 0a32 5 0 1 0 -64 0Z" />
+      <path className="art__solid" d="M38 34H82a10 10 0 0 1 10 10V86a10 10 0 0 1 -10 10H38a10 10 0 0 1 -10 -10V44a10 10 0 0 1 10 -10Z" />
+      <path className="art__ink" strokeWidth={5} d="M44 26V40M76 26V40" />
+      <path className="art__knock" strokeWidth={3} d="M28 50H92" />
+      <path className="art__knock-fill" d="M36.8 62a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM48.8 62a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM60.8 62a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM72.8 62a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM36.8 78a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0ZM48.8 78a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" />
+      <path className="art__pastel" d="M70 70H80a4 4 0 0 1 4 4V82a4 4 0 0 1 -4 4H70a4 4 0 0 1 -4 -4V74a4 4 0 0 1 4 -4Z" />
+      <path className="art__ink" strokeWidth={2.5} d="M75 73V83M70 78H80" />
+    </svg>
+  );
+}
+
+/** Ask for a quote: the receipt with its torn edge and the pastel coin of the price (the app's `quoteNote`). */
+export function QuoteArt({ className = "" }: Readonly<{ className?: string }>) {
+  return (
+    <svg {...base} data-art="quoteNote" className={`art art--green ${className}`.trim()}>
+      <path className="art__ground" d={GROUND} />
+      <path className="art__shadow" d="M30 99a30 5 0 1 0 60 0a30 5 0 1 0 -60 0Z" />
+      <path className="art__solid" d="M38 20H80a6 6 0 0 1 6 6V96L81 91L76 96L71 91L66 96L61 91L56 96L51 91L46 96L41 91L36 96L32 92V26a6 6 0 0 1 6-6Z" />
+      <path className="art__knock" strokeWidth={3} d="M42 36H76M42 48H70M42 60H62" />
+      <path className="art__knock-fill" d="M69 78a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z" />
+      <path className="art__pastel" d="M72 78a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" />
+      <path className="art__ink" strokeWidth={2.5} d="M78 78a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" />
+    </svg>
+  );
+}
+
+/** Privacy and terms: a page with its folded corner, three lines and the pastel seal (the app's `legalDoc`). */
+export function LegalArt({ className = "" }: Readonly<{ className?: string }>) {
+  return (
+    <svg {...base} data-art="legalDoc" className={`art art--gray ${className}`.trim()}>
+      <path className="art__ground" d={GROUND} />
+      <path className="art__shadow" d="M30 99a30 5 0 1 0 60 0a30 5 0 1 0 -60 0Z" />
+      <path className="art__solid" d="M36 20H70L90 40V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6Z" />
+      <path className="art__stone" d="M70 20V34a6 6 0 0 0 6 6H90Z" />
+      <path className="art__knock" strokeWidth={3} d="M40 52H76M40 62H76M40 72H62" />
+      <path className="art__knock-fill" d="M68 86a14 14 0 1 0 28 0a14 14 0 1 0 -28 0Z" />
+      <path className="art__pastel" d="M71 86a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z" />
+      <path className="art__ink" strokeWidth={3} d="M76.5 86L80.43 89.93L87.5 81.29" />
+    </svg>
+  );
+}
+
 /** Landing, the host: a garland over the D with the tick (the app's `welcomeHost`). */
 export function HostArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <svg {...base} className={`art art--yellow ${className}`.trim()}>
+    <svg {...base} className={`art art--blue ${className}`.trim()}>
       <path className="art__ground" d="M14 56a46 46 0 1 0 92 0a46 46 0 1 0 -92 0Z" />
       <path className="art__shadow" d="M32 99a28 5 0 1 0 56 0a28 5 0 1 0 -56 0Z" />
       <path className="art__ink" strokeWidth={3} d="M10 14Q60 36 110 14" />
@@ -196,7 +272,7 @@ export function ProviderArt({ className = "" }: Readonly<{ className?: string }>
 }
 
 /** The landing drawings below share their frame: decorative, the tone class picks the group pastel of the app. */
-function Scene({ tone, className, children }: Readonly<{ tone: "yellow" | "blue"; className: string; children: ReactNode }>) {
+function Scene({ tone, className, children }: Readonly<{ tone: "blue"; className: string; children: ReactNode }>) {
   return <svg {...base} className={`art art--${tone} ${className}`.trim()}>{children}</svg>;
 }
 
@@ -218,7 +294,7 @@ export function SendArt({ className = "" }: Readonly<{ className?: string }>) {
 /** Landing, step one: the arched invitation and the pastel pencil that writes it (the app's `landingCreate`). */
 export function CreateArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <Scene tone="yellow" className={className}>
+    <Scene tone="blue" className={className}>
       <path className="art__ground" d={GROUND} />
       <path className="art__shadow" d="M30 99a30 5 0 1 0 60 0a30 5 0 1 0 -60 0Z" />
       <path className="art__solid" d="M26 88V47a25 25 0 0 1 50 0V88a10 10 0 0 1 -10 10H36a10 10 0 0 1 -10 -10Z" />
@@ -250,7 +326,7 @@ export function ShareArt({ className = "" }: Readonly<{ className?: string }>) {
 /** Landing, step three: the list on its clipboard, two answers ticked and the pastel one to come (the app's `landingReplies`). */
 export function RepliesArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <Scene tone="yellow" className={className}>
+    <Scene tone="blue" className={className}>
       <path className="art__ground" d={GROUND} />
       <path className="art__shadow" d="M30 99a30 5 0 1 0 60 0a30 5 0 1 0 -60 0Z" />
       <path className="art__solid" d="M37 22H83a9 9 0 0 1 9 9V89a9 9 0 0 1 -9 9H37a9 9 0 0 1 -9 -9V31a9 9 0 0 1 9 -9Z" />
@@ -264,7 +340,7 @@ export function RepliesArt({ className = "" }: Readonly<{ className?: string }>)
 /** Landing, the closing: the envelope with the card and its pastel seal (the app's `invitation`). */
 export function InvitationArt({ className = "" }: Readonly<{ className?: string }>) {
   return (
-    <Scene tone="yellow" className={className}>
+    <Scene tone="blue" className={className}>
       <path className="art__ground" d={GROUND} />
       <path className="art__shadow" d="M28 99a32 5 0 1 0 64 0a32 5 0 1 0 -64 0Z" />
       <path className="art__stone" d="M40 24H80a6 6 0 0 1 6 6V58a6 6 0 0 1 -6 6H40a6 6 0 0 1 -6 -6V30a6 6 0 0 1 6 -6Z" />

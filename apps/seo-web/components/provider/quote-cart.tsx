@@ -13,6 +13,7 @@ import { solveQuoteProof } from '../../lib/quote-proof';
 import { CAPTCHA_SITE_KEY, QuoteCaptcha } from './quote-captcha';
 import { PhoneInput } from '../phone-input';
 import './provider.css';
+import { QuoteArt } from "../brand/illustrations";
 
 export interface QuoteOffer { readonly listingId: string; readonly title: string; readonly priceFrom?: { readonly amountMinor: number; readonly currency: string }; readonly fulfillment?: { readonly responsible: string; readonly coverageZones: readonly string[]; readonly leadTimeDays: number; readonly transportCostMinor?: number } }
 export interface QuoteCartProps { readonly slug: string; readonly providerId: string; readonly providerName: string; readonly timeZone: string; readonly offers: readonly QuoteOffer[]; readonly preselected?: string; readonly locale: AppLocale; readonly today: string; /** Identity of each city is its slug: Provider Catalog rejects any other `eventCity` (422 "eventCity must be a city slug"). */ readonly cities: readonly { readonly slug: string; readonly name: string }[] }
@@ -108,7 +109,7 @@ function QuoteBody({ slug, providerId, providerName, offers, preselected, locale
   const chosen = offers.filter((offer) => selected.includes(offer.listingId));
   return (
     <main className="directory partner">
-      <h1>{t('quote.title', { name: providerName })}</h1>
+      <div className="top__head"><h1>{t('quote.title', { name: providerName })}</h1><QuoteArt className="top__art" /></div>
       <p>{t('quote.intro', { name: providerName })}</p>
       <form className="provider-form" onSubmit={submit} noValidate aria-busy={quote.isPending || proving}>
         <fieldset aria-describedby="quote-items-help">

@@ -60,25 +60,31 @@ Escena de un objeto sobre una rejilla de 120: disco de piedra, sombra de contact
 ```tsx
 <Illustration name="invitation" />                       // auto: tinta en claro, tinta clara en oscuro; 104 px
 <Illustration name="gift" size="sm" />                   // sm 64 · md 104 · lg 148 · o un número
-<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | yellow | gray)
+<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | gray; nunca yellow)
 <Illustration name="offline" tone="onDark" size={120} /> // fuerza tinta clara (fondo oscuro fijo)
 <Illustration name="success" label="Listo" />            // con label deja de ser decorativa
 ```
 
-Nombres (32): los 8 originales (`invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `emptySearch`, `success`) y 24 por situación (`guestsEmpty`, `firstReply`, `noGifts`, `giftReserved`, `published`, `deadlineClosed`, `welcomeHost`, `linkExpired`, `welcomeGuest`, `noOffers`, `offerPublished`, `freeAgenda`, `newClient`, `verifying`, `verified`, `suspended`, `welcomeProvider`, `nothingPending`, `importDone`, `noAccess`, `searching`, `serverError`, `maintenance`, `notFound`). Tonos: `auto` (por defecto; úsalo en las pantallas), `ink`, `onDark`. El pastel sale del grupo (`ILLUSTRATION_PASTEL`: anfitrión amarillo, invitado azul, proveedor verde, admin y sistema gris, acceso rojo). Las formas viven en `packages/ui/src/illustrations.ts`; una nueva lleva exactamente una capa `soft`, el resto `line`/`solid` (tinta).
+Nombres (32): los 8 originales (`invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `emptySearch`, `success`) y 24 por situación (`guestsEmpty`, `firstReply`, `noGifts`, `giftReserved`, `published`, `deadlineClosed`, `welcomeHost`, `linkExpired`, `welcomeGuest`, `noOffers`, `offerPublished`, `freeAgenda`, `newClient`, `verifying`, `verified`, `suspended`, `welcomeProvider`, `nothingPending`, `importDone`, `noAccess`, `searching`, `serverError`, `maintenance`, `notFound`). Tonos: `auto` (por defecto; úsalo en las pantallas), `ink`, `onDark`. El pastel sale del grupo (`ILLUSTRATION_PASTEL`: anfitrión azul (nunca amarillo, regla de Pablo del 2026-11-21), invitado azul, proveedor verde, admin y sistema gris, acceso rojo). Las formas viven en `packages/ui/src/illustrations.ts`; una nueva lleva exactamente una capa `soft`, el resto `line`/`solid` (tinta).
 
-## ScreenArt y la prop `art` de Screen (C1)
+C2 (2026-12-07) suma 21 escenas para invitado, proveedor, administración y web pública, en su propio archivo `packages/ui/src/illustrations-guest.ts` (registrado en el índice): `rsvpAnswer`, `giftList`, `productBox`, `quoteNote`, `deliveryTruck`, `routeMap`, `documentStack`, `growthChart`, `openSign`, `vendorMarket`, `adminPanel`, `peopleGroup`, `orgBuilding`, `tagPair`, `shapesGrid`, `cardFan`, `globePin`, `flagReport`, `shieldCheck`, `gaugeDial` y `legalDoc`. Ninguna es amarilla. Los ayudantes de dibujo (`stage`, `seal`, `badge`, `rect`, `circle`, `archCard`…) viven en `illustration-kit.ts`, así cada set importa el kit y nunca el índice.
 
-La escena pequeña de una pantalla, junto a su intro. Se pasa a `Screen` o a `CelebrationScreen`; la pantalla nunca dibuja la suya a mano.
+## ScreenArt y ArtScope
+
+El dibujo de una pantalla, junto al título. `Screen` (`art`), `PortalScreen` y `AdminScreen` (por ruta: `PORTAL_ART`, `ADMIN_ART`), `GuestFrame` (`art`) y el `PageTop` del directorio ya lo dibujan; no se pone a mano en una tarjeta ni en una fila.
+
+```tsx
+<Screen title="Cotizaciones" art="quoteNote">…</Screen>   // 56 px en el teléfono, 72 px desde 768 px
+<ArtScope><ScreenArt name="vendorMarket" size={64} />…</ArtScope>
+```
+
+**Un dibujo por pantalla.** El marco envuelve la página en `ArtScope`; cualquier otra `Illustration` montada dentro (un `EmptyState`, un error, una bienvenida) lo reclama y `ScreenArt` se retira hasta que se desmonta. El dibujo de cabecera usa `placement="header"` y no reclama. Decorativo (`aria-hidden`, `accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`, sin `pointerEvents`), sin animación.
+
+C1 (anfitrión) usa este mismo `ScreenArt`, sin componente propio: `CelebrationScreen` acepta `art` y lo pasa a `Screen`; `AccountProfileScreen` lo pasa solo cuando es el anfitrión. Sus 9 escenas viven en `packages/ui/src/illustrations-host.ts` (`hostHome`, `hostGuests`, `hostGuestCard`, `hostMessages`, `hostGifts`, `hostVendors`, `hostChecklist`, `hostSettings`, `hostAccount`): las de personas, celebración, configuración y cuenta en el grupo `host`, las de mensajes, regalos y proveedores en `provider`.
 
 ```tsx
 <CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}>…</CelebrationScreen>
-<AccountProfileScreen area={area} onNavigate={go} art="hostAccount" />   // solo el anfitrión pasa una, por ahora
 ```
-
-- 64 px por debajo de 960 px y 72 px desde 960 px (`SCREEN_ART_SIZES`). Va al final de la frase de intro; sin intro, sola bajo el título.
-- `Screen` envuelve cabecera y contenido en `ScreenArtScope`. Mientras haya un `EmptyState` montado, `ScreenArt` no se dibuja: una sola ilustración por pantalla.
-- Siempre decorativa: `aria-hidden` (web), `accessibilityElementsHidden` e `importantForAccessibility="no-hide-descendants"` (nativo), `pointerEvents="none"`. No tiene nombre accesible: el título y la intro ya dicen de qué es la pantalla.
 
 ## EmptyState
 
@@ -93,7 +99,7 @@ Una pantalla vacía responde tres preguntas: qué es esto, por qué importa, cu�
 />
 ```
 
-`action` es un solo botón primario (la acción única de la pantalla). `pastel` cambia el pastel del grupo por otro tono de DOne (las pantallas del anfitrión lo usan para no mostrar el amarillo del grupo `host`). Mientras está montado, la escena de la cabecera (`ScreenArt`) se aparta. Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
+`action` es un solo botón primario (la acción única de la pantalla). Como toda `Illustration`, su dibujo reclama el `ArtScope` y el de cabecera (`ScreenArt`) se aparta. Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
 
 ## PageIntro y la prop `intro` de Screen
 

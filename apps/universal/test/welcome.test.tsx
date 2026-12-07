@@ -108,7 +108,7 @@ describe("Bienvenida · Saltar y terminar llevan a entrar o a crear la cuenta", 
   it("the drawings are the system's own: every one exists in @rsvp/ui and keeps its group pastel (no new colour)", () => {
     for (const slide of WELCOME_SLIDES) {
       expect(ILLUSTRATION_NAMES).toContain(slide.illustration);
-      expect(["yellow", "blue", "green", "gray", "red"]).toContain(ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[slide.illustration]]);
+      expect(["blue", "green", "gray", "red"]).toContain(ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[slide.illustration]]);
     }
   });
 });

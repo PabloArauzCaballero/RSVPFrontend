@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { tones } from "@rsvp/design-tokens";
 import { LIBRARY, caseVariables, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
-import { ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, type IllustrationName } from "@rsvp/ui";
+import { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL, type IllustrationName } from "@rsvp/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GiftsScreen } from "../src/host/gifts/gifts-screen";
 import { GuestDetailScreen } from "../src/host/guests/guest-detail-screen";
@@ -18,8 +18,8 @@ import { resetSecureStore } from "./stubs/expo-secure-store";
 import { baseHandlers, CELEBRATION, contractClient, fakeClient, renderApp } from "./support";
 
 /**
- * C1 · «dibujitos» del anfitrión (pedido de Pablo del 7-12). Cada pantalla del anfitrión lleva UNA escena junto a su intro: decorativa
- * (oculta a lectores de pantalla y sin foco), nunca amarilla, y se aparta cuando la pantalla muestra su estado vacío, que ya trae la suya.
+ * C1 · «dibujitos» del anfitrión (pedido de Pablo del 7-12). Cada pantalla del anfitrión lleva UNA escena junto a su título (el `ScreenArt` único de C2): decorativa
+ * (oculta a lectores de pantalla y sin foco), nunca amarilla, y se aparta cuando la pantalla muestra cualquier otra ilustración (estado vacío, error), que ya trae la suya.
  */
 const NOW = new Date("2026-12-04T12:00:00Z");
 const navigate = vi.fn();
@@ -99,20 +99,25 @@ describe("C1 · una escena por pantalla del anfitrión", () => {
     expect(document.querySelectorAll("svg[data-illustration]")).toHaveLength(1);
   });
 
-  it("lista vacía: el estado vacío trae su dibujo (en azul, nunca el amarillo del grupo) y la escena de arriba se aparta", async () => {
+  it("lista vacía: el estado vacío trae su dibujo (en el azul del grupo del anfitrión, nunca amarillo) y la escena de arriba se aparta", async () => {
     const { client, id } = world();
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await waitFor(() => expect(document.querySelector('svg[data-illustration="guestsEmpty"]')).not.toBeNull());
     expect(screen.queryByTestId("screen-art")).toBeNull();
-    // The empty state's own drawing keeps one pastel piece, in a tone of DOne that is not the host group's yellow.
+    // The empty state's own drawing keeps one pastel piece, the host group's blue (never yellow).
     const soft = document.querySelector('svg[data-illustration="guestsEmpty"] path[stroke-width="1.25"]');
     expect(soft?.getAttribute("fill")).toBe(tones.light.blue.bg);
     expect(document.querySelectorAll("svg[data-illustration]")).toHaveLength(1);
   });
 });
 
-describe("C1 · las escenas del anfitrión nunca son amarillas", () => {
-  it.each(["hostHome", "hostGuests", "hostGuestCard", "hostMessages", "hostGifts", "hostVendors", "hostChecklist", "hostSettings", "hostAccount"] as const)("%s usa un pastel de DOne que no es el amarillo", (name) => {
+describe("C1 · ninguna escena es amarilla", () => {
+  it("ningún grupo de dibujos tiene el pastel amarillo (el del anfitrión es azul)", () => {
+    expect(Object.values(ILLUSTRATION_PASTEL)).not.toContain("yellow");
+    expect(ILLUSTRATION_PASTEL.host).toBe("blue");
+  });
+
+  it.each(ILLUSTRATION_NAMES)("%s usa un pastel de DOne que no es el amarillo", (name) => {
     expect(ILLUSTRATION_PASTEL[ILLUSTRATION_GROUPS[name]]).not.toBe("yellow");
   });
 });

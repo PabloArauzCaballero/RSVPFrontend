@@ -1,6 +1,6 @@
 import type { Translate } from "@rsvp/i18n/server";
 import { CheckMark } from "./brand/check-mark";
-import { EmptyArt, OfflineArt } from "./brand/illustrations";
+import { DirectoryArt, EmptyArt, OfflineArt } from "./brand/illustrations";
 import { ProviderImage } from "./brand/provider-image";
 import { ImpressionTracker } from "./impression-tracker";
 import { NearMeButton } from "./near-me";
@@ -45,17 +45,20 @@ export function Breadcrumbs({ t, items }: { readonly t: Translate; readonly item
 }
 
 /** Plain heading block that opens every directory page: where you are, the one thing this page is about, and what to do. */
-export function PageTop({ t, items, title, lead }: { readonly t: Translate; readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string }) {
+export function PageTop({ t, items, title, lead, art = false }: { readonly t: Translate; readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string; /** C2 · the page's one drawing beside the title (inline SVG, decorative). Off when the page shows an empty or error state with its own drawing. */ readonly art?: boolean }) {
   return (
     <header className="top">
       <div className="top__inner">
         <Breadcrumbs t={t} items={items} />
-        <h1>{title}</h1>
+        {art ? <div className="top__head"><h1>{title}</h1><DirectoryArt className="top__art" /></div> : <h1>{title}</h1>}
         {lead ? <p className="top__lead">{lead}</p> : null}
       </div>
     </header>
   );
 }
+
+/** True when the results show providers, not the empty or unavailable state (which brings its own drawing). */
+export const resultsHaveProviders = (page: ProviderPage): boolean => page.available && page.items.length > 0;
 
 export function ProviderResults({ page, t, locale, path, query = "", summary, categoryNames = {} }: { readonly page: ProviderPage; readonly t: Translate; readonly locale: string; readonly path: string; readonly query?: string; readonly summary?: string; /** Published names for codes the translation does not know yet (`loadCategoryNames`). */ readonly categoryNames?: Readonly<Record<string, string>> }) {
   if (!page.available) {

@@ -9,6 +9,7 @@ import "../../../../components/provider/provider.css";
 import { loadPartner } from "../../../../lib/partner";
 import { isSupported } from "../../../../lib/locale-negotiation";
 import { routeMetadata } from "../../../../lib/seo";
+import { OffersArt } from "../../../../components/brand/illustrations";
 
 /** B6 · Catalog of services and products with the price in the partner's currency. */
 export const revalidate = 300;
@@ -35,7 +36,7 @@ export default async function CatalogPage({ params }: Props) {
   return (
     <main className="directory partner">
       <Breadcrumbs t={t} items={[{ label: partner.name, href: `/p/${encodeURIComponent(slug)}` }, { label: t("partner.services") }]} />
-      <h1>{t("catalog.title", { name: partner.name })}</h1>
+      <div className="top__head"><h1>{t("catalog.title", { name: partner.name })}</h1><OffersArt className="top__art" /></div>
       <p>{t("catalog.intro")}</p>
       {partner.listings.length === 0 ? <p role="status" className="directory-status">{t("catalog.empty")}</p> : (
         <ul className="catalog-list">

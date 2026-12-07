@@ -45,7 +45,7 @@ describe('illustration set', () => {
   it('draws the scene only with DOne tokens: no new colour enters the palette', () => {
     for (const tone of TONES) {
       const scheme = tone === 'ink' ? colors.light : colors.dark;
-      const palette = illustrationColors(tone, 'yellow');
+      const palette = illustrationColors(tone, 'blue');
       expect(palette.ground).toBe(scheme.primaryMuted);
       expect(palette.stone).toBe(scheme.fieldBorder);
       // L16: the shadow is the same role in both schemes and never the page colour, or on dark it bites the disc.
@@ -118,4 +118,29 @@ describe('IdentityCatalog', () => {
     rerender(<IdentityCatalog locale="en-US" />);
     expect(screen.getByRole('heading', { level: 1, name: 'DOne visual identity' })).toBeTruthy();
   }, 60_000);
+});
+
+describe('never yellow (Pablo, 2026-11-21; C1)', () => {
+  const YELLOW = new Set([tones.light.yellow.bg, tones.light.yellow.fg, tones.dark.yellow.bg, tones.dark.yellow.fg].map((hex) => hex.toLowerCase()));
+
+  it('no group carries the yellow pastel: the host group takes the blue of DOne', () => {
+    expect(Object.values(ILLUSTRATION_PASTEL)).not.toContain('yellow');
+    expect(ILLUSTRATION_PASTEL.host).toBe('blue');
+  });
+
+  it.each(ILLUSTRATION_NAMES)('%s paints no yellow, in light or dark', (name) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const { container, unmount } = render(<UiProvider scheme={scheme}><Illustration name={name} size="sm" /></UiProvider>);
+      const painted = [...container.querySelectorAll('path')].flatMap((path) => [path.getAttribute('fill'), path.getAttribute('stroke')]).filter((value): value is string => Boolean(value)).map((value) => value.toLowerCase());
+      expect(painted.length).toBeGreaterThan(0);
+      for (const value of painted) expect(YELLOW.has(value)).toBe(false);
+      unmount();
+    }
+  });
+
+  it('negative: a drawing forced to the yellow pastel is caught', () => {
+    const { container } = render(<Illustration name="hostHome" pastel="yellow" size="sm" />);
+    const painted = [...container.querySelectorAll('path')].map((path) => (path.getAttribute('fill') ?? '').toLowerCase());
+    expect(painted.some((value) => YELLOW.has(value))).toBe(true);
+  });
 });

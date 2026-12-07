@@ -6,7 +6,7 @@ import {
   categoryBySlug, categoryLabel, cityBySlug, createImpressionBatcher, DEFAULT_RADIUS_KM, pageCount, parseGeo, PROVIDER_CATEGORIES, PROVIDER_CITIES, RADIUS_OPTIONS_KM,
   recordImpressions, useDirectorySearch, useOfferCategories, type DirectoryCard, type DirectoryPage, type DirectoryQuery
 } from "@rsvp/query-hooks";
-import { Checkbox, DatePicker, EmptyState, FilterSelect, Logo, Skeleton, fonts, useColors, useTheme } from "@rsvp/ui";
+import { ArtScope, Checkbox, DatePicker, EmptyState, FilterSelect, Logo, ScreenArt, Skeleton, fonts, useColors, useTheme, type IllustrationName } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { PARTNER_REQUEST_ROUTE } from "../auth/routes";
 import { ActionButton, Field, useStyles } from "../host/ui";
@@ -71,7 +71,7 @@ export function TextLink({ label, path, onNavigate, current = false }: { readonl
 }
 
 /** Where you are, the one thing this page is about, and what to do: the web's PageTop with its breadcrumbs. */
-export function PageTop({ items, title, lead, onNavigate }: { readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string } & DirectoryProps): ReactNode {
+export function PageTop({ items, title, lead, art, onNavigate }: { readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string; /** C2 · the page's one decorative drawing, at the right of the title; it gives way to an empty state inside the same `ArtScope`. */ readonly art?: IllustrationName } & DirectoryProps): ReactNode {
   const t = useT();
   const s = useSearchStyles();
   const crumbs = [{ label: t("directory.breadcrumb.directory"), href: items.length ? DIRECTORY : undefined }, ...items];
@@ -86,7 +86,12 @@ export function PageTop({ items, title, lead, onNavigate }: { readonly items: re
           </View>
         ))}
       </View>
-      <Text accessibilityRole="header" aria-level={1} style={s.h1}>{title}</Text>
+      {art ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
+          <Text accessibilityRole="header" aria-level={1} style={[s.h1, { flex: 1, minWidth: 0 }]}>{title}</Text>
+          <ScreenArt name={art} size={64} />
+        </View>
+      ) : <Text accessibilityRole="header" aria-level={1} style={s.h1}>{title}</Text>}
       {lead ? <Text style={s.lead}>{lead}</Text> : null}
     </View>
   );
@@ -227,8 +232,8 @@ export function ResultsScreen({ query, title, lead, crumbs, path, values = {}, s
     onNavigate(params.toString() ? `${base}?${params.toString()}` : base);
   };
   const header = (
-    <View style={[s.column, { paddingBottom: spacing[4] }]}>
-      <PageTop items={crumbs} title={title} {...(lead ? { lead } : {})} onNavigate={onNavigate} />
+    <ArtScope><View style={[s.column, { paddingBottom: spacing[4] }]}>
+      <PageTop items={crumbs} title={title} {...(lead ? { lead } : {})} art="vendorMarket" onNavigate={onNavigate} />
       {showForm ? <SearchForm key={JSON.stringify(values)} values={values} onNavigate={onNavigate} /> : null}
       {search.isPending ? <View aria-busy accessibilityLabel={t("common.loading")} style={{ gap: spacing[3] }} testID="directory-loading">{[0, 1, 2].map((row) => <Skeleton key={row} width="100%" height={96} radius={12} />)}</View> : null}
       {search.isError ? (
@@ -244,7 +249,7 @@ export function ResultsScreen({ query, title, lead, crumbs, path, values = {}, s
         </View>
       ) : null}
       {page?.items.length ? <Text role="status" style={s.lead} testID="directory-count">{summary ? summary(page.total) : t("directory.results", { count: page.total })}</Text> : null}
-    </View>
+    </View></ArtScope>
   );
   const pagination = page && pages > 1 ? (
     <View role="navigation" aria-label={t("directory.pagination.label")} style={[s.column, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing[4], paddingVertical: spacing[4] }]} testID="directory-pagination">
@@ -296,7 +301,7 @@ export function DirectoryHomeScreen({ onNavigate }: DirectoryProps): ReactNode {
       renderItem={null}
       ListHeaderComponent={(
         <View style={[s.column, { paddingBottom: spacing[12] }]} testID="directory-home">
-          <PageTop items={[]} title={t("directory.title")} lead={t("directory.lead")} onNavigate={onNavigate} />
+          <PageTop items={[]} title={t("directory.title")} lead={t("directory.lead")} art="vendorMarket" onNavigate={onNavigate} />
           <SearchForm values={{}} onNavigate={onNavigate} />
           <View style={{ gap: spacing[2] }}><Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("directory.categoriesHeading")}</Text><CategoryLinks onNavigate={onNavigate} /></View>
           <View style={{ gap: spacing[2] }}>
