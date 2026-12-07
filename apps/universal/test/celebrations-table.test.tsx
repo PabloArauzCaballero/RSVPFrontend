@@ -467,7 +467,9 @@ describe("E1 · tabla de eventos", () => {
       const many = Array.from({ length: 100 }, (_, index) => ({ ...CELEBRATION, id: `c-${index + 100}`, content: { title: `Evento ${index}` } }));
       const { client, calls } = gateway({ "GET /guests/celebrations/summary": () => (up ? { items: [] } : new HttpFailure(503)) }, many);
       renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
-      expect((await screen.findByText("No pudimos cargar los totales.")).textContent).toBeTruthy();
+      // The first frame draws 100 rows: under CI coverage that alone took 3.1 s (FE #317, run 47905296353), past the 1 s default of
+      // `findBy`. The wait is still for the screen's state (the notice), with the limit the repo uses for heavy states (email-invitations).
+      expect((await screen.findByText("No pudimos cargar los totales.", undefined, { timeout: 4000 })).textContent).toBeTruthy();
       expect(screen.getByTestId("list-limit").textContent).toBe("Mostramos las primeras 100. Archiva las que ya no uses.");
       const before = calls.filter((call) => call.path === "/guests/celebrations/summary").length;
       up = true;
