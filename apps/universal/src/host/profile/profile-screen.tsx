@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { useHostNotifications, useMyCelebrations } from "@rsvp/query-hooks";
+import { useHostNotifications } from "@rsvp/query-hooks";
 import { AccountProfileScreen } from "../../account/profile/profile-screen";
 import { SettingsGroup, SettingsRow } from "../../account/profile/rows";
 import { useApiClient, useT } from "../../platform/providers";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
 import { hostAccountArea } from "./account-screens";
+import { useActiveCelebration } from "../active-celebration";
 
 /**
  * M3 · The host's Profile: the shared Profile (`src/account/profile`, U1) plus what only a host has: the notice inbox of the open
@@ -17,9 +18,10 @@ export { displayName } from "../../account/profile/profile-screen";
 export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly celebrationId?: string; readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const client = useApiClient();
-  // Like every host screen: with no celebration in the address, a person with exactly one open celebration gets its rows.
-  const mine = useMyCelebrations(client, { enabled: !chosen });
-  const celebrationId = chosen ?? (mine.data?.items.length === 1 ? mine.data.items[0]?.id : undefined);
+  // The route already hands over the host's active celebration (host/active-celebration.tsx); rendered alone, a person with exactly one
+  // open celebration still gets its rows.
+  const active = useActiveCelebration({ whenAlone: !chosen });
+  const celebrationId = chosen ?? active.celebrationId;
   const scoped = (path: string): string => withCelebration(path, celebrationId);
   // The inbox is not a preference: it gets its own row on top, with what is still unread (same query and cache as the inbox screen).
   const inbox = useHostNotifications(client, celebrationId ?? "");

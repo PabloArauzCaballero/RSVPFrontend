@@ -3,13 +3,15 @@ import { usePathname } from "expo-router";
 import { View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import type { IllustrationName } from "@rsvp/ui";
-import { retryTransient, useCelebration, useEventTypes, useMyCelebrations, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
+import { retryTransient, useCelebration, useEventTypes, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { LoadingContent } from "../platform/loading-content";
 import { HOST_LOADING, loadingProfile } from "../platform/loading-profiles";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import type { SessionClaims } from "../platform/session";
 import { ActionButton, EmptyState, ErrorNotice, Notice, Screen, type ScreenBack } from "./ui";
-import { CELEBRATION_LIST, hostNav, routePath, withCelebration, type HostRoute } from "./routes";
+import { CELEBRATION_LIST, HOST_ROUTES, hostNav, routePath, withCelebration, type HostRoute } from "./routes";
+import { useActiveCelebration } from "./active-celebration";
+import { CelebrationChooser, CelebrationSwitcher } from "./celebration-switcher";
 import { useSilentPushRegistration } from "../push/lifecycle";
 
 /** Who may open the host workspace: hosts and planners only (REQ-F13-05). The API re-checks everything. */
@@ -83,22 +85,27 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   const types = useEventTypes(client, locale);
   // F12: with push already allowed on this phone, each celebration the host opens gets its notices too (no prompt).
   useSilentPushRegistration(client, query.data?.access === "READ" ? undefined : query.data?.id);
-  // With no celebration chosen, a person who has exactly one open celebration goes straight to it instead of a dead-end "choose one".
-  const mine = useMyCelebrations(client, { enabled: !celebrationId });
-  const onlyOne = !celebrationId && mine.isSuccess && mine.data.items.length === 1 ? mine.data.items[0]?.id : undefined;
+  // The host's active celebration (host/active-celebration.tsx). Inside the host frame the route already resolved `celebrationId` from it;
+  // a screen rendered alone (no frame) with exactly one open celebration still goes straight to it instead of a dead-end "choose one".
+  const pathname = usePathname();
+  const active = useActiveCelebration({ whenAlone: !celebrationId });
+  const onlyOne = !celebrationId && !active.scoped && !active.resolving ? active.celebrationId : undefined;
   useEffect(() => { if (onlyOne) onNavigate(withCelebration(routePath(current), onlyOne)); }, [onlyOne, current, onNavigate]);
+  // Chosen in place: the person stays in this section. In the frame the choice becomes the active celebration (the route writes it into
+  // its address); alone, the same section opens with it.
+  const chooseHere = (id: string): void => { if (active.scoped) active.remember(id); else onNavigate(withCelebration(pathname, id)); };
   const nav = hostNav(t, celebrationId);
   const [store] = useState(() => new HeaderStore());
   const slotted = useSyncExternalStore(store.subscribe, store.presence, store.presence);
-  const frame = (body: ReactNode, header?: { readonly actions?: ReactNode; readonly menu?: ReactNode }, screenTitle: string = title): ReactNode => {
+  const frame = (body: ReactNode, header?: { readonly actions?: ReactNode; readonly menu?: ReactNode; readonly context?: ReactNode }, screenTitle: string = title): ReactNode => {
     const actions = header?.actions ?? (slotted.includes("a") ? <HeaderOutlet store={store} part="actions" /> : null);
     const menu = header?.menu ?? (slotted.includes("m") ? <HeaderOutlet store={store} part="menu" /> : null);
     const status = slotted.includes("s") ? <HeaderOutlet store={store} part="status" /> : null;
-    return <Screen title={screenTitle} {...(intro ? { intro } : {})} {...(art ? { art } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
+    return <Screen title={screenTitle} {...(header?.context ? { context: header.context } : {})} {...(intro ? { intro } : {})} {...(art ? { art } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
   };
   if (!canUseHostWorkspace(claims)) return frame(<Notice kind="error">{t("host.common.accessDenied")}</Notice>);
-  if (!celebrationId && (mine.isPending || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);
-  if (!celebrationId) return frame(<EmptyState illustration="invitation" title={t("host.common.noCelebrationTitle")} body={t("host.common.noCelebrationBody")} action={<ActionButton icon="plus" label={t("host.common.chooseCelebration")} onPress={() => onNavigate(CELEBRATION_LIST)} />} />);
+  if (!celebrationId && (active.resolving || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);
+  if (!celebrationId) return frame(<CelebrationChooser choices={active.choices} failed={active.failed} onRetry={active.retry} onChoose={chooseHere} onCreate={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} />);
   if (query.isPending) return frame(<LoadingContent kind={loadingKind} />);
   // M1: a load that failed for a passing reason (no answer within the deadline, offline, 5xx, 429) offers to try again; before, every
   // host screen stayed on the message with no way out but leaving. A 403/404 is final, so it keeps the message alone.
@@ -117,6 +124,9 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   const eventType = types.data?.items.find((type) => type.code === celebration.eventTypeCode);
   const loaded: Loaded = { celebration, eventType, refetch: () => { void query.refetch(); } };
   const resolve = (slot: ReactNode | ((loaded: Loaded) => ReactNode)): ReactNode => (typeof slot === "function" ? slot(loaded) : slot);
+  // Which celebration this is, and the way to switch it, in the header of every celebration screen (only with two or more to choose from).
+  // Switching opens the same section for the other one: a fresh screen, so no form keeps the previous celebration's data.
+  const switcher = active.choices.length > 1 ? <CelebrationSwitcher current={celebration} choices={active.choices} onChoose={(id) => onNavigate(withCelebration(routePath(current), id))} onSeeAll={() => onNavigate(CELEBRATION_LIST)} /> : null;
   // The celebration's name is not repeated under the title: the side menu and Inicio already say which one this is.
-  return frame(<HeaderContext.Provider value={store}>{children(loaded)}</HeaderContext.Provider>, { actions: resolve(actions), menu: resolve(menu) }, heading?.(loaded) || title);
+  return frame(<HeaderContext.Provider value={store}>{children(loaded)}</HeaderContext.Provider>, { actions: resolve(actions), menu: resolve(menu), context: switcher }, heading?.(loaded) || title);
 }

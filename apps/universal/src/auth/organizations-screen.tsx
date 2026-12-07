@@ -4,6 +4,7 @@ import { ApiError } from "@rsvp/api-client";
 import { ORGANIZATION_NAME_MAX, useCreateOrganization, useInviteToOrganization, useMyOrganizations, useOrganizationDetail, useOrganizationInvitations, useRevokeOrganizationInvitation, type OrganizationMemberRole, type OrganizationSummary } from "@rsvp/query-hooks";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { HOST_ROUTES, hostNav } from "../host/routes";
+import { useActiveCelebration } from "../host/active-celebration";
 import { ActionButton, ChoiceGroup, ErrorNotice, Field, Loading, Notice, Screen, Section, errorMessage, useStyles } from "../host/ui";
 
 /**
@@ -134,6 +135,8 @@ function Members({ organization, isOwner }: { readonly organization: Organizatio
 }
 
 export function OrganizationsScreen({ onNavigate }: { readonly onNavigate: (href: string) => void }): ReactNode {
+  // The frame keeps the celebration the person is working on (host/active-celebration.tsx), so its tabs never lose it here.
+  const working = useActiveCelebration().celebrationId;
   const styles = useStyles();
   const t = useT();
   const claims = useClaims();
@@ -144,7 +147,7 @@ export function OrganizationsScreen({ onNavigate }: { readonly onNavigate: (href
   const items = list.data?.items ?? [];
   const selected = items.find((item) => item.id === selectedId) ?? null;
   return (
-    <Screen title={t("org.title")} nav={hostNav(t, undefined)} current="organizations" onNavigate={onNavigate}>
+    <Screen title={t("org.title")} nav={hostNav(t, working)} current="organizations" onNavigate={onNavigate}>
       <Text style={styles.body}>{t("org.intro")}</Text>
       <ActionButton variant="secondary" label={t("org.myInvitations")} onPress={() => onNavigate(HOST_ROUTES.invitations)} testID="org-my-invitations" />
       {canCreate ? <CreateOrganization onCreated={(organization) => setSelectedId(organization.id)} /> : <Notice>{t("org.plannerOnly")}</Notice>}

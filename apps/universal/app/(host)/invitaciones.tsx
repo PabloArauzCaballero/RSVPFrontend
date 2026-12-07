@@ -6,6 +6,6 @@ const InvitationsScreen = lazyScreen(loadHostScreens, (zone) => zone.Invitations
 
 /** Invitaciones a organizaciones: aceptar o rechazar (GET /invitations, POST /invitations/{id}/accept|decline). El correo abre ?invitacion=&token=. */
 export default function InvitationsRoute() {
-  const { onNavigate, params } = useHostRoute();
+  const { onNavigate, params } = useHostRoute({ activeFallback: false });
   return <InvitationsScreen onNavigate={onNavigate} {...(params['invitacion'] ? { invitationId: params['invitacion'] } : {})} {...(params['token'] ? { token: params['token'] } : {})} />;
 }

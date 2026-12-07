@@ -97,6 +97,7 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mHeader: { paddingHorizontal: spacing[5], paddingTop: spacing[8], paddingBottom: spacing[3], gap: spacing[3] },
   /* Title (and intro) on the left, menu + primary action on the right, centred on the first title line. */
   headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing[4] },
+  headContext: { marginBottom: spacing[2] },
   headText: { flex: 1, minWidth: 0, gap: spacing[3] },
   headActions: { flexDirection: "row", alignItems: "center", gap: spacing[2], flexShrink: 0, minHeight: 52, marginTop: -4 },
   mContent: { flexGrow: 1 },
@@ -553,7 +554,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * `art` is the screen's one drawing, at the right of the title (C2, docs/design/identidad-visual.md §8); it gives way to any other
  * illustration on the page (an empty state, an error), so a screen never shows two.
  */
-export function Screen({ title, intro, back, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -583,6 +584,7 @@ export function Screen({ title, intro, back, nav, current, onNavigate, actions, 
   const headRow = (
     <>
       {back ? <BackRow back={back} /> : null}
+      {context ? <View style={s.headContext}>{context}</View> : null}
       <View style={s.headRow}>
         <View style={s.headText}>{heading}</View>
         {art ? <ScreenArt name={art} /> : null}
