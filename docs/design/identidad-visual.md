@@ -15,7 +15,7 @@ Complementa `DESIGN.md` y `upgrade-brief.md` (no los reemplaza; las prohibicione
 | Decisión | Skill que la produjo |
 |---|---|
 | Marca = una D con cheque; formas derivadas de la D, el cheque, el sobre y el arco | `impeccable` (identidad existente se preserva, DESIGN.md), kit §Concepto |
-| Ilustración solo en estado vacío, bienvenida, error amable y momentos; no decorar tarjetas | `iconography-imagery` (ilustraciones con propósito, mismo estilo en todo el producto), `rsvp-accessible-states` |
+| Ilustración en estado vacío, bienvenida, error amable y momentos, y **un dibujo pequeño por pantalla** junto al título (pedido de Pablo del 7-12: «en la mayoría de pantallas tengamos dibujitos minimalistas»); nunca en tarjetas ni filas | `iconography-imagery` (ilustraciones con propósito, mismo estilo en todo el producto), `rsvp-accessible-states` |
 | Decorativo = `aria-hidden`; el texto vecino lleva el significado; nombre solo si la imagen dice algo que el texto no dice | `iconography-imagery`, `rsvp-accessible-states` |
 | Un solo foco por composición, acento ámbar único, espacio en lugar de relleno | `visual-hierarchy-composition` (una palanca fuerte, un punto focal), `frontend-design` (gastar la audacia en un solo sitio) |
 | Tonos semánticos (`brand`, `night`, `onDark`, `onBrand`, `auto`), jamás hex; el oscuro redefine el tono, no invierte colores | `color-systems` (roles antes que colores; superficie elevada más clara en oscuro) |
@@ -119,6 +119,19 @@ Originales: `invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `e
 
 `EmptyState illustration=…` salvo que se indique. Una ilustración por pantalla; nunca en cada fila. Todas con `tone="auto"` salvo indicación.
 
+**Cabecera (C2, 2026-12-07).** Las pantallas del invitado, del proveedor, de la administración y las páginas públicas que no son la invitación llevan un dibujo pequeño junto al título (`ScreenArt`: 56 px en el teléfono, 72 px en ancho; 64–96 px en el sitio). Sigue habiendo **uno solo por pantalla**: si la pantalla muestra un estado vacío, un error o una bienvenida con su propio dibujo, el de cabecera se retira (`ArtScope`). Las pantallas del anfitrión son el carril C1; la invitación renderizada, «Mis mensajes» y las pantallas de cuenta conservan su diseño.
+
+| Superficie | Pantalla | Dibujo de cabecera |
+|---|---|---|
+| Invitado (app) | Confirmar asistencia (con enlace y registro abierto) | `rsvpAnswer` |
+| Invitado (app) | Regalos | `giftList` |
+| Proveedor | Resumen · Ofertas (servicios y productos, editor de producto) · Entrega · Destinos · Agenda · Cotizaciones · Clientes · Mi ficha · Documentos | `openSign` · `productBox` · `deliveryTruck` · `routeMap` · `freeAgenda` · `quoteNote` · `newClient` · `provider` · `documentStack` |
+| Administración | Resumen · Plantillas · Tipos de evento · Categorías · Geografía · Verificación · Moderación · Denuncias · Productos · Usuarios · Organizaciones · Partners · Métricas · Operación | `adminPanel` · `cardFan` · `shapesGrid` · `tagPair` · `globePin` · `verifying` · `shieldCheck` · `flagReport` · `productBox` · `peopleGroup` · `orgBuilding` · `provider` · `growthChart` · `gaugeDial` |
+| Directorio (app y sitio) | Inicio, categoría, ciudad y búsqueda (solo con resultados) | `vendorMarket` |
+| Ficha de proveedor (app y sitio) | Ficha sin foto (app) · Catálogo · Agenda · Cotizar | `provider` · `productBox` · `freeAgenda` · `quoteNote` |
+| Sitio | Privacidad y Términos | `legalDoc` |
+| Acceso y errores | Login, registro, recuperar, 404, error | ya tenían el suyo (`AuthLayout`, `notFound`, `offline`); sin cambios |
+
 ### Anfitrión
 | Pantalla o estado | Recurso |
 |---|---|
@@ -185,7 +198,7 @@ Originales: `invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `e
 
 1. Dibuja en la rejilla de 120 con los ayudantes de `illustrations.ts` (`rect`, `circle`, `dShape`, `archCard`, `check`, `capsule`, `arcAt`, `poly`, `seal`, `dMark`).
 2. Una idea, un acento ámbar, trazo 6; el bloque `soft` va a +6/+6.
-3. Agrega el nombre a `IllustrationName`, su grupo a `ILLUSTRATION_GROUPS` y las formas a `ILLUSTRATIONS`. Web y nativo la dibujan solas (una sola fuente).
+3. Agrega el nombre a `IllustrationName`, su grupo a `ILLUSTRATION_GROUPS` y las formas a `ILLUSTRATIONS`, o, si pertenece a un carril con su propio set, al archivo de ese set (`illustrations-guest.ts` para C2, `illustrations-host.ts` para C1), que importa solo `illustration-kit.ts` y se registra en el índice. Web y nativo la dibujan solas (una sola fuente). El sitio público copia los trazados en `apps/seo-web/components/brand/illustrations.tsx` con «(the app's `nombre`)», y `site-art-sync`/`state-art-sync` fallan si la copia se aparta.
 4. Míralas en `/identidad` en claro y oscuro (y en `onBrand`) antes de usarlas. Las pruebas (`identity.test.tsx`, `identity.native.test.tsx`) comprueban que existe, es decorativa, usa solo colores del tono y tiene acento.
 
 ## 10. Lo que no cubre este documento

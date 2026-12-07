@@ -67,6 +67,19 @@ Escena de un objeto sobre una rejilla de 120: disco de piedra, sombra de contact
 
 Nombres (32): los 8 originales (`invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `emptySearch`, `success`) y 24 por situación (`guestsEmpty`, `firstReply`, `noGifts`, `giftReserved`, `published`, `deadlineClosed`, `welcomeHost`, `linkExpired`, `welcomeGuest`, `noOffers`, `offerPublished`, `freeAgenda`, `newClient`, `verifying`, `verified`, `suspended`, `welcomeProvider`, `nothingPending`, `importDone`, `noAccess`, `searching`, `serverError`, `maintenance`, `notFound`). Tonos: `auto` (por defecto; úsalo en las pantallas), `ink`, `onDark`. El pastel sale del grupo (`ILLUSTRATION_PASTEL`: anfitrión amarillo, invitado azul, proveedor verde, admin y sistema gris, acceso rojo). Las formas viven en `packages/ui/src/illustrations.ts`; una nueva lleva exactamente una capa `soft`, el resto `line`/`solid` (tinta).
 
+C2 (2026-12-07) suma 21 escenas para invitado, proveedor, administración y web pública, en su propio archivo `packages/ui/src/illustrations-guest.ts` (registrado en el índice): `rsvpAnswer`, `giftList`, `productBox`, `quoteNote`, `deliveryTruck`, `routeMap`, `documentStack`, `growthChart`, `openSign`, `vendorMarket`, `adminPanel`, `peopleGroup`, `orgBuilding`, `tagPair`, `shapesGrid`, `cardFan`, `globePin`, `flagReport`, `shieldCheck`, `gaugeDial` y `legalDoc`. Ninguna es del grupo anfitrión (sin amarillo). Los ayudantes de dibujo (`stage`, `seal`, `badge`, `rect`, `circle`, `archCard`…) viven en `illustration-kit.ts`, así cada set importa el kit y nunca el índice.
+
+## ScreenArt y ArtScope
+
+El dibujo de una pantalla, junto al título. `Screen` (`art`), `PortalScreen` y `AdminScreen` (por ruta: `PORTAL_ART`, `ADMIN_ART`), `GuestFrame` (`art`) y el `PageTop` del directorio ya lo dibujan; no se pone a mano en una tarjeta ni en una fila.
+
+```tsx
+<Screen title="Cotizaciones" art="quoteNote">…</Screen>   // 56 px en el teléfono, 72 px desde 768 px
+<ArtScope><ScreenArt name="vendorMarket" size={64} />…</ArtScope>
+```
+
+**Un dibujo por pantalla.** El marco envuelve la página en `ArtScope`; cualquier otra `Illustration` montada dentro (un `EmptyState`, un error, una bienvenida) lo reclama y `ScreenArt` se retira hasta que se desmonta. El dibujo de cabecera usa `placement="header"` y no reclama. Decorativo (`aria-hidden`, `accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`, sin `pointerEvents`), sin animación.
+
 ## EmptyState
 
 Una pantalla vacía responde tres preguntas: qué es esto, por qué importa, cuál es el primer toque. No es una tarjeta; se apoya en la página.
