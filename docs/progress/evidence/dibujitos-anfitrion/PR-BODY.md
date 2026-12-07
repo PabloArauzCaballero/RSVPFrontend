@@ -59,7 +59,7 @@ Todas las capturas y las medidas: [docs/progress/evidence/dibujitos-anfitrion/](
 
 ## Evidencia de regresión
 
-Fecha: 2026-12-07, cabeza `a7e9d83a` (merge `07c35851` de `origin/chore/deploy-contabo-coolify` con #316 fusionado `8f7f37cc` + evidencia nueva), Linux.
+Fecha: 2026-12-07, cabeza `a7e9d83a` (merge `07c35851` de `origin/chore/deploy-contabo-coolify` con #316 fusionado `8f7f37cc` + evidencia nueva), Linux. **El código corresponde a `a7e9d83a`** y no cambió desde entonces; las docs (`DECISIONS.md`, `README.md` de la evidencia y este cuerpo) corresponden a la cabeza actual del PR.
 
 ```
 yarn typecheck                          exit 0 (19 de 19 tareas)

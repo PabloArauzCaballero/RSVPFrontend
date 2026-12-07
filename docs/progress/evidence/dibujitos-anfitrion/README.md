@@ -10,7 +10,7 @@ Rehecho el 2026-12-07 sobre FE #316 (C2) según la decisión del integrador (iss
 
 - El dibujo de cabecera es el de C2 (`packages/ui/src/screen-art.tsx` + `art-scope.tsx`): junto al título, 64 px en el teléfono y 72 px desde 960 px (ajuste del integrador, issue #288: 64 es el mínimo de escena de `identidad-visual.md` §5), y se retira ante **cualquier** otra ilustración de la página (`ArtScope` / `useArtClaimed`). C1 ya no tiene componente propio (se eliminaron `ScreenArtScope`, `useClaimScreenArt` y `SCREEN_ART_SIZES`).
 - 9 escenas en `packages/ui/src/illustrations-host.ts` (catálogo: `catalogo-escenas-anfitrion.png`, claro arriba y oscuro abajo, con **todas** las escenas del grupo `host`), registradas en el índice único `ILLUSTRATIONS`. Las pantallas del anfitrión las pasan con la prop `art` de `Screen` / `CelebrationScreen` / `AccountProfileScreen`.
-- **Nunca amarillo:** `ILLUSTRATION_PASTEL.host` pasa de `yellow` a `blue` (tono existente; el mismo cambio llegó con #316 y este PR suma las pruebas de sus escenas). Alcanza a toda pantalla con dibujos del grupo `host` (bienvenida, selector de celebraciones, regalos del invitado, registro, anfitrión) y a las mismas escenas del sitio público (`art--blue`; `.art--yellow` eliminada). Se quitaron `EmptyState pastel` y `authPastel`.
+- **Nunca amarillo:** el pastel azul del grupo `host` (`ILLUSTRATION_PASTEL.host`), el cambio del sitio público (`art--blue`) y la retirada de `EmptyState pastel` y `authPastel` **no están en este diff: ya fusionado con #316 (`8f7f37cc`); C1 suma las pruebas** (`identity.test.tsx` «never yellow» y `c1-host-art.test.tsx`).
 
 | Pantalla | Ruta | Escena |
 |---|---|---|
@@ -57,7 +57,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node apps/universal/scripts/evidence/c1-
 | `yarn lint:code` | exit 0 |
 | `yarn workspace @rsvp/ui test` | 29 archivos, 661 passed (incluye «never yellow» en `identity.test.tsx`: ningún grupo amarillo y ninguna escena pinta un hex amarillo de `tones`, en claro y oscuro, con caso negativo) |
 | `yarn workspace @rsvp/universal test` | 154 archivos, 2138 passed, 1 skipped (preexistente: `invitation-email-contract` necesita el contrato publicado del backend). `test/c1-host-art.test.tsx` recorre todas las escenas |
-| `yarn workspace @rsvp/seo-web test` | 57 archivos, 491 passed (`landing-art.test.tsx`: ninguna `art--yellow`) |
+| `yarn workspace @rsvp/seo-web test` | 57 archivos, 491 passed (incluye `landing-art.test.tsx`, de #316: ninguna `art--yellow`) |
 
 ## Puerta visual (referencias de macOS)
 
