@@ -314,6 +314,11 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .top__inner { width: var(--wrap); margin: 0 auto; padding: 1rem 0 clamp(2.5rem, 6vw, 4rem); display: grid; gap: .75rem; }
 .top h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.25rem); line-height: 1.04; letter-spacing: -.03em; max-width: 18ch; }
 .top__lead { margin: .5rem 0 0; max-width: 38rem; font-size: clamp(1.05rem, 2vw, 1.2rem); color: var(--text-muted); }
+/* C2 · the page's one drawing beside its title: decorative (aria-hidden), small enough never to push the content down, inline SVG (no request, no effect on LCP). */
+.top__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.top__head h1 { min-width: 0; }
+.top__art { width: 4.5rem; flex: none; }
+@media (min-width: 768px) { .top__art { width: 6rem; } }
 .dir-page, .partner-page { min-height: 60vh; }
 .dir-body, .partner-body { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; display: grid; gap: clamp(3rem, 7vw, 5rem); align-content: start; }
 .dir-body > section { display: grid; gap: 1.25rem; }

@@ -8,7 +8,7 @@ import {
   agendaEmptiness, categoryLabel, dayState, FACT_LEAD_KEY, hoursLines, messageLocaleOf, offerKind, PROVIDER_CATEGORIES, PROVIDER_CITIES, quoteFailureMessage, shiftMonth, todayIn, useBookDate, useCelebrationBySlug, useMonthCalendar, useOfferCategories, usePartnerContext, useQuote, zoneName,
   type DirectoryCard, type Partner, type PartnerContext, type QuoteReceipt
 } from "@rsvp/query-hooks";
-import { ActionDock, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
+import { ActionDock, ArtScope, Avatar, Checkbox, CheckMark, DatePicker, EmptyState, Select, Skeleton, StickyActions, fonts } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { loginHref } from "../auth/routes";
 import { PageTop, TextLink, useSearchStyles, type DirectoryProps } from "../directory/directory-screens";
@@ -54,7 +54,7 @@ function Page({ children, testID, actions }: { readonly children: ReactNode; rea
       <View style={s.column}>{children}<LanguageSwitch />{actions}</View>
     </ScrollView>
   );
-  return actions ? <ActionDock fixed>{scroller}</ActionDock> : scroller;
+  return <ArtScope>{actions ? <ActionDock fixed>{scroller}</ActionDock> : scroller}</ArtScope>;
 }
 
 function Loading(): ReactNode {
@@ -183,7 +183,7 @@ function PartnerBody({ partner, onNavigate }: { readonly partner: Partner } & Di
       </StickyActions>
     )}>
       {fromInvitation ? <TextLink label={t("directory.guestMarketplace.back")} path={`/c/${encodeURIComponent(fromInvitation)}`} onNavigate={onNavigate} /> : null}
-      <PageTop items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} title={partner.name} onNavigate={onNavigate} />
+      <PageTop items={[...(categorySlug ? [{ label: category, href: `/proveedores/${categorySlug}` }] : []), { label: partner.name }]} title={partner.name} {...(heroImage ? {} : { art: "provider" as const })} onNavigate={onNavigate} />
       {heroImage ? (
         <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: s.palette.surfaceMuted, overflow: "hidden", alignItems: "center", justifyContent: "center", padding: partner.logoUrl ? spacing[4] : 0 }} testID="partner-hero">
           {heroImage === failedImage ? <Avatar name={partner.name} size={72} /> : (
@@ -247,7 +247,7 @@ function CatalogScreenView({ slug, onNavigate }: { readonly slug: string } & Dir
   return (
     <WithPartner slug={slug} onNavigate={onNavigate}>{({ partner }) => (
       <Page testID="catalog-screen">
-        <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("partner.services") }]} title={t("catalog.title", { name: partner.name })} lead={t("catalog.intro")} onNavigate={onNavigate} />
+        <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("partner.services") }]} title={t("catalog.title", { name: partner.name })} lead={t("catalog.intro")} art="productBox" onNavigate={onNavigate} />
         {partner.listings.length === 0 ? <Text role="status" style={s.lead}>{t("catalog.empty")}</Text> : partner.listings.map((listing) => (
           <View key={listing.listingId} style={[s.card, { flexDirection: "column", gap: spacing[2] }]} testID={`offer-${listing.listingId}`}>
             {/* V79 · the offer's name is its title; the summary (a sentence) reads under it. */}
@@ -379,7 +379,7 @@ function AgendaBody({ slug, partner, providerId, timeZone, onNavigate }: { reado
   const cell = `${100 / 7}%` as const;
   return (
     <Page testID="agenda-screen">
-      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} lead={t("agenda.intro", { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })} onNavigate={onNavigate} />
+      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.agenda") }]} title={t("agenda.title", { name: partner.name })} art="freeAgenda" lead={t("agenda.intro", { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })} onNavigate={onNavigate} />
       {/* The month on its own line and the two buttons in a row that may wrap: at 360 px the three never fit side by side. */}
       <Text accessibilityLiveRegion="polite" accessibilityRole="header" aria-level={2} style={s.h2} testID="agenda-month">{monthLabel}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing[2] }}>
@@ -509,7 +509,7 @@ function QuoteBody({ slug, partner, providerId, timeZone, preselected, onNavigat
   const failure = quote.isError && status !== 401 ? quoteFailureMessage(status, quote.error instanceof ApiError ? quote.error.problem?.code : undefined, quote.error instanceof ApiError ? quote.error.retryAfterSeconds : undefined) : null;
   return (
     <Page testID="quote-screen">
-      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.quote") }]} title={t("quote.title", { name: partner.name })} lead={t("quote.intro", { name: partner.name })} onNavigate={onNavigate} />
+      <PageTop items={[{ label: partner.name, href: base(slug) }, { label: t("detail.quote") }]} title={t("quote.title", { name: partner.name })} art="quoteNote" lead={t("quote.intro", { name: partner.name })} onNavigate={onNavigate} />
       <View style={{ gap: spacing[2] }} testID="quote-items">
         <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("quote.items")}</Text>
         <Text style={s.lead}>{t("quote.itemsHelp")}</Text>

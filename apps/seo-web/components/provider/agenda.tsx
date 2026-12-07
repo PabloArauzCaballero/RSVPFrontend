@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { appUrl, LOGIN_PATH } from '../../lib/app-url';
 import { createVisitorClient } from '../../lib/visitor-client';
 import './provider.css';
+import { AgendaArt } from "../brand/illustrations";
 
 export interface AgendaProps { readonly slug: string; readonly providerId: string; readonly providerName: string; readonly timeZone: string; readonly locale: AppLocale; readonly initialMonth: string }
 
@@ -57,7 +58,7 @@ function AgendaBody({ slug, providerId, providerName, timeZone, locale, initialM
   return (
     <main className="directory partner">
       <a href={`/p/${encodeURIComponent(slug)}`}>{providerName}</a>
-      <h1>{t('agenda.title', { name: providerName })}</h1>
+      <div className="top__head"><h1>{t('agenda.title', { name: providerName })}</h1><AgendaArt className="top__art" /></div>
       <p>{t('agenda.intro', { zone: timeZoneName(calendar.data?.timeZone ?? timeZone, locale) })}</p>
       <div className="agenda-bar">
         <button type="button" className="rsvp-button rsvp-button--secondary" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null); }}>{t('agenda.prev')}</button>
