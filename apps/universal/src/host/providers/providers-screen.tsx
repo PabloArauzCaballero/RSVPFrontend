@@ -151,7 +151,7 @@ function ProvidersBody({ celebration, initialCategory, initialCity, onNavigate }
 export function HostProvidersScreen(props: ProvidersScreenProps): ReactNode {
   const t = useT();
   return (
-    <CelebrationScreen {...props} current="providers" title={t("host.providers.list.title")} intro={t("host.providers.list.intro")}>
+    <CelebrationScreen {...props} current="providers" art="hostVendors" title={t("host.providers.list.title")} intro={t("host.providers.list.intro")}>
       {({ celebration }) => <ProvidersBody celebration={celebration} {...(props.category ? { initialCategory: props.category } : {})} {...(props.city ? { initialCity: props.city } : {})} onNavigate={props.onNavigate} />}
     </CelebrationScreen>
   );

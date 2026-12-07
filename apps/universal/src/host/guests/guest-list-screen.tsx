@@ -263,7 +263,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const go = (path: string, celebrationId: string) => () => props.onNavigate(withCelebration(path, celebrationId));
   return (
-    <CelebrationScreen {...props} current="guests" title={t("guests.list.title")} intro={t("guests.list.intro")}
+    <CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
       actions={({ celebration }) => <ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew, celebration.id)} testID="add-guest" />}
       menu={({ celebration }) => (
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[

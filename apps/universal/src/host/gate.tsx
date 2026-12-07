@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import { usePathname } from "expo-router";
 import { View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
+import type { IllustrationName } from "@rsvp/ui";
 import { retryTransient, useCelebration, useEventTypes, useMyCelebrations, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { LoadingContent } from "../platform/loading-content";
 import { HOST_LOADING, loadingProfile } from "../platform/loading-profiles";
@@ -71,7 +72,7 @@ export interface Loaded {
  * screen would otherwise repeat: no celebration chosen, loading, not found, read-only. `editable` screens
  * (content, gallery, translations, templates, settings, modes) are replaced by a notice once archived.
  */
-export function CelebrationScreen({ celebrationId, onNavigate, current, title, heading, intro, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
+export function CelebrationScreen({ celebrationId, onNavigate, current, title, heading, intro, art, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's one small decorative drawing, beside the title (`ScreenArt` of C2; the host scenes are C1's). */ readonly art?: IllustrationName; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
   const t = useT();
   const client = useApiClient();
   const locale = useLocale();
@@ -93,7 +94,7 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
     const actions = header?.actions ?? (slotted.includes("a") ? <HeaderOutlet store={store} part="actions" /> : null);
     const menu = header?.menu ?? (slotted.includes("m") ? <HeaderOutlet store={store} part="menu" /> : null);
     const status = slotted.includes("s") ? <HeaderOutlet store={store} part="status" /> : null;
-    return <Screen title={screenTitle} {...(intro ? { intro } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
+    return <Screen title={screenTitle} {...(intro ? { intro } : {})} {...(art ? { art } : {})} {...(back ? { back } : {})} nav={nav} current={current} onNavigate={onNavigate} {...(actions ? { actions } : {})} {...(menu ? { menu } : {})} {...(status ? { status } : {})}>{body}</Screen>;
   };
   if (!canUseHostWorkspace(claims)) return frame(<Notice kind="error">{t("host.common.accessDenied")}</Notice>);
   if (!celebrationId && (mine.isPending || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);

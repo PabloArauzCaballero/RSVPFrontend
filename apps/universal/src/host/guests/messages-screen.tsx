@@ -177,7 +177,7 @@ function MessagesBody(): ReactNode {
         <View style={{ alignSelf: "flex-start" }}><ActionButton icon="plus" label={t("hostMessages.messages.create")} onPress={() => { setNote(""); setDraft({ id: null, version: 0, name: "", texts: EMPTY_TEXTS }); }} testID="message-create" /></View>
       )}
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("hostMessages.messages.own")}</Text>
-      {own.length === 0 ? <EmptyState illustration="guestsEmpty" title={t("hostMessages.messages.own")} body={t("hostMessages.messages.empty")} /> : (
+      {own.length === 0 ? <EmptyState illustration="hostMessages" title={t("hostMessages.messages.own")} body={t("hostMessages.messages.empty")} /> : (
         <View role="list" style={{ gap: spacing[3] }}>
           {own.map((template) => (
             <TemplateCard key={template.id} name={template.name} text={pick(template.texts, locale)} isDefault={template.templateRef === defaultRef} testID={`own-${template.id}`}
@@ -205,7 +205,7 @@ export function HostMessagesScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const back = useGuestsBack(props.celebrationId, props.onNavigate);
   return (
-    <CelebrationScreen {...props} back={back} current="guests" title={t("hostMessages.messages.title")} intro={t("hostMessages.messages.intro")}>
+    <CelebrationScreen {...props} back={back} current="guests" art="hostMessages" title={t("hostMessages.messages.title")} intro={t("hostMessages.messages.intro")}>
       {() => <MessagesBody />}
     </CelebrationScreen>
   );

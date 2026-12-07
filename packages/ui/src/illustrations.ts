@@ -1,5 +1,6 @@
 import { colors, illustrationTokens, ink, tones, type ToneName } from '@rsvp/design-tokens';
 import { GUEST_SET, GUEST_SET_GROUPS, type GuestSetName } from './illustrations-guest';
+import { HOST_SET, HOST_SET_GROUPS, type HostIllustrationName } from './illustrations-host';
 import { D, TAG, archCard, badge, calendarBody, capsule, check, circle, dShape, dTick, ellipse, gift, lens, lerp, poly, quad, rect, seal, stage, type Layer, type Pt, type Shape } from './illustration-kit';
 
 export { archCard, check, circle, dShape, ellipse, rect, type Layer, type Shape } from './illustration-kit';
@@ -33,7 +34,9 @@ export type IllustrationName =
   // First-launch welcome (M5): the two ideas no other drawing already told
   | 'templatePick' | 'giftsVendors'
   // C2 · guest, provider, administrator and public pages, drawn in their own file (`illustrations-guest.ts`)
-  | GuestSetName;
+  | GuestSetName
+  // C1 · host screens, drawn in their own file (`illustrations-host.ts`)
+  | HostIllustrationName;
 
 /**
  * Semantic tone, never a hex. `ink` draws dark ink on a light ground, `onDark` draws light ink on a dark ground and `auto`
@@ -51,18 +54,22 @@ export const ILLUSTRATION_GROUPS: Record<IllustrationName, IllustrationGroup> = 
   nothingPending: 'admin', importDone: 'admin',
   noAccess: 'access', searching: 'system', serverError: 'system', maintenance: 'system', notFound: 'system',
   landingSend: 'guest', landingCreate: 'host', landingShare: 'guest', landingReplies: 'host',
-  // The sign-up drawings are 'guest' so their one piece of colour is blue, never the host group's yellow (MV-D4).
+  // The sign-up drawings (MV-D4): one piece of blue each.
   emailCode: 'guest', nameBadge: 'guest', cityPin: 'guest', accessKey: 'guest',
   // The vendors' drawing keeps the provider group's green; the template one is the host's.
   templatePick: 'host', giftsVendors: 'provider',
-  ...GUEST_SET_GROUPS
+  ...GUEST_SET_GROUPS,
+  ...HOST_SET_GROUPS
 };
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_GROUPS) as IllustrationName[];
 export const ILLUSTRATION_VIEWBOX = 120;
 export const ILLUSTRATION_STROKE = 3.5;
 export const ILLUSTRATION_SIZES = { sm: 64, md: 104, lg: 148 } as const;
 
-/** The pastel of each group: the one hue an illustration carries. */
+/**
+ * The pastel of each group: the one hue an illustration carries. Never yellow (Pablo, 2026-11-21): the host group, once
+ * yellow, takes the blue of the existing tones; `identity.test.tsx` checks that no scene resolves to yellow.
+ */
 export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'blue', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
 
 /**
@@ -88,7 +95,7 @@ export const isFillLayer = (layer: Layer): boolean => layer === 'ground' || laye
 export const resolveTone = (tone: IllustrationTone, scheme: 'light' | 'dark'): ResolvedTone => (tone === 'auto' ? (scheme === 'dark' ? 'onDark' : 'ink') : tone);
 
 
-const RAW: Record<Exclude<IllustrationName, GuestSetName>, readonly Shape[]> = {
+const RAW: Record<Exclude<IllustrationName, GuestSetName | HostIllustrationName>, readonly Shape[]> = {
   /** An envelope with the card peeking out and a pastel wax seal. */
   invitation: [
     ...stage(),
@@ -452,4 +459,4 @@ const RAW: Record<Exclude<IllustrationName, GuestSetName>, readonly Shape[]> = {
 };
 
 /** The shapes of each illustration: the original set and every set drawn in its own file. */
-export const ILLUSTRATIONS: Record<IllustrationName, readonly Shape[]> = { ...RAW, ...GUEST_SET };
+export const ILLUSTRATIONS: Record<IllustrationName, readonly Shape[]> = { ...RAW, ...GUEST_SET, ...HOST_SET };

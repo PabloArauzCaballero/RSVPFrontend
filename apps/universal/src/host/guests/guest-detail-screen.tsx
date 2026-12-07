@@ -276,7 +276,7 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
     ? <ActionButton icon="copy" label={t("guests.detail.link.copy")} onPress={() => { void link.copy(); }} testID="copy-link" />
     : <ActionButton icon="check" label={t(link.hasWorkingLink ? "guests.detail.link.issueNew" : "guests.detail.link.issue")} busy={link.issue.isPending || link.status.isPending} disabled={link.status.isPending} onPress={link.start} testID="issue-link" />;
   return (
-    <CelebrationScreen {...props} back={back} current="guests" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
+    <CelebrationScreen {...props} back={back} current="guests" art="hostGuestCard" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
       actions={ready ? primary : undefined}
       menu={ready ? (
         <OverflowMenu label={t("guests.more")} testID="guest-more" items={[

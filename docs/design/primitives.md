@@ -60,7 +60,7 @@ Escena de un objeto sobre una rejilla de 120: disco de piedra, sombra de contact
 ```tsx
 <Illustration name="invitation" />                       // auto: tinta en claro, tinta clara en oscuro; 104 px
 <Illustration name="gift" size="sm" />                   // sm 64 · md 104 · lg 148 · o un número
-<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | yellow | gray)
+<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | gray; nunca yellow)
 <Illustration name="offline" tone="onDark" size={120} /> // fuerza tinta clara (fondo oscuro fijo)
 <Illustration name="success" label="Listo" />            // con label deja de ser decorativa
 ```
@@ -80,6 +80,12 @@ El único dibujo de cabecera del producto (anfitrión, invitado, proveedor, admi
 
 **Un dibujo por pantalla.** El marco envuelve la página en `ArtScope`; cualquier otra `Illustration` montada dentro (un `EmptyState`, un error, una bienvenida) lo reclama y `ScreenArt` se retira hasta que se desmonta. El dibujo de cabecera usa `placement="header"` y no reclama. Decorativo (`aria-hidden`, `accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`, sin `pointerEvents`), sin animación.
 
+C1 (anfitrión) usa este mismo `ScreenArt`, sin componente propio: `CelebrationScreen` acepta `art` y lo pasa a `Screen`; `AccountProfileScreen` lo pasa solo cuando es el anfitrión. Sus 9 escenas viven en `packages/ui/src/illustrations-host.ts` (`hostHome`, `hostGuests`, `hostGuestCard`, `hostMessages`, `hostGifts`, `hostVendors`, `hostChecklist`, `hostSettings`, `hostAccount`): las de personas, celebración, configuración y cuenta en el grupo `host`, las de mensajes, regalos y proveedores en `provider`.
+
+```tsx
+<CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}>…</CelebrationScreen>
+```
+
 ## EmptyState
 
 Una pantalla vacía responde tres preguntas: qué es esto, por qué importa, cuál es el primer toque. No es una tarjeta; se apoya en la página.
@@ -93,7 +99,7 @@ Una pantalla vacía responde tres preguntas: qué es esto, por qué importa, cu�
 />
 ```
 
-`action` es un solo botón primario (la acción única de la pantalla). Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
+`action` es un solo botón primario (la acción única de la pantalla). Como toda `Illustration`, su dibujo reclama el `ArtScope` y el de cabecera (`ScreenArt`) se aparta. Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
 
 ## PageIntro y la prop `intro` de Screen
 
