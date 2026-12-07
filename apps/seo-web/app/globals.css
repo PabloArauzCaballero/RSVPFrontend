@@ -606,6 +606,16 @@ body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
 /* The preview an editor frames (payload `chrome: "bare"`): the invitation alone, with no site header or footer taking the little room a phone has. */
 body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }
+/* Same preview: the guest's bar (P22, «Busca tu enlace personal · Ver regalos») stays, as the guest sees it (decision 4; integrator,
+   FE #288, 2026-12-07). It is fixed to the foot of the preview's own viewport, which is the editor's frame, so it never reaches the
+   editor's tool bar under the frame nor the screen. That frame never touches the device's edge: the home-indicator inset belongs to
+   the editor's own bar, not to the preview, so the bar and the room the page keeps for it do not grow by it (iPhone build 38). The
+   content still ends above the bar; from 900 px the bar is the theme's sticky top bar, inside the frame too. */
+@media not all and (min-width: 56.25rem) {
+  body:has([data-bare-chrome]) .celebration .cdesign-dock { padding-bottom: .5rem; }
+  html body:has([data-bare-chrome]) { padding-bottom: 5.5rem; }
+  html:root:has([data-bare-chrome]) { scroll-padding-bottom: 6rem; }
+}
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
 .legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }
