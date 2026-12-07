@@ -1,46 +1,49 @@
 # Editor «Tu invitación»: barra del invitado y barra inferior (iPhone build 38)
 
 Rama `fix/editor-barra-inferior`, carril B (corrector). Reporte de Pablo en un iPhone, TestFlight build 38 (commit `8fc834ec`).
-Fecha de la evidencia: 2026-12-07.
+Fecha de la evidencia: 2026-12-07. Catálogo: **V7-b** (carril V-E, `bugs/catalogo`).
 
 ## Qué se vio en el iPhone
 
 1. La barra del invitado («Busca tu enlace personal» y «Ver regalos», el `Dock` P22 de `packages/celebration-theme/src/dock.tsx`)
-   quedaba fija al pie de la vista previa, tapaba la invitación y quedaba pegada a la barra del editor.
+   tapaba la barra de herramientas del editor.
 2. La barra inferior del editor (`editor-toolbar`) mostraba «PlantillasTextosSeccionesEstiloPublicar», y «Atrás» quedaba bajo su flecha.
 3. Pregunta abierta: ¿hay otros elementos fixed o absolute del tema que se salgan del marco?
+
+## Decisión (integrador, FE #288, 2026-12-07)
+
+Comentario https://github.com/PabloArauzCaballero/RSVPFrontend/issues/288#issuecomment-7473937207: se mantiene la decisión 4 (la
+vista previa es la invitación como la ve el invitado). La barra P22 **no se oculta** en el editor: queda **visible y fija dentro del
+marco de la vista previa**, abajo del área de la vista previa, nunca sobre la pantalla completa ni encima de la barra de herramientas
+del editor, y el contenido termina encima de ella (lo que ya afirmaba V7, `9b19edb1`). El sitio público del invitado no cambia.
+
+La versión anterior de este PR (`dd6659f2`) ocultaba la barra. Esa ocultación se revirtió.
 
 ## Causas y qué arregla cada PR
 
 | Punto | Causa raíz | Lo arregla |
 |---|---|---|
-| 1 | La vista previa del editor es la página `/vista-previa` de seo-web dentro de un WebView. El `Dock` es `position: fixed` al pie del viewport, y en el WebView ese viewport es la caja de la vista previa, cuyo borde inferior toca la barra del editor. Además, el tema reserva `padding-bottom: 5.5rem` y `scroll-padding` para esa barra | **Este PR**: con `chrome: "bare"` (que solo usa la vista previa de un editor) la barra no se dibuja y no queda hueco reservado. Los mismos dos botones siguen en el flujo de la página, en el bloque «Confirma y elige tu regalo» |
-| 2 | La app compila el JSX con NativeWind (`jsxImportSource: "nativewind"`). En iOS y Android, el css interop convierte el `style` función de un `Pressable` en `{}`, así que cada pestaña pierde `flexGrow`, `minHeight`, `alignItems`, etc. react-native-web sí aplica la función, y por eso ninguna prueba web lo detectó | **PR #313** (carril A, `fix/whatsapp-picker-nativo`): `StatefulPressable` de `@rsvp/ui`, la regla de lint y la conversión de todos los `Pressable` de `host/native-editor/`. Este PR **no** lo duplica: el WIP traía un `Tap` local equivalente y se retiró |
-| 3 | Revisión de `packages/celebration-theme/styles.css` y `apps/seo-web/app/globals.css`. Dentro de la vista previa, el único fijo del tema es el `Dock`. `.site-header` (sticky) ya se ocultaba con `bare`. `.guest-actions` (sticky) es del formulario RSVP y `.map-embed` (fixed) es la página del mapa: ninguno de los dos se dibuja en la vista previa. `min-height: 100vh` y `100dvh` se miden con el viewport del WebView, no con el de la pantalla | **Este PR**: la e2e comprueba que, con la página al final, no queda ningún elemento `fixed` ni `sticky` visible en la vista previa |
+| 1 | La vista previa es `/vista-previa` de seo-web dentro de un WebView (iframe en web). El `Dock` es `position: fixed` al pie del viewport de esa página, que es el marco de la vista previa. Su relleno inferior, el hueco que la página le reserva (`padding-bottom`) y el `scroll-padding` suman `env(safe-area-inset-bottom)`, que es la zona segura **de la pantalla** (indicador de inicio). En el editor el marco nunca toca el borde de la pantalla: esa zona la ocupa la barra de herramientas del editor, que ya la suma (`paddingBottom: insets.bottom`) | **Este PR**: con `chrome: "bare"` (solo la vista previa de un editor) y por debajo de 900 px, la barra y su hueco usan valores fijos sin `env(...)`: `.5rem` abajo, `5.5rem` de hueco y `6rem` de `scroll-padding`. La barra sigue fija al pie del marco y el contenido termina encima. Desde 900 px queda la barra sticky de arriba del tema, también dentro del marco |
+| 2 | La app compila el JSX con NativeWind (`jsxImportSource: "nativewind"`). En iOS y Android, el css interop convierte el `style` función de un `Pressable` en `{}`, así que cada pestaña pierde `flexGrow`, `minHeight`, `alignItems`, etc. | **PR #313** (`fix/whatsapp-picker-nativo`, W6-14): `StatefulPressable` de `@rsvp/ui`. Este PR no lo duplica y no toca `native-editor/` |
+| 3 | Revisión de `packages/celebration-theme/styles.css` y `apps/seo-web/app/globals.css`. En la vista previa, el único fijo del tema es el `Dock`. `.site-header` (sticky) ya se oculta con `bare`. `.guest-actions` (sticky) es del formulario RSVP y `.map-embed` (fixed) es la página del mapa: ninguno se dibuja en la vista previa | Sin cambio: el `Dock` queda dentro del marco y la e2e mide su caja |
 
-### Decisión del punto 1 (y por qué no «fija dentro del marco»)
+Límite honesto: en Chromium `env(safe-area-inset-bottom)` vale 0, así que en las capturas la barra se ve igual que en la base. La
+parte de la zona segura la cubre la prueba unitaria (ninguna regla `bare` usa `env(...)`) y se confirma en el iPhone (pasos en el PR).
 
-- En el teléfono ya estaba «fija solo dentro del marco»: el marco es el WebView. Aun así tapaba la invitación porque el marco termina
-  justo sobre la barra del editor y la hoja de herramientas lo achica.
-- La decisión 4 (la vista previa muestra la invitación como la ve el invitado) se refiere al contenido. El `Dock` es el chrome del
-  renderizador, igual que la cabecera y el pie del sitio, que `bare` ya oculta (L4). En el flujo de la página, los dos botones se ven
-  igual que en `/c/{slug}`.
-- Paridad con seo-web: la vista previa del editor web usa el mismo `/vista-previa` con `bare`, así que la regla vale igual en web, iOS
-  y Android. La pantalla «Vista previa» del anfitrión (`preview-stage.tsx` sin `bare`) y la página del invitado `/c/{slug}` conservan
-  la barra fija tal cual (captura `invitado-c-slug-es-BO-390x844.png`, `position: fixed`, abajo a 844 px).
-- En escritorio (≥ 900 px) el `Dock` es sticky arriba. En la vista previa con `bare` también se oculta, y el `scroll-padding-top`
-  vuelve a 0. Los botones siguen en el bloque de respuesta.
+## Capturas (esta rama sola, react-native-web sin ningún parche, Chrome real, deviceScaleFactor 2)
 
-## Capturas 390×844 (Chrome real, react-native-web)
+Generadas con `capturas.cjs` sobre la cabeza del PR.
 
-- `antes-*`: base `8fc834ec` con el `Pressable` de react-native-web parcheado **solo en esa copia local** para que haga lo mismo que
-  el interop nativo (un `style` función se vuelve `{}`). Así se reproduce en el navegador lo que vio Pablo en el iPhone.
-- `despues-*`: esta rama fusionada **localmente** con el PR #313 (`f9dda9ed`), con el mismo parche de emulación. Muestra el resultado
-  cuando entren los dos PR. Esta rama sola deja la barra inferior igual que la base en el teléfono, porque sus archivos de
-  `native-editor/` son los de la base.
-- `pt-BR`: un teléfono en portugués abre la app en es-BO, porque la app solo se ofrece en es-BO y en-US (`supportedLocales`). La
-  invitación de prueba está en es-BO.
-- `-01-inicio`: el editor recién abierto. `-02-final`: la invitación desplazada hasta el final.
+- `editor-{es-BO,en-US,pt-BR}-390x844-01-inicio.png`: el editor recién abierto. La barra del invitado está al pie del marco, encima
+  de la barra de herramientas.
+- `editor-{…}-390x844-02-final.png`: la invitación larga de la e2e V-E (con el lugar y su mapa) desplazada hasta el final. El bloque
+  «Confirma y elige tu regalo» termina encima de la barra del invitado y la barra de herramientas queda debajo, sin tapar nada.
+- `editor-es-BO-390x844-03-hoja-abierta.png`: con «Textos» abierto el marco se acorta y la barra lo sigue, encima de la hoja.
+- `editor-es-BO-390x844-oscuro-*`: lo mismo en oscuro.
+- `pt-BR`: un teléfono en portugués abre la app en es-BO (`supportedLocales`), así que esas capturas son idénticas a las de es-BO.
+- `diseno-1280x800-{claro,oscuro}-{movil,escritorio}.png`: editor web. Lienzo «Móvil»: barra fija al pie del marco de 360 px.
+  Lienzo «Escritorio»: barra sticky arriba, dentro del marco. Nunca sobre la cabecera ni sobre el panel de herramientas.
+- `invitado-c-slug-es-BO-390x844.png`: control. La página del invitado `/c/ana-y-luis` conserva su barra fija abajo.
 
 ## Comandos y resultados (2026-12-07)
 
@@ -50,23 +53,26 @@ MOCK_PORT=28300 npx vite-node scripts/visual-mock.ts                       # app
 CI=1 EXPO_PUBLIC_API_URL=http://localhost:28300 EXPO_PUBLIC_DEV_ACCESS_TOKEN=<token sin firmar de playwright.config.ts> \
   npx expo start --web --port 8310 --clear                                 # apps/universal
 NEXT_PUBLIC_APP_URL=http://localhost:8310 NEXT_PUBLIC_API_URL=http://localhost:28300 npx next dev -p 3000   # apps/seo-web
-# e2e del editor (Chrome real)
+# e2e (Chrome real)
 CHROMIUM_PATH=/opt/pw-browsers/chromium VISUAL_REUSE_SERVERS=1 VISUAL_ANON_PORT=8310 \
   npx playwright test --project=editor-nativo --trace off                 # apps/universal
+CHROMIUM_PATH=/opt/pw-browsers/chromium VISUAL_REUSE_SERVERS=1 VISUAL_ANON_PORT=8310 \
+  npx playwright test --project=diseno-layout --trace off                 # apps/universal
 # capturas
-CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/progress/evidence/editor-barra-inferior/capturas.cjs <salida> <origen-antes> <origen-después>
+CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/progress/evidence/editor-barra-inferior/capturas.cjs <salida>
 ```
 
 | Prueba | Resultado |
 |---|---|
-| e2e `editor-nativo`, esta rama, web | 10/10 pasan |
-| e2e `editor-nativo`, esta rama + #313, interop emulado | 10/10 pasan |
-| e2e `editor-nativo`, base `8fc834ec`, interop emulado | 6/9 fallan: pestañas de 40 pt (< 44), anchos desiguales (15,7 y 18,7 px de diferencia), «preview-error» en la primera carga en frío. Es el síntoma del iPhone |
-| e2e nuevas sin el cambio de CSS | `guestDock` (barra oculta) y «sin barra fija encima» fallan sobre la base: la barra es visible y `position: fixed` |
-| `apps/seo-web/tests/preview-bare-chrome.test.tsx` | 3/3 pasan. El caso nuevo falla sin la regla CSS: no hay regla que oculte `.cdesign-dock` |
+| e2e `editor-nativo` (servidores ya compilados) | 10/10 pasan. En el primer arranque en frío de `next dev`, la primera prueba vio `preview-error` mientras compilaba; al repetir, 10/10 |
+| e2e `diseno-layout` (incluye las 2 nuevas de 1280, claro y oscuro) | 6/6 pasan |
+| Inversa A: se vuelve a poner la ocultación de `dd6659f2` | V-E 375, V-E 390 y pt-BR fallan (`toBeVisible`: hidden); las 2 de `/diseno` 1280 también |
+| Inversa B: sin el hueco bajo la página (`padding-bottom: 0`) | V-E 375 y 390 fallan: lo último queda 73 px bajo la barra |
+| Inversa C: la barra deja de ser fija (`position: static`) | V-E 375, V-E 390 y pt-BR fallan (`fixed` esperado, `static` recibido) |
+| `apps/seo-web/tests/preview-bare-chrome.test.tsx` | 3/3 pasan. El caso nuevo falla con el CSS de la base (no hay regla) y con el de `dd6659f2` (la oculta) |
 
 ## Lo que no se verificó aquí
 
-- iPhone y Android reales: lo hace Claude en el Mac con el build de TestFlight que incluya este PR y el #313 (pasos en el PR).
-- Zona segura inferior real del `Modal` (`paddingBottom: insets.bottom`): no cambia en este PR y solo se mide en el teléfono.
+- iPhone y Android reales: zona segura real del `Modal`, letra grande y el valor real de `env(safe-area-inset-bottom)` dentro del
+  WebView. Lo hace Claude en el Mac con un build que incluya este PR y el #313 (pasos en el PR).
 - Backend real: la vista previa usa el mock de contrato. Este PR no cambia ningún contrato ni dato.

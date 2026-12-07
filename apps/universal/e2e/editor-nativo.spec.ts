@@ -8,8 +8,9 @@ import { MOCK_CELEBRATION_ID } from "@rsvp/testing/contract-mock";
 // widths of an iPhone SE (375) and an iPhone 13-16 (390), light and dark. It proves layout on the web renderer, not on iOS or
 // Android: nothing wider than the screen, one navigation bar, five 44 pt tools, a half-height sheet below the invitation.
 // V-E · the invitation is the guest's page edge to edge (no frame, no scale), the five tools share the width equally with their
-// labels apart, the bar ends at the bottom of the screen, the place shows its map with the pin, and (build 38) the page's fixed bar
-// is not drawn over the invitation: the guest's two buttons are in its flow.
+// labels apart, the bar ends at the bottom of the screen, the place shows its map with the pin, and the page's fixed buttons leave
+// the end of the invitation in view. Build 38 (integrator's decision, FE #288, 2026-12-07): those buttons stay fixed inside the
+// preview's frame, at its foot, never over the editor's tool bar nor the screen.
 //   CHROMIUM_PATH=... yarn workspace @rsvp/universal exec playwright test --project=editor-nativo
 //   EDITOR_SHOTS=<dir> also saves the screenshots of every step.
 const DOCUMENT = JSON.parse(readFileSync(join(__dirname, "fixtures", "design-document.json"), "utf8")) as unknown;
@@ -88,20 +89,37 @@ async function namesWhole(page: Page): Promise<void> {
   expect(broken).toEqual([]);
 }
 
-/**
- * The guest's two buttons, in order, with these names (the preview's links do not navigate). iPhone build 38: in the editor the
- * page's fixed bar is not drawn (it covered the page and sat on the editor's bar); the same two buttons are in the page's flow, in
- * the reply block, where the guest also finds them.
- */
+/** V-E · the page's fixed buttons are the guest's two, in order, with these names (the preview's links do not navigate). */
 async function guestDock(frame: ReturnType<Page["frameLocator"]>, names: readonly string[]): Promise<void> {
   const dock = frame.locator("div[data-dock]");
   await expect(dock).toHaveCount(1, { timeout: 30_000 });
-  await expect(dock).toBeHidden();
-  const links = frame.locator(".cdesign-pages [data-actions-block] a[data-action]:not([aria-hidden='true'])");
-  await expect(links.first()).toBeAttached({ timeout: 30_000 });
-  const shown: string[] = [];
-  for (const link of await links.all()) if (await link.isVisible()) shown.push((await link.innerText()).replace(/\s+/g, " ").trim());
-  expect(shown).toEqual([...names]);
+  await expect(dock).toBeVisible();
+  const links = dock.locator("a[data-action]");
+  await expect(links).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) await expect(links.nth(index)).toHaveAccessibleName(name);
+}
+
+/**
+ * Build 38 (integrator's decision, FE #288): the guest's bar is fixed at the foot of the preview's frame, inside it from edge to edge,
+ * and ends above whatever the editor draws under the frame (the tool bar, or the open tool's sheet). It never reaches the screen.
+ */
+async function dockInFrame(page: Page, below: string): Promise<void> {
+  const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
+  const dock = frame.locator("div[data-dock]");
+  expect(await dock.evaluate((node) => getComputedStyle(node).position)).toBe("fixed");
+  const box = (await dock.boundingBox())!;
+  const area = (await page.locator("[data-testid='editor-preview'] iframe").boundingBox())!;
+  const under = (await page.getByTestId(below).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(area.x - 0.5);
+  expect(box.x + box.width).toBeLessThanOrEqual(area.x + area.width + 0.5);
+  // At the foot of the frame, not floating in it and not past it.
+  expect(Math.abs(box.y + box.height - (area.y + area.height))).toBeLessThanOrEqual(1);
+  expect(box.y + box.height).toBeLessThanOrEqual(under.y + 0.5);
+  // The tool bar under the frame is the one hit there: nothing of the preview is drawn over it.
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-testid='editor-toolbar']") !== null, { x: area.x + area.width / 2, y: (await page.getByTestId("editor-toolbar").boundingBox())!.y + 4 });
+  expect(hit).toBe(true);
+  // One row of buttons: it does not grow by a safe-area inset that belongs to the screen, not to the frame.
+  expect(box.height).toBeLessThan(80);
 }
 
 /** Every visible box of the editor ends inside the screen: nothing is cut at the right edge. */
@@ -230,10 +248,11 @@ test("la vista previa va a la sección que se movió, también cuando se mueve l
 });
 
 // V-E · the place of the invitation, as the guest sees it: its map open with the pin, OpenStreetMap's directions and the address to
-// copy; and (build 38) no fixed bar over the page: its end reaches the foot of the preview.
+// copy; and at the very end of the page nothing is left under the page's own fixed buttons («Ver regalos»), which sit at the foot of
+// the preview's frame and above the editor's tool bar (build 38).
 // The contract mock's celebration has no marked place, so this test gives it one (only through the route of this test).
 for (const [width, height] of [[375, 667], [390, 844]] as const) {
-  test(`V-E ${width}x${height}: el lugar con su mapa y su pin, y el final de la invitación sin barra fija encima`, async ({ page }) => {
+  test(`V-E ${width}x${height}: el lugar con su mapa y su pin, y el final de la invitación sobre los botones fijos dentro del marco`, async ({ page }) => {
     await page.route("**/celebrations/event-types**", async (route) => {
       const response = await route.fetch();
       const body = await response.json() as { items: Record<string, unknown>[] };
@@ -248,8 +267,9 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     });
     await open(page, width, height, "light");
     const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
-    // The guest's two buttons of /c/{slug}, «Busca tu enlace personal» and «Ver regalos» (decision 4), in the page's flow.
+    // The same fixed buttons the guest has on /c/{slug}: «Busca tu enlace personal» and «Ver regalos» (decision 4).
     await guestDock(frame, ["Busca tu enlace personal", "Ver regalos"]);
+    await dockInFrame(page, "editor-toolbar");
     const venues = frame.locator("#venues");
     await expect(venues).toHaveCount(1, { timeout: 30_000 });
     await expect(venues.getByRole("button", { name: "Ocultar mapa" })).toHaveAttribute("aria-expanded", "true");
@@ -258,21 +278,25 @@ for (const [width, height] of [[375, 667], [390, 844]] as const) {
     await expect(venues.getByRole("button", { name: "Copiar dirección" }).first()).toBeVisible();
     await venues.evaluate((node) => node.scrollIntoView({ block: "start" }));
     await shot(page, `${width}x${height}-light-10-lugar-mapa`);
-    // The end of the page (build 38): nothing fixed covers it and no empty room is held under it for a bar; the last thing of the
-    // invitation reaches the foot of the preview, right above the editor's bar.
-    const end = await frame.locator("body").evaluate(async () => {
+    // The end of the page: the last thing of the invitation ends above the fixed buttons, not under them.
+    const covered = await frame.locator("body").evaluate(async () => {
       window.scrollTo(0, document.documentElement.scrollHeight);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const fixed = [...document.querySelectorAll<HTMLElement>("body *")].filter((node) => { const style = getComputedStyle(node); return (style.position === "fixed" || style.position === "sticky") && style.display !== "none" && node.getBoundingClientRect().height > 0; }).map((node) => node.className);
-      const last = [...document.querySelectorAll<HTMLElement>(".cdesign-pages > *")].at(-1);
-      return { fixed, gap: last ? window.innerHeight - last.getBoundingClientRect().bottom : -1, padding: getComputedStyle(document.body).paddingBottom };
+      const dock = document.querySelector<HTMLElement>("[data-dock]");
+      const pages = [...document.querySelectorAll<HTMLElement>(".cdesign-pages > *")];
+      const last = pages.at(-1);
+      if (!dock || !last) return "no dock or page";
+      return last.getBoundingClientRect().bottom - dock.getBoundingClientRect().top;
     });
-    expect(end.fixed).toEqual([]);
-    expect(end.padding).toBe("0px");
-    // Half a pixel either way is the page's own sub-pixel layout (measured -0.44 at 375 and -0.39 at 390), not a covered line.
-    expect(end.gap).toBeGreaterThanOrEqual(-1);
-    expect(end.gap).toBeLessThan(64);
+    expect(covered).toBeLessThanOrEqual(0);
+    await dockInFrame(page, "editor-toolbar");
     await shot(page, `${width}x${height}-light-11-final`);
+    // With a tool open the frame is shorter: the bar follows its foot and ends above the sheet, never over it.
+    await page.getByTestId("tool-texts").click();
+    await expect(page.getByTestId("sheet-texts")).toBeVisible();
+    await expect.poll(async () => { const box = (await frame.locator("div[data-dock]").boundingBox())!; const area = (await page.locator("[data-testid='editor-preview'] iframe").boundingBox())!; return Math.abs(box.y + box.height - (area.y + area.height)); }).toBeLessThanOrEqual(1);
+    await dockInFrame(page, "sheet-texts");
+    await shot(page, `${width}x${height}-light-12-hoja-abierta`);
   });
 }
 
@@ -314,16 +338,17 @@ test.describe("en-US", () => {
 });
 
 // Build 38 · a phone set to Portuguese: the app is offered in es-BO and en-US only (`supportedLocales`, packages/i18n), so the editor
-// opens in es-BO. The five tools still share the width, every name inside its own column, and the page's fixed bar is not drawn.
+// opens in es-BO. The five tools still share the width, every name inside its own column, and the guest's bar sits inside the frame.
 test.describe("pt-BR", () => {
   test.use({ locale: "pt-BR" });
-  test("teléfono en pt-BR 390x844: el editor en es-BO, cinco herramientas parejas y sin barra fija del invitado", async ({ page }) => {
+  test("teléfono en pt-BR 390x844: el editor en es-BO, cinco herramientas parejas y la barra del invitado dentro del marco", async ({ page }) => {
     await open(page, 390, 844, "light");
     await expect(page.getByRole("tab")).toHaveText(["Plantillas", "Textos", "Secciones", "Estilo", "Publicar"].map((name) => new RegExp(name)));
     await toolbarEven(page, 390, 844);
     await nothingCut(page, 390);
     const frame = page.frameLocator("[data-testid='editor-preview'] iframe");
     await guestDock(frame, ["Busca tu enlace personal", "Ver regalos"]);
+    await dockInFrame(page, "editor-toolbar");
     await shot(page, "390x844-pt-BR-15-editor");
   });
 });
