@@ -37,7 +37,7 @@ Pedido de Pablo (7-12): «necesito que en la mayoría de pantallas tengamos dibu
 
 ## Cómo se obtuvo
 
-Servidores locales sin Docker: `apps/universal/scripts/visual-mock.ts` (contrato de ejemplo de `@rsvp/testing`, puerto 28300), `expo start --web` con la sesión de prueba de `playwright.config.ts` (HOST + ADMIN + PROVIDER), `apps/seo-web/scripts/fixture-api.mjs` (28100) y `next build && next start` del sitio (`NEXT_DIST_DIR=.next-visual`). Chromium de Playwright, `es-BO`, `America/La_Paz`, `reducedMotion: reduce`; la espera de cada pantalla es la de la puerta visual (`e2e/screen-ready.mjs`). Las capturas «antes» se tomaron con la base desprotegida (`git checkout --detach origin/chore/deploy-contabo-coolify`) y servidores recién levantados; las «después», con esta rama.
+Servidores locales sin Docker: `apps/universal/scripts/visual-mock.ts` (contrato de ejemplo de `@rsvp/testing`, puerto 28300), `expo start --web` con la sesión de prueba de `playwright.config.ts` (HOST + ADMIN + PROVIDER), `apps/seo-web/scripts/fixture-api.mjs` (28100) y `next build && next start` del sitio (`NEXT_DIST_DIR=.next-visual`). Chromium de Playwright, `es-BO`, `America/La_Paz`, `reducedMotion: reduce`; la espera de cada pantalla es la de la puerta visual (`e2e/screen-ready.mjs`). Las capturas «antes» se tomaron con la base sin estos cambios (`git checkout --detach origin/chore/deploy-contabo-coolify`) y servidores recién levantados; las «después», con esta rama.
 
 ## Límites
 
