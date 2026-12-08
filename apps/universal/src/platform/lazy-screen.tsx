@@ -11,6 +11,7 @@ import { LoadingContent } from "./loading-content";
 import { loadingProfile } from "./loading-profiles";
 import { useClaims, useT } from "./providers";
 import { useHostRoute } from "./route";
+import { useActiveCelebration } from "../host/active-celebration";
 import { ScreenFocusGate } from "./screen-focus";
 
 /**
@@ -41,7 +42,10 @@ export function lazyScreen<TZone, TProps extends object>(load: () => Promise<TZo
 function ScreenLoading(): ReactNode {
   const t = useT();
   const profile = loadingProfile(usePathname());
-  const { celebrationId, onNavigate } = useHostRoute();
+  // The loading frame never writes an address (it does not know whether its route borrows the active celebration); its menu does use it.
+  const { celebrationId: fromAddress, onNavigate } = useHostRoute({ activeFallback: false });
+  const active = useActiveCelebration();
+  const celebrationId = fromAddress ?? active.celebrationId;
   const { roles } = useClaims();
   if (!profile) return <View aria-busy style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
   const nav = profile.area === "host" ? hostNav(t, celebrationId)

@@ -422,7 +422,10 @@ describe("C7–C11 · content editor", () => {
     expect(await screen.findByText(/solo los anfitriones o el planner/)).toBeTruthy();
     const several = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION, { ...CELEBRATION, id: "c-2" }] }) });
     renderApp(<ContentEditorScreen section="general" onNavigate={navigate} />, several.client);
-    expect(await screen.findByText("Elige una celebración")).toBeTruthy();
+    // With several and none chosen, the choice happens in place (fix/celebracion-activa), no longer a dead end that sent the person to the list.
+    const chooser = await screen.findByTestId("celebration-chooser");
+    expect(chooser.textContent).toContain("¿En qué celebración quieres seguir?");
+    expect(within(chooser).getAllByRole("radio")).toHaveLength(2);
     renderApp(<ModesScreen celebrationId="c-1" onNavigate={navigate} />, readOnly.client, GUEST);
     expect(screen.getAllByText("Esta sección es solo para anfitriones y planners.").length).toBeGreaterThan(0);
   });

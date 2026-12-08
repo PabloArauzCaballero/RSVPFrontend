@@ -7,7 +7,8 @@ export const routerCalls: { readonly method: "push" | "replace" | "dismissTo" | 
 let searchParams: Record<string, string> = {};
 export const setSearchParams = (next: Record<string, string>): void => { searchParams = next; };
 export const resetRouter = (): void => { routerCalls.length = 0; searchParams = {}; globalParams = {}; pathname = "/celebraciones"; };
-export const useLocalSearchParams = () => searchParams;
+/** A route of a test `Stack` (`TestRoute` with `params`) has its own address, as each screen of a real `Stack` does; otherwise the shared one. */
+export const useLocalSearchParams = (): Record<string, string> => useContext(RouteParamsContext) ?? searchParams;
 let globalParams: Record<string, string> = {};
 let pathname = "/celebraciones";
 /** Tests that follow a navigation: the current path and its global params (defaults: "/celebraciones", none). */
@@ -43,6 +44,8 @@ export function createTestNavigation(initiallyFocused = true): TestNavigation {
 }
 const alwaysFocused = createTestNavigation();
 const NavigationContext = createContext<TestNavigation>(alwaysFocused);
-/** Gives a screen its own route, as each screen of a `Stack` has. Outside one, every screen is the single focused route. */
-export const TestRoute = ({ navigation, children }: PropsWithChildren<{ readonly navigation: TestNavigation }>) => createElement(NavigationContext.Provider, { value: navigation }, children);
+const RouteParamsContext = createContext<Record<string, string> | null>(null);
+/** Gives a screen its own route, as each screen of a `Stack` has (and, with `params`, its own `?…`). Outside one, every screen is the single focused route. */
+export const TestRoute = ({ navigation, params, children }: PropsWithChildren<{ readonly navigation: TestNavigation; readonly params?: Record<string, string> }>) =>
+  createElement(NavigationContext.Provider, { value: navigation }, params ? createElement(RouteParamsContext.Provider, { value: params }, children) : children);
 export const useNavigation = (): TestNavigation => useContext(NavigationContext);

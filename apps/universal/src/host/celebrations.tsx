@@ -7,6 +7,7 @@ import { eventInstantsOf, eventPhaseAt, formatDate } from "@rsvp/celebration-the
 import { useEventClock } from "@rsvp/celebration-theme/event-clock";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { canUseHostWorkspace } from "./gate";
+import { useActiveCelebration } from "./active-celebration";
 import { asText, isCalendarDate } from "./content-draft";
 import { eventCalendarDay, eventDateInstant } from "./event-date";
 import { ApiError } from "@rsvp/api-client";
@@ -81,6 +82,8 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   // The dialog that held the focus is gone and the row may leave the list: the focus moves to the notice that says what happened.
   useEffect(() => { if (bannerKey) focusSoon(bannerRef); }, [bannerKey]);
   const active = useMyCelebrations(client);
+  // The frame around the list keeps the celebration the person is working on: its tabs lead back to it, never to «Elige una celebración».
+  const working = useActiveCelebration().celebrationId;
   const archivedList = useArchivedCelebrations(client, { enabled: view === "archived" });
   const query = view === "archived" ? archivedList : active;
   const types = useEventTypes(client, locale);
@@ -153,7 +156,7 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
   const create = <ActionButton buttonRef={createRef} icon="plus" label={hasActive || active.isPending ? t("host.picker.createAnother") : t("host.picker.create")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="create-celebration" />;
   const empty = query.isSuccess && !celebrations.length;
   return (
-    <Screen title={t("host.picker.title")} intro={t("host.picker.intro")} nav={hostNav(t, undefined)} current="celebrations" onNavigate={onNavigate} animate={false}>
+    <Screen title={t("host.picker.title")} intro={t("host.picker.intro")} nav={hostNav(t, working)} current="celebrations" onNavigate={onNavigate} animate={false}>
       {/* P1: first, so an organizer sees it without scrolling on a 375 x 667 phone. */}
       <OrganizerProviderCard onNavigate={onNavigate} />
       <View style={{ gap: spacing[3] }}>
