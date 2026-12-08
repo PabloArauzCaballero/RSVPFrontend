@@ -8,7 +8,7 @@ Reporte de Pablo del 2026-12-08: «sigue lentísima la app en el celular» (iPho
 
 **Cada toque en la barra, el menú lateral, una pestaña de sección o un enlace del contenido apilaba una copia nueva de la pantalla.** Tras cinco vueltas por las cinco pestañas había **36 pantallas montadas** y la quinta vuelta costaba **2452 ms**, frente a 1351 ms la primera. Ahora la pila guarda cada pantalla una sola vez: **máximo 5 montadas** y la quinta vuelta cuesta **892 ms** (2,7 veces menos); el tiempo por vuelta ya no crece con el uso.
 
-Esta cabeza corrige el «VEREDICTO 77d2148: NO LISTO»: la primera versión volvía a la copia abierta con `SET_PARAMS` y podía re-apuntar una pantalla a otra celebración. Ahora **una pantalla abierta solo se reutiliza si muestra exactamente los parámetros del enlace**; si no, se cierra y se monta una instancia nueva. La rama fusiona la oficial `8a235e43` (FE #319, CA-3) sin rebase.
+La cabeza `81ac9cc` corrigió el «VEREDICTO 77d2148: NO LISTO»: la primera versión volvía a la copia abierta con `SET_PARAMS` y podía re-apuntar una pantalla a otra celebración. Ahora **una pantalla abierta solo se reutiliza si muestra exactamente los parámetros del enlace**; si no, se cierra y se monta una instancia nueva. La rama fusiona la oficial `8a235e43` (FE #319, CA-3) sin rebase. Esta cabeza corrige además el «VEREDICTO 81ac9cc: NO LISTO»: en web, salir sin guardar pregunta con el diálogo de la app y el atrás del navegador mantiene la dirección del formulario.
 
 Todo el detalle, con las tablas ANTES/DESPUÉS, está en `docs/progress/rendimiento-movil.md`.
 
@@ -24,11 +24,42 @@ En `77d2148` la vuelta 5 costaba 593 ms. La diferencia es el precio correcto de 
 
 **Red (curl contra `https://api-dev.doneapp.events`, conexión reutilizada):** TTFB de 152 a 199 ms de mediana en los endpoints públicos; gzip y HTTP/2 por Cloudflare. Ningún endpoint pasa de 500 ms, así que no hay PR de backend de rendimiento.
 
-## Corrección del veredicto de 77d2148, punto por punto
+## Corrección del veredicto de 81ac9cc, punto por punto
+
+1. **Cuerpo del PR y `PR-BODY.md` con todas las secciones de `.github/pull_request_template.md`**: Qué cambia, Causa raíz, Evidencia de regresión con sus casillas, Reversión, Lista específica del carril, Carril y alcance, Evidencia obligatoria con `PASS`/`FAIL`/`BLOCKED-EXTERNAL` por REQ, la línea web / iOS / Android / backend real frente a mock, Comandos ejecutados y Bloqueos. Todo sobre la cabeza final.
+2. **`apps/universal/src/host/leave-guard.tsx`: en web ya no hay `window.confirm`.**
+   - `LeaveGuardProvider` está montado en `AppProviders`, junto a `SignOutProvider`, y muestra el `ConfirmDialog` de la app con las mismas opciones que Traducciones (`still`, `danger`, botón de salida rojo y «Seguir editando» con la X): «Hay cambios sin guardar», «Salir sin guardar» y «Seguir editando».
+   - Usa los textos `host.editor.leaveTitle`/`leaveBody`/`leave`/`stay`, que existen en es-BO y en-US. La zona del anfitrión no tiene pt-BR: `packages/i18n/locales/pt-BR` no tiene `host.ts`.
+   - **El botón atrás del navegador:** cuando React Navigation pregunta (`popstate` → `beforeRemove`), el navegador ya cambió la dirección. Si la guarda detiene el cierre, avanza una entrada con `history.forward()`, de modo que la dirección vuelve a la del formulario mientras pregunta. Expo Router lee esa entrada (`history.listen`) y encuentra el mismo estado. «Salir sin guardar» repite la acción detenida y la dirección vuelve atrás. La navegación propia de la app no toca la dirección antes de cerrar, así que en ese caso no avanza.
+   - Probado en Chromium real (más abajo): sin `history.forward()`, la prueba (b) falla con la dirección de Invitados y el formulario en pantalla.
+3. **`docs/progress/DECISIONS.md` y este cuerpo dicen lo que ve la persona en cada plataforma** (sección «Salir sin guardar»). `docs/progress/rendimiento-movil.md` también se actualizó.
+
+## Salir sin guardar: lo que ve la persona
+
+| Plataforma | Qué aparece | Botones |
+|---|---|---|
+| Web (barra, enlaces, cambiar de celebración) | `ConfirmDialog` de la app: «Hay cambios sin guardar» / «Si sales ahora, se pierde lo que escribiste. ¿Salir igual?» | «Salir sin guardar» (rojo) y «Seguir editando». Escape equivale a «Seguir editando» |
+| Web (botón atrás del navegador) | El mismo diálogo; mientras pregunta, la dirección vuelve a la del formulario | «Seguir editando»: dirección y pantalla del formulario. «Salir sin guardar»: la pantalla y la dirección anteriores |
+| iOS / Android | Alerta del sistema con los mismos textos | «Seguir editando» (cancelar) y «Salir sin guardar» (destructivo). El editor de diseño nativo conserva los suyos: «Seguir editando» y «Salir» |
+| en-US | «You have unsaved changes» | «Leave without saving» / «Keep editing» |
+
+**Revisión Impeccable y UI/UX Pro Max** (leí `.agents/skills/impeccable/SKILL.md` y `ui-ux-pro-max/SKILL.md`; no usé el launcher):
+- **Consistencia:** no hay un componente nuevo. Se reutiliza el `ConfirmDialog` de la app con la misma variante que Traducciones, así que la identidad no cambia.
+- **Accesibilidad:** el diálogo es un `Modal` con `accessibilityViewIsModal`, rol `alert` y título como encabezado. Escape lo cierra y equivale a «Seguir editando». axe no da hallazgos críticos ni serios con el diálogo abierto, en claro y en oscuro.
+- **Toque:** los botones usan `ActionButton`, con el área táctil de la app.
+- **Textos:** verbos explícitos («Salir sin guardar» / «Seguir editando»), no «Aceptar»/«Cancelar». La acción destructiva lleva color de peligro y además icono y texto, así que el color no es la única señal.
+- **Navegación (prioridad 9, «Predictable back»):** el atrás del navegador ya no deja la dirección de una pantalla con la vista de otra.
+- **Movimiento:** `still`, sin animación de apertura, igual que Traducciones. `$rsvp-motion-design` no aplica.
+- Capturas a 390×844, revisadas una por una:
+  - `docs/progress/evidence/rendimiento-movil/salir-1-dialogo-barra-{claro,oscuro}.png`
+  - `salir-2-dialogo-atras-{claro,oscuro}.png`
+  - `salir-3-se-queda-en-el-formulario-{claro,oscuro}.png`
+
+## Corrección del veredicto de 77d2148 (en 81ac9cc), punto por punto
 
 1. **Cambiar de celebración siempre monta una instancia nueva.** `stackNavigation(state, href)` (`apps/universal/src/platform/stack-navigation.ts`) compara los parámetros de búsqueda del enlace con los de la copia abierta. Iguales: `POP`. Distintos: un solo `RESET` (rutas de debajo + ruta nueva sin clave, que el router crea). Nunca `SET_PARAMS`. Además `useGuestList` ya no muestra datos de otra celebración como relleno (`sameCelebrationQuery`). Prueba: `test/pila-celebraciones.test.tsx` con A y B de **igual versión** y B **en caché** en Configuración, Contenido e Invitados; la lista de A no aparece mientras llega la de B.
 2. **CA-3 tras el merge con #319.** Conflictos de `route.ts` (se conservan `arrival` y `onChooseCelebration` de #319 y `useStackNavigate`) y de este archivo resueltos. Volver a llegar a Regalos o Mi invitación por la barra (sin `?c=`) cierra la copia elegida antes y pregunta de nuevo, con la activa marcada y primera. Prueba en los dos órdenes, cambiando la activa a B entre medio: nunca se muestra A.
-3. **Borradores.** Cerrar una pantalla con cambios sin guardar pregunta antes por `beforeRemove` (web: confirmación del navegador; iOS/Android: alerta que repite la acción al confirmar). Cubre Contenido, Traducciones, Idiomas, Configuración y Nuevo invitado; el editor de diseño nativo conserva su guarda. Decisión y paso exacto para el Mac en `docs/progress/DECISIONS.md`. Prueba: Contenido («Seguir editando» conserva lo escrito) y Nuevo invitado.
+3. **Borradores.** Cerrar una pantalla con cambios sin guardar pregunta antes por `beforeRemove` y, con «Salir sin guardar», repite la acción detenida. Lo que ve la persona por plataforma está en la sección «Salir sin guardar» de abajo. Cubre Contenido, Traducciones, Idiomas, Configuración y Nuevo invitado; el editor de diseño nativo conserva su guarda. Decisión y paso exacto para el Mac en `docs/progress/DECISIONS.md`. Prueba: Contenido y Nuevo invitado en jsdom y la e2e de Chromium de abajo.
 4. **Filtro viejo.** Solo se reutiliza con parámetros idénticos: la pestaña sin `categoria` abre la lista sin filtro. Prueba en `test/stack-navigation.test.tsx`.
 5. **Catálogo.** Fila M50 en el PR de documentación de RSVPBackend contra `bugs/catalogo` (enlace en el comentario «CORREGIDO»).
 
@@ -38,55 +69,104 @@ En `77d2148` la vuelta 5 costaba 593 ms. La diferencia es el precio correcto de 
 - **Solución:** una sola regla en un solo lugar (`useStackNavigate`), con acciones estándar de React Navigation 7 (`POP`, `RESET`, `push`). La pila queda acotada por el número de pantallas distintas. Una pantalla nunca cambia de celebración ni de filtro por dentro. No usa `dangerouslySingular` (reordena rutas; su código advierte que puede congelar React Native Screens). Se descartó `getId` por celebración: no resuelve el filtro viejo ni la llegada sin `?c=` de CA-3.
 - **Con 10 veces la carga:** la pila sigue en el número de pantallas distintas; los pedidos no cambian de forma (63 → 59).
 - **Cómo se observa un fallo:** el presupuesto y las pruebas de celebración fallan en CI; `scripts/perf/measure-host.mjs` informa `mounted=` por paso. Lo mantiene el frontend de la app universal.
+- **Prueba nueva que habría detectado el problema original:** `test/stack-navigation.test.tsx` (presupuesto: 25 toques → como máximo 5 rutas), `test/pila-celebraciones.test.tsx` (M50 y borradores) y `e2e/salir-sin-guardar.spec.ts` (diálogo de la app y dirección tras el atrás del navegador). Cada una falla con su reversión.
+- **Guarda de borradores, causa raíz del punto 2 de 81ac9cc:** `beforeRemove` llega después del `popstate`. La guarda detenía la acción de React Navigation, pero no el cambio de dirección que el navegador ya había hecho. Ahora restaura la entrada del formulario.
 
 ## Evidencia de regresión
 
-Fecha: 2026-12-08, Linux en la nube, Node 22, Chromium 1243. Cabeza: la del comentario «CORREGIDO».
+Fecha: 2026-12-08, Linux en la nube, Node 22, Chromium 1243 (`/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`). Cabeza: la del comentario «CORREGIDO» (código idéntico a `03b0957d`; el commit siguiente solo cambia `PR-BODY.md` y una captura).
 
 ```
-$ COREPACK_NPM_REGISTRY=https://registry.npmjs.org yarn install --immutable            → exit 0
-$ yarn lint                                                                             → exit 0
-$ yarn typecheck                                                                        → exit 0
-$ cd apps/universal && yarn vitest run
+$ COREPACK_NPM_REGISTRY=https://registry.npmjs.org corepack yarn install --immutable   → exit 0
+$ corepack yarn lint                                                                    → exit 0 (19/19)
+$ corepack yarn typecheck                                                               → exit 0 (19/19)
+$ cd apps/universal && npx vitest run
  Test Files  157 passed (157)
-      Tests  2172 passed | 1 skipped (2173)                                          → exit 0
+      Tests  2174 passed | 1 skipped (2175)                                          → exit 0
   (el «skipped» es el it.runIf preexistente de test/invitation-email-contract.test.ts, que necesita el spec publicado del backend)
-$ npx vitest run test/stack-navigation.test.tsx test/pila-celebraciones.test.tsx        → 9 + 6 passed
-  mutación (stack-navigation.ts de 77d2148): pila-celebraciones 5 failed | 1 passed (6)
-$ cd packages/query-hooks && yarn lint && yarn vitest run                              → exit 0; 37 archivos, 427 pruebas
-$ EXPO_PUBLIC_API_URL=/api npx expo export --platform web                              → exit 0
-$ node scripts/perf/measure-host.mjs ×3 (300 ms por pedido, máquina sin otra carga)
-  vuelta 5: 892/860/914 ms; montadas máx. 5 (JSON en docs/progress/evidence/rendimiento-movil/despues-*.json)
-$ STATES_PORT=41810 MOCK_PORT=41811 SITE_PORT=41812 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
-    npx playwright test -c playwright.celebracion.config.ts --trace off
-  4 passed (44.9s): 390×844 claro y oscuro; CA-3 (Regalos y Mi invitación vuelven a preguntar), selector, teclado y axe sin críticos ni serios → exit 0
+$ cd packages/query-hooks && npx vitest run
+ Test Files  37 passed (37)    Tests  427 passed (427)                             → exit 0
+$ cd packages/i18n && npx vitest run
+ Test Files  12 passed (12)    Tests  89 passed (89)                               → exit 0
+$ cd apps/universal && npx vitest run test/pila-celebraciones.test.tsx test/stack-navigation.test.tsx test/native-design-editor.test.tsx
+  47 passed (pila 8, nuevas: «Salir sin guardar» repite el POP detenido; atrás del navegador → history.forward(), barra → no)
+$ STATES_PORT=41831 MOCK_PORT=41832 SITE_PORT=41833 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+    STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off
+  4 passed (42.0s): (a) barra y (b) atrás del navegador, 390×844 claro y oscuro; axe sin críticos ni serios; Escape = «Seguir editando»; ningún diálogo del navegador → exit 0
+  reversión (sin history.forward()): (b) claro ✘  Expected …/invitados/nuevo?c=…  Received …/invitados?c=…
+$ STATES_PORT=41850 MOCK_PORT=41851 SITE_PORT=41852 CHROMIUM_PATH=… npx playwright test -c playwright.celebracion.config.ts --trace off
+  4 passed (50.4s): CA-3, selector, teclado y axe, 390×844 claro y oscuro (sin regresión con el proveedor nuevo) → exit 0
 ```
 
-Capturas de esta cabeza: `docs/progress/evidence/rendimiento-movil/navegacion-{4-regalos-pregunta-primero-claro,5-regalos-de-B-barra-claro,6-mi-invitacion-pregunta-oscuro,7-mi-invitacion-de-B-oscuro}.png`.
+Antes de typecheck se borró `apps/universal/.expo/` (ignorado por git). Lo crea `expo start` en la e2e, y sus tipos de rutas hacen fallar `src/push/lifecycle.tsx:74`, que no se tocó. En un checkout limpio y en CI no existe.
 
-- **gitleaks: NOT RUN en esta cabeza.** El binario no está en el contenedor, la CI del repo no tiene job de gitleaks y la descarga fue rechazada por la política del entorno. Revisé el diff a mano buscando claves, tokens y llaves privadas: sin hallazgos. El Mac debe correr `gitleaks git --config .gitleaks.toml --log-opts="8a235e43..HEAD" --redact .` y pegar la versión y la salida.
-- `contracts:validate` y `check:generated` no aplican: no se tocó `packages/contracts` ni ningún cliente de API.
+- **gitleaks: BLOCKED-EXTERNAL, sin versión que citar.** El binario no está en el contenedor y el entorno rechazó su descarga desde GitHub Releases. Revisé el diff a mano y no hay claves, tokens, llaves privadas ni datos personales reales (el nombre de la e2e, «Luz Mamani», es inventado). En el Mac: `gitleaks version && gitleaks git --config .gitleaks.toml --log-opts="8a235e43..HEAD" --redact .`.
+- `contracts:validate`, `check:generated` y `harness:validate` no aplican: no se tocó `packages/contracts` ni ningún cliente de API.
 
 - [x] Revisé el diff completo: sin artefactos, secretos, datos personales ni archivos ajenos al propósito.
-- [x] Lint, typecheck y build (export web) con exit 0. Contratos sin cambio.
-- [ ] gitleaks: no ejecutado aquí (ver arriba).
-- [ ] Integración contra servicios reales: no hay backend real accesible con sesión ni Docker (prohibido en este carril).
-- [ ] Entorno real: Chromium real (e2e 4/4), pero contra el contract mock, no contra el backend real.
-- [x] Casos negativos: misma celebración = misma instancia; otra celebración = instancia nueva; filtro viejo descartado; borrador conservado con «Seguir editando»; sin cambios, sin pregunta; fuera de un navegador, push.
-- [ ] Frontend: 390×844 en es-BO. No probé 360/768/1280 ni la puerta visual de macOS. El único cambio visual es el diálogo del navegador ante cambios sin guardar.
-- [x] No debilité aserciones ni añadí skip/only, ignores sin justificación ni TODO sin issue. Las aserciones viejas de `SET_PARAMS` se reemplazaron porque el veredicto pidió lo contrario.
-- [x] Evidencia en `docs/progress/rendimiento-movil.md` y `DECISIONS.md`; no afirmo iPhone ni backend real.
-
-## NOT VERIFIED: pasos para el Mac y el iPhone
-
-- iPhone (build TestFlight de esta rama): los 6 pasos de `docs/progress/rendimiento-movil.md` (arranque, cinco vueltas, gesto de volver, fondo).
-- Guarda de borradores en nativo: paso exacto en `DECISIONS.md` (Personalizar y Contenido, tocar Inicio con cambios sin guardar).
-- Puerta visual de macOS y gitleaks.
+- [ ] Lint, typecheck y export web con exit 0; contratos sin cambio. **gitleaks no se ejecutó** (BLOCKED-EXTERNAL, arriba).
+- [x] Pruebas del área y de los vecinos: `apps/universal`, `packages/query-hooks` e `packages/i18n` completas.
+- [ ] Integración contra servicios reales: no hay backend real con sesión accesible desde aquí, y Docker está prohibido en este carril.
+- [ ] Entorno real: Chromium real (e2e 4 + 4), pero contra el contract mock, no contra el backend real.
+- [x] Casos negativos: sin cambios no pregunta; «Seguir editando» y Escape conservan lo escrito y la dirección; «Salir sin guardar» repite la acción; la barra no mueve la dirección; atrás del navegador sí, y se restaura; cualquier `window.confirm` hace fallar la e2e; reversión probada.
+- [ ] Frontend: 390×844 claro y oscuro en es-BO, con axe. **No** probé 360/768/1280, en-US en navegador ni la puerta visual de macOS (`ConfirmDialog` no cambió; cambia dónde se usa).
+- [x] No debilité aserciones ni añadí skip/only, ignores sin justificación ni TODO sin issue. Las pruebas de `window.confirm` se reemplazaron por pruebas del diálogo de la app, como pidió el veredicto, y ahora además fallan si se llama a `window.confirm`.
+- [x] Evidencia en `docs/progress/rendimiento-movil.md` y `DECISIONS.md`. No afirmo iPhone, Android ni backend real.
 
 ## Reversión
 
-Revertir los commits de esta rama restaura `router.push` en `platform/route.ts`, `provider/frame.tsx` y `provider/account-screen.tsx`, quita `platform/stack-navigation.ts`, la guarda en web y el ajuste de `useGuestList`. No hay datos, contratos ni migraciones. El build de TestFlight 40 sigue disponible.
+Revertir los commits de esta rama restaura `router.push` en `platform/route.ts`, `provider/frame.tsx` y `provider/account-screen.tsx`, y quita `platform/stack-navigation.ts`, la guarda de borradores (con `LeaveGuardProvider`) y el ajuste de `useGuestList`. Para revertir solo el diálogo, basta con revertir el último commit de código: vuelve el `window.confirm` de `81ac9cc`. No hay datos, contratos ni migraciones. El build de TestFlight 40 sigue disponible.
+
+## Lista específica del carril (previa a esta puerta)
+
+No hay ficha `FNN` para este carril, porque es un reporte de rendimiento del dueño. Lista aplicada: la pila está acotada (presupuesto en CI), una pantalla nunca se re-apunta a otra celebración ni a otro filtro, CA-3 de FE #319 sigue igual, ningún borrador se pierde en silencio en ninguna plataforma, la dirección coincide con la pantalla, y los textos están en es-BO y en-US.
+
+## Carril y alcance
+
+- Carril `FNN` o motivo de cambio fuera de carril: fuera de carril, por el reporte de rendimiento del dueño del 2026-12-08 (continúa M1). Corrige M50.
+- REQs, pantallas y plataformas afectadas:
+  - **PERF-1:** navegar no apila copias. TESTED (jsdom) y medido en Chromium.
+  - **PERF-2:** el tiempo por toque no crece con el uso. Medido en Chromium; iPhone **NOT VERIFIED**.
+  - **PERF-3:** el presupuesto falla si vuelve la regresión. TESTED con mutación.
+  - **M50:** una pantalla nunca muestra ni guarda datos de otra celebración o de otro filtro. TESTED (jsdom con el `StackRouter` real).
+  - **CA-3 (FE #319):** volver a llegar a Regalos o Mi invitación vuelve a preguntar. TESTED (jsdom) y e2e de Chromium.
+  - **BORR-1:** cerrar con cambios sin guardar pregunta con el diálogo de la app (web) o la alerta del sistema (nativo). Web TESTED y e2e de Chromium; nativo **NOT VERIFIED**.
+  - **BORR-2:** tras el atrás del navegador, la dirección y la pantalla coinciden. e2e de Chromium, con reversión que falla.
+  - Pantallas: toda la navegación del anfitrión, del admin y del portal de proveedor; Contenido, Traducciones, Idiomas, Configuración y Nuevo invitado. Plataformas: iOS, Android y web.
+
+### Evidencia obligatoria
+
+- [x] Apliqué `AGENTS.md`, `$rsvp-frontend-lane` (no hay ficha `FNN`) y `docs/engineering/convenciones.md`.
+- [x] Apliqué `$rsvp-frontend-visual-proof`: cambian la navegación y el diálogo de salida en web. Hay capturas 390×844 en claro y oscuro de la navegación con dos celebraciones y del diálogo, revisadas una por una. La puerta visual completa de macOS queda pendiente (Bloqueos).
+- [x] Recargué el catálogo y apliqué `$rsvp-evidence` y `$rsvp-accessible-states`: axe con el diálogo abierto, Escape, rol `alert` y diálogo modal, y lo escrito se conserva. `$rsvp-motion-design`: el diálogo no se anima (`still`) y la pila nativa sigue con `animation: "none"`.
+- [x] Por REQ:
+  - PERF-1: **PASS**.
+  - PERF-2: **PASS** en Chromium; **BLOCKED-EXTERNAL** en iPhone.
+  - PERF-3: **PASS**.
+  - M50: **PASS** (jsdom).
+  - CA-3: **PASS**.
+  - BORR-1: **PASS** en web; **BLOCKED-EXTERNAL** en iOS y Android.
+  - BORR-2: **PASS** en Chromium.
+  - Backend real: **BLOCKED-EXTERNAL**.
+  - gitleaks: **BLOCKED-EXTERNAL**.
+- [x] Verifiqué los estados pertinentes: con cambios / sin cambios, quedarse / salir, por la barra y por el atrás del navegador. Este cambio no tiene estados de carga ni errores de contrato.
+- [x] Revisé i18n: `host.editor.*` en es-BO y en-US, y la paridad la comprueba la suite de `packages/i18n`. No cambian zona horaria ni enlaces `/r/{listingId}`.
+- [x] Distinguí evidencia web, iOS, Android y backend real de mocks:
+  - **Web:** jsdom y Chromium real, contra el contract mock.
+  - **iOS:** NOT VERIFIED (pasos en `DECISIONS.md` y `rendimiento-movil.md`).
+  - **Android:** NOT VERIFIED.
+  - **Backend real:** NOT VERIFIED. Solo hay curl de latencia contra `api-dev`, sin sesión.
+
+Comandos ejecutados y resultados: los de «Evidencia de regresión», con su código de salida. La CI de la cabeza está en el comentario «CORREGIDO».
+
+Bloqueos y verificación pendiente:
+- **iPhone (build TestFlight de esta rama):** los 6 pasos de `docs/progress/rendimiento-movil.md`, y la guarda nativa según `DECISIONS.md`. En Contenido, tocar Inicio con el título cambiado debe mostrar la alerta con «Seguir editando» y «Salir sin guardar». En Personalizar, la alerta dice «Salir».
+- **Android:** el mismo recorrido y el botón atrás del sistema.
+- **Backend real:** el recorrido contra TEST con sesión.
+- **Puerta visual de macOS:** `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --trace off`.
+- **gitleaks:** `gitleaks version && gitleaks git --config .gitleaks.toml --log-opts="8a235e43..HEAD" --redact .`.
+- **Límite conocido:** un salto de varias entradas con el menú del botón atrás vuelve una sola entrada hacia adelante (`DECISIONS.md`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01PRq4RkHeMP9s4WXVH83Cmi
+https://claude.ai/code/session_01PRq4RitZm5WuNFdXPE6rPY
