@@ -93,7 +93,7 @@ function createStack(first: string) {
   const focusedKey = (): string => state.routes[state.index]!.key;
   const navigationOf = (key: string) => {
     let navigation = navigations.get(key);
-    if (!navigation) { navigation = Object.assign(createTestNavigation(key === focusedKey()), { getState: () => state, dispatch: (action: Action) => apply(action) }); navigations.set(key, navigation); }
+    if (!navigation) { navigation = Object.assign(createTestNavigation(key === focusedKey(), key), { getState: () => state, dispatch: (action: Action) => apply(action) }); navigations.set(key, navigation); }
     return navigation;
   };
   /** Every action the router applied (or a `beforeRemove` listener stopped), in order. */
@@ -200,16 +200,19 @@ describe("pila del anfitrión: cambiar de celebración o de filtro monta una pan
     await waitFor(() => expect(inputValue("field-title")).toBe("Boda de Ana"));
     const aKey = stack.routes()[0]!.key;
     fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Boda de Ana EDITADA" } });
-    // The person keeps editing: nothing changes, the draft stays.
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    // The app's own dialog asks (never the browser's): «Seguir editando» changes nothing, the draft stays.
+    const confirm = vi.spyOn(window, "confirm");
     await switchTo("c-b");
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(confirm.mock.calls[0]![0]).toContain("cambios sin guardar");
+    const dialog = await screen.findByRole("alert");
+    expect(within(dialog).getByText("Hay cambios sin guardar")).toBeTruthy();
+    fireEvent.click(within(dialog).getByText("Seguir editando"));
+    await waitFor(() => expect(screen.queryByTestId("leave-guard-stay")).toBeNull());
     expect(stack.routes()[0]!.key).toBe(aKey);
     expect(inputValue("field-title")).toBe("Boda de Ana EDITADA");
-    // The person leaves without saving: a NEW instance of B, with B's title (B is cached and has the same version).
-    confirm.mockReturnValue(true);
+    // «Salir sin guardar»: a NEW instance of B, with B's title (B is cached and has the same version).
     await switchTo("c-b");
+    fireEvent.click(await screen.findByTestId("leave-guard-leave"));
+    expect(confirm).not.toHaveBeenCalled();
     await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
     expect(stack.routes()).toHaveLength(1);
     expect(stack.routes()[0]!.key).not.toBe(aKey);
@@ -241,16 +244,49 @@ describe("pila del anfitrión: cambiar de celebración o de filtro monta una pan
     await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
     act(() => shell.navigate("/invitados/nuevo?c=c-a"));
     fireEvent.change(await screen.findByTestId("guest-name"), { target: { value: "Luz Mamani" } });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     act(() => shell.navigate(destination(shell, "home")));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(await screen.findByTestId("leave-guard-stay"));
+    await waitFor(() => expect(screen.queryByTestId("leave-guard-stay")).toBeNull());
     expect(stack.routes().map((route) => route.path)).toEqual(["/inicio", "/invitados/nuevo"]);
     expect(inputValue("guest-name")).toBe("Luz Mamani");
     // Emptied, the form closes freely.
     fireEvent.change(screen.getByTestId("guest-name"), { target: { value: "" } });
     act(() => shell.navigate(destination(shell, "home")));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("leave-guard-stay")).toBeNull();
     expect(stack.routes().map((route) => route.path)).toEqual(["/inicio"]);
+  });
+
+  it("Nuevo invitado: «Salir sin guardar» cierra el formulario y lleva a Inicio con la acción que se detuvo", async () => {
+    const { stack, shell } = render("/inicio?c=c-a");
+    await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
+    act(() => shell.navigate("/invitados/nuevo?c=c-a"));
+    fireEvent.change(await screen.findByTestId("guest-name"), { target: { value: "Luz Mamani" } });
+    act(() => shell.navigate(destination(shell, "home")));
+    fireEvent.click(await screen.findByTestId("leave-guard-leave"));
+    await waitFor(() => expect(stack.routes().map((route) => route.path)).toEqual(["/inicio"]));
+    expect(stack.log.filter((entry) => entry.action.type === "POP").map((entry) => entry.applied)).toEqual([false, true]);
+  });
+
+  it("atrás del navegador con cambios: la dirección vuelve a la del formulario mientras pregunta; la barra no toca la dirección", async () => {
+    const forward = vi.spyOn(window.history, "forward").mockImplementation(() => undefined);
+    const { stack, shell } = render("/inicio?c=c-a");
+    await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
+    act(() => shell.navigate("/invitados/nuevo?c=c-a"));
+    window.history.pushState(null, "", "/invitados/nuevo?c=c-a");
+    fireEvent.change(await screen.findByTestId("guest-name"), { target: { value: "Luz Mamani" } });
+    // The bar: the address is still the form's, nothing to restore.
+    act(() => shell.navigate(destination(shell, "home")));
+    fireEvent.click(await screen.findByTestId("leave-guard-stay"));
+    await waitFor(() => expect(screen.queryByTestId("leave-guard-stay")).toBeNull());
+    expect(forward).not.toHaveBeenCalled();
+    // The browser's back: the address is already Inicio's when the form is asked; the guard steps forward to the form's entry.
+    window.history.replaceState(null, "", "/inicio?c=c-a");
+    act(() => shell.navigate(destination(shell, "home")));
+    expect(forward).toHaveBeenCalledTimes(1);
+    fireEvent.click(await screen.findByTestId("leave-guard-stay"));
+    expect(stack.routes().map((route) => route.path)).toEqual(["/inicio", "/invitados/nuevo"]);
+    expect(inputValue("guest-name")).toBe("Luz Mamani");
+    window.history.replaceState(null, "", "/");
   });
 });
 

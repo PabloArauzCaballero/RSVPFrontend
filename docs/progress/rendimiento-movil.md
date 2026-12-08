@@ -104,7 +104,7 @@ Cómo se lee la tabla:
 | `useStackNavigate` y la función pura `stackNavigation(state, href)`: `POP` hasta la copia abierta si muestra **exactamente** los parámetros del enlace; `RESET` (una sola acción: las rutas de debajo y una ruta nueva, sin clave, que el router crea) si tiene otros; `push` si no está. Nunca `SET_PARAMS`. `routeSearchParams` separa los parámetros de búsqueda de los del camino (`[id]`). No usa `dangerouslySingular` (reordena rutas; su propio código advierte que puede congelar React Native Screens) | `apps/universal/src/platform/stack-navigation.ts` (nuevo) |
 | `useHostRoute().onNavigate` (anfitrión y admin) usa `useStackNavigate`; conserva `arrival`/`onChooseCelebration` de FE #319 | `apps/universal/src/platform/route.ts` (conflicto del merge resuelto con los dos lados) |
 | El marco del portal de proveedor y su Perfil usan `useStackNavigate` | `apps/universal/src/provider/frame.tsx`, `apps/universal/src/provider/account-screen.tsx` |
-| Borradores: `useLeaveGuard` también en web (confirmación del navegador) y `useUnsavedChangesGuard(dirty)`, usado por `useSaveHeader` (Contenido, Traducciones, Idiomas), Configuración y Nuevo invitado; textos `host.editor.leave*`/`stay` en es-BO y en-US | `apps/universal/src/host/leave-guard.tsx`, `save-bar.tsx`, `settings-screen.tsx`, `guests/guest-form-screen.tsx`, `packages/i18n/locales/{es-BO,en-US}/host.ts` |
+| Borradores: `useLeaveGuard` también en web (el `ConfirmDialog` de la app vía `LeaveGuardProvider`; tras el atrás del navegador la dirección vuelve a la del formulario) y `useUnsavedChangesGuard(dirty)`, usado por `useSaveHeader` (Contenido, Traducciones, Idiomas), Configuración y Nuevo invitado; textos `host.editor.leave*`/`stay` en es-BO y en-US | `apps/universal/src/host/leave-guard.tsx`, `platform/providers.tsx`, `save-bar.tsx`, `settings-screen.tsx`, `guests/guest-form-screen.tsx`, `packages/i18n/locales/{es-BO,en-US}/host.ts` |
 | `useGuestList` conserva los datos anteriores solo dentro de la misma celebración (`sameCelebrationQuery`) | `packages/query-hooks/src/guest/index.ts` |
 | Medición: pantallas montadas por paso, barra actual, cinco vueltas y vuelta del fondo después de las vueltas | `apps/universal/scripts/perf/measure-host.mjs` |
 | Pruebas | `apps/universal/test/stack-navigation.test.tsx`, `test/pila-celebraciones.test.tsx` (nueva), `packages/query-hooks/test/guest-list-placeholder.test.ts` (nueva); el stub de `expo-router` emite `beforeRemove` y `@react-navigation/routers` queda como dependencia de desarrollo para usar el `StackRouter` real en las pruebas |
@@ -123,7 +123,7 @@ No cambian colores, tokens, barra ni pantallas; el único texto nuevo es el avis
 ## Pruebas que habrían detectado los problemas
 
 - `apps/universal/test/stack-navigation.test.tsx` (9): el estado lo calcula el `StackRouter` real de React Navigation 7. Presupuesto (25 toques → como máximo 5 rutas, nunca dos copias); volver con los mismos parámetros = `POP` y misma clave; otro `?c=` = un solo `RESET` con clave nueva (también la pantalla al frente); filtro viejo (`categoria`) descartado; parámetros de camino conservados; fuera de un navegador, `push`.
-- `apps/universal/test/pila-celebraciones.test.tsx` (6): rutas reales del anfitrión dentro de un `Stack` con el `StackRouter` real y `beforeRemove`. A y B con **la misma versión** y B **en caché**: Configuración (moneda de B, instancia nueva), Contenido (el título escrito en A no aparece bajo B; «Seguir editando» lo conserva) e Invitados (la lista de A **no** aparece mientras llega la de B). CA-3 en los dos órdenes (Regalos → Mi invitación y al revés): volver a llegar por la barra cierra la copia de A y pregunta con B marcada y primera. Nuevo invitado: tocar Inicio con lo escrito pregunta; vacío, no.
+- `apps/universal/test/pila-celebraciones.test.tsx` (8): rutas reales del anfitrión dentro de un `Stack` con el `StackRouter` real y `beforeRemove`. A y B con **la misma versión** y B **en caché**: Configuración (moneda de B, instancia nueva), Contenido (el título escrito en A no aparece bajo B; «Seguir editando» lo conserva) e Invitados (la lista de A **no** aparece mientras llega la de B). CA-3 en los dos órdenes (Regalos → Mi invitación y al revés): volver a llegar por la barra cierra la copia de A y pregunta con B marcada y primera. Nuevo invitado: tocar Inicio con lo escrito abre el diálogo de la app (nunca `window.confirm`) y «Seguir editando» conserva lo escrito; vacío, no pregunta; «Salir sin guardar» repite el `POP` detenido; con la dirección ya movida por el atrás del navegador, la guarda llama a `history.forward()` y con la barra no.
 - `packages/query-hooks/test/guest-list-placeholder.test.ts` (2).
 - **Mutación:** con `stack-navigation.ts` de `77d2148` (`SET_PARAMS`), `pila-celebraciones` da **5 failed | 1 passed (6)**: Configuración, Contenido, Invitados y los dos CA-3. La de Nuevo invitado sigue verde porque prueba la guarda, no la pila.
 
@@ -166,3 +166,18 @@ Hace falta un build de TestFlight con esta rama (perfil `testflight`). Con el bu
 ## Comandos
 
 Ver el cuerpo del PR (`PR-BODY.md`) para las salidas: `yarn install`, `yarn lint:code`, `yarn harness:validate`, `yarn turbo run typecheck lint`, `yarn workspace @rsvp/universal test`, `expo export` web e iOS, `measure-host.mjs` ×3 antes y después, `curl` de red y `gitleaks`.
+
+## Salir sin guardar en web (veredicto de 81ac9cc)
+
+`e2e/salir-sin-guardar.spec.ts`, Chromium real 390×844, claro y oscuro, contra el contract mock, con un nombre inventado escrito en Nuevo invitado (Inicio → Invitados → Agregar invitado). Cualquier diálogo del navegador hace fallar la prueba.
+
+```
+STATES_PORT=41831 MOCK_PORT=41832 SITE_PORT=41833 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+  STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off
+  4 passed (40.2s)
+```
+
+- **(a) Inicio en la barra:** aparece «Hay cambios sin guardar» con «Salir sin guardar» y «Seguir editando»; axe sin críticos ni serios. «Seguir editando»: misma dirección y el nombre sigue escrito. «Salir sin guardar»: `/inicio?c=…` y el formulario ya no está montado.
+- **(b) Atrás del navegador:** mientras pregunta, la dirección vuelve a `/invitados/nuevo?c=…`. «Seguir editando»: dirección y pantalla del formulario («Agregar invitado», nombre escrito). Otra vez atrás y «Salir sin guardar»: `/invitados?c=…` con «Quién viene».
+- **Reversión:** sin la llamada a `history.forward()`, (b) claro falla: `Expected …/invitados/nuevo?c=… Received …/invitados?c=…` (dirección de Invitados con el formulario en pantalla).
+- Capturas: `docs/progress/evidence/rendimiento-movil/salir-{1-dialogo-barra,2-dialogo-atras,3-se-queda-en-el-formulario}-{claro,oscuro}.png`.

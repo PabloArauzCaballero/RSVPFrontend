@@ -53,7 +53,8 @@ export function routeSearchParams(route: Pick<StackRoute, "name" | "params">): P
   return Object.fromEntries(Object.entries((route.params ?? {}) as Record<string, unknown>).flatMap(([key, value]) => (pathNames.has(key) || value === undefined ? [] : [[key, Array.isArray(value) ? value.map(String).join(",") : String(value)]])));
 }
 
-const pathOf = (href: string): string => {
+/** The path of an href or an address, decoded and without a trailing slash: what `stackRoutePath` gives for the same screen. */
+export const pathOf = (href: string): string => {
   const path = href.split(/[?#]/)[0] ?? "/";
   const trimmed = path.length > 1 ? path.replace(/\/+$/, "") : path;
   return trimmed.split("/").map((segment) => { try { return decodeURIComponent(segment); } catch { return segment; } }).join("/");

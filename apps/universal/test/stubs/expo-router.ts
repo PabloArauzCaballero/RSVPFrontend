@@ -27,7 +27,7 @@ export type Href = string;
 
 type FocusEvent = "focus" | "blur";
 /** What a `beforeRemove` listener receives: the action that would close the route, and the way to stop it. */
-export interface BeforeRemoveEvent { readonly data: { readonly action: object }; preventDefault(): void }
+export interface BeforeRemoveEvent { readonly target?: string; readonly data: { readonly action: object }; preventDefault(): void }
 /** One route's navigation as the navigator hands it out: the same object for the life of the route, with real focus and blur events. */
 export interface TestNavigation {
   isFocused(): boolean;
@@ -38,7 +38,8 @@ export interface TestNavigation {
   /** The navigator is about to close this route with `action`, as React Navigation asks first: `false` when a listener stopped it. */
   emitBeforeRemove(action: object): boolean;
 }
-export function createTestNavigation(initiallyFocused = true): TestNavigation {
+/** `key`: the route this navigation belongs to, sent as the `target` of its `beforeRemove` event, as React Navigation does. */
+export function createTestNavigation(initiallyFocused = true, key?: string): TestNavigation {
   let focused = initiallyFocused;
   const listeners: Record<FocusEvent, Set<() => void>> = { focus: new Set(), blur: new Set() };
   const removeListeners = new Set<(event: BeforeRemoveEvent) => void>();
@@ -52,7 +53,7 @@ export function createTestNavigation(initiallyFocused = true): TestNavigation {
     setFocused: (next) => { if (next === focused) return; focused = next; listeners[next ? "focus" : "blur"].forEach((listener) => listener()); },
     emitBeforeRemove: (action) => {
       let prevented = false;
-      removeListeners.forEach((listener) => listener({ data: { action }, preventDefault: () => { prevented = true; } }));
+      removeListeners.forEach((listener) => listener({ ...(key ? { target: key } : {}), data: { action }, preventDefault: () => { prevented = true; } }));
       return !prevented;
     }
   };
