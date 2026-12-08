@@ -127,21 +127,21 @@ No cambian colores, tokens, barra ni pantallas; el único texto nuevo es el avis
 - `packages/query-hooks/test/guest-list-placeholder.test.ts` (2).
 - **Mutación:** con `stack-navigation.ts` de `77d2148` (`SET_PARAMS`), `pila-celebraciones` da **5 failed | 1 passed (6)**: Configuración, Contenido, Invitados y los dos CA-3. La de Nuevo invitado sigue verde porque prueba la guarda, no la pila.
 
-## Recorrido en Chromium real (navegación con dos celebraciones)
+## Recorrido en Chromium real (navegación con dos celebraciones, cabeza nueva)
 
-`e2e/celebracion-activa.spec.ts` (de FE #317) elige una celebración en el lugar, la cambia desde el encabezado y se mueve por la barra comprobando que nunca se mezclan. También revisa el teclado del selector y corre axe sin hallazgos críticos ni serios. Se corrió sin cambios sobre este arreglo, contra el contract mock, a 390×844 en claro y en oscuro:
+`e2e/celebracion-activa.spec.ts` (de FE #317, ampliado en FE #319 con CA-3) elige una celebración en el lugar, la cambia desde el encabezado, vuelve a llegar a Regalos y a Mi invitación por la barra (y comprueba que preguntan de nuevo) y se mueve por la barra comprobando que nunca se mezclan. También revisa el teclado del selector y corre axe sin hallazgos críticos ni serios. Se corrió sin cambios sobre la cabeza nueva, contra el contract mock, a 390×844 en claro y en oscuro:
 
 ```
 STATES_PORT=41810 MOCK_PORT=41811 SITE_PORT=41812 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
   npx playwright test -c playwright.celebracion.config.ts --trace off
-  ✓ 390×844 claro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (18.9s)
-  ✓ 390×844 claro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (1.7s)
-  ✓ 390×844 oscuro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (5.5s)
-  ✓ 390×844 oscuro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (2.1s)
-  4 passed (32.0s) — exit 0
+  ✓ 390×844 claro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (26.8s)
+  ✓ 390×844 claro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (2.0s)
+  ✓ 390×844 oscuro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (9.9s)
+  ✓ 390×844 oscuro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (2.0s)
+  4 passed (44.9s) — exit 0
 ```
 
-Capturas: `evidence/rendimiento-movil/navegacion-2-regalos-de-B-claro.png` y `navegacion-4-mi-invitacion-de-A-oscuro.png`, iguales en aspecto a las de FE #317.
+Capturas de esta cabeza (`evidence/rendimiento-movil/`): `navegacion-4-regalos-pregunta-primero-claro.png` (Regalos vuelve a preguntar al llegar por la barra), `navegacion-5-regalos-de-B-barra-claro.png`, `navegacion-6-mi-invitacion-pregunta-oscuro.png` (Mi invitación pregunta, con «La que estabas viendo» primera) y `navegacion-7-mi-invitacion-de-B-oscuro.png`. Las capturas de `77d2148` se quitaron.
 
 ## NOT VERIFIED: pasos para Pablo en el iPhone
 
