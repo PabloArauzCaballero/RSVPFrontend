@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
 import { useScreenActive } from "../screen-activity.js";
@@ -86,9 +86,18 @@ export interface GuestListFilters { readonly status?: "PENDING" | "CONFIRMED" | 
 
 const PROJECTION_REFRESH_MS = 2_000;
 
+/**
+ * While the next page or filter of the SAME celebration loads, the list keeps showing the previous one (`keepPreviousData`), so it
+ * does not flash empty. Never across celebrations: the previous data of another celebration is not a placeholder, it is another
+ * host's guests under this one's header (rendimiento móvil, M50).
+ */
+export function sameCelebrationQuery(celebrationId: string, previousQuery: { readonly queryKey: readonly unknown[] } | undefined): boolean {
+  return previousQuery?.queryKey[1] === celebrationId;
+}
+
 export function useGuestList(client: ApiClient, celebrationId: string, filters: GuestListFilters = {}) {
   const active = useScreenActive();
-  return useQuery({ subscribed: active, queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: keepPreviousData, ...cachePolicy.guest,
+  return useQuery({ subscribed: active, queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: (previous, previousQuery) => (sameCelebrationQuery(celebrationId, previousQuery) ? previous : undefined), ...cachePolicy.guest,
     refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : false,
     refetchIntervalInBackground: false });
 }

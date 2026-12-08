@@ -1,6 +1,7 @@
 import { useCallback } from "react";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRouteCelebration, type RouteArrival } from "../host/active-celebration";
+import { useStackNavigate } from "./stack-navigation";
 
 /**
  * Route glue: the celebration of this route, and navigation as a plain callback for the screens.
@@ -21,6 +22,9 @@ export function useHostRoute({ arrival = "active" }: {
   const first = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value);
   const writeAddress = useCallback((celebrationId: string) => { router.setParams({ c: celebrationId }); }, [router]);
   const { celebrationId, resolving, choose } = useRouteCelebration(first(params["c"]) || undefined, writeAddress, arrival);
-  // Expo Router accepts any app path as an Href string; paths come from HOST_ROUTES and ADMIN_ROUTES.
-  return { celebrationId, resolving, onNavigate: (href) => router.push(href as Href), onChooseCelebration: choose, params: Object.fromEntries(Object.entries(params).map(([key, value]) => [key, first(value)])) };
+  // Paths come from HOST_ROUTES and ADMIN_ROUTES. A screen already open in the stack is brought back only when it shows exactly what
+  // the href asks for; otherwise a new instance replaces it (stack-navigation.ts). A destination that asks first («Regalos», «Mi
+  // invitación») is reached without `?c=`, so an open copy that already has one is replaced and asks again (CA-3).
+  const onNavigate = useStackNavigate();
+  return { celebrationId, resolving, onNavigate, onChooseCelebration: choose, params: Object.fromEntries(Object.entries(params).map(([key, value]) => [key, first(value)])) };
 }

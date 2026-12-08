@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type PropsWithChildren, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode, type Ref } from "react";
 import { Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type KeyboardTypeOptions, type TextInput, type TextInputProps } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
@@ -311,23 +311,33 @@ export function Loading({ kind = "list" }: { readonly kind?: LoadingKind }): Rea
   return <LoadingContent kind={kind} />;
 }
 
-/** `busy` shows the confirm button as loading and refuses a second confirm, Cancel and Escape until the request ends. */
-export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, danger, busy = false, still = false, confirmTestID, cancelTestID, onConfirm, onCancel, onDismiss, children }: PropsWithChildren<{ readonly visible: boolean; readonly title: string; readonly body: string; readonly confirmLabel: string; /** When «Cancelar» would be ambiguous (the action itself cancels something), name the way back. */ readonly cancelLabel?: string; readonly danger?: boolean; readonly busy?: boolean; /** No opening motion on any platform (the table of events: decision 7, nothing moves on the phone). */ readonly still?: boolean; readonly confirmTestID?: string; readonly cancelTestID?: string; readonly onConfirm: () => void; readonly onCancel: () => void; readonly onDismiss?: () => void }>): ReactNode {
+/**
+ * `busy` shows the confirm button as loading and refuses a second confirm, Cancel and Escape until the request ends.
+ * On the web, Escape is Cancel from inside the dialog itself: react-native-web's Modal only hears Escape (and only traps the focus) once it
+ * calls itself active, one render after the dialog is already on screen. `focusCancel` puts the focus on the safe button as it opens
+ * (a dialog asked for by something else than a button of the screen, such as leaving with unsaved edits); closing gives it back to where it was.
+ */
+export function ConfirmDialog({ visible, title, body, confirmLabel, cancelLabel, danger, busy = false, still = false, confirmTestID, cancelTestID, focusCancel = false, onConfirm, onCancel, onDismiss, children }: PropsWithChildren<{ readonly visible: boolean; readonly title: string; readonly body: string; readonly confirmLabel: string; /** When «Cancelar» would be ambiguous (the action itself cancels something), name the way back. */ readonly cancelLabel?: string; readonly danger?: boolean; readonly busy?: boolean; /** No opening motion on any platform (the table of events: decision 7, nothing moves on the phone). */ readonly still?: boolean; readonly confirmTestID?: string; readonly cancelTestID?: string; /** Web: the focus goes to Cancel when the dialog opens. */ readonly focusCancel?: boolean; readonly onConfirm: () => void; readonly onCancel: () => void; readonly onDismiss?: () => void }>): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const cancelButton = useRef<View>(null);
+  useEffect(() => { if (visible && focusCancel && Platform.OS === "web") cancelButton.current?.focus(); }, [visible, focusCancel]);
+  // react-native-web forwards onKeyUp to the DOM node but the View types do not declare it, hence the `as object` cast. Stopping the
+  // event keeps the Modal's own Escape listener (on the document) from cancelling a second time.
+  const escape = Platform.OS === "web" ? ({ onKeyUp: (event: { readonly key: string; stopPropagation: () => void }) => { if (event.key !== "Escape") return; event.stopPropagation(); if (!busy) onCancel(); } } as object) : {};
   return (
     <Modal visible={visible} accessibilityLabel={title} transparent animationType={still ? "none" : overlayAnimation("fade")} onDismiss={onDismiss} onRequestClose={busy ? () => undefined : onCancel}>
       {/* A dialog with a field (duplicate, unpublish with a reason, a code): the keyboard shrinks the room and the dialog scrolls in what is left,
           so its buttons are never under the keyboard (V38). iOS pads the bottom; Android resizes the window, so it lowers the height. */}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.overlay, { padding: 0 }]}>
         <ScrollView testID="confirm-dialog-scroll" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing[4] }} keyboardShouldPersistTaps="handled">
-        <OverlayEnter from="none"><View accessibilityViewIsModal accessibilityRole="alert" style={styles.dialog}>
+        <OverlayEnter from="none"><View accessibilityViewIsModal accessibilityRole="alert" style={styles.dialog} {...escape}>
           <Text accessibilityRole="header" style={styles.subtitle}>{title}</Text>
           <Text style={styles.body}>{body}</Text>
           {children}
           <View style={styles.row}>
             <ActionButton label={confirmLabel} variant={danger ? "danger" : "primary"} busy={busy} onPress={onConfirm} {...(confirmTestID ? { testID: confirmTestID } : {})} />
-            <ActionButton icon="close" label={cancelLabel ?? t("host.common.cancel")} variant="secondary" disabled={busy} onPress={onCancel} {...(cancelTestID ? { testID: cancelTestID } : {})} />
+            <ActionButton icon="close" label={cancelLabel ?? t("host.common.cancel")} variant="secondary" disabled={busy} onPress={onCancel} buttonRef={cancelButton} {...(cancelTestID ? { testID: cancelTestID } : {})} />
           </View>
         </View></OverlayEnter>
         </ScrollView>

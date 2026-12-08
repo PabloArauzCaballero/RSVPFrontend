@@ -14,9 +14,10 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { baseHandlers, fakeClient, HttpFailure, renderApp, TEMPLATES, type Call, type Handler } from "./support";
 import { resetWebViews, webViews } from "./stubs/react-native-webview";
 import { previewSeenBy } from "./preview-frame";
+import type * as LeaveGuard from "../src/host/leave-guard";
 
 // The stack navigator does not exist in jsdom; the guard is the same one the web view editor had (its intent is tested there).
-vi.mock("../src/host/leave-guard", () => ({ useLeaveGuard: vi.fn() }));
+vi.mock("../src/host/leave-guard", async (importOriginal) => ({ ...(await importOriginal<typeof LeaveGuard>()), useLeaveGuard: vi.fn() }));
 
 afterEach(() => { cleanup(); resetWebViews(); vi.restoreAllMocks(); vi.useRealTimers(); });
 

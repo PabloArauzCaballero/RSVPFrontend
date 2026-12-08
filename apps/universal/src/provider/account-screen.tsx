@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useRouter, type Href } from "expo-router";
 import { isOrganizer } from "@rsvp/auth";
 import { AccountDeleteScreen, AccountDetailsScreen, AccountDevicesScreen, AccountPasswordScreen } from "../account/profile/account-screens";
 import { accountRoutes, type AccountArea } from "../account/profile/area";
@@ -7,6 +6,7 @@ import { AccountProfileScreen } from "../account/profile/profile-screen";
 import { SettingsGroup, SettingsRow } from "../account/profile/rows";
 import { HOST_ROUTES } from "../host/routes";
 import { useClaims, useT } from "../platform/providers";
+import { useStackNavigate } from "../platform/stack-navigation";
 import { CLIENT_EVENTS_ROUTE, PORTAL_ROUTES, portalNav } from "./routes";
 
 /**
@@ -18,13 +18,13 @@ import { CLIENT_EVENTS_ROUTE, PORTAL_ROUTES, portalNav } from "./routes";
 
 function useProviderArea(): { readonly area: AccountArea; readonly organizer: boolean; readonly go: (href: string) => void } {
   const t = useT();
-  const router = useRouter();
+  const go = useStackNavigate();
   const { roles } = useClaims();
   const organizer = isOrganizer(roles);
   // What deleting removes for a provider (provider-catalog `account-erasure.ts`): its business leaves the directory, its offers are
   // unpublished and its public profile, photos and documents are erased; an organizer also loses the celebrations it owns.
   const copy = { detailsIntro: "portal.account.detailsIntro", deleteIntro: organizer ? "portal.account.deleteIntroOrganizer" : "portal.account.deleteIntro" };
-  return { area: { nav: portalNav(t, { organizer }), current: "account", routes: accountRoutes(PORTAL_ROUTES.account), copy }, organizer, go: (href) => router.push(href as Href) };
+  return { area: { nav: portalNav(t, { organizer }), current: "account", routes: accountRoutes(PORTAL_ROUTES.account), copy }, organizer, go };
 }
 
 export function ProviderProfileScreen(): ReactNode {

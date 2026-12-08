@@ -7,6 +7,7 @@ import { hostGuestsApi, useGuestDefaults, useGuestGroups, useGuestList, useRegis
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
+import { useUnsavedChangesGuard } from "../leave-guard";
 import { ActionButton, Celebrate, ConfirmDialog, Field, FilterSelect, ScreenActions, useStyles, SuccessNote } from "../ui";
 import { FailureNotice, formErrors, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
@@ -41,6 +42,8 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
     applied.current = true;
     setDraft((current) => (current.allowedCompanions === "0" ? { ...current, allowedCompanions: String(defaultCompanions) } : current));
   }, [defaultCompanions]);
+  // Closing the form with something typed and not saved asks first (the default companions alone are not the host's typing).
+  useUnsavedChangesGuard(draft.name.trim() !== "" || draft.email.trim() !== "" || draft.phone.trim() !== "");
   const parsed = guestSchema.safeParse({ ...draft, ...(group ? { groupId: group } : {}) });
   const errors = parsed.success ? {} : formErrors(parsed.error.issues, t);
   const shown = (field: string): string | undefined => (touched[field] ? errors[field] : undefined);
