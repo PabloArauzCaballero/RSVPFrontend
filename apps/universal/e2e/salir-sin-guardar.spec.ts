@@ -55,11 +55,14 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(dialog(page)).toHaveCount(0);
       expect(page.url()).toBe(form);
       await expect(visible(page, "guest-name")).toHaveValue(NAME);
-      // Escape is «Seguir editando» too (the dialog's onRequestClose): nothing is lost from the keyboard.
+      // From the keyboard: the dialog opens with the focus on «Seguir editando», Escape is «Seguir editando» too, and closing gives the
+      // focus back to the link that asked to leave. Nothing is lost.
       await bar(page, "Inicio").click();
       await expect(dialog(page)).toBeVisible();
+      await expect(dialog(page).getByRole("button", { name: "Seguir editando" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(dialog(page)).toHaveCount(0);
+      await expect(bar(page, "Inicio")).toBeFocused();
       expect(page.url()).toBe(form);
       await expect(visible(page, "guest-name")).toHaveValue(NAME);
       await bar(page, "Inicio").click();

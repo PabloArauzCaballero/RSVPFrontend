@@ -21,7 +21,8 @@ const LeaveGuardContext = createContext<AskToLeave | null>(null);
 
 /**
  * The one «Hay cambios sin guardar» dialog of the web app: the app's own `ConfirmDialog` with «Salir sin guardar» and «Seguir editando»,
- * the same dialog Traducciones asks with (`translation-editor.tsx`). It lives with the app's providers, so a screen that is closing can
+ * the same dialog Traducciones asks with (`translation-editor.tsx`). It opens with the focus on «Seguir editando», so Escape keeps
+ * what was typed, and closing gives the focus back to the control that asked to leave. It lives with the app's providers, so a screen that is closing can
  * still ask through it. Native asks with the system alert instead (`useLeaveGuard`).
  */
 export function LeaveGuardProvider({ children }: PropsWithChildren): ReactNode {
@@ -31,7 +32,7 @@ export function LeaveGuardProvider({ children }: PropsWithChildren): ReactNode {
     <LeaveGuardContext.Provider value={ask}>
       {children}
       <ConfirmDialog visible={asking !== null} still danger title={asking?.text.title ?? ""} body={asking?.text.body ?? ""} confirmLabel={asking?.text.leave ?? ""} cancelLabel={asking?.text.stay ?? ""}
-        confirmTestID="leave-guard-leave" cancelTestID="leave-guard-stay" onCancel={() => setAsking(null)} onConfirm={() => { const leave = asking?.leave; setAsking(null); leave?.(); }} />
+        confirmTestID="leave-guard-leave" cancelTestID="leave-guard-stay" focusCancel onCancel={() => setAsking(null)} onConfirm={() => { const leave = asking?.leave; setAsking(null); leave?.(); }} />
     </LeaveGuardContext.Provider>
   );
 }

@@ -38,14 +38,14 @@ En `77d2148` la vuelta 5 costaba 593 ms. La diferencia es el precio correcto de 
 
 | Plataforma | Qué aparece | Botones |
 |---|---|---|
-| Web (barra, enlaces, cambiar de celebración) | `ConfirmDialog` de la app: «Hay cambios sin guardar» / «Si sales ahora, se pierde lo que escribiste. ¿Salir igual?» | «Salir sin guardar» (rojo) y «Seguir editando». Escape equivale a «Seguir editando» |
+| Web (barra, enlaces, cambiar de celebración) | `ConfirmDialog` de la app: «Hay cambios sin guardar» / «Si sales ahora, se pierde lo que escribiste. ¿Salir igual?» | «Salir sin guardar» (rojo) y «Seguir editando». Abre con el foco en «Seguir editando»; Escape equivale a «Seguir editando» y el foco vuelve al enlace que se tocó |
 | Web (botón atrás del navegador) | El mismo diálogo; mientras pregunta, la dirección vuelve a la del formulario | «Seguir editando»: dirección y pantalla del formulario. «Salir sin guardar»: la pantalla y la dirección anteriores |
 | iOS / Android | Alerta del sistema con los mismos textos | «Seguir editando» (cancelar) y «Salir sin guardar» (destructivo). El editor de diseño nativo conserva los suyos: «Seguir editando» y «Salir» |
 | en-US | «You have unsaved changes» | «Leave without saving» / «Keep editing» |
 
 **Revisión Impeccable y UI/UX Pro Max** (leí `.agents/skills/impeccable/SKILL.md` y `ui-ux-pro-max/SKILL.md`; no usé el launcher):
 - **Consistencia:** no hay un componente nuevo. Se reutiliza el `ConfirmDialog` de la app con la misma variante que Traducciones, así que la identidad no cambia.
-- **Accesibilidad:** el diálogo es un `Modal` con `accessibilityViewIsModal`, rol `alert` y título como encabezado. Escape lo cierra y equivale a «Seguir editando». axe no da hallazgos críticos ni serios con el diálogo abierto, en claro y en oscuro.
+- **Accesibilidad:** el diálogo es un `Modal` con `accessibilityViewIsModal`, rol `alert` y título como encabezado. Abre con el foco en «Seguir editando» (botón seguro); el propio diálogo atiende Escape, que equivale a «Seguir editando», y al cerrar el foco vuelve al control que lo abrió (la e2e lo comprueba con `toBeFocused`). axe no da hallazgos críticos ni serios con el diálogo abierto, en claro y en oscuro.
 - **Toque:** los botones usan `ActionButton`, con el área táctil de la app.
 - **Textos:** verbos explícitos («Salir sin guardar» / «Seguir editando»), no «Aceptar»/«Cancelar». La acción destructiva lleva color de peligro y además icono y texto, así que el color no es la única señal.
 - **Navegación (prioridad 9, «Predictable back»):** el atrás del navegador ya no deja la dirección de una pantalla con la vista de otra.
@@ -90,9 +90,11 @@ $ cd packages/i18n && npx vitest run
  Test Files  12 passed (12)    Tests  89 passed (89)                               → exit 0
 $ cd apps/universal && npx vitest run test/pila-celebraciones.test.tsx test/stack-navigation.test.tsx test/native-design-editor.test.tsx
   47 passed (pila 8, nuevas: «Salir sin guardar» repite el POP detenido; atrás del navegador → history.forward(), barra → no)
-$ STATES_PORT=41831 MOCK_PORT=41832 SITE_PORT=41833 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
-    STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off
-  4 passed (42.0s): (a) barra y (b) atrás del navegador, 390×844 claro y oscuro; axe sin críticos ni serios; Escape = «Seguir editando»; ningún diálogo del navegador → exit 0
+$ STATES_PORT=41941 MOCK_PORT=41942 SITE_PORT=41943 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+    STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off --repeat-each 3
+  12 passed (1.1m): (a) barra y (b) atrás del navegador, 390×844 claro y oscuro, 3 veces cada una; axe sin críticos ni serios; el diálogo abre con
+  el foco en «Seguir editando», Escape lo cierra conservando lo escrito y la dirección, y el foco vuelve al enlace «Inicio»; ningún diálogo del navegador → exit 0
+  sin la corrección (código de b6e7a9c, e2e nueva): (a) claro y oscuro ✘  toBeFocused «Seguir editando»: Received: inactive
   reversión (sin history.forward()): (b) claro ✘  Expected …/invitados/nuevo?c=…  Received …/invitados?c=…
 $ STATES_PORT=41850 MOCK_PORT=41851 SITE_PORT=41852 CHROMIUM_PATH=… npx playwright test -c playwright.celebracion.config.ts --trace off
   4 passed (50.4s): CA-3, selector, teclado y axe, 390×844 claro y oscuro (sin regresión con el proveedor nuevo) → exit 0
@@ -108,7 +110,7 @@ Antes de typecheck se borró `apps/universal/.expo/` (ignorado por git). Lo crea
 - [x] Pruebas del área y de los vecinos: `apps/universal`, `packages/query-hooks` e `packages/i18n` completas.
 - [ ] Integración contra servicios reales: no hay backend real con sesión accesible desde aquí, y Docker está prohibido en este carril.
 - [ ] Entorno real: Chromium real (e2e 4 + 4), pero contra el contract mock, no contra el backend real.
-- [x] Casos negativos: sin cambios no pregunta; «Seguir editando» y Escape conservan lo escrito y la dirección; «Salir sin guardar» repite la acción; la barra no mueve la dirección; atrás del navegador sí, y se restaura; cualquier `window.confirm` hace fallar la e2e; reversión probada.
+- [x] Casos negativos: sin cambios no pregunta; «Seguir editando» y Escape conservan lo escrito y la dirección (Escape comprobado en la e2e con el foco dentro del diálogo y de vuelta en el enlace); «Salir sin guardar» repite la acción; la barra no mueve la dirección; atrás del navegador sí, y se restaura; cualquier `window.confirm` hace fallar la e2e; reversión probada.
 - [ ] Frontend: 390×844 claro y oscuro en es-BO, con axe. **No** probé 360/768/1280, en-US en navegador ni la puerta visual de macOS (`ConfirmDialog` no cambió; cambia dónde se usa).
 - [x] No debilité aserciones ni añadí skip/only, ignores sin justificación ni TODO sin issue. Las pruebas de `window.confirm` se reemplazaron por pruebas del diálogo de la app, como pidió el veredicto, y ahora además fallan si se llama a `window.confirm`.
 - [x] Evidencia en `docs/progress/rendimiento-movil.md` y `DECISIONS.md`. No afirmo iPhone, Android ni backend real.
@@ -138,7 +140,7 @@ No hay ficha `FNN` para este carril, porque es un reporte de rendimiento del due
 
 - [x] Apliqué `AGENTS.md`, `$rsvp-frontend-lane` (no hay ficha `FNN`) y `docs/engineering/convenciones.md`.
 - [x] Apliqué `$rsvp-frontend-visual-proof`: cambian la navegación y el diálogo de salida en web. Hay capturas 390×844 en claro y oscuro de la navegación con dos celebraciones y del diálogo, revisadas una por una. La puerta visual completa de macOS queda pendiente (Bloqueos).
-- [x] Recargué el catálogo y apliqué `$rsvp-evidence` y `$rsvp-accessible-states`: axe con el diálogo abierto, Escape, rol `alert` y diálogo modal, y lo escrito se conserva. `$rsvp-motion-design`: el diálogo no se anima (`still`) y la pila nativa sigue con `animation: "none"`.
+- [x] Recargué el catálogo y apliqué `$rsvp-evidence` y `$rsvp-accessible-states`: axe con el diálogo abierto, foco inicial en el botón seguro, Escape y foco de vuelta al enlace (e2e, 12/12), rol `alert` y diálogo modal, y lo escrito se conserva. `$rsvp-motion-design`: el diálogo no se anima (`still`) y la pila nativa sigue con `animation: "none"`.
 - [x] Por REQ:
   - PERF-1: **PASS**.
   - PERF-2: **PASS** en Chromium; **BLOCKED-EXTERNAL** en iPhone.
@@ -165,7 +167,7 @@ Bloqueos y verificación pendiente:
 - **Backend real:** el recorrido contra TEST con sesión.
 - **Puerta visual de macOS:** `CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" yarn workspace @rsvp/universal test:visual --trace off`.
 - **gitleaks:** `gitleaks version && gitleaks git --config .gitleaks.toml --log-opts="8a235e43..HEAD" --redact .`.
-- **Límite conocido:** un salto de varias entradas con el menú del botón atrás vuelve una sola entrada hacia adelante (`DECISIONS.md`).
+- **Límite observado:** con un salto de varias entradas (`history.go(-2)`, como el menú del botón atrás), la dirección y lo escrito se conservan al quedarse; «Salir sin guardar» lleva a la pantalla de abajo (Invitados), no a la entrada elegida (Inicio) (`DECISIONS.md`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

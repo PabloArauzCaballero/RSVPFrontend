@@ -172,12 +172,12 @@ Ver el cuerpo del PR (`PR-BODY.md`) para las salidas: `yarn install`, `yarn lint
 `e2e/salir-sin-guardar.spec.ts`, Chromium real 390×844, claro y oscuro, contra el contract mock, con un nombre inventado escrito en Nuevo invitado (Inicio → Invitados → Agregar invitado). Cualquier diálogo del navegador hace fallar la prueba.
 
 ```
-STATES_PORT=41831 MOCK_PORT=41832 SITE_PORT=41833 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
-  STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off
-  4 passed (40.2s)
+STATES_PORT=41941 MOCK_PORT=41942 SITE_PORT=41943 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+  STATES_EVIDENCE_DIR=../../docs/progress/evidence/rendimiento-movil npx playwright test -c playwright.salir.config.ts --trace off --repeat-each 3
+  12 passed (1.1m)
 ```
 
-- **(a) Inicio en la barra:** aparece «Hay cambios sin guardar» con «Salir sin guardar» y «Seguir editando»; axe sin críticos ni serios. «Seguir editando»: misma dirección y el nombre sigue escrito. «Salir sin guardar»: `/inicio?c=…` y el formulario ya no está montado.
+- **(a) Inicio en la barra:** aparece «Hay cambios sin guardar» con «Salir sin guardar» y «Seguir editando»; axe sin críticos ni serios. «Seguir editando»: misma dirección y el nombre sigue escrito. Teclado (veredicto de `b6e7a9c`): el diálogo abre con el foco en «Seguir editando», Escape lo cierra con lo escrito y la dirección intactos y el foco vuelve al enlace «Inicio»; sin la corrección, el foco se quedaba fuera del diálogo (`toBeFocused` ✘, `Received: inactive`). «Salir sin guardar»: `/inicio?c=…` y el formulario ya no está montado.
 - **(b) Atrás del navegador:** mientras pregunta, la dirección vuelve a `/invitados/nuevo?c=…`. «Seguir editando»: dirección y pantalla del formulario («Agregar invitado», nombre escrito). Otra vez atrás y «Salir sin guardar»: `/invitados?c=…` con «Quién viene».
 - **Reversión:** sin la llamada a `history.forward()`, (b) claro falla: `Expected …/invitados/nuevo?c=… Received …/invitados?c=…` (dirección de Invitados con el formulario en pantalla).
 - Capturas: `docs/progress/evidence/rendimiento-movil/salir-{1-dialogo-barra,2-dialogo-atras,3-se-queda-en-el-formulario}-{claro,oscuro}.png`.
