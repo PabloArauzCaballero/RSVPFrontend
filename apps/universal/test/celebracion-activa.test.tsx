@@ -163,6 +163,17 @@ describe("celebración activa del anfitrión (una sola fuente de verdad)", () =>
     expect(shell.snapshot().nav.find((item) => item.key === "gifts")!.href).toBe("/regalos?c=c-a");
   });
 
+  it("Perfil SÍ toma la celebración activa y la escribe en su dirección: sus filas (avisos, canales, push) son de esa celebración", async () => {
+    // Decisión (DECISIONS.md, «Celebración activa del anfitrión»): a diferencia de Celebraciones, Equipo e Invitaciones, Perfil usa la
+    // celebración en sus filas, así que su dirección la lleva como cualquier sección (recarga y enlace muestran las mismas filas).
+    const mem = memory({ [activeCelebrationKey(HOST.userId!)]: "c-b" });
+    const { shell } = render("/perfil", { mem });
+    await waitFor(() => expect(setParamsCalls()).toEqual([{ c: "c-b" }]));
+    fireEvent.click(await screen.findByTestId("row-inbox"));
+    expect(routerCalls.filter((call) => call.method === "push").at(-1)?.target).toBe("/notificaciones?c=c-b");
+    expect(frameLinks(shell).every((link) => link.includes("c=c-b"))).toBe(true);
+  });
+
   it("una sección abierta sin ?c= muestra la celebración activa y la escribe en su dirección (recarga, enlace y marco dicen lo mismo)", async () => {
     const mem = memory({ [activeCelebrationKey(HOST.userId!)]: "c-b" });
     const { shell } = render("/regalos", { mem });
