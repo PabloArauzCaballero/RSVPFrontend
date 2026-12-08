@@ -47,14 +47,22 @@ Fecha: 2026-12-08, Linux en la nube, Node 22, Chromium 1243. Cabeza: la del come
 $ COREPACK_NPM_REGISTRY=https://registry.npmjs.org yarn install --immutable            → exit 0
 $ yarn lint                                                                             → exit 0
 $ yarn typecheck                                                                        → exit 0
-$ cd apps/universal && yarn vitest run                                                  → ver comentario «CORREGIDO»
+$ cd apps/universal && yarn vitest run
+ Test Files  157 passed (157)
+      Tests  2172 passed | 1 skipped (2173)                                          → exit 0
+  (el «skipped» es el it.runIf preexistente de test/invitation-email-contract.test.ts, que necesita el spec publicado del backend)
 $ npx vitest run test/stack-navigation.test.tsx test/pila-celebraciones.test.tsx        → 9 + 6 passed
   mutación (stack-navigation.ts de 77d2148): pila-celebraciones 5 failed | 1 passed (6)
 $ cd packages/query-hooks && yarn lint && yarn vitest run                              → exit 0; 37 archivos, 427 pruebas
 $ EXPO_PUBLIC_API_URL=/api npx expo export --platform web                              → exit 0
 $ node scripts/perf/measure-host.mjs ×3 (300 ms por pedido, máquina sin otra carga)
   vuelta 5: 892/860/914 ms; montadas máx. 5 (JSON en docs/progress/evidence/rendimiento-movil/despues-*.json)
+$ STATES_PORT=41810 MOCK_PORT=41811 SITE_PORT=41812 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+    npx playwright test -c playwright.celebracion.config.ts --trace off
+  4 passed (44.9s): 390×844 claro y oscuro; CA-3 (Regalos y Mi invitación vuelven a preguntar), selector, teclado y axe sin críticos ni serios → exit 0
 ```
+
+Capturas de esta cabeza: `docs/progress/evidence/rendimiento-movil/navegacion-{4-regalos-pregunta-primero-claro,5-regalos-de-B-barra-claro,6-mi-invitacion-pregunta-oscuro,7-mi-invitacion-de-B-oscuro}.png`.
 
 - **gitleaks: NOT RUN en esta cabeza.** El binario no está en el contenedor, la CI del repo no tiene job de gitleaks y la descarga fue rechazada por la política del entorno. Revisé el diff a mano buscando claves, tokens y llaves privadas: sin hallazgos. El Mac debe correr `gitleaks git --config .gitleaks.toml --log-opts="8a235e43..HEAD" --redact .` y pegar la versión y la salida.
 - `contracts:validate` y `check:generated` no aplican: no se tocó `packages/contracts` ni ningún cliente de API.
@@ -63,7 +71,7 @@ $ node scripts/perf/measure-host.mjs ×3 (300 ms por pedido, máquina sin otra c
 - [x] Lint, typecheck y build (export web) con exit 0. Contratos sin cambio.
 - [ ] gitleaks: no ejecutado aquí (ver arriba).
 - [ ] Integración contra servicios reales: no hay backend real accesible con sesión ni Docker (prohibido en este carril).
-- [ ] Entorno real: Chromium real, pero contra el contract mock.
+- [ ] Entorno real: Chromium real (e2e 4/4), pero contra el contract mock, no contra el backend real.
 - [x] Casos negativos: misma celebración = misma instancia; otra celebración = instancia nueva; filtro viejo descartado; borrador conservado con «Seguir editando»; sin cambios, sin pregunta; fuera de un navegador, push.
 - [ ] Frontend: 390×844 en es-BO. No probé 360/768/1280 ni la puerta visual de macOS. El único cambio visual es el diálogo del navegador ante cambios sin guardar.
 - [x] No debilité aserciones ni añadí skip/only, ignores sin justificación ni TODO sin issue. Las aserciones viejas de `SET_PARAMS` se reemplazaron porque el veredicto pidió lo contrario.
