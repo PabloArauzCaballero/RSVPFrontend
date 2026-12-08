@@ -105,6 +105,21 @@ const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: rea
   { key: "profile", tabs: ["profile"], account: true }
 ];
 
+/**
+ * Destinations that ask WHICH celebration first (owner's decision, 2026-12-08, FE fix/celebracion-primero): with two or more celebrations,
+ * arriving at «Mi invitación» or «Regalos» from the bottom bar, the side menu or the «Más» sheet shows the choice in place, the active one
+ * marked and first. Their destination address therefore carries no `?c=` (an arrival), while their section tabs and every link inside
+ * them do (moving inside the destination never asks again). A link with an explicit `?c=` (shared, a notice, a celebration card) opens
+ * straight away. The route files of these destinations open with `useHostRoute({ arrival: "choose" })`.
+ */
+const CHOOSE_ON_ARRIVAL: readonly HostDestination[] = ["gifts", "invitation"];
+
+/** Whether a screen (by its route key) belongs to a destination that asks first; those screens show the large celebration bar. */
+export function choosesOnArrival(route: HostRoute): boolean {
+  const destination = DESTINATIONS.find((item) => item.tabs.includes(route));
+  return destination !== undefined && CHOOSE_ON_ARRIVAL.includes(destination.key);
+}
+
 /** Routes that are not scoped to one celebration (`?c=` would be noise). */
 const ACCOUNT_ROUTES: readonly HostRoute[] = ["celebrations", "organizations", "invitations"];
 
@@ -115,6 +130,9 @@ const tabPath = routePath;
 export function hostNav(t: Translate, celebrationId: string | undefined): NavItem[] {
   return DESTINATIONS.map((destination) => {
     const tabs = destination.tabs.map((key) => ({ key, label: t(`host.tabs.${key}`), href: key === "celebrations" ? CELEBRATION_LIST : ACCOUNT_ROUTES.includes(key) ? tabPath(key) : withCelebration(tabPath(key), celebrationId) }));
-    return { key: destination.key, label: t(`host.dest.${destination.key}`), href: tabs[0]?.href ?? HOST_ROUTES.summary, tabs, ...(destination.account ? { account: true } : {}), ...(destination.viaAccount ? { viaAccount: true } : {}) };
+    // The destination itself: a destination that asks first is entered WITHOUT `?c=`; its tabs keep it (they move inside it).
+    const first = destination.tabs[0];
+    const href = first && CHOOSE_ON_ARRIVAL.includes(destination.key) ? tabPath(first) : tabs[0]?.href ?? HOST_ROUTES.summary;
+    return { key: destination.key, label: t(`host.dest.${destination.key}`), href, tabs, ...(destination.account ? { account: true } : {}), ...(destination.viaAccount ? { viaAccount: true } : {}) };
   });
 }

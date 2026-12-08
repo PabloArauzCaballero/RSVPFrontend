@@ -9,7 +9,7 @@ import { HOST_LOADING, loadingProfile } from "../platform/loading-profiles";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import type { SessionClaims } from "../platform/session";
 import { ActionButton, EmptyState, ErrorNotice, Notice, Screen, type ScreenBack } from "./ui";
-import { CELEBRATION_LIST, HOST_ROUTES, hostNav, routePath, withCelebration, type HostRoute } from "./routes";
+import { CELEBRATION_LIST, HOST_ROUTES, choosesOnArrival, hostNav, routePath, withCelebration, type HostRoute } from "./routes";
 import { useActiveCelebration } from "./active-celebration";
 import { CelebrationChooser, CelebrationSwitcher } from "./celebration-switcher";
 import { useSilentPushRegistration } from "../push/lifecycle";
@@ -61,6 +61,11 @@ function HeaderOutlet({ store, part }: { readonly store: HeaderStore; readonly p
 export interface ScreenProps {
   readonly celebrationId?: string;
   readonly onNavigate: (href: string) => void;
+  /**
+   * The route's own in-place choice (`useHostRoute().onChooseCelebration`). A route of a destination that asks first («Mi invitación»,
+   * «Regalos») passes it, so the celebration chosen on arrival is the one this screen shows and its address keeps.
+   */
+  readonly onChooseCelebration?: (celebrationId: string) => void;
 }
 
 export interface Loaded {
@@ -74,7 +79,7 @@ export interface Loaded {
  * screen would otherwise repeat: no celebration chosen, loading, not found, read-only. `editable` screens
  * (content, gallery, translations, templates, settings, modes) are replaced by a notice once archived.
  */
-export function CelebrationScreen({ celebrationId, onNavigate, current, title, heading, intro, art, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's one small decorative drawing, beside the title (`ScreenArt` of C2; the host scenes are C1's). */ readonly art?: IllustrationName; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
+export function CelebrationScreen({ celebrationId, onNavigate, onChooseCelebration, current, title, heading, intro, art, back, manage = true, editable = false, actions, menu, children }: ScreenProps & { readonly current: HostRoute; readonly title: string; /** A drill-down screen (a form or a detail under a list): the way back to its parent, above the title. */ readonly back?: ScreenBack; /** Replaces `title` once the celebration has loaded (Inicio shows the celebration's own name). */ readonly heading?: (loaded: Loaded) => string; readonly intro?: string; /** The screen's one small decorative drawing, beside the title (`ScreenArt` of C2; the host scenes are C1's). */ readonly art?: IllustrationName; /** The screen's single primary action (top right of the header; a sticky bar below 768 px). Shown only once the celebration has loaded. */ readonly actions?: ReactNode | ((loaded: Loaded) => ReactNode); /** Secondary actions (`OverflowMenu`), top right next to the primary one. */ readonly menu?: ReactNode | ((loaded: Loaded) => ReactNode); readonly manage?: boolean; readonly editable?: boolean; readonly children: (loaded: Loaded) => ReactNode }): ReactNode {
   const t = useT();
   const client = useApiClient();
   const locale = useLocale();
@@ -93,7 +98,12 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   useEffect(() => { if (onlyOne) onNavigate(withCelebration(routePath(current), onlyOne)); }, [onlyOne, current, onNavigate]);
   // Chosen in place: the person stays in this section. In the frame the choice becomes the active celebration (the route writes it into
   // its address); alone, the same section opens with it.
-  const chooseHere = (id: string): void => { if (active.scoped) active.remember(id); else onNavigate(withCelebration(pathname, id)); };
+  // A destination that asks first («Mi invitación», «Regalos») hands its route's own choice: the screen takes it at once.
+  const chooseHere = (id: string): void => {
+    if (!active.scoped) onNavigate(withCelebration(pathname, id));
+    else if (onChooseCelebration) onChooseCelebration(id);
+    else active.remember(id);
+  };
   const nav = hostNav(t, celebrationId);
   const [store] = useState(() => new HeaderStore());
   const slotted = useSyncExternalStore(store.subscribe, store.presence, store.presence);
@@ -105,7 +115,8 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   };
   if (!canUseHostWorkspace(claims)) return frame(<Notice kind="error">{t("host.common.accessDenied")}</Notice>);
   if (!celebrationId && (active.resolving || onlyOne)) return frame(<LoadingContent kind={loadingKind} />);
-  if (!celebrationId) return frame(<CelebrationChooser choices={active.choices} failed={active.failed} onRetry={active.retry} onChoose={chooseHere} onCreate={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} />);
+  // On arrival at «Mi invitación» or «Regalos» the active celebration (if any) is marked «La que estabas viendo» and listed first.
+  if (!celebrationId) return frame(<CelebrationChooser choices={active.choices} previous={active.celebrationId} failed={active.failed} onRetry={active.retry} onChoose={chooseHere} onCreate={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} />);
   if (query.isPending) return frame(<LoadingContent kind={loadingKind} />);
   // M1: a load that failed for a passing reason (no answer within the deadline, offline, 5xx, 429) offers to try again; before, every
   // host screen stayed on the message with no way out but leaving. A 403/404 is final, so it keeps the message alone.
@@ -126,7 +137,8 @@ export function CelebrationScreen({ celebrationId, onNavigate, current, title, h
   const resolve = (slot: ReactNode | ((loaded: Loaded) => ReactNode)): ReactNode => (typeof slot === "function" ? slot(loaded) : slot);
   // Which celebration this is, and the way to switch it, in the header of every celebration screen (only with two or more to choose from).
   // Switching opens the same section for the other one: a fresh screen, so no form keeps the previous celebration's data.
-  const switcher = active.choices.length > 1 ? <CelebrationSwitcher current={celebration} choices={active.choices} onChoose={(id) => onNavigate(withCelebration(routePath(current), id))} onSeeAll={() => onNavigate(CELEBRATION_LIST)} /> : null;
+  // «Mi invitación» and «Regalos» (and every screen under them) show it as a full-width bar with «Cambiar», not a chip (owner, 2026-12-08).
+  const switcher = active.choices.length > 1 ? <CelebrationSwitcher variant={choosesOnArrival(current) ? "bar" : "chip"} current={celebration} choices={active.choices} onChoose={(id) => onNavigate(withCelebration(routePath(current), id))} onSeeAll={() => onNavigate(CELEBRATION_LIST)} /> : null;
   // The celebration's name is not repeated under the title: the side menu and Inicio already say which one this is.
   return frame(<HeaderContext.Provider value={store}>{children(loaded)}</HeaderContext.Provider>, { actions: resolve(actions), menu: resolve(menu), context: switcher }, heading?.(loaded) || title);
 }

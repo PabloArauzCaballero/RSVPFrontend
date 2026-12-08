@@ -17,7 +17,14 @@ export const hostCelebrationEsBO = {
     body: "Tienes más de una. Elige una y te quedas en esta misma sección.",
     failed: "No pudimos cargar tus celebraciones.",
     empty: "Todavía no tienes celebraciones.",
-    create: "Crear una celebración"
+    create: "Crear una celebración",
+    /** Marca, en la elección al llegar a Mi invitación o Regalos, la celebración activa (primera de la lista). */
+    previous: "La que estabas viendo"
+  },
+  /** La barra grande de Mi invitación y Regalos: «Celebración», el nombre y «Cambiar». */
+  bar: {
+    label: "Celebración",
+    change: "Cambiar"
   },
   untitled: "Celebración sin nombre"
 };
