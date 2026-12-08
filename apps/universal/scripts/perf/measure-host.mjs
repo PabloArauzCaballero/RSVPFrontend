@@ -52,8 +52,10 @@ async function step(name, action, { timeout = 30_000 } = {}) {
   const keys = log.map((e) => `${e.method} ${e.path}`);
   const dup = keys.length - new Set(keys).size;
   const offsets = log.map((e) => `+${e.t - start}ms ${e.method} ${e.path}`);
-  const result = { name, startedAt: start, readyMs, offsets, requests: log.length, duplicates: dup, jsKB: Math.round(jsBytes / 1024), late: log.filter((e) => e.t > settledAt).length, paths: keys };
-  console.log(`${name.padEnd(28)} ready=${readyMs ?? "TIMEOUT"}ms req=${result.requests} dup=${dup} js=${result.jsKB}KB`);
+  // Pantallas que la pila tiene montadas (la de adelante y las de detrás): cada una conserva su árbol, sus consultas y su memoria.
+  const mounted = await page.evaluate(() => document.querySelectorAll('[data-testid="screen-stack"]').length);
+  const result = { name, startedAt: start, readyMs, offsets, requests: log.length, duplicates: dup, mounted, jsKB: Math.round(jsBytes / 1024), late: log.filter((e) => e.t > settledAt).length, paths: keys };
+  console.log(`${name.padEnd(28)} ready=${readyMs ?? "TIMEOUT"}ms req=${result.requests} dup=${dup} mounted=${mounted} js=${result.jsKB}KB`);
   return result;
 }
 
@@ -86,17 +88,28 @@ results.push(await step("vuelve a inicio", dest("Inicio")));
 results.push(await step("pestaña regalos", dest("Regalos")));
 results.push(await step("vuelve a invitados", dest("Invitados")));
 results.push(await step("editor (mi invitación)", dest("Mi invitación")));
-results.push(await step("ajustes", dest("Ajustes")));
-results.push(await step("mis celebraciones", tab("Mis celebraciones")));
-results.push(await step("abre celebración", () => page.getByRole("button", { name: /^Abrir / }).first().click()));
+// La barra del anfitrión (2026-12): Inicio, Invitados, Regalos, Mi invitación y Perfil; Ajustes y Celebraciones se abren desde Perfil.
+results.push(await step("perfil", dest("Perfil")));
+results.push(await step("inicio › proveedores (pestaña)", async () => { await dest("Inicio")(); await tab("Proveedores")(); }));
 results.push(await step("vuelve a regalos", dest("Regalos")));
-// Quieto 30 s en Ajustes: todo pedido aquí lo hace una pantalla que la persona no está viendo (polling de fondo).
-results.push(await step("30 s quieto en ajustes", async () => { await dest("Ajustes")(); await page.waitForTimeout(30_000); }));
+// Quieto 30 s en Perfil: todo pedido aquí lo hace una pantalla que la persona no está viendo (polling de fondo).
+results.push(await step("30 s quieto en perfil", async () => { await dest("Perfil")(); await page.waitForTimeout(30_000); }));
 // Volver del fondo: visibilitychange es el «focus» de React Query en web (en iOS lo da AppState).
-results.push(await step("vuelve del fondo (foco)", async () => {
+const backFromBackground = async () => {
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   await page.waitForTimeout(200);
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
-}));
+};
+results.push(await step("vuelve del fondo (foco)", backFromBackground));
+// Uso real: cinco vueltas por la barra inferior (25 toques). Cuántas pantallas quedan montadas y cuánto tarda la última vuelta.
+for (let lap = 1; lap <= 5; lap += 1) {
+  for (const label of ["Inicio", "Invitados", "Regalos", "Mi invitación", "Perfil"]) results.push(await step(`vuelta ${lap}: ${label}`, dest(label), { timeout: 30_000 }));
+}
+// Tras las vueltas, la app pasa 31 s en segundo plano (más que el staleTime de 30 s de la celebración) y vuelve: ¿cuántas pantallas piden datos?
+results.push(await step("vuelve del fondo tras las vueltas", async () => {
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  await page.waitForTimeout(31_000);
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+}, { timeout: 30_000 }));
 writeFileSync(out, JSON.stringify({ latencyMs: LATENCY, hung: HUNG ?? null, results }, null, 2));
 await browser.close();
