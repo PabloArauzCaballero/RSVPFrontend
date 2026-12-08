@@ -175,10 +175,13 @@ export function CelebrationBarFor({ celebration, path, onNavigate }: { readonly 
   return <CelebrationSwitcher variant="bar" current={celebration} choices={active.choices} onChoose={(id) => onNavigate(withCelebration(path, id))} onSeeAll={() => onNavigate(CELEBRATION_LIST)} />;
 }
 
-/** The in-place choice for a screen that draws its own frame, opened without a celebration (same rules as `CelebrationScreen`). */
+/**
+ * The in-place choice for a screen that draws its own frame, opened without a celebration (same rules as `CelebrationScreen`). Only inside
+ * the host frame: a screen rendered alone keeps its own empty state and asks the server for nothing.
+ */
 export function CelebrationChooserHere({ path, onNavigate, onChoose }: { readonly path: string; readonly onNavigate: (href: string) => void; readonly onChoose?: ((celebrationId: string) => void) | undefined }): ReactNode {
-  const active = useActiveCelebration({ whenAlone: true });
-  if (active.resolving) return null;
-  const choose = (id: string): void => { if (onChoose && active.scoped) onChoose(id); else onNavigate(withCelebration(path, id)); };
+  const active = useActiveCelebration();
+  if (!active.scoped || active.resolving) return null;
+  const choose = (id: string): void => { if (onChoose) onChoose(id); else onNavigate(withCelebration(path, id)); };
   return <CelebrationChooser choices={active.choices} previous={active.celebrationId} failed={active.failed} onRetry={active.retry} onChoose={choose} onCreate={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} />;
 }
