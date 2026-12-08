@@ -5,4 +5,4 @@ import { useHostRoute } from '../../src/platform/route';
 const OrganizationsScreen = lazyScreen(loadHostScreens, (zone) => zone.OrganizationsScreen);
 
 /** Organizaciones: crear una e invitar personas (POST /organizations, /organizations/{id}/invitations). */
-export default function OrganizationsRoute() { const { onNavigate } = useHostRoute({ activeFallback: false }); return <OrganizationsScreen onNavigate={onNavigate} />; }
+export default function OrganizationsRoute() { const { onNavigate } = useHostRoute({ arrival: "none" }); return <OrganizationsScreen onNavigate={onNavigate} />; }

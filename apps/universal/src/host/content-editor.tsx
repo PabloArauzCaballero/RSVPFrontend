@@ -484,11 +484,11 @@ function Editor({ loaded, section, saved, onSaved, onNavigate }: { readonly load
   );
 }
 
-export function ContentEditorScreen({ celebrationId, onNavigate, section }: ScreenProps & { readonly section: EditorSection }): ReactNode {
+export function ContentEditorScreen({ celebrationId, onNavigate, onChooseCelebration, section }: ScreenProps & { readonly section: EditorSection }): ReactNode {
   const t = useT();
   const [saved, setSaved] = useState(false);
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="editor" editable title={t("host.editor.title")} intro={t("host.editor.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} {...(onChooseCelebration ? { onChooseCelebration } : {})} current="editor" editable title={t("host.editor.title")} intro={t("host.editor.intro")}>
       {(loaded) => (
         // Keyed by version only: moving between parts keeps what was typed; after a save or a reload the form restarts from the stored content.
         <Editor key={loaded.celebration.version} loaded={loaded} section={section} saved={saved} onSaved={setSaved} onNavigate={onNavigate} />

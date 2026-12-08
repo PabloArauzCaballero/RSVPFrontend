@@ -137,10 +137,10 @@ function Gallery({ celebrationId, eventTypeCode, pick }: { readonly celebrationI
   );
 }
 
-export function GalleryEditorScreen({ celebrationId, onNavigate, pick }: ScreenProps & { readonly pick?: MediaPicker }): ReactNode {
+export function GalleryEditorScreen({ celebrationId, onNavigate, onChooseCelebration, pick }: ScreenProps & { readonly pick?: MediaPicker }): ReactNode {
   const t = useT();
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="gallery" editable title={t("host.gallery.title")} intro={t("host.gallery.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} {...(onChooseCelebration ? { onChooseCelebration } : {})} current="gallery" editable title={t("host.gallery.title")} intro={t("host.gallery.intro")}>
       {/* Another celebration is another queue: what was picked for one never goes up to another. */}
       {({ celebration }) => <Gallery key={`${celebration.id}:gallery`} celebrationId={celebration.id} eventTypeCode={celebration.eventTypeCode} pick={pick} />}
     </CelebrationScreen>

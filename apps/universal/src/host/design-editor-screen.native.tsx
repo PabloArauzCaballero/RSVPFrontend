@@ -11,6 +11,7 @@ import { HOST_ROUTES, withCelebration } from "./routes";
 import { DesignEditorData } from "./design-editor-data";
 import { EditorFrame, EditorHeader } from "./native-editor/editor-frame";
 import { NativeDesignEditor } from "./native-editor/native-editor";
+import { CelebrationBarFor, CelebrationChooserHere } from "./celebration-switcher";
 
 /** What the navigator offers to go back with (React Navigation); absent in a bare test route. */
 interface BackNavigation { readonly canGoBack?: () => boolean; readonly goBack?: () => void }
@@ -20,7 +21,7 @@ interface BackNavigation { readonly canGoBack?: () => boolean; readonly goBack?:
  * It loads the same data (`DesignEditorData`), runs the same reducer, autosaver and operations as the web editor and saves the same
  * v2 document through the same API. It covers the app's bars while open: one navigation bar with the standard back.
  */
-export function DesignEditorScreen({ celebrationId, onNavigate, debounceMs }: ScreenProps & { /** Tests: a shorter wait before saving. */ readonly debounceMs?: number }): ReactNode {
+export function DesignEditorScreen({ celebrationId, onNavigate, onChooseCelebration, debounceMs }: ScreenProps & { /** Tests: a shorter wait before saving. */ readonly debounceMs?: number }): ReactNode {
   const t = useT();
   const { focused } = useScreenFocused();
   const navigation = useNavigation() as unknown as BackNavigation;
@@ -47,9 +48,9 @@ export function DesignEditorScreen({ celebrationId, onNavigate, debounceMs }: Sc
   );
   return (
     <EditorFrame visible={focused} onBack={onBack}>
-      {!celebrationId ? framed(<View style={{ padding: spacing[6] }}><EmptyState illustration="invitation" title={t("designEditor.title")} body={t("designEditor.noCelebration")} /></View>) : (
+      {!celebrationId ? framed(<View style={{ padding: spacing[6], gap: spacing[4] }}><EmptyState illustration="invitation" title={t("designEditor.title")} body={t("designEditor.noCelebration")} /><CelebrationChooserHere path={HOST_ROUTES.design} onNavigate={onNavigate} onChoose={onChooseCelebration} /></View>) : (
         <DesignEditorData celebrationId={celebrationId} frame={framed}>
-          {(sources) => <NativeDesignEditor key={sources.record.id} sources={sources} onLeave={leave} backRef={backRef} unsavedRef={unsaved} {...(debounceMs === undefined ? {} : { debounceMs })} />}
+          {(sources) => <NativeDesignEditor key={sources.record.id} sources={sources} context={<CelebrationBarFor celebration={sources.celebration} path={HOST_ROUTES.design} onNavigate={onNavigate} />} onLeave={leave} backRef={backRef} unsavedRef={unsaved} {...(debounceMs === undefined ? {} : { debounceMs })} />}
         </DesignEditorData>
       )}
     </EditorFrame>

@@ -43,7 +43,7 @@ function ScreenLoading(): ReactNode {
   const t = useT();
   const profile = loadingProfile(usePathname());
   // The loading frame never writes an address (it does not know whether its route borrows the active celebration); its menu does use it.
-  const { celebrationId: fromAddress, onNavigate } = useHostRoute({ activeFallback: false });
+  const { celebrationId: fromAddress, onNavigate } = useHostRoute({ arrival: "none" });
   const active = useActiveCelebration();
   const celebrationId = fromAddress ?? active.celebrationId;
   const { roles } = useClaims();

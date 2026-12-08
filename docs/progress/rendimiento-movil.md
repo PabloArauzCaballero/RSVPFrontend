@@ -1,12 +1,13 @@
 # Rendimiento móvil: «sigue lentísima la app en el celular» (2026-12-08)
 
-Rama `perf/app-movil-lenta` sobre `chore/deploy-contabo-coolify` (`d15e96e8`, el commit del build 40 de TestFlight, perfil `testflight`). Reporte del dueño del 2026-12-08: la app sigue muy lenta en el iPhone. «Sigue» porque ya lo había dicho antes: el carril M1 (2026-11-30, [evidencia](evidence/m1-rendimiento/README.md)) puso plazo a cada pedido y apagó el sondeo de las pantallas que no se ven. Este carril mide de nuevo, sobre la cabeza actual, y corrige la causa de mayor impacto que encontró.
+Rama `perf/app-movil-lenta` sobre `chore/deploy-contabo-coolify` (medido primero sobre `d15e96e8`, el commit del build 40 de TestFlight; después de la corrección del veredicto de `77d2148`, la rama fusiona la oficial `8a235e43`, que trae FE #319/CA-3). Reporte del dueño del 2026-12-08: la app sigue muy lenta en el iPhone. «Sigue» porque ya lo había dicho antes: el carril M1 (2026-11-30, [evidencia](evidence/m1-rendimiento/README.md)) puso plazo a cada pedido y apagó el sondeo de las pantallas que no se ven. Este carril mide de nuevo, sobre la cabeza actual, y corrige la causa de mayor impacto que encontró.
 
 ## Resumen
 
 - **Causa raíz encontrada y corregida:** cada toque en la barra inferior, en el menú lateral, en una pestaña de sección o en un enlace del contenido llamaba a `router.push`, y en Expo Router 6 `push` **siempre** agrega una pantalla nueva a la pila. La pila conserva montadas todas las anteriores (su árbol de React, sus consultas y su vista nativa). Tras cinco vueltas por las cinco pestañas había **36 pantallas montadas** y cada toque tardaba más que el anterior: la quinta vuelta costó **2452 ms** frente a **1351 ms** de la primera.
-- **Arreglo:** `useStackNavigate` (`apps/universal/src/platform/stack-navigation.ts`). Si el destino ya está abierto en la pila, se vuelve a esa misma pantalla (se cierran las de encima) y se le pasan los parámetros del enlace (`?c=`). Si no está, se abre como antes. Así la pila guarda cada ruta una sola vez.
-- **Después:** como máximo **5 pantallas montadas**, y la quinta vuelta cuesta **593 ms** (4,1 veces menos). El tiempo por toque ya no crece con el uso.
+- **Arreglo:** `useStackNavigate` (`apps/universal/src/platform/stack-navigation.ts`). Si el destino ya está abierto en la pila **con exactamente los parámetros del enlace**, se vuelve a esa misma pantalla (`POP` de las de encima). Si está con otros parámetros (otra celebración, otro filtro, o la llegada sin `?c=` a Regalos o Mi invitación, que preguntan primero), una sola acción `RESET` cierra esa copia y monta una **instancia nueva** en su lugar: nunca se re-apunta una pantalla a otra celebración (corrección del veredicto de `77d2148`, M50). Si no está, se abre como antes. Así la pila guarda cada ruta una sola vez.
+- **Después** (cabeza nueva, máquina sin otra carga): como máximo **5 pantallas montadas**, y la quinta vuelta cuesta **892 ms** frente a 2452 ms (2,7 veces menos). El tiempo por vuelta ya no crece con el uso (1023 → 892 ms). En `77d2148` la vuelta 5 costaba 593 ms; la diferencia es el precio de CA-3 y M50: Regalos y Mi invitación se llegan sin `?c=` y se montan de nuevo en cada llegada para volver a preguntar.
+- **Borradores:** cerrar una pantalla con cambios sin guardar pregunta antes (`beforeRemove`, también en web). Ver `DECISIONS.md`.
 - **Red:** el servidor no es el cuello. Con la conexión ya abierta, cada pedido tarda unos 150 a 200 ms desde la nube (Cloudflare → Kong → servicio), con gzip y HTTP/2. No hay ningún endpoint público por encima de 500 ms. No hace falta un PR de backend por ahora. Los endpoints con sesión **no se midieron** porque no hay credenciales de un anfitrión de prueba de TEST.
 
 ## Cómo se midió
@@ -52,31 +53,33 @@ Mediana de 3 corridas; 300 ms por pedido; «montadas» = pantallas que la pila c
 
 | Paso | Pantalla útil antes (ms) | después (ms) | Pedidos antes | después | Montadas antes | después |
 |---|---|---|---|---|---|---|
-| Arranque en frío en /inicio | 1567 | 1399 | 8 | 8 | 1 | 1 |
-| Pestaña Invitados | 417 | 408 | 3 | 3 | 2 | 2 |
-| Vuelve a Inicio | 142 | 97 | 0 | 0 | 3 | 1 |
-| Pestaña Regalos | 351 | 363 | 4 | 4 | 4 | 2 |
-| Vuelve a Invitados | 279 | 166 | 0 | 0 | 5 | 3 |
-| Mi invitación (editor) | 386 | 380 | 2 | 2 | 6 | 4 |
-| Perfil | 387 | 365 | 1 | 1 | 7 | 5 |
-| Inicio › Proveedores (pestaña de sección) | 835 | 476 | 2 | 1 | 9 | 2 |
-| Vuelve a Regalos | 234 | 80 | 0 | 1 | 10 | 3 |
+| Arranque en frío en /inicio | 1567 | 1168 | 8 | 8 | 1 | 1 |
+| Pestaña Invitados | 417 | 424 | 3 | 3 | 2 | 2 |
+| Vuelve a Inicio | 142 | 109 | 0 | 0 | 3 | 1 |
+| Pestaña Regalos | 351 | 353 | 4 | 4 | 4 | 2 |
+| Vuelve a Invitados | 279 | 222 | 0 | 0 | 5 | 3 |
+| Mi invitación (editor) | 386 | 383 | 2 | 2 | 6 | 4 |
+| Perfil | 387 | 373 | 1 | 1 | 7 | 5 |
+| Inicio › Proveedores (pestaña de sección) | 835 | 479 | 2 | 1 | 9 | 2 |
+| Vuelve a Regalos | 234 | 116 | 0 | 1 | 10 | 3 |
 | 30 s quieto en Perfil | — | — | 1 | 1 | 11 | 4 |
-| Vuelve del fondo | 208 | 209 | 0 | 0 | 11 | 4 |
-| Vuelta 1 (5 toques), suma | 1351 | 742 | 13 | 12 | 12 → 16 | 1 → 5 |
-| Vuelta 2, suma | 1620 | 690 | 2 | 2 | 17 → 21 | 1 → 5 |
-| Vuelta 3, suma | 2054 | 705 | 12 | 10 | 22 → 26 | 1 → 5 |
-| Vuelta 4, suma | 2270 | 602 | 4 | 2 | 27 → 31 | 1 → 5 |
-| **Vuelta 5, suma** | **2452** | **593** | 11 | 12 | **32 → 36** | **1 → 5** |
+| Vuelve del fondo | 208 | 211 | 0 | 0 | 11 | 4 |
+| Vuelta 1 (5 toques), suma | 1351 | 1023 | 13 | — | 12 → 16 | 1 → 5 |
+| Vuelta 2, suma | 1620 | 822 | 2 | — | 17 → 21 | 1 → 5 |
+| Vuelta 3, suma | 2054 | 900 | 12 | — | 22 → 26 | 1 → 5 |
+| Vuelta 4, suma | 2270 | 845 | 4 | — | 27 → 31 | 1 → 5 |
+| **Vuelta 5, suma** | **2452** | **892** | 11 | — | **32 → 36** | **1 → 5** |
 | Vuelve del fondo tras las vueltas (31 s fuera) | — | — | 0 | 0 | 36 | 5 |
 | **Total de pedidos del recorrido** | | | **63** | **59** | | |
+
+«Antes» = exportación de `d15e96e8` (sin el arreglo; FE #319 no cambia el `push` de la navegación). «Después» = exportación de la cabeza nueva (merge de la oficial `8a235e43` + corrección M50), 3 corridas en paralelo con la máquina sin otra carga (una primera tanda corrió por error junto a la suite y se descartó: daba 1552 ms en la vuelta 5). Por vuelta: 1023/871/1025, 818/831/822, 862/973/900, 756/845/855 y 892/860/914 ms.
 
 Las sumas por vuelta son medianas de la suma de cada corrida; los pasos sueltos de cada vuelta están en los JSON.
 
 Cómo se lee la tabla:
 
 - **Antes**, cada toque deja una pantalla más (1 → 36) y el tiempo por vuelta crece con el uso (1351 → 2452 ms, +81 %). Esa es la forma de «cada vez más lenta». En el iPhone el costo por pantalla montada es mayor: hay más hilo de JS por render, memoria y una vista nativa por pantalla. Además, el gesto de volver recorría todas esas copias. Es el mismo síntoma que CA-1 describe: «el gesto de volver traía al frente pantallas de otra celebración».
-- **Después**, la pila nunca pasa de 5 y el tiempo por vuelta queda **estable** (742 → 593 ms). Volver a una pantalla ya abierta es inmediato (Inicio 97 ms, Regalos 80 ms) porque es la **misma instancia**: conserva el desplazamiento, lo escrito y sus datos.
+- **Después**, la pila nunca pasa de 5 y el tiempo por vuelta queda **estable** (1023 → 892 ms). Volver a una pantalla ya abierta con los mismos parámetros es inmediato (Inicio 109 ms, Regalos con `?c=` 116 ms) porque es la **misma instancia**: conserva el desplazamiento, lo escrito y sus datos. Con otros parámetros es una instancia nueva, servida desde la caché.
 - El número de pedidos casi no cambia (63 → 59). Volver a Inicio, que está al fondo, cierra las de encima como lo haría el gesto de volver. Al reabrirlas se montan de nuevo y React Query las sirve desde la caché (`gcTime` de 5 min) y las refresca si están viejas (`cachePolicy`). No se tocaron los tiempos de frescura: son decisiones de producto por recurso (`packages/query-hooks/src/policy.ts`) y la medición no mostró pedidos duplicados en ningún paso (`dup=0`).
 
 ## 3. JS en el teléfono
@@ -98,31 +101,31 @@ Cómo se lee la tabla:
 
 | Cambio | Archivo |
 |---|---|
-| `useStackNavigate`: vuelve a la copia abierta del destino (pop + `SET_PARAMS` con la clave de esa ruta) o hace push si no está. Funciones puras `stackRoutePath`, `stackIndexOf` y `searchParamsOf`. Solo usa pop y push estándar; no usa `dangerouslySingular` porque reordena rutas y su propio código advierte que puede congelar React Native Screens | `apps/universal/src/platform/stack-navigation.ts` (nuevo) |
-| `useHostRoute().onNavigate` (anfitrión y admin) usa `useStackNavigate` | `apps/universal/src/platform/route.ts` |
+| `useStackNavigate` y la función pura `stackNavigation(state, href)`: `POP` hasta la copia abierta si muestra **exactamente** los parámetros del enlace; `RESET` (una sola acción: las rutas de debajo y una ruta nueva, sin clave, que el router crea) si tiene otros; `push` si no está. Nunca `SET_PARAMS`. `routeSearchParams` separa los parámetros de búsqueda de los del camino (`[id]`). No usa `dangerouslySingular` (reordena rutas; su propio código advierte que puede congelar React Native Screens) | `apps/universal/src/platform/stack-navigation.ts` (nuevo) |
+| `useHostRoute().onNavigate` (anfitrión y admin) usa `useStackNavigate`; conserva `arrival`/`onChooseCelebration` de FE #319 | `apps/universal/src/platform/route.ts` (conflicto del merge resuelto con los dos lados) |
 | El marco del portal de proveedor y su Perfil usan `useStackNavigate` | `apps/universal/src/provider/frame.tsx`, `apps/universal/src/provider/account-screen.tsx` |
-| Medición: pantallas montadas por paso, barra actual (Perfil en lugar de Ajustes), cinco vueltas y vuelta del fondo después de las vueltas | `apps/universal/scripts/perf/measure-host.mjs` |
-| Prueba y presupuesto | `apps/universal/test/stack-navigation.test.tsx` |
+| Borradores: `useLeaveGuard` también en web (confirmación del navegador) y `useUnsavedChangesGuard(dirty)`, usado por `useSaveHeader` (Contenido, Traducciones, Idiomas), Configuración y Nuevo invitado; textos `host.editor.leave*`/`stay` en es-BO y en-US | `apps/universal/src/host/leave-guard.tsx`, `save-bar.tsx`, `settings-screen.tsx`, `guests/guest-form-screen.tsx`, `packages/i18n/locales/{es-BO,en-US}/host.ts` |
+| `useGuestList` conserva los datos anteriores solo dentro de la misma celebración (`sameCelebrationQuery`) | `packages/query-hooks/src/guest/index.ts` |
+| Medición: pantallas montadas por paso, barra actual, cinco vueltas y vuelta del fondo después de las vueltas | `apps/universal/scripts/perf/measure-host.mjs` |
+| Pruebas | `apps/universal/test/stack-navigation.test.tsx`, `test/pila-celebraciones.test.tsx` (nueva), `packages/query-hooks/test/guest-list-placeholder.test.ts` (nueva); el stub de `expo-router` emite `beforeRemove` y `@react-navigation/routers` queda como dependencia de desarrollo para usar el `StackRouter` real en las pruebas |
 
-No cambian colores, textos, tokens, barra ni pantallas. No se tocaron `src/host/gate.tsx`, `active-celebration.tsx`, `celebration-switcher.tsx` ni `host/routes.ts`, que son del carril S2 (`fix/celebracion-primero`).
+No cambian colores, tokens, barra ni pantallas; el único texto nuevo es el aviso de cambios sin guardar. No se tocaron `gate.tsx`, `active-celebration.tsx`, `celebration-switcher.tsx` ni `host/routes.ts` (FE #319).
 
 ### Comportamiento que sí cambia, y por qué es el correcto
 
-- Antes, tocar una pestaña ya visitada abría **otra copia** encima. Ahora vuelve a la que estaba abierta. Si esa copia estaba más abajo en la pila, las pantallas de encima se cierran, igual que con el gesto de volver. El contenido es el mismo y se conserva el estado de esa pantalla.
-- El gesto de volver ya no recorre copias repetidas. Retrocede por las pantallas distintas que la persona abrió.
-- Un enlace a la pantalla que ya está al frente con los mismos parámetros no hace nada; antes apilaba un duplicado. Con otro `?c=`, la misma pantalla recibe la nueva celebración, como ya hacía `router.setParams` en `useRouteCelebration`.
+- Antes, tocar una pestaña ya visitada abría **otra copia** encima. Ahora vuelve a la que estaba abierta si muestra lo mismo. Si esa copia estaba más abajo en la pila, las pantallas de encima se cierran, igual que con el gesto de volver.
+- **Cambiar de celebración** (selector del encabezado, un enlace con otro `?c=`) **siempre** monta una pantalla nueva: los formularios y las consultas de la anterior no pueden quedar bajo la nueva (veredicto de `77d2148`, punto 1).
+- **Regalos y Mi invitación** se llegan por la barra sin `?c=`. Si ya estaban abiertos con una celebración elegida, esa copia se cierra y la nueva vuelve a preguntar (CA-3.3 de FE #319, punto 2).
+- **Un filtro viejo no se queda**: la pestaña sin `categoria` abre la lista sin filtro (punto 4).
+- **Lo escrito no se pierde en silencio**: si cerrar la pantalla perdería cambios sin guardar, se pregunta antes; «Seguir editando» la deja como estaba (punto 3).
+- El gesto de volver ya no recorre copias repetidas.
 
-## Prueba que habría detectado el problema
+## Pruebas que habrían detectado los problemas
 
-`apps/universal/test/stack-navigation.test.tsx` (6 pruebas) usa una pila con las acciones POP y SET_PARAMS aplicadas como las aplica el router de React Navigation. Cada `push` agrega una ruta, como hace el router real:
-
-- **Presupuesto:** 25 toques por las cinco pestañas dejan, como máximo, 5 pantallas en la pila y nunca dos copias de la misma ruta. Antes había una pantalla por toque.
-- Volver a una copia abierta conserva la **misma clave de ruta** (sin remontar y sin pedidos nuevos) y le entrega el `?c=` del enlace.
-- La pantalla al frente con los mismos parámetros no despacha nada; un destino nuevo se abre con `push`.
-- Fuera de un navegador (una pantalla sola en una prueba) se hace `push`, como antes.
-- `stackRoutePath` con `index`, `[id]`, `[...]` y grupos `(host)`; `stackIndexOf` ignora los parámetros de búsqueda y no mira por encima de la pantalla enfocada.
-
-Mutación comprobada: con `useStackNavigate` reducido a `router.push` siempre, **fallan 3 de 6**: el presupuesto, «misma clave» y «nada que despachar».
+- `apps/universal/test/stack-navigation.test.tsx` (9): el estado lo calcula el `StackRouter` real de React Navigation 7. Presupuesto (25 toques → como máximo 5 rutas, nunca dos copias); volver con los mismos parámetros = `POP` y misma clave; otro `?c=` = un solo `RESET` con clave nueva (también la pantalla al frente); filtro viejo (`categoria`) descartado; parámetros de camino conservados; fuera de un navegador, `push`.
+- `apps/universal/test/pila-celebraciones.test.tsx` (6): rutas reales del anfitrión dentro de un `Stack` con el `StackRouter` real y `beforeRemove`. A y B con **la misma versión** y B **en caché**: Configuración (moneda de B, instancia nueva), Contenido (el título escrito en A no aparece bajo B; «Seguir editando» lo conserva) e Invitados (la lista de A **no** aparece mientras llega la de B). CA-3 en los dos órdenes (Regalos → Mi invitación y al revés): volver a llegar por la barra cierra la copia de A y pregunta con B marcada y primera. Nuevo invitado: tocar Inicio con lo escrito pregunta; vacío, no.
+- `packages/query-hooks/test/guest-list-placeholder.test.ts` (2).
+- **Mutación:** con `stack-navigation.ts` de `77d2148` (`SET_PARAMS`), `pila-celebraciones` da **5 failed | 1 passed (6)**: Configuración, Contenido, Invitados y los dos CA-3. La de Nuevo invitado sigue verde porque prueba la guarda, no la pila.
 
 ## Recorrido en Chromium real (navegación con dos celebraciones)
 
@@ -154,10 +157,11 @@ Hace falta un build de TestFlight con esta rama (perfil `testflight`). Con el bu
 
 ## Riesgos y lo no probado
 
-- **No probado en iPhone, simulador iOS ni Android** porque no están disponibles aquí. Las acciones que se despachan son `POP` y `SET_PARAMS` estándar de React Navigation 7 (las mismas que `StackActions.pop` y `CommonActions.setParams`), que `native-stack` soporta. No se reordena ninguna ruta.
+- **No probado en iPhone, simulador iOS ni Android** porque no están disponibles aquí. Las acciones que se despachan son `POP` y `RESET` estándar de React Navigation 7 (las mismas que `StackActions.pop` y `CommonActions.reset`), que `native-stack` soporta. No se reordena ninguna ruta.
 - **No probado contra el backend real:** no hay credenciales de un anfitrión de prueba en TEST, y el stack local necesita Docker, que este carril tiene prohibido. Todo lo medido de la app es contra el contract mock.
 - **No se corrió la puerta visual completa de macOS** (Linux, sin Chrome de macOS). El cambio no toca estilos ni pantallas. La navegación cambia como se describe arriba.
-- Pendiente de registrar en `bugs/catalogo` (RSVPBackend): este carril no puede hacer push a esa rama. El texto propuesto de la fila está en el PR.
+- `bugs/catalogo`: fila **M50** en un PR de documentación de RSVPBackend contra `bugs/catalogo` (enlace en el cuerpo del PR).
+- **Guarda de borradores en nativo: NOT VERIFIED.** Paso exacto para el Mac en `DECISIONS.md` (rendimiento móvil).
 
 ## Comandos
 

@@ -91,7 +91,7 @@ function EditorBanner({ session, onReloadAsk }: { readonly session: DesignSessio
  * changes. It runs the web editor's reducer, autosaver and operations on the same v2 document, so a change made here saves the same
  * document the web saves for the same change.
  */
-export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debounceMs }: {
+export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debounceMs, context }: {
   readonly sources: DesignEditorSources;
   readonly onLeave: () => void;
   /** Where the frame's back (the bar's «Atrás» and Android's back button) is routed while the editor is open. */
@@ -99,6 +99,8 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
   /** Mirrors whether the server lacks edits, for the navigator's own exits (the leave guard). */
   readonly unsavedRef: { current: boolean };
   readonly debounceMs?: number;
+  /** Which celebration this design is, under the navigation bar (the large celebration bar of «Mi invitación»). Hidden while typing. */
+  readonly context?: ReactNode;
 }): ReactNode {
   const t = useT();
   const palette = useColors();
@@ -156,6 +158,7 @@ export function NativeDesignEditor({ sources, onLeave, backRef, unsavedRef, debo
     <View style={{ flex: 1 }}>
       <EditorHeader onBack={back} status={statusLine(session.status, t)} statusTone={stopped || session.status.kind === "retrying" ? "danger" : "muted"}
         right={<><IconButton icon="undo" label={t("designEditor.history.undo")} disabled={!session.canUndo} onPress={session.undo} testID="editor-undo" /><IconButton icon="redo" label={t("designEditor.history.redo")} disabled={!session.canRedo} onPress={session.redo} testID="editor-redo" /></>} />
+      {context && !typing ? <View style={{ paddingHorizontal: spacing[3], paddingTop: spacing[2] }} testID="editor-celebration">{context}</View> : null}
       <EditorBanner session={session} onReloadAsk={askReload} />
       {/* The guest's view, edge to edge: the page scrolls inside this box and its own fixed buttons sit on the box's bottom edge. */}
       <View style={{ flex: 1, overflow: "hidden" }} testID="editor-preview">

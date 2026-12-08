@@ -330,7 +330,7 @@ function AutomaticStatus({ celebration, auto, locales, onCorrect }: { readonly c
   );
 }
 
-export function TranslationEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
+export function TranslationEditorScreen({ celebrationId, onNavigate, onChooseCelebration }: ScreenProps): ReactNode {
   const t = useT();
   const client = useApiClient();
   // The forms restart from the stored content after each save (keyed by version), so the confirmation lives here.
@@ -339,7 +339,7 @@ export function TranslationEditorScreen({ celebrationId, onNavigate }: ScreenPro
   const auto = useAutoTranslations(client, celebrationId);
   const open = (locale: string | null): void => { setSaved(false); setCorrecting(locale); };
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="translations" editable title={t("host.translations.title")} intro={t("host.translations.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} {...(onChooseCelebration ? { onChooseCelebration } : {})} current="translations" editable title={t("host.translations.title")} intro={t("host.translations.intro")}>
       {({ celebration, refetch }) => {
         const autoData = auto.data?.celebrationId === celebration.id ? auto.data : undefined;
         return correcting && translatableLocales(celebration).includes(correcting)

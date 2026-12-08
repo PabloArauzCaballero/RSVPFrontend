@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from "react";
 import { useMyCelebrations, type Celebration } from "@rsvp/query-hooks";
 import { readLocal, writeLocal } from "../platform/local-store";
 import { useApiClient, useClaims } from "../platform/providers";
@@ -119,11 +119,28 @@ export function useActiveCelebration({ whenAlone = false }: { readonly whenAlone
 }
 
 /**
+ * How a route opened WITHOUT `?c=` gets its celebration:
+ *  - `"active"`: the host's active celebration (written into its address), as every section did since FE #317.
+ *  - `"choose"`: an ARRIVAL at a destination that asks first (`choosesOnArrival` in `routes.ts`: «Mi invitación», «Regalos»). With two
+ *    or more celebrations the screen shows the choice in place (the active one marked and first) and takes the one chosen there; with
+ *    one, it goes straight to it. Moving inside the destination carries `?c=`, so only the arrival asks.
+ *  - `"none"`: never borrows one (onboarding: no `?c=` means a NEW celebration; account screens).
+ */
+export type RouteArrival = "active" | "choose" | "none";
+
+export interface RouteCelebration {
+  readonly celebrationId: string | undefined;
+  readonly resolving: boolean;
+  /** The person chose `celebrationId` on THIS screen (the in-place choice): it becomes the active one and goes into the address. */
+  readonly choose: (celebrationId: string) => void;
+}
+
+/**
  * The celebration of ONE route, as its route file hands it to the screen. `fromAddress` is its own `?c=`; `writeAddress` puts the
- * active one into the address of a route that opened without it (so a reload, a shared link and the frame all keep it).
+ * celebration into the address of a route that opened without it (so a reload, a shared link, going back and the frame all keep it).
  * Only the screen in front records or rewrites anything: the `Stack` keeps earlier screens mounted, and they re-render on their own queries.
  */
-export function useRouteCelebration(fromAddress: string | undefined, writeAddress: (celebrationId: string) => void, activeFallback = true): { readonly celebrationId: string | undefined; readonly resolving: boolean } {
+export function useRouteCelebration(fromAddress: string | undefined, writeAddress: (celebrationId: string) => void, arrival: RouteArrival = "active"): RouteCelebration {
   const active = useActiveCelebration();
   const { focused } = useScreenFocused();
   const { scoped } = active;
@@ -134,8 +151,21 @@ export function useRouteCelebration(fromAddress: string | undefined, writeAddres
   const rememberRef = useRef(active.remember);
   rememberRef.current = active.remember;
   useEffect(() => { if (scoped && focused && fromAddress && owned) rememberRef.current(fromAddress); }, [scoped, focused, fromAddress, owned]);
-  const fallback = scoped && activeFallback && !fromAddress ? active.celebrationId : undefined;
+  // The choice made on this screen. It belongs to this route instance (the `Stack` keeps it while the person goes elsewhere and back);
+  // the address gets it too, so a reload keeps it.
+  const [chosenHere, setChosenHere] = useState<string | undefined>(undefined);
+  // An arrival that asks first borrows the active celebration only when there is nothing to choose (one celebration).
+  const asks = arrival === "choose" && (active.resolving || active.choices.length > 1);
+  const fallback = scoped && arrival !== "none" && !asks && !fromAddress && !chosenHere ? active.celebrationId : undefined;
   useEffect(() => { if (focused && fallback) writeAddress(fallback); }, [focused, fallback, writeAddress]);
-  if (!scoped) return { celebrationId: fromAddress, resolving: false };
-  return { celebrationId: fromAddress ?? fallback, resolving: activeFallback && !fromAddress && active.resolving };
+  const writeRef = useRef(writeAddress);
+  writeRef.current = writeAddress;
+  const choose = useCallback((celebrationId: string): void => {
+    if (!active.owns(celebrationId)) return;
+    active.remember(celebrationId);
+    if (arrival === "choose") { setChosenHere(celebrationId); writeRef.current(celebrationId); }
+  }, [active, arrival]);
+  if (!scoped) return { celebrationId: fromAddress, resolving: false, choose };
+  const celebrationId = fromAddress ?? chosenHere ?? fallback;
+  return { celebrationId, resolving: arrival !== "none" && !celebrationId && active.resolving, choose };
 }

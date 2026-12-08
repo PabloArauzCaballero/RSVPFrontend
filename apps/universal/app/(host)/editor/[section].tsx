@@ -7,7 +7,7 @@ const ContentEditorScreen = lazyScreen(loadHostScreens, (zone) => zone.ContentEd
 
 /** C7–C11 · Editor de contenido por sección. */
 export default function ContentEditorRoute() {
-  const { celebrationId, onNavigate, params } = useHostRoute();
+  const { celebrationId, onNavigate, onChooseCelebration, params } = useHostRoute({ arrival: "choose" });
   const section = EDITOR_SECTIONS.find((item): item is EditorSection => item === params['section']) ?? 'general';
-  return <ContentEditorScreen section={section} celebrationId={celebrationId} onNavigate={onNavigate} />;
+  return <ContentEditorScreen section={section} celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />;
 }

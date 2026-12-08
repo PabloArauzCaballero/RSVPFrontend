@@ -8,6 +8,7 @@ import { toWallClock, wallClockAt } from "./content-draft";
 import { CURRENCIES, TIME_ZONES, zoneLabel } from "./onboarding";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
+import { useUnsavedChangesGuard } from "./leave-guard";
 import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
 import { spacing } from "@rsvp/design-tokens";
 import { formatWallClock } from "@rsvp/ui";
@@ -60,6 +61,8 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
     || [...languages].sort().join() !== [...celebration.supportedLocales].sort().join();
   const original = deadlineClock(celebration);
   const deadlineChanged = deadline.date !== original.date || deadline.time !== original.time;
+  // Closing the screen with changes not saved asks first.
+  useUnsavedChangesGuard(generalChanged || deadlineChanged);
 
   // One «Guardar» for the whole screen: the celebration (languages, zone, currency) and the deadline are two API calls, sent in turn
   // with the version the first one returned, and only the ones that changed.

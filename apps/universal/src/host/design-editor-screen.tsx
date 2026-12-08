@@ -12,12 +12,13 @@ import { EDITOR_MESSAGES } from "./embedded-editor-model";
 import { isEmbedded, postToApp } from "../platform/embedded-session";
 import { DesignLivePreview } from "./design-live-preview";
 import { DesignEditorData, toEditable } from "./design-editor-data";
+import { CelebrationBarFor, CelebrationChooserHere } from "./celebration-switcher";
 
 /**
  * The invitation editor (plantillas F5), web. iOS and Android draw their own native editor over the same data and operations
  * (`design-editor-screen.native.tsx`). Full-bleed: it does not use the host frame because it needs the whole viewport for the canvas.
  */
-export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
+export function DesignEditorScreen({ celebrationId, onNavigate, onChooseCelebration }: ScreenProps): ReactNode {
   const t = useT();
   const locale = useLocale();
   // Inside an old app's web view the app asks before leaving with edits that are not saved yet; outside it this does nothing.
@@ -27,7 +28,8 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
   // through the refresh cookie, so "Ya entré, reintentar" saves from the tab that still holds the edits.
   const signInHref = loginHref(withCelebration(HOST_ROUTES.design, celebrationId));
 
-  if (!celebrationId) return <View style={{ padding: spacing[6] }}><EmptyState illustration="invitation" title={t("designEditor.title")} body={t("designEditor.noCelebration")} /></View>;
+  // Opened without a celebration (an arrival at «Mi invitación» with several): which one, here; with none at all, the empty state.
+  if (!celebrationId) return <View style={{ padding: spacing[6], gap: spacing[4] }}><EmptyState illustration="invitation" title={t("designEditor.title")} body={t("designEditor.noCelebration")} /><CelebrationChooserHere path={HOST_ROUTES.design} onNavigate={onNavigate} onChoose={onChooseCelebration} /></View>;
   return (
     <DesignEditorData celebrationId={celebrationId}>
       {({ celebration, eventType, eventTypesReady, record, gateway, versions, templates, media, identity, tags, reload }) => {
@@ -38,6 +40,8 @@ export function DesignEditorScreen({ celebrationId, onNavigate }: ScreenProps): 
         return (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} testID="design-editor-scroll" accessibilityLabel={t("designEditor.title")} tabIndex={0}>
             {/* «Volver» lives in the editor's own bar so the editor can take the whole screen. Inside an old app's web view the app has its own «Volver»: no second one here. */}
+            {/* Which celebration this design is, and the way to switch it, as on every «Mi invitación» screen (owner, 2026-12-08). */}
+            <View style={{ paddingHorizontal: spacing[4], paddingTop: spacing[3] }}><CelebrationBarFor celebration={celebration} path={HOST_ROUTES.design} onNavigate={onNavigate} /></View>
             <EditorShell key={record.id} design={toEditable(record)} gateway={gateway} versions={versions} templates={templates} media={media} timeZone={celebration.timeZone} locale={locale} t={t} onReload={reload} signInHref={signInHref} onUnsavedChange={reportUnsaved} {...(isEmbedded() ? {} : { onBack: () => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId)), backLabel: t("designEditor.back") })} {...(eventTypesReady ? { preview: livePreview } : {})} eventTags={tags} {...(identity ? { identity } : {})} />
           </ScrollView>
         );

@@ -22,14 +22,14 @@ export function publicUrl(slug: string): string {
   return `${publicSiteOrigin()}/c/${encodeURIComponent(slug)}`;
 }
 
-export function DevicePreviewScreen({ celebrationId, onNavigate }: ScreenProps): ReactNode {
+export function DevicePreviewScreen({ celebrationId, onNavigate, onChooseCelebration }: ScreenProps): ReactNode {
   const t = useT();
   const client = useApiClient();
   const locale = useLocale();
   const [device, setDevice] = useState<Device>("mobile");
   const media = useMediaAssets(client, celebrationId ?? "");
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="preview" title={t("host.preview.title")} intro={t("host.preview.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} {...(onChooseCelebration ? { onChooseCelebration } : {})} current="preview" title={t("host.preview.title")} intro={t("host.preview.intro")}>
       {({ celebration, eventType }) => <Preview celebration={celebration} eventType={eventType} device={device} setDevice={setDevice} gallery={media.data?.items ?? []} locale={locale} onNavigate={onNavigate} />}
     </CelebrationScreen>
   );

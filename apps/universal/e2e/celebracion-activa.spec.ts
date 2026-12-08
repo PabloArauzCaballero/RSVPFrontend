@@ -81,19 +81,57 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page).toHaveURL(new RegExp(`/inicio\\?c=${A}`));
       await expect(switcher(page)).toContainText(A_NAME);
       const fromHere = seen.length;
-      // 4. Resumen A → Regalos → Mi invitación: siempre A, en la dirección y en el encabezado; ninguna petición de B.
+      // 4. Pablo, iPhone, 2026-12-08: Regalos desde la barra pregunta PRIMERO, con A (la activa) marcada y primera.
       await bar(page, "Regalos").click();
-      await expect(page).toHaveURL(new RegExp(`/regalos\\?c=${A}`));
-      await expect(switcher(page)).toContainText(A_NAME);
+      await expect(page).toHaveURL(/\/regalos$/);
+      const ask = page.getByTestId("celebration-chooser").filter({ visible: true });
+      await expect(ask).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Regalos");
+      await expect(ask.getByRole("radio").first()).toHaveAccessibleName(A_NAME);
+      await expect(ask.getByRole("radio", { name: A_NAME })).toHaveAttribute("aria-checked", "true");
+      await expect(ask.getByRole("radio", { name: B_NAME })).toHaveAttribute("aria-checked", "false");
+      await expect(ask).toContainText("La que estabas viendo");
+      for (const radio of await ask.getByRole("radio").all()) expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await axeClean(page);
+      await shot(page, `4-regalos-pregunta-primero-${suffix}`);
+      // Nada de Regalos se pidió antes de elegir.
+      expect(seen.slice(fromHere).filter((path) => path.startsWith("/gifts"))).toEqual([]);
+      await ask.getByRole("radio", { name: B_NAME }).click();
+      await expect(page).toHaveURL(new RegExp(`/regalos\\?c=${B}`));
+      // Dentro: la barra grande con «Celebración», el nombre y «Cambiar», de al menos 44 px.
+      await expect(switcher(page)).toContainText(B_NAME);
+      await expect(switcher(page)).toContainText("Cambiar");
+      expect((await switcher(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await axeClean(page);
+      await shot(page, `5-regalos-de-B-barra-${suffix}`);
+      // 5. Mi invitación desde la barra vuelve a preguntar, ahora con B (la activa) marcada y primera.
       await bar(page, "Mi invitación").click();
-      await expect(page).toHaveURL(new RegExp(`/editor/general\\?c=${A}`));
-      await expect(switcher(page)).toContainText(A_NAME);
-      await shot(page, `4-mi-invitacion-de-A-${suffix}`);
-      expect(seen.slice(fromHere).filter((path) => path.includes(B))).toEqual([]);
-      // 5. Recargar una sección sin ?c=: vuelve la última elegida (A), sin preguntar.
-      await page.goto("/regalos", { waitUntil: "domcontentloaded" });
+      await expect(page).toHaveURL(/\/editor\/general$/);
+      await expect(ask).toBeVisible();
+      await expect(ask.getByRole("radio").first()).toHaveAccessibleName(B_NAME);
+      await expect(ask.getByRole("radio", { name: B_NAME })).toHaveAttribute("aria-checked", "true");
+      await shot(page, `6-mi-invitacion-pregunta-${suffix}`);
+      await ask.getByRole("radio", { name: B_NAME }).click();
+      await expect(page).toHaveURL(new RegExp(`/editor/general\\?c=${B}`));
+      await expect(switcher(page)).toContainText(B_NAME);
+      await shot(page, `7-mi-invitacion-de-B-${suffix}`);
+      // 6. Cambiar de pestaña dentro de Mi invitación no pregunta; volver atrás tampoco.
+      await page.getByRole("tab", { name: "Galería" }).filter({ visible: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/editor/galeria\\?c=${B}`));
+      await expect(switcher(page)).toContainText(B_NAME);
+      await expect(page.getByTestId("celebration-chooser").filter({ visible: true })).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/editor/general\\?c=${B}`));
+      await expect(switcher(page)).toContainText(B_NAME);
+      await expect(page.getByTestId("celebration-chooser").filter({ visible: true })).toHaveCount(0);
+      // 7. Un enlace con ?c= explícito (compartido, aviso, tarjeta) abre directo.
+      await page.goto(`/regalos?c=${A}`, { waitUntil: "domcontentloaded" });
       await expect(switcher(page)).toContainText(A_NAME, { timeout: 60_000 });
-      await expect(page).toHaveURL(new RegExp(`/regalos\\?c=${A}`));
+      await expect(page.getByTestId("celebration-chooser").filter({ visible: true })).toHaveCount(0);
+      // 8. Recargar una sección que no pregunta (Inicio) sin ?c=: vuelve la última elegida (A), sin preguntar.
+      await page.goto("/inicio", { waitUntil: "domcontentloaded" });
+      await expect(switcher(page)).toContainText(A_NAME, { timeout: 60_000 });
+      await expect(page).toHaveURL(new RegExp(`/inicio\\?c=${A}`));
       await expect(page.getByTestId("celebration-chooser").filter({ visible: true })).toHaveCount(0);
     });
 

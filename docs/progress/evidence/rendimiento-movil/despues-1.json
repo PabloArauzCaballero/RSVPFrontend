@@ -4,23 +4,23 @@
   "results": [
     {
       "name": "arranque /inicio (frío)",
-      "startedAt": 1796739150030,
-      "readyMs": 1450,
+      "startedAt": 1796743304653,
+      "readyMs": 1124,
       "offsets": [
-        "+1085ms POST /identity/auth/refresh",
-        "+1170ms GET /celebrations?limit=100",
-        "+1420ms GET /celebrations/event-types",
-        "+1423ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
-        "+1423ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
-        "+1425ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
-        "+1764ms GET /providers/categories?view=host&eventType=WEDDING&locale=es-BO",
-        "+2088ms GET /providers?view=host&groupBy=provider&eventType=WEDDING&locale=es-BO&page=1&pageSize=12"
+        "+760ms POST /identity/auth/refresh",
+        "+903ms GET /celebrations?limit=100",
+        "+1122ms GET /celebrations/event-types",
+        "+1123ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+        "+1123ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+        "+1125ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+        "+1445ms GET /providers/categories?view=host&eventType=WEDDING&locale=es-BO",
+        "+1775ms GET /providers?view=host&groupBy=provider&eventType=WEDDING&locale=es-BO&page=1&pageSize=12"
       ],
       "requests": 8,
       "duplicates": 0,
       "mounted": 1,
-      "jsKB": 4501,
-      "late": 2,
+      "jsKB": 4503,
+      "late": 3,
       "paths": [
         "POST /identity/auth/refresh",
         "GET /celebrations?limit=100",
@@ -34,12 +34,12 @@
     },
     {
       "name": "pestaña invitados",
-      "startedAt": 1796739152986,
-      "readyMs": 435,
+      "startedAt": 1796743307285,
+      "readyMs": 409,
       "offsets": [
-        "+412ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
-        "+412ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
-        "+850ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000"
+        "+408ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+        "+408ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+        "+819ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000"
       ],
       "requests": 3,
       "duplicates": 0,
@@ -54,8 +54,8 @@
     },
     {
       "name": "vuelve a inicio",
-      "startedAt": 1796739154925,
-      "readyMs": 99,
+      "startedAt": 1796743309198,
+      "readyMs": 107,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -66,13 +66,13 @@
     },
     {
       "name": "pestaña regalos",
-      "startedAt": 1796739156530,
-      "readyMs": 391,
+      "startedAt": 1796743310809,
+      "readyMs": 353,
       "offsets": [
-        "+358ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
-        "+358ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
-        "+358ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
-        "+695ms GET /listings/22222222-2222-4222-8222-222222222222"
+        "+353ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+        "+353ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+        "+353ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+        "+675ms GET /listings/22222222-2222-4222-8222-222222222222"
       ],
       "requests": 4,
       "duplicates": 0,
@@ -88,8 +88,8 @@
     },
     {
       "name": "vuelve a invitados",
-      "startedAt": 1796739158424,
-      "readyMs": 184,
+      "startedAt": 1796743312666,
+      "readyMs": 217,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -100,11 +100,11 @@
     },
     {
       "name": "editor (mi invitación)",
-      "startedAt": 1796739160119,
-      "readyMs": 387,
+      "startedAt": 1796743314387,
+      "readyMs": 383,
       "offsets": [
-        "+387ms GET /providers/geo/map-config",
-        "+387ms GET /identity/users/me"
+        "+376ms GET /providers/geo/map-config",
+        "+376ms GET /identity/users/me"
       ],
       "requests": 2,
       "duplicates": 0,
@@ -118,10 +118,10 @@
     },
     {
       "name": "perfil",
-      "startedAt": 1796739162012,
-      "readyMs": 371,
+      "startedAt": 1796743316275,
+      "readyMs": 369,
       "offsets": [
-        "+356ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
+        "+359ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -134,10 +134,10 @@
     },
     {
       "name": "inicio › proveedores (pestaña)",
-      "startedAt": 1796739163886,
-      "readyMs": 500,
+      "startedAt": 1796743318149,
+      "readyMs": 461,
       "offsets": [
-        "+487ms GET /providers?view=host&groupBy=provider&eventType=WEDDING&locale=es-BO&page=1&pageSize=12"
+        "+437ms GET /providers?view=host&groupBy=provider&eventType=WEDDING&locale=es-BO&page=1&pageSize=12"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -150,10 +150,10 @@
     },
     {
       "name": "vuelve a regalos",
-      "startedAt": 1796739165890,
-      "readyMs": 80,
+      "startedAt": 1796743320115,
+      "readyMs": 95,
       "offsets": [
-        "+75ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+        "+86ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -166,10 +166,10 @@
     },
     {
       "name": "30 s quieto en perfil",
-      "startedAt": 1796739167473,
-      "readyMs": 30087,
+      "startedAt": 1796743321714,
+      "readyMs": 30082,
       "offsets": [
-        "+30047ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
+        "+30043ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -182,8 +182,8 @@
     },
     {
       "name": "vuelve del fondo (foco)",
-      "startedAt": 1796739199064,
-      "readyMs": 207,
+      "startedAt": 1796743353301,
+      "readyMs": 212,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -194,10 +194,10 @@
     },
     {
       "name": "vuelta 1: Inicio",
-      "startedAt": 1796739200776,
-      "readyMs": 109,
+      "startedAt": 1796743355018,
+      "readyMs": 90,
       "offsets": [
-        "+71ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+        "+73ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -210,14 +210,14 @@
     },
     {
       "name": "vuelta 1: Invitados",
-      "startedAt": 1796739202390,
-      "readyMs": 233,
+      "startedAt": 1796743356613,
+      "readyMs": 188,
       "offsets": [
-        "+156ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
-        "+156ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
-        "+156ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
-        "+156ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
-        "+156ms GET /celebrations?limit=100"
+        "+157ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+        "+160ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+        "+160ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+        "+161ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+        "+161ms GET /celebrations?limit=100"
       ],
       "requests": 5,
       "duplicates": 0,
@@ -234,13 +234,13 @@
     },
     {
       "name": "vuelta 1: Regalos",
-      "startedAt": 1796739204128,
-      "readyMs": 136,
+      "startedAt": 1796743358305,
+      "readyMs": 348,
       "offsets": [
-        "+123ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
-        "+123ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
-        "+123ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
-        "+124ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+        "+323ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+        "+325ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+        "+325ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+        "+325ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
       ],
       "requests": 4,
       "duplicates": 0,
@@ -256,11 +256,11 @@
     },
     {
       "name": "vuelta 1: Mi invitación",
-      "startedAt": 1796739205769,
-      "readyMs": 136,
+      "startedAt": 1796743360158,
+      "readyMs": 273,
       "offsets": [
-        "+124ms GET /providers/geo/map-config",
-        "+126ms GET /identity/users/me"
+        "+247ms GET /providers/geo/map-config",
+        "+250ms GET /identity/users/me"
       ],
       "requests": 2,
       "duplicates": 0,
@@ -274,8 +274,8 @@
     },
     {
       "name": "vuelta 1: Perfil",
-      "startedAt": 1796739207408,
-      "readyMs": 128,
+      "startedAt": 1796743361935,
+      "readyMs": 124,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -286,8 +286,8 @@
     },
     {
       "name": "vuelta 2: Inicio",
-      "startedAt": 1796739209041,
-      "readyMs": 106,
+      "startedAt": 1796743363564,
+      "readyMs": 99,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -298,8 +298,8 @@
     },
     {
       "name": "vuelta 2: Invitados",
-      "startedAt": 1796739210652,
-      "readyMs": 200,
+      "startedAt": 1796743365169,
+      "readyMs": 177,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -310,8 +310,8 @@
     },
     {
       "name": "vuelta 2: Regalos",
-      "startedAt": 1796739212355,
-      "readyMs": 195,
+      "startedAt": 1796743366851,
+      "readyMs": 222,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -322,10 +322,10 @@
     },
     {
       "name": "vuelta 2: Mi invitación",
-      "startedAt": 1796739214053,
-      "readyMs": 115,
+      "startedAt": 1796743368577,
+      "readyMs": 178,
       "offsets": [
-        "+104ms GET /providers/geo/map-config"
+        "+166ms GET /providers/geo/map-config"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -338,10 +338,10 @@
     },
     {
       "name": "vuelta 2: Perfil",
-      "startedAt": 1796739215672,
-      "readyMs": 122,
+      "startedAt": 1796743370260,
+      "readyMs": 142,
       "offsets": [
-        "+108ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
+        "+131ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -354,10 +354,10 @@
     },
     {
       "name": "vuelta 3: Inicio",
-      "startedAt": 1796739217297,
+      "startedAt": 1796743371907,
       "readyMs": 74,
       "offsets": [
-        "+64ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+        "+58ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -370,11 +370,11 @@
     },
     {
       "name": "vuelta 3: Invitados",
-      "startedAt": 1796739218876,
-      "readyMs": 178,
+      "startedAt": 1796743373486,
+      "readyMs": 199,
       "offsets": [
-        "+159ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
-        "+161ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+        "+163ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+        "+163ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
         "+163ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0"
       ],
       "requests": 3,
@@ -390,13 +390,13 @@
     },
     {
       "name": "vuelta 3: Regalos",
-      "startedAt": 1796739220558,
-      "readyMs": 146,
+      "startedAt": 1796743375188,
+      "readyMs": 187,
       "offsets": [
-        "+139ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
-        "+141ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
-        "+141ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
-        "+141ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+        "+174ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+        "+177ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+        "+177ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+        "+177ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
       ],
       "requests": 4,
       "duplicates": 0,
@@ -412,11 +412,11 @@
     },
     {
       "name": "vuelta 3: Mi invitación",
-      "startedAt": 1796739222209,
-      "readyMs": 191,
+      "startedAt": 1796743376882,
+      "readyMs": 243,
       "offsets": [
-        "+144ms GET /providers/geo/map-config",
-        "+150ms GET /identity/users/me"
+        "+228ms GET /providers/geo/map-config",
+        "+232ms GET /identity/users/me"
       ],
       "requests": 2,
       "duplicates": 0,
@@ -430,8 +430,8 @@
     },
     {
       "name": "vuelta 3: Perfil",
-      "startedAt": 1796739223903,
-      "readyMs": 116,
+      "startedAt": 1796743378630,
+      "readyMs": 159,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -442,8 +442,8 @@
     },
     {
       "name": "vuelta 4: Inicio",
-      "startedAt": 1796739225524,
-      "readyMs": 75,
+      "startedAt": 1796743380292,
+      "readyMs": 74,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -454,8 +454,8 @@
     },
     {
       "name": "vuelta 4: Invitados",
-      "startedAt": 1796739227103,
-      "readyMs": 150,
+      "startedAt": 1796743381871,
+      "readyMs": 166,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -466,8 +466,8 @@
     },
     {
       "name": "vuelta 4: Regalos",
-      "startedAt": 1796739228757,
-      "readyMs": 105,
+      "startedAt": 1796743383542,
+      "readyMs": 214,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -478,10 +478,10 @@
     },
     {
       "name": "vuelta 4: Mi invitación",
-      "startedAt": 1796739230364,
-      "readyMs": 154,
+      "startedAt": 1796743385262,
+      "readyMs": 174,
       "offsets": [
-        "+131ms GET /providers/geo/map-config"
+        "+161ms GET /providers/geo/map-config"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -494,10 +494,10 @@
     },
     {
       "name": "vuelta 4: Perfil",
-      "startedAt": 1796739232020,
-      "readyMs": 180,
+      "startedAt": 1796743386941,
+      "readyMs": 128,
       "offsets": [
-        "+164ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
+        "+105ms GET /notifications/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/notifications?limit=50"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -510,10 +510,10 @@
     },
     {
       "name": "vuelta 5: Inicio",
-      "startedAt": 1796739233705,
-      "readyMs": 99,
+      "startedAt": 1796743388573,
+      "readyMs": 69,
       "offsets": [
-        "+73ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+        "+55ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
       ],
       "requests": 1,
       "duplicates": 0,
@@ -526,14 +526,14 @@
     },
     {
       "name": "vuelta 5: Invitados",
-      "startedAt": 1796739235307,
-      "readyMs": 164,
+      "startedAt": 1796743390146,
+      "readyMs": 203,
       "offsets": [
-        "+140ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
-        "+140ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
-        "+140ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
-        "+140ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
-        "+140ms GET /celebrations?limit=100"
+        "+166ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+        "+166ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+        "+166ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+        "+166ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+        "+166ms GET /celebrations?limit=100"
       ],
       "requests": 5,
       "duplicates": 0,
@@ -550,13 +550,13 @@
     },
     {
       "name": "vuelta 5: Regalos",
-      "startedAt": 1796739236974,
-      "readyMs": 115,
+      "startedAt": 1796743391853,
+      "readyMs": 213,
       "offsets": [
-        "+89ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
-        "+90ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
-        "+90ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
-        "+90ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+        "+193ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+        "+194ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+        "+194ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+        "+194ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
       ],
       "requests": 4,
       "duplicates": 0,
@@ -572,11 +572,11 @@
     },
     {
       "name": "vuelta 5: Mi invitación",
-      "startedAt": 1796739238592,
-      "readyMs": 111,
+      "startedAt": 1796743393571,
+      "readyMs": 251,
       "offsets": [
-        "+103ms GET /providers/geo/map-config",
-        "+103ms GET /identity/users/me"
+        "+227ms GET /providers/geo/map-config",
+        "+233ms GET /identity/users/me"
       ],
       "requests": 2,
       "duplicates": 0,
@@ -590,8 +590,8 @@
     },
     {
       "name": "vuelta 5: Perfil",
-      "startedAt": 1796739240206,
-      "readyMs": 141,
+      "startedAt": 1796743395327,
+      "readyMs": 156,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
@@ -602,8 +602,8 @@
     },
     {
       "name": "vuelve del fondo tras las vueltas",
-      "startedAt": 1796739241855,
-      "readyMs": 31038,
+      "startedAt": 1796743396988,
+      "readyMs": 31054,
       "offsets": [],
       "requests": 0,
       "duplicates": 0,
