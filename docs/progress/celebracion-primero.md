@@ -40,6 +40,8 @@ Rama `fix/celebracion-primero`, desde la oficial `chore/deploy-contabo-coolify` 
 
 Sin el cambio (`git stash` de `src`, `app` y `packages`, dejando solo la prueba nueva), `test/celebracion-activa.test.tsx` da **7 failed | 12 passed (19)**: fallan CA-3.1/3.2, 3.3/3.4, 3.6, 3.7, 3.8 y las dos pruebas viejas que esperaban `?c=` en la dirección del destino. La de `?c=` explícito pasa con y sin el cambio (protege que no se rompa).
 
+Hallazgo de la suite completa: la primera versión de `CelebrationChooserHere` pedía la lista de celebraciones también con el editor de diseño renderizado solo; `test/native-design-editor.test.tsx` › «L4 · sin celebración elegida» lo detectó y `be00e19a` lo limita al marco del anfitrión. En esa misma primera corrida fallaron por tiempo, bajo carga, `test/guests.test.tsx` › C19 y dos pruebas de `packages/design-editor` (`basic.test.tsx:95`, `canvas-ui.test.tsx:82`, «Test timed out in 5000ms»); este PR no toca esos archivos, pasan solas y en la segunda corrida completa (33/33). Quedan registradas como L39 en `bugs/catalogo`.
+
 Capturas (Chrome real, 390×844, claro y oscuro, mock de contratos): `docs/progress/evidence/celebracion-primero/`.
 
 ## No verificado
