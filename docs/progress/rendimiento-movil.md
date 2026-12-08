@@ -83,7 +83,7 @@ Cómo se lee la tabla:
 
 | Medición | Antes (`d15e96e8`) | Después | Nota |
 |---|---|---|---|
-| iOS Hermes `entry.hbc` (`npx expo export --platform ios`) | 9 296 393 B | ver «Comandos» | +1,2 MB frente a M1 (7 636 295 B el 2026-11-30) |
+| iOS Hermes `entry.hbc` (`npx expo export --platform ios`) | 9 296 393 B | 9 299 553 B (+3 160 B) | +1,6 MB frente a M1 (7 636 295 B el 2026-11-30) |
 | Web `entry.js` (exportación de producción) | 4 131 008 B (1 058 260 gzip) | 4 132 479 B (1 058 872 gzip) | +1,4 KB por el nuevo módulo |
 | Bloques diferidos web (`screens-*`, `design-editor-screen`) | 408 / 327 / 214 / 178 KB | iguales | las zonas siguen diferidas (M13) |
 
@@ -123,6 +123,22 @@ No cambian colores, textos, tokens, barra ni pantallas. No se tocaron `src/host/
 - `stackRoutePath` con `index`, `[id]`, `[...]` y grupos `(host)`; `stackIndexOf` ignora los parámetros de búsqueda y no mira por encima de la pantalla enfocada.
 
 Mutación comprobada: con `useStackNavigate` reducido a `router.push` siempre, **fallan 3 de 6**: el presupuesto, «misma clave» y «nada que despachar».
+
+## Recorrido en Chromium real (navegación con dos celebraciones)
+
+`e2e/celebracion-activa.spec.ts` (de FE #317) elige una celebración en el lugar, la cambia desde el encabezado y se mueve por la barra comprobando que nunca se mezclan. También revisa el teclado del selector y corre axe sin hallazgos críticos ni serios. Se corrió sin cambios sobre este arreglo, contra el contract mock, a 390×844 en claro y en oscuro:
+
+```
+STATES_PORT=41810 MOCK_PORT=41811 SITE_PORT=41812 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome \
+  npx playwright test -c playwright.celebracion.config.ts --trace off
+  ✓ 390×844 claro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (18.9s)
+  ✓ 390×844 claro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (1.7s)
+  ✓ 390×844 oscuro › elegir en el lugar, cambiar desde el encabezado y moverse por la barra: nunca se mezcla (5.5s)
+  ✓ 390×844 oscuro › teclado: Enter abre el selector, Escape lo cierra y el foco vuelve al botón (2.1s)
+  4 passed (32.0s) — exit 0
+```
+
+Capturas: `evidence/rendimiento-movil/navegacion-2-regalos-de-B-claro.png` y `navegacion-4-mi-invitacion-de-A-oscuro.png`, iguales en aspecto a las de FE #317.
 
 ## NOT VERIFIED: pasos para Pablo en el iPhone
 
