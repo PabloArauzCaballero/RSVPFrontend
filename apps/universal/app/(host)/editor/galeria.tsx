@@ -5,4 +5,4 @@ import { useHostRoute } from '../../../src/platform/route';
 const GalleryEditorScreen = lazyScreen(loadHostScreens, (zone) => zone.GalleryEditorScreen);
 
 /** C12 · Galería. */
-export default function GalleryRoute() { const { celebrationId, onNavigate } = useHostRoute(); return <GalleryEditorScreen celebrationId={celebrationId} onNavigate={onNavigate} />; }
+export default function GalleryRoute() { const { celebrationId, onNavigate, onChooseCelebration } = useHostRoute({ arrival: "choose" }); return <GalleryEditorScreen celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />; }

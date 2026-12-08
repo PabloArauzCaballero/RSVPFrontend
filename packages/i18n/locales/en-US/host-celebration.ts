@@ -16,7 +16,14 @@ export const hostCelebrationEnUS: DeepStrings<typeof hostCelebrationEsBO> = {
     body: "You have more than one. Choose one and you stay in this same section.",
     failed: "We could not load your celebrations.",
     empty: "You do not have any celebrations yet.",
-    create: "Create a celebration"
+    create: "Create a celebration",
+    /** Marca, en la elección al llegar a Mi invitación o Regalos, la celebración activa (primera de la lista). */
+    previous: "The one you were viewing"
+  },
+  /** La barra grande de Mi invitación y Regalos: «Celebración», el nombre y «Cambiar». */
+  bar: {
+    label: "Celebration",
+    change: "Change"
   },
   untitled: "Untitled celebration"
 };

@@ -10,4 +10,4 @@ const DesignEditorScreen = lazyScreen(
 export const ErrorBoundary = errorBoundaryFor('design-editor');
 
 /** Plantillas F5 · invitation editor (web). `?c=` carries the celebration. */
-export default function DesignEditorRoute() { const { celebrationId, onNavigate } = useHostRoute(); return <DesignEditorScreen celebrationId={celebrationId} onNavigate={onNavigate} />; }
+export default function DesignEditorRoute() { const { celebrationId, onNavigate, onChooseCelebration } = useHostRoute({ arrival: "choose" }); return <DesignEditorScreen celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />; }

@@ -6,6 +6,8 @@ import type { Celebration } from "@rsvp/query-hooks";
 import SummaryRoute from "../app/(host)/inicio";
 import GiftsRoute from "../app/(host)/regalos/index";
 import EditorRoute from "../app/(host)/editor/[section]";
+import GalleryRoute from "../app/(host)/editor/galeria";
+import GiftInboxRoute from "../app/(host)/bandeja/regalos";
 import CelebrationsRoute from "../app/(host)/celebraciones";
 import ProfileRoute from "../app/(host)/perfil/index";
 import OnboardingRoute from "../app/(host)/onboarding/[step]";
@@ -48,6 +50,8 @@ const ROUTES: Readonly<Record<string, { readonly Route: ComponentType; readonly 
   "/inicio": { Route: SummaryRoute },
   "/regalos": { Route: GiftsRoute },
   "/editor/general": { Route: EditorRoute, params: { section: "general" } },
+  "/editor/galeria": { Route: GalleryRoute },
+  "/bandeja/regalos": { Route: GiftInboxRoute },
   "/celebraciones": { Route: CelebrationsRoute },
   "/perfil": { Route: ProfileRoute },
   "/onboarding/1": { Route: OnboardingRoute, params: { step: "1" } }
@@ -109,10 +113,16 @@ function render(first: string, { client = world().client, mem = memory(), accoun
   return { stack, shell, store, mem };
 }
 
-/** Every address of the frame (destinations and their tabs) that belongs to one celebration, i.e. not the account screens. */
+/** The destinations that ask which celebration first (owner, 2026-12-08): the frame enters them WITHOUT `?c=`. */
+const CHOOSE_FIRST = ["gifts", "invitation"];
+/**
+ * Every address of the frame that belongs to one celebration: the destinations and their tabs, except the account screens and the two
+ * destination entries that ask first (their tabs, which move inside them, are included and must carry `?c=`).
+ */
 function frameLinks(shell: ShellStore): string[] {
-  return shell.snapshot().nav.flatMap((item) => [item.href, ...(item.tabs ?? []).map((tab) => tab.href)]).filter((href) => !/^\/(celebraciones|organizaciones|invitaciones)/.test(href));
+  return shell.snapshot().nav.flatMap((item) => [...(CHOOSE_FIRST.includes(item.key) ? [] : [item.href]), ...(item.tabs ?? []).map((tab) => tab.href)]).filter((href) => !/^\/(celebraciones|organizaciones|invitaciones)/.test(href));
 }
+const destination = (shell: ShellStore, key: string): string => shell.snapshot().nav.find((item) => item.key === key)!.href;
 /** The switcher of the screen in front: the `Stack` keeps earlier screens mounted (and in the document), the newest one last. */
 const switcher = (): HTMLElement => screen.getAllByTestId("celebration-switcher").at(-1)!;
 const setParamsCalls = (): unknown[] => routerCalls.filter((call) => call.method === "setParams").map((call) => call.target);
@@ -130,17 +140,19 @@ describe("celebración activa del anfitrión (una sola fuente de verdad)", () =>
   beforeEach(() => { resetRouter(); resetScreenArrivals(); setWidth(390); });
   afterEach(() => setWidth(1024));
 
-  it("Resumen A → Regalos → Mi invitación por la barra: siempre A, en el encabezado, en los datos y en cada enlace del marco", async () => {
+  it("Resumen A → Regalos → Mi invitación por la barra, confirmando A: siempre A, en el encabezado, en los datos y en cada enlace del marco", async () => {
     const { client, calls } = world();
     const { stack, shell, mem } = render("/inicio?c=c-a", { client });
     await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
     await waitFor(() => expect(mem.data.get(activeCelebrationKey(HOST.userId!))).toBe("c-a"));
-    for (const destination of ["gifts", "invitation"] as const) {
-      // The bottom bar's destination, as the person taps it.
-      const href = shell.snapshot().nav.find((item) => item.key === destination)!.href;
-      expect(href).toContain("c=c-a");
+    for (const key of ["gifts", "invitation"] as const) {
+      // The bottom bar's destination, as the person taps it: it asks first (A marked) and the person keeps A.
+      const href = destination(shell, key);
+      expect(href).not.toContain("c=");
       act(() => shell.navigate(href));
       stack.followLastPush();
+      const chooser = await screen.findByTestId("celebration-chooser");
+      fireEvent.click(within(chooser).getByTestId("celebration-option-c-a"));
       await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
       expect(frameLinks(shell).every((link) => link.includes("c=c-a")), frameLinks(shell).join(" ")).toBe(true);
     }
@@ -155,12 +167,16 @@ describe("celebración activa del anfitrión (una sola fuente de verdad)", () =>
     stack.open("/celebraciones?lista=1");
     await screen.findByTestId("create-celebration");
     await waitFor(() => expect(shell.snapshot().current).toBe("celebrations"));
-    expect(shell.snapshot().nav.find((item) => item.key === "gifts")!.href).toBe("/regalos?c=c-a");
+    expect(destination(shell, "home")).toBe("/inicio?c=c-a");
+    expect(destination(shell, "guests")).toBe("/invitados?c=c-a");
+    // Regalos is entered without `?c=` (it asks first, with A marked) and its tabs keep A.
+    expect(destination(shell, "gifts")).toBe("/regalos");
+    expect(shell.snapshot().nav.find((item) => item.key === "gifts")!.tabs!.map((tab) => tab.href)).toEqual(["/regalos?c=c-a", "/bandeja/regalos?c=c-a"]);
     // The account screen's own address is left alone (no `?c=` noise on Celebraciones).
     expect(setParamsCalls()).toEqual([]);
     stack.open("/perfil");
     await screen.findByTestId("row-settings");
-    expect(shell.snapshot().nav.find((item) => item.key === "gifts")!.href).toBe("/regalos?c=c-a");
+    expect(destination(shell, "home")).toBe("/inicio?c=c-a");
   });
 
   it("Perfil SÍ toma la celebración activa y la escribe en su dirección: sus filas (avisos, canales, push) son de esa celebración", async () => {
@@ -174,9 +190,9 @@ describe("celebración activa del anfitrión (una sola fuente de verdad)", () =>
     expect(frameLinks(shell).every((link) => link.includes("c=c-b"))).toBe(true);
   });
 
-  it("una sección abierta sin ?c= muestra la celebración activa y la escribe en su dirección (recarga, enlace y marco dicen lo mismo)", async () => {
+  it("una sección abierta sin ?c= (fuera de Mi invitación y Regalos) muestra la celebración activa y la escribe en su dirección (recarga, enlace y marco dicen lo mismo)", async () => {
     const mem = memory({ [activeCelebrationKey(HOST.userId!)]: "c-b" });
-    const { shell } = render("/regalos", { mem });
+    const { shell } = render("/inicio", { mem });
     await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
     expect(screen.queryByTestId("celebration-chooser")).toBeNull();
     expect(setParamsCalls()).toEqual([{ c: "c-b" }]);
@@ -253,6 +269,124 @@ describe("celebración activa del anfitrión (una sola fuente de verdad)", () =>
     // The list and the remembered value have both answered by now (the same frame that would have written `?c=`).
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
     expect(setParamsCalls()).toEqual([]);
+  });
+});
+
+describe("Mi invitación y Regalos preguntan PRIMERO de qué celebración (Pablo, iPhone, 2026-12-08)", () => {
+  // «En Mi invitación y Regalos no me deja elegir PRIMERO de qué celebración estamos hablando». With the active celebration remembered
+  // (FE #317), the bar went straight into one and the switch was a small chip in the header. Decision: arriving at these two destinations
+  // asks first, the active one marked and first; moving inside them, going back or a link with `?c=` never asks again.
+  beforeEach(() => { resetRouter(); resetScreenArrivals(); setWidth(390); });
+  afterEach(() => setWidth(1024));
+
+  const pushes = (): unknown[] => routerCalls.filter((call) => call.method === "push").map((call) => call.target);
+  const radios = (chooser: HTMLElement): [string | null, string | null][] => within(chooser).getAllByRole("radio").map((radio) => [radio.getAttribute("aria-label"), radio.getAttribute("aria-checked")]);
+  /** The in-place choice of the screen in front (earlier screens of the `Stack` stay in the document). */
+  const chooserInFront = async (): Promise<HTMLElement> => { await screen.findAllByTestId("celebration-chooser"); return screen.getAllByTestId("celebration-chooser").at(-1)!; };
+
+  it("A y B, activa A: Regalos desde la barra muestra la elección con A marcada y primera; elegir B abre Regalos de B y B queda activa", async () => {
+    // B is listed first by the API: the active one (A) still goes first in the choice.
+    const { client, calls } = world([B, A]);
+    const { stack, shell, mem } = render("/inicio?c=c-a", { client });
+    await waitFor(() => expect(mem.data.get(activeCelebrationKey(HOST.userId!))).toBe("c-a"));
+    const before = calls.length;
+    act(() => shell.navigate(destination(shell, "gifts")));
+    expect(stack.followLastPush()).toBe("/regalos");
+    const chooser = await chooserInFront();
+    expect(screen.getAllByRole("heading", { level: 1 }).at(-1)!.textContent).toBe("Regalos");
+    expect(within(chooser).getByRole("radiogroup").getAttribute("aria-label")).toBe("¿En qué celebración quieres seguir?");
+    expect(radios(chooser)).toEqual([["Boda de Ana", "true"], ["Quince de Bea", "false"]]);
+    expect(within(chooser).getByTestId("celebration-option-c-a").textContent).toContain("La que estabas viendo");
+    // Nothing of Regalos was requested for either one before the choice.
+    expect(calls.slice(before).filter((call) => /gift|regalo/i.test(call.path))).toEqual([]);
+    fireEvent.click(within(chooser).getByTestId("celebration-option-c-b"));
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    expect(screen.getAllByRole("heading", { level: 1 }).at(-1)!.textContent).toBe("Regalos");
+    // Same screen (no push), the address keeps B and B is the active one now.
+    expect(pushes()).toEqual(["/regalos"]);
+    expect(setParamsCalls()).toEqual([{ c: "c-b" }]);
+    await waitFor(() => expect(mem.data.get(activeCelebrationKey(HOST.userId!))).toBe("c-b"));
+    await waitFor(() => expect(destination(shell, "home")).toBe("/inicio?c=c-b"));
+  });
+
+  it("pasar a Mi invitación vuelve a preguntar (con B, la activa, marcada); dentro de Mi invitación cambiar de pestaña no pregunta; volver atrás tampoco", async () => {
+    const { stack, shell } = render("/inicio?c=c-a");
+    await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
+    act(() => shell.navigate(destination(shell, "gifts")));
+    stack.followLastPush();
+    fireEvent.click(within(await chooserInFront()).getByTestId("celebration-option-c-b"));
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    // Mi invitación from the bar: it asks again, B (the active one) marked and first.
+    act(() => shell.navigate(destination(shell, "invitation")));
+    expect(stack.followLastPush()).toBe("/editor/general");
+    const chooser = await chooserInFront();
+    expect(radios(chooser)).toEqual([["Quince de Bea", "true"], ["Boda de Ana", "false"]]);
+    expect(screen.getAllByRole("heading", { level: 1 }).at(-1)!.textContent).toBe("Tu invitación");
+    fireEvent.click(within(chooser).getByTestId("celebration-option-c-b"));
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    // A tab of Mi invitación moves INSIDE the destination: its address carries B and nothing asks.
+    const gallery = shell.snapshot().nav.find((item) => item.key === "invitation")!.tabs!.find((tab) => tab.key === "gallery")!.href;
+    expect(gallery).toBe("/editor/galeria?c=c-b");
+    stack.open(gallery);
+    await screen.findByRole("heading", { level: 1, name: "Tus fotos" });
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    expect(stack.entries().at(-1)!.path).toBe("/editor/galeria");
+    expect(screen.queryAllByTestId("celebration-chooser").length).toBe(0);
+    // Back, twice: Mi invitación and Regalos keep the celebration chosen on them, without asking again.
+    stack.back();
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 }).at(-1)!.textContent).toBe("Tu invitación"));
+    expect(screen.queryAllByTestId("celebration-chooser").length).toBe(0);
+    stack.back();
+    await waitFor(() => expect(shell.snapshot().current).toBe("gifts"));
+    expect(screen.queryAllByTestId("celebration-chooser").length).toBe(0);
+    expect(switcher().textContent).toContain("Quince de Bea");
+  });
+
+  it("un enlace con ?c= explícito (compartido, aviso, tarjeta de la celebración) abre directo, aunque la activa sea otra", async () => {
+    const mem = memory({ [activeCelebrationKey(HOST.userId!)]: "c-a" });
+    render("/regalos?c=c-b", { mem });
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    expect(screen.queryByTestId("celebration-chooser")).toBeNull();
+    resetRouter();
+    render("/bandeja/regalos?c=c-b", { mem });
+    await waitFor(() => expect(switcher().textContent).toContain("Quince de Bea"));
+    expect(screen.queryAllByTestId("celebration-chooser").length).toBe(0);
+  });
+
+  it("con una sola celebración no pregunta: Regalos y Mi invitación desde la barra entran directo", async () => {
+    const { stack, shell } = render("/inicio?c=c-a", { client: world([A]).client });
+    await screen.findAllByRole("heading", { level: 1 });
+    await waitFor(() => expect(destination(shell, "home")).toBe("/inicio?c=c-a"));
+    for (const key of ["gifts", "invitation"] as const) {
+      act(() => shell.navigate(destination(shell, key)));
+      stack.followLastPush();
+      await waitFor(() => expect(setParamsCalls().at(-1)).toEqual({ c: "c-a" }));
+      expect(screen.queryAllByTestId("celebration-chooser").length).toBe(0);
+    }
+  });
+
+  it("dentro, el selector de Mi invitación y Regalos es una barra grande con «Celebración», el nombre y «Cambiar»; en las demás secciones sigue el botón compacto", async () => {
+    const { stack } = render("/regalos?c=c-a");
+    await waitFor(() => expect(switcher().textContent).toContain("Boda de Ana"));
+    expect(switcher().textContent).toBe("CelebraciónBoda de AnaCambiar");
+    expect(switcher().getAttribute("aria-label")).toBe("Boda de Ana, celebración que estás viendo. Cambiar de celebración");
+    for (const href of ["/bandeja/regalos?c=c-a", "/editor/general?c=c-a", "/editor/galeria?c=c-a"]) {
+      stack.open(href);
+      await waitFor(() => expect(switcher().textContent).toBe("CelebraciónBoda de AnaCambiar"));
+    }
+    stack.open("/inicio?c=c-a");
+    await waitFor(() => expect(switcher().textContent).toBe("Boda de Ana"));
+  });
+
+  it("las rutas de Mi invitación y Regalos piden la elección al llegar (y solo ellas)", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join, relative } = await import("node:path");
+    const root = join(__dirname, "..", "app", "(host)");
+    const files: string[] = [];
+    const walk = (dir: string): void => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (name.endsWith(".tsx") && !name.startsWith("_")) files.push(path); } };
+    walk(root);
+    const choosing = files.filter((file) => readFileSync(file, "utf8").includes('arrival: "choose"')).map((file) => relative(root, file).split("\\").join("/")).sort();
+    expect(choosing).toEqual(["bandeja/regalos.tsx", "diseno.tsx", "editor/[section].tsx", "editor/galeria.tsx", "editor/traducciones.tsx", "preview.tsx", "regalos/catalogo.tsx", "regalos/externo.tsx", "regalos/index.tsx", "regalos/proveedores.tsx", "templates.tsx"]);
   });
 });
 
