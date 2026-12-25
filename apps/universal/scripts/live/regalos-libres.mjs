@@ -292,6 +292,10 @@ const walks = {
     await inView("gift-problem", "propio-campo-mal");
     await wordsInView("own-price", locale === "es-BO" ? /Escribe un monto/ : /Enter an amount/);
     await axe(page, `${tag} propio-campo-mal`);
+    await id(page, "own-price").fill("US$ 100");
+    await id(page, "gift-save").click();
+    await inView("gift-problem", "propio-otra-moneda");
+    await wordsInView("own-price", locale === "es-BO" ? /Este precio va en Bs/ : /This price is in Bs/);
     await id(page, "own-price").fill("1.500");
     await id(page, "gift-save").click();
     await inView("gift-saved", "propio-1500");

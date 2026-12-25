@@ -21,7 +21,7 @@ export const giftsFreeEsBO = {
     name: "¿Qué quieres que te regalen?", nameHelp: "Con el nombre basta.", nameRequired: "Escribe el nombre del regalo.", nameTooLong: "El nombre admite hasta {{max}} caracteres.",
     save: "Guardar", more: "Agregar enlace, precio, foto…", added: "«{{title}}» ya está en tu lista.", addedMore: "Escribe otro si quieres.", similar: "Parecidos de nuestros aliados", similarHelp: "Por si alguno te sirve. Si no, guarda el tuyo.",
     url: "Enlace (opcional)", urlInvalid: "Escribe un enlace que empiece con http:// o https://.",
-    price: "Precio en {{currency}} (opcional)", priceHelp: "Si no lo sabes, déjalo vacío.", priceInvalid: "Escribe un monto, por ejemplo 150 o 1.500,50.",
+    price: "Precio en {{currency}} (opcional)", priceHelp: "Si no lo sabes, déjalo vacío.", priceInvalid: "Escribe un monto, por ejemplo 150 o 1.500,50.", priceCurrency: "Este precio va en {{currency}}. Escribe el monto en esa moneda.",
     kind: "Tipo de regalo (opcional)", kindNone: "Sin tipo", kindOther: "Otro…", category: "¿Cuál?", categoryTooLong: "Hasta {{max}} caracteres.",
     note: "Nota para tus invitados (opcional)", noteHelp: "Por ejemplo: color, talla o medida.", noteTooLong: "La nota admite hasta {{max}} caracteres.",
     photo: "Foto (opcional)", photoPick: "Elegir foto", photoChange: "Cambiar foto", photoRemove: "Quitar foto", photoUploading: "Subiendo la foto…", photoReady: "Foto lista", photoAlt: "Foto del regalo", photoFailed: "No pudimos subir la foto. Prueba con otra o guarda sin foto.", photoDenied: "Danos permiso para ver tus fotos en los ajustes del teléfono, o guarda sin foto.", photoWait: "Espera a que termine de subir la foto."

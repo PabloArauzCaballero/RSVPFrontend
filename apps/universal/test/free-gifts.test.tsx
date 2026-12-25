@@ -202,6 +202,22 @@ describe("B9 · «Agregar algo mío»: the name and save", () => {
     expect(bodies(calls, "POST", ITEMS)).toEqual([{ source: "EXTERNAL", title: "Cafetera", publish: true, url: "https://tienda.example/cafetera", price: bob(15_050), description: "Color negro", quantity: 2 }]);
   });
 
+  it("a price pasted in another currency is not saved as this one; with the mark of its own it is", async () => {
+    const { client, calls } = fakeClient(handlers({ [`POST ${ITEMS}`]: () => own("x") }));
+    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("own-name");
+    type("own-name", "Maleta");
+    fireEvent.click(screen.getByTestId("own-more"));
+    type("own-price", "US$ 100");
+    fireEvent.click(screen.getByTestId("own-save"));
+    expect((await screen.findByTestId("own-problem")).textContent).toBe("Este precio va en Bs. Escribe el monto en esa moneda.");
+    expect(bodies(calls, "POST", ITEMS)).toEqual([]);
+    type("own-price", "Bs 1.500,50");
+    fireEvent.click(screen.getByTestId("own-save"));
+    await screen.findByTestId("own-saved");
+    expect(bodies(calls, "POST", ITEMS)).toEqual([{ source: "EXTERNAL", title: "Maleta", publish: true, price: bob(150_050) }]);
+  });
+
   it("the photo is a file of the celebration; if it fails the gift is saved without it", async () => {
     vi.mocked(pickMedia).mockRejectedValue(new Error("unreadable"));
     const { client, calls } = fakeClient(handlers({ [`POST ${ITEMS}`]: () => own("x") }));
@@ -431,6 +447,19 @@ describe("B10 · a gift of the list: edit, remove and order", () => {
     type("own-price", "460");
     fireEvent.click(screen.getByTestId("gift-save"));
     await waitFor(() => expect(bodies(calls, "PATCH", `${ITEMS}/g`)).toEqual([{ version: 3, price: { amountMinor: 46_000, currency: "USD" } }]));
+  });
+
+  it.each([["BOB", "US$ 460", "Este precio va en Bs."], ["USD", "Bs 460", "Este precio va en USD."]])("a price in %s edited to «%s» is told beside the field and nothing is sent", async (currency, typed, words) => {
+    const item = own("g", { title: "Cafetera", price: { amountMinor: 45_050, currency }, priceKnown: true, version: 3 });
+    const { client, calls } = fakeClient(handlers({ [`GET ${ITEMS}`]: () => listOf([item]), [`PATCH ${ITEMS}/g`]: () => ({ ...item, version: 4 }) }));
+    detail("g", client);
+    await screen.findByTestId("own-price");
+    type("own-price", typed);
+    fireEvent.click(screen.getByTestId("gift-save"));
+    expect((await screen.findByTestId("gift-problem")).textContent).toContain(words);
+    expect(document.activeElement).toBe(screen.getByTestId("own-price"));
+    expect(screen.getAllByText(new RegExp(words))).toHaveLength(2);
+    expect(bodies(calls, "PATCH", `${ITEMS}/g`)).toEqual([]);
   });
 
   it("orders with one tap and with a typed place; somebody else ordering first is said and nothing is lost", async () => {

@@ -94,10 +94,10 @@ function OwnGiftEditor({ celebration, item, photoUrl }: { readonly celebration: 
   // A priced gift keeps its own currency, also after the celebration changed to another one.
   const currency = priceCurrencyOf(item, celebration.currency);
   const patch = ownGiftPatch(before, draft, item.version, currency);
-  const problems = ownGiftProblems(draft);
+  const problems = ownGiftProblems(draft, currency);
   const { fields, focusFirst } = useOwnGiftFields();
   const [tried, setTried] = useState(false);
-  const wrong = useOwnGiftProblem(problems);
+  const wrong = useOwnGiftProblem(problems, currency);
   useUnsavedChangesGuard(patch !== null);
   const change = (next: Parameters<typeof setDraft>[0]): void => { clear(); setTried(false); setDraft(next); };
   const submit = (): void => {

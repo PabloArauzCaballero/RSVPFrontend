@@ -25,11 +25,14 @@ export function useOwnGiftFields(): { readonly fields: OwnGiftFields; readonly f
   }, []);
 }
 
+/** «Bs» is how the host reads bolivianos; every other currency goes by its code. */
+const currencyLabel = (currency: string): string => (currency === "BOB" ? "Bs" : currency);
+
 /** What is wrong with the first field, in words: said next to «Guardar», which is always in sight. */
-export function useOwnGiftProblem(problems: OwnGiftProblems): string | null {
+export function useOwnGiftProblem(problems: OwnGiftProblems, currency: string): string | null {
   const t = useT();
   const wrong = FIELD_ORDER.map((field) => problems[field]).find(Boolean);
-  return wrong ? t(`gifts.host.free.own.${wrong}`, { max: { nameTooLong: TITLE_MAX, categoryTooLong: CATEGORY_MAX, noteTooLong: NOTE_MAX }[wrong as string] ?? 0 }) : null;
+  return wrong ? t(`gifts.host.free.own.${wrong}`, { max: { nameTooLong: TITLE_MAX, categoryTooLong: CATEGORY_MAX, noteTooLong: NOTE_MAX }[wrong as string] ?? 0, currency: currencyLabel(currency) }) : null;
 }
 
 /** The name, the only field a gift needs. */
@@ -99,7 +102,7 @@ export function OwnGiftDetails({ celebration, currency = celebration.currency, d
   return (
     <View style={{ gap: spacing[5] }} testID="own-details">
       <Field inputRef={fields.url} label={t("gifts.host.free.own.url")} value={draft.url} onChange={set("url")} keyboardType="url" editable={!disabled} {...(problems.url ? { error: t(`gifts.host.free.own.${problems.url}`) } : {})} testID="own-url" />
-      <Field inputRef={fields.price} label={t("gifts.host.free.own.price", { currency: currency === "BOB" ? "Bs" : currency })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`) } : {})} testID="own-price" />
+      <Field inputRef={fields.price} label={t("gifts.host.free.own.price", { currency: currencyLabel(currency) })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`, { currency: currencyLabel(currency) }) } : {})} testID="own-price" />
       <PhotoField celebrationId={celebration.id} assetId={draft.photoAssetId} url={photoUrl} onChange={set("photoAssetId")} onBusy={onPhotoBusy} disabled={disabled} />
       <QuantityStepper value={draft.quantity} min={minQuantity} onChange={set("quantity")} disabled={disabled} />
       <GroupSwitch value={draft.group} inUse={groupInUse} onChange={set("group")} disabled={disabled} />

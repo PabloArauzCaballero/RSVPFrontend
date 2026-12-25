@@ -399,4 +399,6 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **El diálogo de quitar promete solo lo que siempre pasa:** quien reservó lo verá al abrir su enlace (`removedGiftTitle`, Gift 1.24.0). Que además le llegue un correo depende de lo que haya dejado y no se dice.
 - **El resultado de guardar va junto al botón,** en la barra fija o en el encabezado fijo. Descartado: desplazar el formulario hasta el aviso (hace perder el lugar).
 - **«1.500» es mil quinientos.** Tres cifras tras un signo son miles, en `parseMinor`; vale también para los precios del portal de proveedores, que usa la misma función.
+- **El símbolo de otra moneda se rechaza, no se convierte ni se ignora.** «US$ 100» en un precio en Bs da error junto al campo y no se envía; «Bs 1.500,50» vale. «$» solo nunca es Bs. El portal, que trabaja en bolivianos, sigue la misma regla.
+- **Con menos de 220 px de ventana las cinco pestañas se reparten el ancho** (39 px a 195). Descartado: quitar una pestaña o dejar que la página se desplace de lado.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.

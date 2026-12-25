@@ -4,12 +4,26 @@ import type { AppLocale, Translate } from "@rsvp/i18n";
 const PLAIN = /^(\d+)(?:[.,](\d{1,2}))?$/;
 /** «1.500», «1.500,50», «1,500.50»: groups of three after the first, always with the same mark, and the other mark for the decimals. */
 const GROUPED = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/;
+/** How people write each currency before an amount, besides its code. «$» alone is never bolivianos. */
+const SYMBOLS: Readonly<Record<string, readonly string[]>> = {
+  BOB: ["BS"], USD: ["US$", "$"], EUR: ["€"], ARS: ["$"], BRL: ["R$"], CLP: ["$"], PEN: ["S/"], PYG: ["₲", "GS"], MXN: ["$"]
+};
+const MARK = /^([a-z$€₲/]+)\.?\s*(?=\d)/i;
+const marksOf = (currency: string): readonly string[] => [currency, ...(SYMBOLS[currency] ?? [])];
+/** An amount written with the mark of another currency («US$ 100» where the price is in bolivianos): it is told, never read as this one. */
+export function isOtherCurrency(input: string, currency: string): boolean {
+  const mark = MARK.exec(input.trim())?.[1]?.toUpperCase();
+  return mark !== undefined && !marksOf(currency).includes(mark) && Object.keys(SYMBOLS).some((code) => marksOf(code).includes(mark));
+}
 /**
  * An amount as people write it, to integer minor units: "150.50", "150,50", "1.500" and "Bs 1.500,50" (the way the app itself shows it) are all read; null when it
- * is not a non-negative amount with at most two decimals. Three digits after a mark are thousands, never decimals: no currency here has three.
+ * is not a non-negative amount with at most two decimals, or when it carries the mark of a currency that is not `currency` (nothing is converted here). Three digits after a mark are thousands, never decimals: no currency here has three.
  */
-export function parseMinor(input: string): number | null {
-  const text = input.trim().replace(/^(?:Bs\.?|BOB|US\$|USD|\$)\s*/i, "");
+export function parseMinor(input: string, currency = "BOB"): number | null {
+  const written = input.trim();
+  const mark = MARK.exec(written);
+  if (mark?.[1] && !marksOf(currency).includes(mark[1].toUpperCase())) return null;
+  const text = mark ? written.slice(mark[0].length) : written;
   const plain = PLAIN.exec(text);
   const grouped = plain ? null : GROUPED.exec(text);
   if (!plain && !grouped) return null;

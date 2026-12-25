@@ -20,7 +20,7 @@ export const giftsFreeEnUS = {
     name: "What would you like to receive?", nameHelp: "The name is enough.", nameRequired: "Write the name of the gift.", nameTooLong: "The name can be up to {{max}} characters.",
     save: "Save", more: "Add a link, price, photo…", added: "“{{title}}” is on your list.", addedMore: "Write another one if you like.", similar: "Similar ones from our partners", similarHelp: "In case one suits you. If not, save yours.",
     url: "Link (optional)", urlInvalid: "Enter a link starting with http:// or https://.",
-    price: "Price in {{currency}} (optional)", priceHelp: "Leave it empty if you do not know it.", priceInvalid: "Enter an amount, for example 150 or 1,500.50.",
+    price: "Price in {{currency}} (optional)", priceHelp: "Leave it empty if you do not know it.", priceInvalid: "Enter an amount, for example 150 or 1,500.50.", priceCurrency: "This price is in {{currency}}. Enter the amount in that currency.",
     kind: "Kind of gift (optional)", kindNone: "No kind", kindOther: "Other…", category: "Which one?", categoryTooLong: "Up to {{max}} characters.",
     note: "Note for your guests (optional)", noteHelp: "For example: color, size or measurements.", noteTooLong: "The note can be up to {{max}} characters.",
     photo: "Photo (optional)", photoPick: "Choose photo", photoChange: "Change photo", photoRemove: "Remove photo", photoUploading: "Uploading the photo…", photoReady: "Photo ready", photoAlt: "Photo of the gift", photoFailed: "We could not upload the photo. Try another one or save without it.", photoDenied: "Allow access to your photos in the phone settings, or save without a photo.", photoWait: "Wait until the photo finishes uploading."

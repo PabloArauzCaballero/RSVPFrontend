@@ -78,15 +78,15 @@ function OwnGift({ celebration, initialName, onNavigate }: { readonly celebratio
   // One key per gift as it was written: a retry of the same one never adds it twice, another gift is another request.
   const key = useRef<{ readonly body: string; readonly key: string } | null>(null);
   const [round, setRound] = useState(0);
-  const problems = tried ? ownGiftProblems(draft) : {};
-  const wrong = useOwnGiftProblem(problems);
+  const problems = tried ? ownGiftProblems(draft, celebration.currency) : {};
+  const wrong = useOwnGiftProblem(problems, celebration.currency);
 
   useUnsavedChangesGuard(JSON.stringify(draft) !== JSON.stringify(blank));
 
   const save = (): void => {
     setTried(true);
     setSaved(null);
-    const found = ownGiftProblems(draft);
+    const found = ownGiftProblems(draft, celebration.currency);
     if (Object.keys(found).length > 0) { focusFirst(found); return; }
     if (photoBusy || !flight.begin()) return;
     const input = ownGiftInput(draft, celebration.currency);
