@@ -63,7 +63,7 @@ function CatalogRow({ name, detail, active, last, onOpen }: { readonly name: str
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[3] }}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={1} style={styles.itemTitle}>{name}</Text>
-          <Text numberOfLines={1} style={styles.muted}>{detail}</Text>
+          <Text numberOfLines={2} style={styles.muted}>{detail}</Text>
         </View>
         <Chip tone={active ? "yes" : "wait"}>{t(active ? "admin.common.active" : "admin.common.inactive")}</Chip>
         <View aria-hidden style={{ width: CHEVRON, height: CHEVRON, borderTopWidth: 2, borderRightWidth: 2, borderColor: palette.textMuted, transform: [{ rotate: "45deg" }], marginRight: spacing[1] }} />

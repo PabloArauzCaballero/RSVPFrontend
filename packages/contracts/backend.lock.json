@@ -2,8 +2,8 @@
   "$comment": "Backend commit whose OpenAPI specs are vendored in specs/. It must be the backend deployed with this frontend. Change it only with: yarn workspace @rsvp/contracts generate --ref <sha|branch|tag> (see README.md).",
   "repository": "PabloArauzCaballero/RSVPBackend",
   "path": "packages/contracts-openapi/specs",
-  "ref": "60c31281f2e2e0e53bc73cc7613c11d62ea48a5d",
-  "refName": "60c31281f2e2e0e53bc73cc7613c11d62ea48a5d",
+  "ref": "ea710c83a1c685f5427437c656b5f95e6c8c5874",
+  "refName": "ea710c83a1c685f5427437c656b5f95e6c8c5874",
   "specs": {
     "celebration": {
       "version": "1.15.1",

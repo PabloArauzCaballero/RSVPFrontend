@@ -32,9 +32,9 @@ describe("carril D · gift ideas", () => {
   it("lists every idea in the server's order, with where it is suggested, who uses it and what it lacks", async () => {
     show();
     const cake = await screen.findByRole("button", { name: "Editar Torta" });
-    expect(cake.textContent).toContain("1 tipo de evento · 2 productos");
+    expect(cake.textContent).toContain("2 productos · 1 evento");
     const book = screen.getByRole("button", { name: "Editar Libro" });
-    expect(book.textContent).toContain("Todos los eventos · 0 productos · Sin nombre en inglés");
+    expect(book.textContent).toContain("0 productos · Todos los eventos · Sin nombre en inglés");
     expect(book.textContent).toContain("Inactivo");
   });
 
@@ -44,6 +44,7 @@ describe("carril D · gift ideas", () => {
     fireEvent.click(screen.getByTestId("new-idea"));
     fireEvent.click(await screen.findByTestId("save-idea"));
     expect(await screen.findByText("Escribe el nombre en español.")).toBeTruthy();
+    expect(text("idea-check")).toContain("Revisa los campos marcados");
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     type("Nombre en Español", " Viaje ");
     expect(await screen.findByTestId("idea-categories-CRAFTS")).toBeTruthy();

@@ -395,3 +395,11 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **La foto propia es un archivo de la celebración** (`purpose: element`), nunca una dirección ajena (PF-1). El invitado la lee de `/media/public/assets/{id}/medium`; el anfitrión, de sus medios firmados, porque la pública no responde antes de publicar.
 - **Listas largas por tramos, sin `FlatList`.** Las listas viven dentro de una página que ya se desplaza, con filtros y formularios alrededor. `WindowedRows` (app) y `GiftSlot` (web) montan solo lo cercano a la pantalla y guardan la altura del resto; la fila con el foco no se desmonta. Hasta 30 filas se dibujan todas.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
+
+## Catalogar desde el admin (2026-12-25, carril D, D-11)
+
+- **Las ideas y lo que escriben los anfitriones están en una sola pantalla.** Son la misma tarea: ver qué piden y convertirlo en atajo. Descartado: una bandeja aparte en «Revisión», porque nada de esto espera aprobación.
+- **«Convertir» es un toque y no abre ningún formulario.** La idea nace con el nombre en español, para todos los eventos y al final; «Completar la idea» queda a la vista. Si ya había una con ese nombre, se usa esa y se dice.
+- **El tipo de una categoría se frena antes de enviar,** con cuántas ofertas hay y qué hacer. El servidor lo comprueba igual. Con un backend anterior a 3.30.0 el tipo no se muestra ni se envía.
+- **El motivo por el que no se guardó va encima de los botones** (`EditorDialog.notice`), fuera de lo que se desplaza: en un formulario largo quedaba escondido.
+- **«Tipo de regalo» lee todas las ideas, no las recomendaciones.** Las recomendaciones solo traen ideas con productos de aliados, y el anfitrión puede querer una sin ellos. Una idea desactivada solo aparece en el regalo que ya la tiene, con su nombre y nunca con su código.

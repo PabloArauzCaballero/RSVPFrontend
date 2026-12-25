@@ -87,7 +87,8 @@ function IdeaEditor({ initial, ideas, onClose, onSaved }: { readonly initial: Ad
     saveOnce({ code: initial.code, version: state.version, body }, { onSuccess: onSaved });
   };
   return (
-    <EditorDialog title={initial ? t("admin.common.editItem", { name: display(initial.names, initial.code) }) : t("admin.giftIdeas.new")} saveLabel={t("admin.common.save")} saveTestID="save-idea" busy={save.isPending} onSave={submit} onClose={onClose}>
+    <EditorDialog title={initial ? t("admin.common.editItem", { name: display(initial.names, initial.code) }) : t("admin.giftIdeas.new")} saveLabel={t("admin.common.save")} saveTestID="save-idea" busy={save.isPending} onSave={submit} onClose={onClose}
+      notice={Object.keys(problems).length > 0 ? <Notice kind="error" testID="idea-check">{t("admin.giftIdeas.check")}</Notice> : <IdeaError error={save.error} ideas={ideas} categoryName={categoryName} onRetry={submit} />}>
       <NameFields names={draft.names} onChange={set("names")} {...(problems.names ? { errorFor: t(`admin.giftIdeas.${problems.names}`) } : {})} />
       <ChipField label={t("admin.giftIdeas.events")} help={t("admin.giftIdeas.eventsHelp")} testID="idea-events" value={draft.eventTypes} onChange={set("eventTypes")}
         options={known(state.before.eventTypes, (eventTypes.data?.items ?? []).map((type) => ({ value: type.code, label: type.name })))} />
@@ -97,7 +98,6 @@ function IdeaEditor({ initial, ideas, onClose, onSaved }: { readonly initial: Ad
       <Field label={t("admin.giftIdeas.order")} help={t("admin.giftIdeas.orderHelp")} value={draft.order} onChange={set("order")} keyboardType="number-pad" testID="idea-order" {...(problems.order ? { error: t("admin.giftIdeas.orderInvalid") } : {})} />
       <ActiveChoice value={draft.active} onChange={set("active")} />
       {initial && !draft.active ? <Notice testID="idea-inactive-note">{t("admin.giftIdeas.inactiveNote")}</Notice> : null}
-      <IdeaError error={save.error} ideas={ideas} categoryName={categoryName} onRetry={submit} />
     </EditorDialog>
   );
 }
@@ -112,9 +112,9 @@ function QueueRow({ item, last, busy, disabled, onConvert, onDismiss }: { readon
         <Text style={styles.itemTitle}>{item.label}</Text>
         <Text style={styles.muted}>{t("admin.giftIdeas.queue.used", { count: item.celebrations })}</Text>
       </View>
-      <View style={styles.row}>
+      <View style={[styles.row, { flexShrink: 1 }]}>
         <ActionButton icon="plus" label={t("admin.giftIdeas.queue.convert")} accessibilityLabel={t("admin.giftIdeas.queue.convertFor", { name: item.label })} busy={busy === "convert"} disabled={disabled} onPress={onConvert} testID={`convert-${item.key}`} />
-        <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.dismiss")} accessibilityLabel={t("admin.giftIdeas.queue.dismissFor", { name: item.label })} busy={busy === "dismiss"} disabled={disabled} onPress={onDismiss} testID={`dismiss-${item.key}`} />
+        <ActionButton variant="secondary" icon="close" label={t("admin.giftIdeas.queue.dismiss")} accessibilityLabel={t("admin.giftIdeas.queue.dismissFor", { name: item.label })} busy={busy === "dismiss"} disabled={disabled} onPress={onDismiss} testID={`dismiss-${item.key}`} />
       </View>
     </View>
   );
@@ -192,8 +192,8 @@ function GiftIdeasScreenContent({ onNavigate }: { readonly onNavigate: (href: st
   const open = (code: string | null): void => { setSaved(false); setEditing({ code }); };
   const waiting = queue.data?.total ?? 0;
   const detail = (idea: AdminGiftIdea): string => [
-    idea.eventTypes.length === 0 ? t("admin.giftIdeas.everyEvent") : t("admin.giftIdeas.eventCount", { count: idea.eventTypes.length }),
     t("admin.giftIdeas.products", { count: idea.products }),
+    idea.eventTypes.length === 0 ? t("admin.giftIdeas.everyEvent") : t("admin.giftIdeas.eventCount", { count: idea.eventTypes.length }),
     ...(idea.names["en-US"] ? [] : [t("admin.giftIdeas.noEnglish")])
   ].join(" · ");
   return (

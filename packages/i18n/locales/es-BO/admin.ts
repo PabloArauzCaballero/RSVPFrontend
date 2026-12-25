@@ -42,8 +42,8 @@ export const adminEsBO = {
   giftIdeas: {
     title: "Ideas de regalo", intro: "Atajos para armar la lista de regalos. Son sugerencias: cada anfitrión puede escribir la suya.", new: "Nueva idea", empty: "Todavía no hay ideas. Crea la primera con «Nueva idea».",
     count_one: "{{count}} idea", count_other: "{{count}} ideas", tabIdeas: "Ideas", tabQueue: "Escritas por anfitriones", tabQueueCount: "Escritas por anfitriones ({{count}})",
-    everyEvent: "Todos los eventos", eventCount_one: "{{count}} tipo de evento", eventCount_other: "{{count}} tipos de evento", products_one: "{{count}} producto", products_other: "{{count}} productos", noEnglish: "Sin nombre en inglés",
-    nameRequired: "Escribe el nombre en español.", nameTooLong: "Cada nombre admite hasta 80 caracteres.",
+    everyEvent: "Todos los eventos", eventCount_one: "{{count}} evento", eventCount_other: "{{count}} eventos", products_one: "{{count}} producto", products_other: "{{count}} productos", noEnglish: "Sin nombre en inglés",
+    check: "Falta corregir algo. Revisa los campos marcados.", nameRequired: "Escribe el nombre en español.", nameTooLong: "Cada nombre admite hasta 80 caracteres.",
     events: "¿En qué eventos se sugiere?", eventsHelp: "Sin marcar ninguno, se sugiere en todos.", categories: "Categorías de productos", categoriesHelp: "Los proveedores de estas categorías pueden marcar sus productos con esta idea.",
     price: "Precio de referencia en Bs (opcional)", priceHelp: "Solo orienta; no limita nada.", priceInvalid: "Escribe un monto mayor que cero, por ejemplo 150.50.",
     order: "Orden (opcional)", orderHelp: "El número menor va primero. Si lo dejas vacío al crearla, va al final.", orderInvalid: "Escribe un número entre 1 y 32000.",
@@ -52,8 +52,8 @@ export const adminEsBO = {
     categoryInUse_one: "No se puede quitar «{{category}}»: {{count}} producto usa esta idea y quedaría incompleto.", categoryInUse_other: "No se puede quitar «{{category}}»: {{count}} productos usan esta idea y quedarían incompletos.",
     conflict: "Otra persona cambió esta idea mientras la editabas. Actualizamos los datos y conservamos lo que escribiste: revísalo y guarda otra vez.",
     queue: {
-      intro: "Lo que escriben los anfitriones cuando eligen «Otro». No mostramos de quién es ni de qué celebración.", used_one: "En {{count}} celebración", used_other: "En {{count}} celebraciones",
-      convert: "Convertir en idea", convertFor: "Convertir en idea: {{name}}", dismiss: "Descartar", dismissFor: "Descartar: {{name}}",
+      intro: "Lo que escriben los anfitriones cuando eligen «Otro». Conviértelo en idea con un toque. No mostramos de quién es ni de qué celebración.", used_one: "En {{count}} celebración", used_other: "En {{count}} celebraciones",
+      convert: "Convertir", convertFor: "Convertir en idea: {{name}}", dismiss: "Descartar", dismissFor: "Descartar: {{name}}",
       converted: "«{{name}}» ya es una idea y se sugiere en todos los eventos.", linked: "Ya había una idea llamada «{{name}}». La usamos y no creamos otra.", complete: "Completar la idea", dismissed: "Descartaste «{{name}}».", undo: "Deshacer",
       empty: "No hay categorías nuevas por revisar.",
       withheld_one: "{{count}} texto no se muestra: lo escribió una sola persona o trae un contacto, y podría identificar a alguien.", withheld_other: "{{count}} textos no se muestran: los escribió una sola persona o traen un contacto, y podrían identificar a alguien."

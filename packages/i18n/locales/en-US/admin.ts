@@ -45,8 +45,8 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
   giftIdeas: {
     title: "Gift ideas", intro: "Shortcuts for building a gift list. They are suggestions: every host can write their own.", new: "New idea", empty: "There are no ideas yet. Create the first one with “New idea”.",
     count_one: "{{count}} idea", count_other: "{{count}} ideas", tabIdeas: "Ideas", tabQueue: "Written by hosts", tabQueueCount: "Written by hosts ({{count}})",
-    everyEvent: "Every event", eventCount_one: "{{count}} event type", eventCount_other: "{{count}} event types", products_one: "{{count}} product", products_other: "{{count}} products", noEnglish: "No English name",
-    nameRequired: "Write the name in Spanish.", nameTooLong: "Each name can be up to 80 characters.",
+    everyEvent: "Every event", eventCount_one: "{{count}} event", eventCount_other: "{{count}} events", products_one: "{{count}} product", products_other: "{{count}} products", noEnglish: "No English name",
+    check: "Something needs fixing. Check the marked fields.", nameRequired: "Write the name in Spanish.", nameTooLong: "Each name can be up to 80 characters.",
     events: "Which events is it suggested for?", eventsHelp: "With none ticked, it is suggested for all of them.", categories: "Product categories", categoriesHelp: "Vendors in these categories can mark their products with this idea.",
     price: "Reference price in Bs (optional)", priceHelp: "Only a guide; it limits nothing.", priceInvalid: "Write an amount above zero, for example 150.50.",
     order: "Order (optional)", orderHelp: "The lowest number goes first. Left empty on a new idea, it goes last.", orderInvalid: "Write a number between 1 and 32000.",
@@ -55,8 +55,8 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
     categoryInUse_one: "“{{category}}” cannot be removed: {{count}} product uses this idea and would be left incomplete.", categoryInUse_other: "“{{category}}” cannot be removed: {{count}} products use this idea and would be left incomplete.",
     conflict: "Someone else changed this idea while you were editing it. We updated the data and kept what you wrote: check it and save again.",
     queue: {
-      intro: "What hosts write when they choose “Other”. We do not show who wrote it or for which celebration.", used_one: "In {{count}} celebration", used_other: "In {{count}} celebrations",
-      convert: "Turn into an idea", convertFor: "Turn into an idea: {{name}}", dismiss: "Dismiss", dismissFor: "Dismiss: {{name}}",
+      intro: "What hosts write when they choose “Other”. Turn it into an idea with one tap. We do not show who wrote it or for which celebration.", used_one: "In {{count}} celebration", used_other: "In {{count}} celebrations",
+      convert: "Turn into idea", convertFor: "Turn into idea: {{name}}", dismiss: "Dismiss", dismissFor: "Dismiss: {{name}}",
       converted: "“{{name}}” is now an idea, suggested for every event.", linked: "There was already an idea called “{{name}}”. We used it and did not create another.", complete: "Complete the idea", dismissed: "You dismissed “{{name}}”.", undo: "Undo",
       empty: "There are no new categories to review.",
       withheld_one: "{{count}} text is not shown: only one person wrote it or it carries a contact, so it could identify someone.", withheld_other: "{{count}} texts are not shown: only one person wrote them or they carry a contact, so they could identify someone."
