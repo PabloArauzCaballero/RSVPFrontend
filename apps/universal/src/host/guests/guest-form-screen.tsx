@@ -100,10 +100,9 @@ function Form({ celebrationId, published, onNavigate, groupId }: { readonly cele
             <FilterSelect testID="guest-group" label={t("guests.form.group")} value={group} onChange={setGroup} options={[{ value: "", label: t("guests.form.noGroup") }, ...groups.map((item) => ({ value: item.id, label: item.name }))]} />
           </View>
         ) : null}
-        <FailureNotice error={register.error} onRetry={submit} />
-        {saved ? <SuccessNote message={t("guests.form.saved", { name: saved.name })} {...(saved.first ? {} : { detail: t("guests.form.savedDetail") })} /> : null}
       </View>
-      <ScreenActions label={t("common.actions")}>
+      <ScreenActions label={t("common.actions")} status={register.error ? <FailureNotice createdIn="guests" error={register.error} />
+        : saved ? <SuccessNote message={t("guests.form.saved", { name: saved.name })} {...(saved.first ? {} : { detail: t("guests.form.savedDetail") })} /> : null}>
         <ActionButton label={register.isPending || checking ? t("guests.form.saving") : t("guests.form.save")} busy={register.isPending || checking} onPress={submit} testID="save-guest" />
       </ScreenActions>
       <ConfirmDialog visible={duplicate !== null} title={t("guests.form.duplicateTitle")} body={t("guests.form.duplicateBody", { name: duplicate?.name ?? "" })} confirmLabel={t("guests.form.duplicateConfirm")}

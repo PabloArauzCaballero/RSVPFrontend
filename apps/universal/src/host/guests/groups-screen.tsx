@@ -2,7 +2,7 @@ import { Stagger, useColors } from "@rsvp/ui";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { useCreateGuestGroup, useGuestGroups } from "@rsvp/query-hooks";
+import { loadFailed, useCreateGuestGroup, useGuestGroups } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { ActionButton, EmptyState, Field, SuccessNote, useStyles } from "../ui";
@@ -40,7 +40,7 @@ function GroupsBody({ celebrationId }: { readonly celebrationId: string }): Reac
   const form = (
     <View style={[styles.card, { maxWidth: 720 }]}>
       <Field label={t("guests.groups.name")} value={name} onChange={(value) => { setName(value); setProblem(""); setLastCreated(""); }} error={problem || undefined} testID="group-name" />
-      <FailureNotice error={create.error} onRetry={submit} />
+      <FailureNotice createdIn="groups" error={create.error} onRetry={submit} />
       {lastCreated ? <SuccessNote message={t("guests.groups.created", { name: lastCreated })} /> : null}
       <ActionButton label={create.isPending ? t("guests.groups.creating") : t("guests.groups.create")} busy={create.isPending} onPress={submit} testID="create-group" />
     </View>
@@ -49,7 +49,7 @@ function GroupsBody({ celebrationId }: { readonly celebrationId: string }): Reac
     <View style={{ gap: spacing[4] }}>
       {form}
       {groups.isPending ? <BlockSkeleton /> : null}
-      {groups.isError ? <RetryNotice error={groups.error} onRetry={() => { void groups.refetch(); }} /> : null}
+      {loadFailed(groups) ? <RetryNotice error={groups.error} onRetry={() => { void groups.refetch(); }} /> : null}
       {groups.data && items.length === 0 ? <EmptyState illustration="table" title={t("guests.groups.emptyTitle")} body={t("guests.groups.empty")} /> : null}
       {items.length > 0 ? (
         <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden" }}>

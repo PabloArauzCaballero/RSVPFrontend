@@ -105,7 +105,7 @@ function OwnGift({ celebration, initialName, onNavigate }: { readonly celebratio
   useScreenHeader({
     actions: <ActionButton icon="check" label={t("gifts.host.free.own.save")} busy={add.isPending} disabled={photoBusy} onPress={save} testID="own-save" />,
     // «Guardar» is always in sight, so what came of it is said beside it: the form may be scrolled anywhere.
-    status: wrong ? <Notice kind="error"><Text style={styles.body} testID="own-problem">{wrong}</Text></Notice> : add.error ? <GiftErrorNotice error={add.error} /> : null
+    status: wrong ? <Notice kind="error"><Text style={styles.body} testID="own-problem">{wrong}</Text></Notice> : add.error ? <GiftErrorNotice typed creates error={add.error} /> : null
   });
   return (
     <View style={{ gap: spacing[5], maxWidth: 720 }}>

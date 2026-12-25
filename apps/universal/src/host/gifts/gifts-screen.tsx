@@ -1,16 +1,18 @@
 import { Chip, PressFeedback, SwitchRow, fonts, useColors } from "@rsvp/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, hasStoreLink, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
 import { GiftErrorNotice } from "./gift-errors";
 import { ClosurePanel } from "./closure-panel";
 import { ReplacementsPanel, ReplacementsToggle, type SwapMutation } from "./replacements-panel";
-import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useCompact, useStyles } from "../ui";
+import { ActionButton, ConfirmDialog, EmptyState, Loading, Notice, useCompact, useStyles } from "../ui";
 import { Row, RowList } from "./offer-row";
+import { CelebrationErrorNotice } from "../celebration-errors";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { WindowedRows } from "../../platform/windowed-rows";
@@ -45,7 +47,7 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   const narrow = width < 520;
   // At 200 % of zoom the words need the width more than the picture does (0 is a window not measured yet).
   const tight = width !== 0 && width < 240;
-  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : item.externalUrl ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
+  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : hasStoreLink(item) ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
   const amount = effectivePrice(item);
   const price = amount ? formatBs(amount.amountMinor, currencyLocale, amount.currency) : t("gifts.host.free.item.noPrice");
   const unavailable = isGiftUnavailable(item);
@@ -156,7 +158,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
   const client = useApiClient();
   const update = useUpdateGiftSettings(client, celebrationId);
   if (settings.isPending) return <Loading kind="field" />;
-  if (settings.isError) return <RetryNotice error={settings.error} onRetry={() => { void settings.refetch(); }} />;
+  if (loadFailed(settings) || !settings.data) return <RetryNotice error={settings.error} onRetry={() => { void settings.refetch(); }} />;
   const current = settings.data;
   const rows = [
     { key: "showRequesterToHost" as const, label: t("gifts.host.visibility.host"), help: t("gifts.host.visibility.hostHelp") },
@@ -171,7 +173,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
           onChange={() => update.mutate({ showRequesterToHost: current.showRequesterToHost, showRequesterToGuests: current.showRequesterToGuests, [row.key]: !current[row.key] }, { onSuccess: () => { void settings.refetch(); } })} />
       ))}
       {update.isSuccess ? <Notice kind="success">{t("gifts.host.visibility.saved")}</Notice> : null}
-      {update.isError ? <ErrorNotice error={update.error} /> : null}
+      {update.isError ? <CelebrationErrorNotice typed={false} error={update.error} /> : null}
     </View>
   );
 }
@@ -181,6 +183,7 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const list = useGiftList(client, celebrationId);
   // The count of reservations waiting is a hint, not the screen: if it cannot be read the list still works.
   const reservations = useHostReservations(client, celebrationId, "PENDING_REVIEW");
@@ -213,9 +216,11 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
   if (list.isPending) return <Loading kind="gifts" />;
   // A celebration that never had a gift gets 404 GIFT_LIST_NOT_FOUND: that is the empty list, not a failure.
   const noListYet = isGiftListMissing(list.error);
-  if (list.isError && !noListYet) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
+  if (loadFailed(list) && !noListYet) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
   // The order of the server, which is the host's own (D-11).
   const all = list.data?.items ?? [];
+  // The phone's copy leaves the delivery notes out: a form over it would show them empty and could save them so.
+  const onCopy = isSavedCopy(queryClient, giftListKey(celebrationId));
   const items = all.filter((item) => !isGiftUnavailable(item));
   const unavailable = all.filter(isGiftUnavailable);
   // The pending count comes from the reservations endpoint, not from these rows: a reservation waiting on a gift that became unavailable still counts, because the host still has to answer it.
@@ -295,7 +300,7 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
             </View>
           ) : null}
           <BalanceCard celebrationId={celebrationId} items={items} onSeeCheap={() => onNavigate(`${withCelebration(HOST_ROUTES.giftCatalog, celebrationId)}&precio=b1`)} />
-          {editable && list.data ? <DeliveryCard celebrationId={celebrationId} saved={list.data.deliveryNotes ?? ""} /> : null}
+          {editable && list.data && !onCopy ? <DeliveryCard celebrationId={celebrationId} saved={list.data.deliveryNotes ?? ""} /> : null}
           {/* Same width as the list above (the text inside keeps its 720 px measure), so the right edge does not step in on a wide screen. */}
           {list.data ? <View testID="gift-closure-card" style={styles.card}><ClosurePanel celebrationId={celebrationId} closed={list.data.closed === true} /></View> : null}
           <View style={styles.card}><RequesterVisibility celebrationId={celebrationId} settings={settings} /></View>
@@ -329,5 +334,5 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
 
 export function GiftsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="gifts" art="hostGifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} editable={celebration.status !== "ARCHIVED"} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} savedCopy current="gifts" art="hostGifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} editable={celebration.status !== "ARCHIVED"} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

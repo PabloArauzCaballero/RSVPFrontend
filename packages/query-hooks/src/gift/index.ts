@@ -106,6 +106,8 @@ export interface GiftListOptions {
   readonly refreshLeadContext?: boolean;
 }
 
+/** The host's own list in the cache. */
+export const giftListKey = (celebrationId: string) => [...queryKeys.gift.list(celebrationId), "host"] as const;
 export function useGiftList(client: ApiClient, celebrationId: string | undefined, credential?: string | null, initialData?: GiftItemList, options: GiftListOptions = {}) {
   // Documented limit: the app default is read only when it is a boolean or "always". React Query also allows a function of the query there; this repo's
   // apps (seo-web: false, universal: unset) never use one, and the function's parameter type (Query<unknown>) cannot take a typed gift query without a cast,

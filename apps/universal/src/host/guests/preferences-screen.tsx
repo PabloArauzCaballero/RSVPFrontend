@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { useHostNotificationPreferences, useUpdateHostNotificationPreferences, type NotificationChannel, type NotificationPreferences } from "@rsvp/query-hooks";
+import { loadFailed, useHostNotificationPreferences, useUpdateHostNotificationPreferences, type NotificationChannel, type NotificationPreferences } from "@rsvp/query-hooks";
 import { SwitchRow, formatClock } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
-import { CelebrationScreen, type ScreenProps } from "../gate";
+import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, FilterSelect, Notice, OverflowMenu, Section, useStyles } from "../ui";
-import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton } from "./parts";
+import { CelebrationErrorNotice, errorKind } from "../celebration-errors";
+import { MoreOptions, RetryNotice, BlockSkeleton } from "./parts";
 
 /**
  * Preferences (REQ-F18-03/04/06): per channel, per event type and the quiet-hours window (contract 1.4.0). Each change is saved to
@@ -23,7 +24,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = (hour: number, locale: string): string => formatClock(`${String(hour).padStart(2, "0")}:00`, locale);
 
 /** V55 · the quiet window is chosen from the 24 hours of a day («22:00»), never typed as a number (the contract takes whole hours, 0–23). */
-function QuietHours({ quiet, busy, onSave, error, saved }: { readonly quiet: NotificationPreferences["quietHours"]; readonly busy: boolean; readonly saved: boolean; readonly onSave: (value: { start: number; end: number } | null) => void; readonly error: boolean }): ReactNode {
+function QuietHours({ quiet, busy, onSave, saved }: { readonly quiet: NotificationPreferences["quietHours"]; readonly busy: boolean; readonly saved: boolean; readonly onSave: (value: { start: number; end: number } | null) => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const locale = useLocale();
@@ -52,7 +53,6 @@ function QuietHours({ quiet, busy, onSave, error, saved }: { readonly quiet: Not
         <ActionButton icon="check" variant="secondary" label={t("guests.preferences.quietDefault")} onPress={() => onSave(null)} disabled={busy || quiet.source === "DEFAULT"} testID="quiet-default" />
       </View>
       {saved ? <Notice kind="success">{t("guests.preferences.saved")}</Notice> : null}
-      {error ? <Notice kind="error">{t("guests.preferences.saveFailed")}</Notice> : null}
     </View>
   );
 }
@@ -63,17 +63,18 @@ function PreferencesBody({ celebrationId }: { readonly celebrationId: string }):
   const client = useApiClient();
   const prefs = useHostNotificationPreferences(client, celebrationId);
   const update = useUpdateHostNotificationPreferences(client, celebrationId);
-  const [outcome, setOutcome] = useState<{ readonly result: "saved" | "failed"; readonly area: "toggles" | "quiet" } | null>(null);
+  const [savedArea, setSavedArea] = useState<"toggles" | "quiet" | null>(null);
   // `isPending` flips a render late, so two fast taps would send two PATCHes: the gate decides synchronously.
   const flight = useSingleFlightGate();
   const save = (body: Parameters<typeof update.mutate>[0], area: "toggles" | "quiet" = "toggles"): void => {
     if (!flight.begin()) return;
-    setOutcome(null);
-    update.mutate(body, { onSuccess: () => setOutcome({ result: "saved", area }), onError: () => setOutcome({ result: "failed", area }), onSettled: flight.end });
+    setSavedArea(null);
+    update.mutate(body, { onSuccess: () => setSavedArea(area), onSettled: flight.end });
   };
-  const here = (area: "toggles" | "quiet", result: "saved" | "failed"): boolean => outcome?.area === area && outcome.result === result;
+  // The switches fill more than one view: the failure is told where the host is, not in the first card.
+  useScreenHeader({ status: update.isError ? errorKind(update.error) === "other" ? <Notice kind="error">{t("guests.preferences.saveFailed")}</Notice> : <CelebrationErrorNotice typed={false} error={update.error} /> : null });
   if (prefs.isPending) return <BlockSkeleton />;
-  if (prefs.isError) return <RetryNotice error={prefs.error} onRetry={() => { void prefs.refetch(); }} />;
+  if (loadFailed(prefs) || !prefs.data) return <RetryNotice error={prefs.error} onRetry={() => { void prefs.refetch(); }} />;
   const channels = prefs.data.channels ?? {};
   const eventTypes = prefs.data.eventTypes ?? {};
   const toggleEvent = (key: string, value: boolean): void => save({ eventTypes: { [key]: value } });
@@ -87,9 +88,7 @@ function PreferencesBody({ celebrationId }: { readonly celebrationId: string }):
             <SwitchRow key={channel} label={t(`guests.preferences.${channel}`)} value={on} disabled={update.isPending} testID={`pref-${channel}`} onChange={(value) => toggle(channel, value)} />
           );
         })}
-        {here("toggles", "saved") ? <Notice kind="success">{t("guests.preferences.saved")}</Notice> : null}
-        {here("toggles", "failed") ? <Notice kind="error">{t("guests.preferences.saveFailed")}</Notice> : null}
-        {update.isError ? <FailureNotice error={update.error} /> : null}
+        {savedArea === "toggles" ? <Notice kind="success">{t("guests.preferences.saved")}</Notice> : null}
       </Section>
       <Section title={t("guests.preferences.eventsTitle")}>
         <Text style={styles.body}>{t("guests.preferences.eventsIntro")}</Text>
@@ -101,7 +100,7 @@ function PreferencesBody({ celebrationId }: { readonly celebrationId: string }):
         })}
       </Section>
       <MoreOptions label={t("guests.preferences.quietTitle")} testID="prefs-more">
-        <QuietHours key={`${prefs.data.quietHours.start}-${prefs.data.quietHours.end}-${prefs.data.quietHours.source}`} quiet={prefs.data.quietHours} busy={update.isPending} error={here("quiet", "failed")} saved={here("quiet", "saved")} onSave={(value) => save({ quietHours: value }, "quiet")} />
+        <QuietHours key={`${prefs.data.quietHours.start}-${prefs.data.quietHours.end}-${prefs.data.quietHours.source}`} quiet={prefs.data.quietHours} busy={update.isPending} saved={savedArea === "quiet"} onSave={(value) => save({ quietHours: value }, "quiet")} />
       </MoreOptions>
     </View>
   );

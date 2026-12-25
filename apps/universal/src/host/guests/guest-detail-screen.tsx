@@ -7,11 +7,13 @@ import { personalLinkPath } from "@rsvp/auth";
 import { ApiError } from "@rsvp/api-client";
 import { isEmailVerificationRequired } from "@rsvp/auth";
 import { useEmailGate } from "../email-verification";
-import { maskSecret, useCelebration, useChangeGuestGroup, useEraseGuest, useGuestDetail, useGuestGroups, useGuestLinkStatus, useGuestList, useIssueGuestToken, useRevokeGuestToken, type Celebration } from "@rsvp/query-hooks";
+import { loadFailed, maskSecret, retryTransient, useCelebration, useChangeGuestGroup, useEraseGuest, useGuestDetail, useGuestGroups, useGuestLinkStatus, useGuestList, useIssueGuestToken, useRevokeGuestToken, type Celebration } from "@rsvp/query-hooks";
 import { copyText } from "../../platform/clipboard";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { shareText } from "../../platform/share";
 import { siteOrigin } from "../../platform/site-origin";
+import { useUnreachable } from "../../offline/offline-context";
+import { ConnectionNeeded } from "../connection-needed";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
@@ -231,12 +233,15 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onPublish }: { 
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
+  const unreachable = useUnreachable();
   const status = useGuestList(client, celebration.id, { search: guest.data?.name ?? "", limit: 100 });
   if (guest.isPending) return <BlockSkeleton />;
   if (guest.isError && guest.error instanceof ApiError && guest.error.status === 404) {
     return <Notice kind="error">{t("guests.detail.missing")}</Notice>;
   }
-  if (guest.isError) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
+  if (loadFailed(guest) && unreachable && retryTransient(0, guest.error)) return <ConnectionNeeded error={guest.error} needs="guest" onRetry={() => { void guest.refetch(); }} />;
+  // With the detail on screen a passing failure is told by the frame: a phone half written in it stays.
+  if (loadFailed(guest) || !guest.data) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
   const data = guest.data;
   const row = status.data?.items.find((item) => item.guestId === guestId);
   return (
@@ -276,7 +281,7 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
     ? <ActionButton icon="copy" label={t("guests.detail.link.copy")} onPress={() => { void link.copy(); }} testID="copy-link" />
     : <ActionButton icon="check" label={t(link.hasWorkingLink ? "guests.detail.link.issueNew" : "guests.detail.link.issue")} busy={link.issue.isPending || link.status.isPending} disabled={link.status.isPending} onPress={link.start} testID="issue-link" />;
   return (
-    <CelebrationScreen {...props} back={back} current="guests" art="hostGuestCard" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
+    <CelebrationScreen {...props} back={back} needs="guest" current="guests" art="hostGuestCard" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
       actions={ready ? primary : undefined}
       menu={ready ? (
         <OverflowMenu label={t("guests.more")} testID="guest-more" items={[

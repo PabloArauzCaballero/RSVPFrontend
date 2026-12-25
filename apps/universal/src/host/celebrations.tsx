@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, AppState, findNodeHandle, Platform, ScrollView, Text, View } from "react-native";
-import { useArchivedCelebrations, useCelebrationGiftCounts, useCelebrationGuestCounts, useDuplicateCelebration, useEventTypes, useMyCelebrations, useSetArchived, type Celebration } from "@rsvp/query-hooks";
+import { loadFailed, useArchivedCelebrations, useCelebrationGiftCounts, useCelebrationGuestCounts, useDuplicateCelebration, useEventTypes, useMyCelebrations, useSetArchived, type Celebration } from "@rsvp/query-hooks";
 import { useColors } from "@rsvp/ui";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { eventInstantsOf, eventPhaseAt, formatDate } from "@rsvp/celebration-theme/model";
@@ -175,11 +175,11 @@ export function CelebrationsScreen({ onNavigate }: { readonly onNavigate: (href:
       ) : null}
       {undo && operations[undo.id]?.state === "error" ? <Problem>{`${t(`host.picker.failed.${operations[undo.id]?.kind ?? "archive"}`)} ${operations[undo.id]?.error instanceof ApiError && (operations[undo.id]?.error as ApiError).status < 500 ? errorMessage(operations[undo.id]?.error, t) : ""}`.trim()}</Problem> : null}
       {query.isPending ? <EventsSkeleton label={t("host.common.loading")} /> : null}
-      {query.isError ? <View style={{ gap: spacing[3] }}><Problem>{t("host.picker.listError")}</Problem><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void query.refetch(); }} testID="retry-list" /></View> : null}
+      {(archivedView ? query.isError : loadFailed(query)) ? <View style={{ gap: spacing[3] }}><Problem>{t("host.picker.listError")}</Problem><ActionButton icon="refresh" variant="secondary" label={t("host.common.retry")} onPress={() => { void query.refetch(); }} testID="retry-list" /></View> : null}
       {empty ? (archivedView
         ? <EmptyState illustration="emptySearch" title={t("host.picker.archivedEmptyTitle")} body={t("host.picker.archivedEmptyBody")} />
         : <EmptyState illustration="welcomeHost" title={t("host.picker.emptyTitle")} body={t("host.picker.emptyBody")} />) : null}
-      {rows.length && (guestCounts.isError || giftCounts.isError) ? (
+      {rows.length && (loadFailed(guestCounts) || loadFailed(giftCounts)) ? (
         // Same strip as the undo banner: one bordered box holds the words and the retry (beside them when there is room, under them on a phone), instead of a loose sentence over a loose button (M2).
         <View role="status" testID="totals-error" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
           <Text style={[styles.muted, { flexGrow: 1, flexShrink: 1, flexBasis: 160 }]}>{t("host.picker.totalsError")}</Text>
