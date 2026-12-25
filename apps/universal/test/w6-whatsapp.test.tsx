@@ -292,7 +292,7 @@ describe("W6-2 · the queue of pending guests", () => {
     mock.addGuest({ name: "Eli", phone: "+59170000005", id: "00000000-0000-4000-8000-000000000205" });
   };
 
-  it("one links request for PENDING, one chat at a time; after the return «Siguiente» has the focus and the send is reported opened; who was left out is said", async () => {
+  it("one links request for PENDING, one chat at a time; after the return the next person's button has the focus and opens their chat in one tap (AN-7) and the send is reported opened; who was left out is said", async () => {
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
@@ -307,14 +307,15 @@ describe("W6-2 · the queue of pending guests", () => {
     leaveAndReturn();
     await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(1));
     const next = await screen.findByTestId("whatsapp-queue-next");
-    expect(next.textContent).toBe(es("hostMessages.queue.next", { name: "Carla" }));
+    expect(next.textContent).toBe(es("hostMessages.queue.openFor", { name: "Carla" }));
     await waitFor(() => expect(document.activeElement).toBe(next));
     fireEvent.click(next);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-open"));
+    fireEvent.click(next); // a second tap in the same instant opens nothing else
     await waitFor(() => expect(navigated()).toHaveLength(2));
     expect(String(navigated()[1])).toMatch(/^https:\/\/wa\.me\/59170000003\?text=/u);
-    const last = await screen.findByTestId("whatsapp-queue-next");
-    expect(last.textContent).toBe(es("hostMessages.queue.summary"));
+    await waitFor(() => expect(screen.getByTestId("whatsapp-queue-next").textContent).toBe(es("hostMessages.queue.summary")));
+    const last = screen.getByTestId("whatsapp-queue-next");
+    expect(screen.queryByTestId("whatsapp-queue-skip")).toBeNull();
     fireEvent.click(last);
     expect((await screen.findByTestId("whatsapp-queue-done")).textContent).toContain(es("hostMessages.queue.done", { opened: 2, total: 2 }));
     expect(requests(mock, "/opened")).toHaveLength(2);
@@ -330,9 +331,9 @@ describe("W6-2 · the queue of pending guests", () => {
     await waitFor(() => expect(navigated()).toHaveLength(1));
     leaveAndReturn();
     await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(1));
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-next"));
-    expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Carla" }));
-    fireEvent.click(screen.getByTestId("whatsapp-queue-skip"));
+    const skip = await screen.findByTestId("whatsapp-queue-skip");
+    expect(skip.textContent).toBe(es("hostMessages.queue.skipTo", { name: "Carla" }));
+    fireEvent.click(skip);
     expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Eli" }));
     expect(navigated()).toHaveLength(1);
     expect(requests(mock, "/opened")).toHaveLength(1);
@@ -351,12 +352,44 @@ describe("W6-2 · the queue of pending guests", () => {
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await screen.findByTestId("whatsapp-queue-opened");
-    fireEvent.click(screen.getByTestId("whatsapp-queue-next"));
-    expect((await screen.findByTestId("whatsapp-queue-current")).textContent).toBe(es("hostMessages.queue.current", { name: "Carla" }));
     fireEvent.click(screen.getByTestId("whatsapp-queue-skip"));
     expect((await screen.findByTestId("whatsapp-queue-done")).textContent).toContain(es("hostMessages.queue.done", { opened: 1, total: 2 }));
     expect(navigated()).toHaveLength(1);
     expect(requests(mock, "/opened")).toHaveLength(1);
+  });
+
+  it("AN-7 · each person takes one tap: with three pending, three taps open three chats and each is reported once", async () => {
+    const { mock, client, id } = world(seedThree);
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await screen.findByTestId("whatsapp-queue-picker-confirmed");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
+    for (const [taps, name] of [[1, "Carla"], [2, "Eli"]] as const) {
+      await waitFor(() => expect(navigated()).toHaveLength(taps));
+      leaveAndReturn();
+      await waitFor(() => expect(screen.getByTestId("whatsapp-queue-next").textContent).toBe(es("hostMessages.queue.openFor", { name })));
+      fireEvent.click(screen.getByTestId("whatsapp-queue-next"));
+    }
+    await waitFor(() => expect(navigated()).toHaveLength(3));
+    leaveAndReturn();
+    await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(3));
+    expect(new Set(requests(mock, "/opened").map((call) => call.path)).size).toBe(3);
+  });
+
+  it("PF-2 · the next chat blocked by the browser stays on that person with the text to copy, and is never reported", async () => {
+    const { mock, client, id } = world(seed);
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await screen.findByTestId("whatsapp-queue-picker-confirmed");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
+    await screen.findByTestId("whatsapp-queue-opened");
+    windowOpen.mockImplementationOnce(() => null);
+    fireEvent.click(screen.getByTestId("whatsapp-queue-next"));
+    expect(await screen.findByTestId("whatsapp-queue-fallback")).toBeTruthy();
+    expect(screen.getByTestId("whatsapp-queue-current").textContent).toBe(es("hostMessages.queue.current", { name: "Carla" }));
+    await waitFor(() => expect(requests(mock, "/opened")).toHaveLength(1)); // Ana's, never Carla's
+    fireEvent.click(screen.getByTestId("whatsapp-queue-open"));
+    await waitFor(() => expect(navigated()).toHaveLength(2));
   });
 
   it("«Terminar» right after a chat opened (a desktop tab that never hid) reports it opened, once", async () => {
