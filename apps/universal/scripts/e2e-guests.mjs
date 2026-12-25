@@ -107,10 +107,11 @@ try {
     await context.close(); }
   { const { page, context } = await open(1280, `/invitados${c}`);
     await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
-    await page.getByRole("button", { name: "Siguiente" }).click();
-    await page.getByTestId("page-range").filter({ hasText: "51–" }).waitFor().catch(() => undefined);
+    await page.mouse.move(640, 500);
+    await page.mouse.wheel(0, 20_000);
+    await page.locator('[role="listitem"][aria-posinset="60"]').waitFor();
     await context.close(); }
-  record("F16", "REQ-F16-01", "60 guests: 50 per page with server paging, search, empty-filtered state; no horizontal scroll at 360/768/1280");
+  record("F16", "REQ-F16-01", "60 guests: the whole list in alphabetical order, only the rows near the screen drawn, search by part of a name, empty-filtered state; no horizontal scroll at 360/768/1280");
 
   await capture("F16", "C20-alta", `/invitados/nuevo${c}`, (page) => page.getByTestId("guest-name").waitFor(), { axeOn: 360 });
   { const { page, context } = await open(360, `/invitados/nuevo${c}`);

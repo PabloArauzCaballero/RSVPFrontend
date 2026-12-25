@@ -149,44 +149,38 @@ async function list() {
       await open(); await click(); await page.waitForURL((u) => u.pathname === path); await noBlank(page, path);
     }
   });
-  await matrix.check(S, "guest-search", "VALIDO busca; LIMITE sin resultados y 200+ caracteres", async () => {
+  await matrix.check(S, "guest-search", "VALIDO busca; LIMITE sin resultados y 100+ caracteres", async () => {
     await makeGuest(`buscar${stamp}`); await open(); await tid(page, "guest-search").fill(`Live buscar${stamp}`);
     await text(page, `Live buscar${stamp}`).waitFor();
     await tid(page, "guest-search").fill(`zzz-${stamp}`); await text(page, /No encontramos a nadie con esa búsqueda/).waitFor();
-    await tid(page, "guest-search").fill("x".repeat(400)); assert.ok((await tid(page, "guest-search").inputValue()).length <= 200); await sleep(600); await noBlank(page, "long search");
+    await tid(page, "guest-search").fill("x".repeat(400)); assert.ok((await tid(page, "guest-search").inputValue()).length <= 100); await sleep(600); await noBlank(page, "long search");
   });
   await matrix.check(S, "filtros de respuesta", "VALIDO filtra por estado y vacio filtrado", async () => {
-    await open(); await pick(page, "status-filter", "CONFIRMED"); await sleep(800);
+    await open(); await tid(page, "status-CONFIRMED").click(); await sleep(300);
     const confirmed = (await host("GET", `${G}/guest-list?status=CONFIRMED&limit=1`)).json.total;
-    if (confirmed === 0) await text(page, /No encontramos a nadie con esa búsqueda/).waitFor(); else await text(page, /Mostrando|Confirmó/).waitFor();
-    return `GET status=CONFIRMED total=${confirmed}`;
+    assert.match(await tid(page, "found-count").innerText(), new RegExp(`^${confirmed} personas? de `));
+    return `found-count=${confirmed}, como GET status=CONFIRMED`;
   });
   await matrix.check(S, "lista", "ERROR red caida / 429 / 503 con reintento", async () => {
     for (const [mode, expected] of [["abort", /No hay conexión/], [429, /demasiadas solicitudes.*5 s/], [503, /no está disponible/]]) {
       await page.route(/\/guest-list/, (route) => (mode === "abort" ? route.abort("failed") : route.fulfill(problem(mode, "x", mode === 429 ? { "retry-after": "5" } : {}))));
-      await go(page, "/invitados"); await text(page, expected).waitFor({ timeout: 20000 }); await unrouteAll(); await button(page, "Reintentar").click(); await text(page, /Live|Mostrando|Aquí verás quién viene/).waitFor();
+      await go(page, "/invitados"); await text(page, expected).waitFor({ timeout: 20000 }); await unrouteAll(); await button(page, "Reintentar").click(); await text(page, /Live|invitados|Aquí verás quién viene/).waitFor();
     }
   });
-  await matrix.check(S, "paginacion Anterior/Siguiente", "LIMITE bordes: ultima pagina con 1 fila, deshabilitados en extremos, pagina que desaparece retrocede", async () => {
+  await matrix.check(S, "lista completa", "LIMITE: 101 personas piden dos paginas del servicio; el total y el ultimo por orden son los de la API; borrar a uno lo quita", async () => {
     const readTotal = async () => (await host("GET", `${G}/guest-list?limit=1`)).json.total;
-    const total = await readTotal(); const missing = (51 - (total % 50)) % 50; // make total % 50 === 1 so the last page holds exactly one guest
+    const missing = Math.max(0, 101 - (await readTotal()));
     if (missing > 0) { const rows = ["name,email,locale,allowedCompanions"]; for (let i = 0; i < missing; i += 1) rows.push(`Pag ${stamp} ${i},pag${stamp}${i}@example.com,es-BO,0`); assert.equal((await host("POST", `${G}/guests/import`, { csv: rows.join("\n") })).status, 200); }
-    const target = total + missing; for (let waited = 0; (await readTotal()) < target && waited < 20; waited += 1) await sleep(500);
-    const pages = Math.floor((target - 1) / 50);
-    await open(); await tid(page, "page-range").waitFor(); assert.equal(await button(page, "Anterior").isDisabled(), true);
-    for (let i = 0; i < pages; i += 1) { await button(page, "Siguiente").click(); await page.waitForFunction((n) => document.querySelector('[data-testid="page-range"]')?.textContent?.startsWith(`Mostrando ${n}`), pages === i + 1 ? target : (i + 1) * 50 + 1); }
-    assert.match(await tid(page, "page-range").innerText(), new RegExp(`${target}.${target} de ${target}`)); assert.equal(await button(page, "Siguiente").isDisabled(), true);
-    const last = (await host("GET", `${G}/guest-list?limit=1&offset=${target - 1}`)).json.items[0];
+    await makeGuest(`Zzz último ${stamp}`);
+    let target = await readTotal(); for (let waited = 0; waited < 20; waited += 1) { await sleep(500); const next = await readTotal(); if (next === target && next >= 101) break; target = next; }
+    await open(); await page.waitForFunction((n) => document.querySelector('[data-testid="status-ALL"]')?.getAttribute("aria-label")?.startsWith(`${n} `), target);
+    await tid(page, "guest-search").fill(`ultimo ${stamp}`); await text(page, new RegExp(`Zzz último ${stamp}`)).waitFor();
+    const last = (await listGuests(`${stamp}`)).find((g) => g.name.includes("último")); assert.ok(last, "persisted");
     assert.equal((await host("DELETE", `${G}/guests/${last.guestId}/erasure`)).status, 202);
     for (let waited = 0; (await readTotal()) > target - 1 && waited < 30; waited += 1) await sleep(500);
-    // The emptied last page disappears: the screen steps back to the last page that still exists (page 1 only when the world is small) instead of an empty list without a pager.
-    const remaining = target - 1; const lastStart = Math.floor((remaining - 1) / 50) * 50 + 1;
-    await button(page, "Actualizar").click();
-    await page.waitForFunction(({ start, end }) => new RegExp(`^Mostrando ${start}.${end} de `).test(document.querySelector('[data-testid="page-range"]')?.textContent ?? ""), { start: lastStart, end: remaining }, { timeout: 15000 }).catch(async () => { throw new Error(`no retrocedio: ${await page.evaluate(() => document.querySelector('[data-testid="page-range"]')?.textContent ?? document.body.innerText.slice(0, 200))}`); });
-    await button(page, "Actualizar").click();
-    if (remaining <= 50) await page.waitForFunction(() => !document.querySelector('[data-testid="page-range"]') && document.querySelectorAll('[role="listitem"]').length >= 50, null, { timeout: 15000 }).catch(async () => { throw new Error(`total no actualizado: ${await page.evaluate(() => document.querySelector('[data-testid="page-range"]')?.textContent ?? "sin paginador")} (API ${await readTotal()})`); });
-    else await page.waitForFunction(({ start, end }) => new RegExp(`^Mostrando ${start}.${end} de ${end}$`).test(document.querySelector('[data-testid="page-range"]')?.textContent ?? ""), { start: lastStart, end: remaining }, { timeout: 15000 }).catch(async () => { throw new Error(`total no actualizado: ${await page.evaluate(() => document.querySelector('[data-testid="page-range"]')?.textContent)} (API ${await readTotal()})`); });
-    return `total ${target}: ultima pagina con 1 fila -> borrado por API -> retrocede a ${lastStart}-${remaining} y el total se actualiza (${remaining <= 50 ? "sin paginador" : "paginador conserva el total real"})`;
+    await tid(page, "clear-filters").click(); await button(page, "Actualizar").click();
+    await page.waitForFunction((n) => document.querySelector('[data-testid="status-ALL"]')?.getAttribute("aria-label")?.startsWith(`${n} `), target - 1);
+    return `total ${target}: lista entera, busqueda sin tilde del ultimo y ${target - 1} tras borrarlo`;
   });
   await matrix.check(S, "Actualizar (frescura)", "VALIDO relanza la lectura", async () => {
     await open(); const reads = track(page, isCall("GET", /\/guest-list/)); await button(page, "Actualizar").click(); await sleep(800); assert.ok(reads.count() >= 1); reads.stop();

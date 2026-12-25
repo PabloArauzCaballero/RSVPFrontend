@@ -1,17 +1,18 @@
+import { LIBRARY, caseVariables, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
 import { createContractMock, MOCK_CELEBRATION_ID, seedDemo } from "@rsvp/testing/contract-mock";
 import { serveContractMock } from "@rsvp/testing/contract-server";
 import { withVisualFixtures } from "../visual-fixtures";
 
 /**
  * C2b · the contract mock with a big celebration: GUESTS guests (200) with real-looking names in no particular order, as the service lists them, and
- * GIFTS gifts (100), six of every ten from the partners' catalogue. For `medir-dibujos.mjs`; every person is invented.
+ * GIFTS gifts (100), six of every ten from the partners' catalogue. For `medir-dibujos.mjs`, `medir-escalones.mjs` and `e2e/anfitrion-practico-2.spec.ts`; every person is invented.
  */
 const GUESTS = Number(process.env["GUESTS"] ?? 200);
 const GIFTS = Number(process.env["GIFTS"] ?? 100);
 const FIRST = ["María José", "Álvaro", "Óscar", "Ñusta", "Beatriz", "Ximena", "Hernán", "Marta", "Édgar", "Lucía", "Tomás", "Camila", "Íñigo", "Rosario", "Zulma", "Andrés", "Yola", "Germán", "Úrsula", "Pablo"];
 const LAST = ["Quispe", "Mamani", "Peñaranda", "Núñez", "Arce", "Zárate", "Ibáñez", "Choque", "Rocabado", "Velásquez", "Gutiérrez"];
 const uuid = (n: number): string => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
-const mock = withVisualFixtures(createContractMock());
+const mock = withVisualFixtures(createContractMock({ whatsapp: { library: LIBRARY, variables: caseVariables as never, render: renderMessage as never, link: whatsappLink }, webOrigin: "https://done.example" }));
 seedDemo(mock);
 // Nothing on its way: with pending changes the app reads again every 2 s and that would be counted too.
 mock.state.pendingEvents = 0;

@@ -365,7 +365,7 @@ test.describe("deep links and history", () => {
   for (const route of ["/invitados/nuevo", "/editor/general", "/templates", "/preview", "/rsvp/reporte"]) {
     test(`deep link ${route} highlights its destination`, async ({ page }) => {
       await open(page, `${route}${C}`, 1280);
-      await expect(currentLink(page)).toHaveText(route.startsWith("/invitados") || route.startsWith("/rsvp") ? "Guests" : "My invitation");
+      await expect(currentLink(page)).toHaveText(route.startsWith("/invitados") || route.startsWith("/rsvp") ? "Guests" : "Invitation");
     });
   }
 });

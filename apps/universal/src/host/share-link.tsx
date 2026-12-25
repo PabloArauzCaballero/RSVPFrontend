@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Platform, Share, Text, View } from "react-native";
-import { spacing } from "@rsvp/design-tokens";
 import type { Celebration } from "@rsvp/query-hooks";
 import { useT } from "../platform/providers";
 import { asText } from "./content-draft";
 import { publicUrl } from "./device-preview";
+import { useScreenHeader } from "./gate";
 import { ActionButton, Notice, useStyles } from "./ui";
 
 export type LinkShared = "copied" | "failed" | null;
@@ -30,14 +30,10 @@ export function LinkResult({ result, url }: { readonly result: "copied" | "faile
   return <Notice kind={result === "copied" ? "success" : "error"} testID="share-link-result"><Text style={styles.body} selectable>{result === "copied" ? t("host.publish.copied") : t("host.publish.copyFailed", { url })}</Text></Notice>;
 }
 
-/** AN-9 · «Compartir enlace» on Inicio once the invitation is published. What came of it is said right under the button that was pressed. */
+/** AN-9 · «Compartir enlace» on Inicio once the invitation is published. What came of it goes to the screen's fixed bar (its header when wide): in view wherever the page is. */
 export function ShareLink({ celebration }: { readonly celebration: Celebration }): ReactNode {
   const t = useT();
   const { url, result, share } = useShareLink(celebration);
-  return (
-    <View style={{ gap: spacing[2], alignSelf: "stretch" }}>
-      <View style={{ alignSelf: "flex-start" }}><ActionButton icon="share" variant="secondary" label={t("guests.summary.shareLink")} onPress={() => { void share(); }} testID="share-link" /></View>
-      {result ? <LinkResult result={result} url={url} /> : null}
-    </View>
-  );
+  useScreenHeader({ status: result ? <LinkResult result={result} url={url} /> : null });
+  return <View style={{ alignSelf: "flex-start" }}><ActionButton icon="share" variant="secondary" label={t("guests.summary.shareLink")} onPress={() => { void share(); }} testID="share-link" /></View>;
 }

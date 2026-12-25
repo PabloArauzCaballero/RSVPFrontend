@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { limitText, whatsappLink } from "@rsvp/forms/whatsapp";
@@ -10,6 +10,7 @@ import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
 import { asText } from "../content-draft";
 import { publicUrl } from "../device-preview";
+import { moveFocus } from "../../platform/move-focus";
 import { useStableActions } from "../../platform/use-stable-actions";
 import { openWhatsapp, type WhatsappOpenResult } from "../../platform/whatsapp";
 import { WhatsappFallback } from "../../platform/whatsapp-fallback";
@@ -159,6 +160,9 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
 
   // AN-1 · every way to invite, behind one button of the bar.
   const [inviting, setInviting] = useState(false);
+  // The sheet that opened the next one is gone when that one closes: the focus goes back to where it all started, not to the page.
+  const inviteButton = useRef<View>(null);
+  const backToInvite = (): void => { setTimeout(() => moveFocus(inviteButton.current), 0); };
   const [general, setGeneral] = useState<WhatsappOpenResult | null>(null);
   const published = celebration.status === "PUBLISHED";
   const generalText = published ? generalMessage(celebration) : "";
@@ -191,7 +195,7 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
       ) : null,
     actions: selecting && !off ? null : (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-        {empty || !data ? null : <View style={{ flexShrink: 0 }}><ActionButton icon="share" variant="secondary" label={t("guests.invite.action")} onPress={() => setInviting(true)} testID="invite" /></View>}
+        {empty || !data ? null : <View style={{ flexShrink: 0 }}><ActionButton icon="share" variant="secondary" label={t("guests.invite.action")} onPress={() => setInviting(true)} testID="invite" buttonRef={inviteButton} /></View>}
         <View style={{ flexGrow: 1 }}><ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew)} testID="add-guest" /></View>
       </View>
     )
@@ -241,10 +245,10 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
       ) : null}
       {inviting ? <InviteSheet choices={choices} onClose={() => setInviting(false)} /> : null}
       <WhatsappFallback visible={general !== null} onClose={() => setGeneral(null)} outcome="failed" text={generalText} phoneE164={null} onRetry={() => { void shareGeneral(); }} testID="invite-general-fallback" />
-      {queue ? <WhatsappQueueSheet celebrationId={celebrationId} messageCase={queue} visible onClose={() => { setQueue(null); void list.refetch(); }} onPublish={toPublish} /> : null}
+      {queue ? <WhatsappQueueSheet celebrationId={celebrationId} messageCase={queue} visible onClose={() => { setQueue(null); backToInvite(); void list.refetch(); }} onPublish={toPublish} /> : null}
       {rowChat ? <GuestWhatsappPicker celebrationId={celebrationId} guest={{ guestId: rowChat.guestId, name: rowChat.name, locale: rowChat.locale }} messageCase={rowChat.status === "PENDING" && rowChat.whatsappStatus ? "HOST_REMINDER" : "HOST_INVITATION"} visible onClose={() => setRowChat(null)} onProblem={setChatProblem} /> : null}
       {sheet && !off ? (
-        <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => setSheet(null)} onPublish={() => { setSheet(null); onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId)); }}
+        <SendEmailSheet celebrationId={celebrationId} target={sheet.target} onClose={() => { if (!sheet.target?.guestIds) backToInvite(); setSheet(null); }} onPublish={() => { setSheet(null); onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId)); }}
           onChoose={(choice) => { if (choice === "oneByOne") { setSheet(null); setSelecting(true); setSelected(new Set()); } else setSheet({ target: choice }); }}
           onSent={(queued) => { setSentNote(queued); setSelecting(false); setSelected(new Set()); }} />
       ) : null}

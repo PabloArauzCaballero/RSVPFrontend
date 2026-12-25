@@ -136,6 +136,7 @@ try {
       assert.equal(await badge.locator("svg[data-nav-icon]").count(), 1, `${status} has an icon`);
     }
     // The cooldown is the server's: it is learnt from the first summary the host opens (before it, «Reenviar» stays and the server decides).
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     await page.getByTestId("audience-all").click();
     await page.getByTestId("summary-count").waitFor();
@@ -155,7 +156,8 @@ try {
 } catch (error) { console.error(error); await finish(1, error); }
 
 async function openSummary(page, audience = "audience-all") {
-  await page.getByTestId("send-email").click();
+  await page.getByTestId("invite").click();
+    await page.getByTestId("send-email").click();
   await page.getByTestId("send-email-sheet").waitFor();
   await page.getByTestId(audience).click();
 }
@@ -165,6 +167,7 @@ try {
   for (const width of WIDTHS) {
     const { page, context } = await open(width, list);
     await ready(page);
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     await page.getByTestId("audience-all").waitFor();
     await noOverflow(page, `hoja-elegir-${width}`);
@@ -188,6 +191,8 @@ try {
   step("teclado: la hoja se cierra con Escape y el foco vuelve al botón");
   { const { page, context } = await open(1280, list);
     await ready(page);
+    await page.getByTestId("invite").focus();
+    await page.keyboard.press("Enter");
     await page.getByTestId("send-email").focus();
     await page.keyboard.press("Enter");
     await page.getByTestId("send-email-sheet").waitFor();
@@ -198,13 +203,14 @@ try {
     const back = await page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
     console.log(`  focus inside the sheet after Tab: ${insideSheet}; focus after Escape: ${back}`);
     assert.equal(insideSheet, true, "Tab stays inside the sheet");
-    assert.equal(back, "send-email", "focus returns to the button that opened the sheet");
+    assert.equal(back, "invite", "focus returns to the button that opened the sheet");
     await context.close(); }
   record("teclado", "Enter opens the sheet, Tab stays inside it, Escape closes it and the focus returns to «Enviar por correo»");
 
   step("movimiento reducido: la hoja funciona completa sin animación");
   { const { page, context } = await open(360, list, { reducedMotion: "reduce" });
     await ready(page);
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     await page.getByTestId("audience-all").click();
     await page.getByTestId("summary-count").waitFor();
@@ -218,6 +224,7 @@ try {
   for (const width of WIDTHS) {
     const { page, context } = await open(width, list, { tall: true });
     await ready(page);
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     await page.getByTestId("audience-one").click();
     await page.getByTestId("selection-bar").waitFor();
@@ -324,6 +331,7 @@ try {
   resetMail(guests[8]);
   { const { page, context } = await open(360, list);
     await ready(page);
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     setOffline(true);
     await page.getByTestId("audience-all").click();
@@ -369,6 +377,7 @@ try {
   step("inglés");
   { const { page, context } = await open(360, list, { locale: "en-US" });
     await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
+    await page.getByTestId("invite").click();
     await page.getByTestId("send-email").click();
     await page.getByText("Who do you send the invitation to?").waitFor();
     await page.getByTestId("audience-all").click();
