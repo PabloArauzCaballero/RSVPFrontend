@@ -1,4 +1,4 @@
-import { focusManager, onlineManager, type Query, type QueryClient } from "@tanstack/react-query";
+import { focusManager, onlineManager, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { ApiError, RequestTimeoutError } from "@rsvp/api-client";
 import { retryTransient } from "../policy.js";
 import { offlineRule } from "./allow-list.js";
@@ -28,6 +28,15 @@ export function connectionFailure(error: unknown, browserOnline?: boolean): "off
 export function loadFailed(query: { readonly isError: boolean; readonly data: unknown; readonly error: unknown }): boolean {
   return query.isError && (query.data === undefined || !retryTransient(0, query.error));
 }
+
+/**
+ * For a mutation whose result is seen in reads the phone does not keep: after an answer that was lost, «revisa cómo quedó» waits for these too.
+ * The reads it does keep always count.
+ */
+export const shownBy = (...keys: readonly QueryKey[]) => ({ meta: { shownBy: keys } });
+
+/** A write without an answer: it may have been applied. */
+interface LostWrite { readonly error: object; readonly shownBy: readonly QueryKey[]; /** False for a 503: that feature's own message stays, but the screen is read again all the same. */ readonly tell: boolean }
 
 /** Two re-reads this close would chase a request that fails while the others work: the second one waits for the next probe. */
 const REREAD_GAP_MS = 10_000;
@@ -60,10 +69,14 @@ export class ConnectionMonitor {
   private queued = false;
   /** DOne could not be reached: when it can again, what failed meanwhile is read again. */
   private down = false;
-  /** A write lost its answer: it may have been applied, so what is on screen is read again as soon as something answers. */
-  private unsure = false;
-  /** Those failures, and the ones after which the screen was already read again. */
-  private lostWrites: object[] = [];
+  /** Writes whose answer was lost since the last re-read began: the next answer of anything starts another. */
+  private unsure: LostWrite[] = [];
+  /** Those a re-read was already started for. Each one stays until the reads that show it have succeeded. */
+  private rereading: LostWrite[] = [];
+  /** What succeeded since that re-read began. A read that was already on its way is not in it: it may carry the value from before the write. */
+  private readonly readSince = new Set<string>();
+  private readonly onTheirWay = new Set<string>();
+  /** Failures of writes after which the screen was really read again. */
   private readonly readAgain = new WeakSet<object>();
   /** Reads being asked without touching the screen (`askQuietly`). */
   private readonly asking = new Set<string>();
@@ -88,12 +101,12 @@ export class ConnectionMonitor {
     const stops = [
       this.client.getQueryCache().subscribe((event) => {
         const hash = event.query.queryHash;
-        if (event.type === "removed") { if (this.failures.delete(hash)) this.update(); return; }
-        if (event.type === "observerAdded" || event.type === "observerRemoved") { if (this.state.problem || this.savedOnScreen()) this.update(); return; }
+        if (event.type === "removed") { this.readSince.delete(hash); this.onTheirWay.delete(hash); if (this.failures.delete(hash)) this.update(); return; }
+        if (event.type === "observerAdded" || event.type === "observerRemoved") { if (this.rereading.length || this.state.problem || this.savedOnScreen()) this.update(); return; }
         if (event.type !== "updated") return;
         const { action } = event;
-        if (action.type === "success" && !action.manual) this.reached(hash);
-        else if (action.type === "error") this.failed(hash, action.error, offlineRule(event.query.queryKey) !== null);
+        if (action.type === "success" && !action.manual) { this.answered(event.query); this.reached(hash); }
+        else if (action.type === "error") { this.failed(hash, action.error, offlineRule(event.query.queryKey) !== null); if (this.rereading.length) this.update(); }
         // A second try after a deadline takes as long again: the person learns it after the first.
         else if (action.type === "failed" && action.error instanceof RequestTimeoutError) this.failed(hash, action.error, offlineRule(event.query.queryKey) !== null);
         else if (action.type === "setState") this.update();
@@ -107,22 +120,22 @@ export class ConnectionMonitor {
           const kind = connectionFailure(error, this.browserOnline());
           this.failed("mutation", error, false);
           if (kind === null) return;
-          this.unsure = true;
+          const { shownBy: keys } = (event.mutation.meta ?? {}) as Partial<ReturnType<typeof shownBy>["meta"]>;
+          this.unsure.push({ error: error as object, shownBy: keys ?? [], tell: !(error instanceof ApiError) });
           // The server did answer that it cannot attend: the frame leaves it to that feature's message, so nobody else would ask.
           if (error instanceof ApiError) { this.check(); return; }
-          this.lostWrites.push(error as object);
           this.failures.set("mutation", kind);
           this.update();
         }
       }),
       onlineManager.subscribe((online) => { if (online) this.check(); this.update(); }),
-      focusManager.subscribe((focused) => { if (focused && this.unreachable()) this.check(); else this.schedule(); })
+      focusManager.subscribe((focused) => { if (focused && this.waiting()) this.check(); else this.schedule(); })
     ];
     return () => { this.stopped = true; stops.forEach((stop) => stop()); clearTimeout(this.timer); clearTimeout(this.slowTimer); this.timer = undefined; this.slowTimer = undefined; };
   }
 
   /** Another person: what failed for the previous one says nothing about this one's data. */
-  reset(): void { this.failures.clear(); this.down = false; this.unsure = false; this.lostWrites = []; this.attempt = 0; this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; this.update(); }
+  reset(): void { this.failures.clear(); this.down = false; this.unsure = []; this.rereading = []; this.readSince.clear(); this.onTheirWay.clear(); this.attempt = 0; this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; this.update(); }
 
   private failed(hash: string, error: unknown, essential: boolean): void {
     const kind = connectionFailure(error, this.browserOnline());
@@ -142,6 +155,8 @@ export class ConnectionMonitor {
   }
 
   private unreachable(): boolean { return isUnreachable(this.state); }
+  /** Something is still to be asked: DOne does not answer, or a write is not confirmed yet. */
+  private waiting(): boolean { return this.unreachable() || this.rereading.length > 0; }
   private onScreen(): readonly Query[] { return this.client.getQueryCache().getAll().filter((query) => query.isActive()); }
   private savedOnScreen(): boolean { return this.onScreen().some((query) => isSavedCopy(this.client, query.queryKey)); }
 
@@ -169,16 +184,17 @@ export class ConnectionMonitor {
       const next = this.next();
       const changed = next.problem !== this.state.problem || next.dataAt !== this.state.dataAt;
       this.state = next;
+      const told = this.confirm();
       // The notice goes away together with the errors it explained: before the screens hear of it, whatever failed meanwhile is on its way again.
       if (this.unreachable()) this.down = true;
       else if (this.down) { this.down = false; this.recover(); }
-      if (changed) this.listeners.forEach((listener) => listener());
+      if (changed || told) this.listeners.forEach((listener) => listener());
       this.schedule();
     });
   }
 
   private schedule(): void {
-    if (this.stopped || !this.unreachable() || !focusManager.isFocused()) { clearTimeout(this.timer); this.timer = undefined; if (!this.unreachable()) this.attempt = 0; return; }
+    if (this.stopped || !this.waiting() || !focusManager.isFocused()) { clearTimeout(this.timer); this.timer = undefined; if (!this.waiting()) this.attempt = 0; return; }
     if (this.timer !== undefined || this.probing) return;
     const delay = RETRY_DELAYS_MS[Math.min(this.attempt, RETRY_DELAYS_MS.length - 1)];
     this.timer = setTimeout(() => { this.timer = undefined; this.check(); }, delay);
@@ -203,8 +219,8 @@ export class ConnectionMonitor {
         // turn, so those are asked without touching the screen.
         this.settle();
         this.reread(!wasOffline);
-        if (!wasOffline) this.askQuietly();
-      } else if (this.unsure && this.failures.size === 0) this.failures.set("mutation", failure);
+        if (!wasOffline || this.rereading.length) this.askQuietly();
+      } else if ((this.unsure.length || this.rereading.length) && this.failures.size === 0) this.failures.set("mutation", failure);
       else for (const [hash, kind] of this.failures) if (kind !== failure) this.failures.set(hash, failure);
       this.update();
     });
@@ -212,14 +228,42 @@ export class ConnectionMonitor {
 
   /** The truth after a write without an answer: whatever is on screen, stale or not, because the write may have changed it. */
   private settle(): void {
-    if (!this.unsure) return;
-    this.unsure = false;
-    const writes = this.lostWrites;
-    this.lostWrites = [];
-    void this.client.invalidateQueries({ refetchType: "active" }).then(() => {
-      writes.forEach((write) => this.readAgain.add(write));
-      if (writes.length && !this.stopped) this.listeners.forEach((listener) => listener());
-    });
+    if (!this.unsure.length) return;
+    this.rereading.push(...this.unsure);
+    this.unsure = [];
+    this.readSince.clear();
+    this.onTheirWay.clear();
+    // With data, `invalidateQueries` replaces the request that was on its way. A first load it joins, so that one is asked again when it ends.
+    for (const query of this.onScreen()) if (query.state.data === undefined && query.state.fetchStatus !== "idle") this.onTheirWay.add(query.queryHash);
+    void this.client.invalidateQueries({ refetchType: "active" }).then(() => this.update());
+  }
+
+  private answered(query: Query): void {
+    if (this.unsure.length || !this.rereading.length) return;
+    if (this.onTheirWay.delete(query.queryHash)) void this.client.invalidateQueries({ predicate: (other) => other === query });
+    else this.readSince.add(query.queryHash);
+  }
+
+  /** Whether this read on screen may still show what there was before the write. */
+  private unread(query: Query, write: LostWrite): boolean {
+    const { queryHash, queryKey, state: { error } } = query;
+    if (this.readSince.has(queryHash) || query.isStatic()) return false;
+    // A final answer (access lost, gone) takes the old value off the screen: there is nothing to wait for.
+    if (error !== null && !retryTransient(0, error)) return false;
+    if (write.shownBy.some((key) => this.client.getQueryCache().find({ queryKey: key, exact: true }) === query) || offlineRule(queryKey) !== null) return true;
+    // The others only hold it back while they get no answer: an optional feature that is switched off says 503 for ever.
+    return !(error instanceof ApiError);
+  }
+
+  /** The writes whose reads on screen have all succeeded since are no longer in doubt. True when a screen has to know. */
+  private confirm(): boolean {
+    if (!this.rereading.length) return false;
+    const screen = this.onScreen();
+    const pending = this.rereading.filter((write) => screen.some((query) => this.unread(query, write)));
+    const done = this.rereading.filter((write) => write.tell && !pending.includes(write));
+    this.rereading = pending;
+    done.forEach(({ error }) => this.readAgain.add(error));
+    return done.length > 0;
   }
 
   /** Every read on screen that failed for a passing reason, whether or not the phone keeps it. Once per recovery, so it cannot loop. */
@@ -231,17 +275,21 @@ export class ConnectionMonitor {
   private askQuietly(): void {
     for (const query of this.onScreen()) {
       const { queryHash, queryKey, meta, options: { queryFn } } = query;
-      if (!this.failures.has(queryHash) || query.state.data !== undefined || this.asking.has(queryHash) || typeof queryFn !== "function") continue;
+      const needed = (): boolean => this.failures.has(queryHash) || this.owed(query);
+      if (!needed() || query.state.data !== undefined || this.asking.has(queryHash) || typeof queryFn !== "function") continue;
       this.asking.add(queryHash);
       void Promise.resolve().then(() => queryFn({ client: this.client, queryKey, meta, signal: new AbortController().signal })).then(() => true, () => false).then((answered) => {
         this.asking.delete(queryHash);
-        if (answered && !this.stopped && this.failures.has(queryHash)) void this.client.refetchQueries({ type: "active", predicate: (other) => other.queryHash === queryHash }, { cancelRefetch: false });
+        if (answered && !this.stopped && needed()) void this.client.refetchQueries({ type: "active", predicate: (other) => other.queryHash === queryHash }, { cancelRefetch: false });
       });
     }
   }
 
+  /** A read that failed and that some write is still waiting for. */
+  private owed(query: Query): boolean { return query.state.fetchStatus === "idle" && this.rereading.some((write) => this.unread(query, write)); }
+
   private reread(onlyWithData: boolean): void {
     this.rereadAt = Date.now();
-    void this.client.refetchQueries({ type: "active", predicate: (query) => (query.state.status === "error" || query.isStale()) && (!onlyWithData || (query.state.data !== undefined && this.failures.has(query.queryHash))) }, { cancelRefetch: false });
+    void this.client.refetchQueries({ type: "active", predicate: (query) => (query.state.status === "error" || query.isStale() || this.owed(query)) && (!onlyWithData || (query.state.data !== undefined && (this.failures.has(query.queryHash) || this.owed(query)))) }, { cancelRefetch: false });
   }
 }

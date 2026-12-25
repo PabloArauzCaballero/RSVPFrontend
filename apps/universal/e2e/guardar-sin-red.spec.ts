@@ -73,6 +73,46 @@ for (const view of VIEWS) {
         if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/guardar-sin-red-letra-doble-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
       });
     }
+    // The case of the simulator: the change is saved, its answer is cut, and from then on `/health` answers and every read is cut.
+    test("modos: con la respuesta perdida no se invita a revisar hasta que la lectura vuelve de verdad", async ({ page }) => {
+      let cut = false;
+      let saved = false;
+      let probes = 0;
+      const detail = new RegExp(`/celebrations/${MOCK_CELEBRATION_ID}$`);
+      await page.route((url) => url.port === String(process.env["MOCK_PORT"] ?? 28301), async (route) => {
+        const request = route.request();
+        const { pathname } = new URL(request.url());
+        if (pathname === "/health") { probes += 1; await route.continue(); return; }
+        if (request.method() === "PUT" && pathname.endsWith("/settings")) { cut = true; saved = true; await route.abort("connectionreset"); return; }
+        if (cut && request.method() !== "OPTIONS") { await route.abort("connectionreset"); return; }
+        if (saved && request.method() === "GET" && detail.test(pathname)) {
+          const response = await route.fetch();
+          const body = await response.json() as { settings: Record<string, unknown> };
+          await route.fulfill({ response, json: { ...body, settings: { ...body.settings, giftReservationMode: body.settings["giftReservationMode"] === "AUTO_ACCEPT" ? "RESTRICTED" : "AUTO_ACCEPT" } } });
+          return;
+        }
+        await route.continue();
+      });
+      const back = /^(Ya hay conexión|You are connected again)/;
+      await page.goto(`/modos${C}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+      await loaded(page, "switch-giftReservationMode");
+      const before = await visible(page, "switch-giftReservationMode").textContent();
+      await visible(page, "switch-giftReservationMode").click();
+      await confirm(page);
+      const doubt = page.getByText(FAILED).filter({ visible: true });
+      await expect(doubt).toHaveCount(1);
+      await expect.poll(() => probes, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+      await expect(doubt).toHaveCount(1);
+      await expect(page.getByText(back)).toHaveCount(0);
+      expect(await visible(page, "switch-giftReservationMode").textContent()).toBe(before);
+      await expect.poll(() => inSight(doubt)).toBe(true);
+      if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/respuesta-perdida-en-duda-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
+      cut = false;
+      await expect(page.getByText(back).filter({ visible: true })).toHaveCount(1, { timeout: 40_000 });
+      await expect(doubt).toHaveCount(0);
+      expect(await visible(page, "switch-giftReservationMode").textContent()).not.toBe(before);
+      if (OUT) await page.screenshot({ path: `${OUT}/respuesta-perdida-releida-${view.name}.jpg`, type: "jpeg", quality: 70 });
+    });
     for (const { name, path, prepare, act, kept } of CASES) {
       test(`${name}: sin red, el resultado queda a la vista`, async ({ page, context }) => {
         await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: "reduce" });
