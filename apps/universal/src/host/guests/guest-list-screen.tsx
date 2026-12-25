@@ -2,8 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Text, TextInput, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
-import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type GuestListItem, type RsvpStatus } from "@rsvp/query-hooks";
+import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, loadFailed, type EmailInvitationTarget, type GuestListFilters, type GuestListItem, type RsvpStatus } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
+import { useUnreachable } from "../../offline/offline-context";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
 import { useDebounced } from "../../platform/use-debounced";
@@ -123,8 +124,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   // «Sin enviar» is only said of someone the server listed as NONE (or, with the whole status read, someone it never listed). Otherwise it is unknown.
   // The e-mail invitation is OFF on this deployment (503 DependencyUnavailable, or 404 on an older backend): the list is then exactly the one without the feature.
   const off = emailStatus.isError && isEmailInvitationOff(emailStatus.error);
+  // With DOne out of reach the frame already says it, once: neither a red box nor a line under each guest repeats it.
+  const unreachable = useUnreachable();
   const emailReady = !off && !emailStatus.isPending;
-  const knownFor = (guestId: string): "pending" | "known" | "unknown" => (statusByGuest.has(guestId) || statusPage?.complete ? "known" : emailStatus.isPending ? "pending" : "unknown");
+  const knownFor = (guestId: string): "pending" | "known" | "unknown" => (statusByGuest.has(guestId) || statusPage?.complete ? "known" : emailStatus.isPending || unreachable ? "pending" : "unknown");
   const cooldownSeconds = useEmailResendCooldown(celebrationId);
   const waiting = cooldownSeconds !== null && (statusPage?.rows ?? []).some((row) => row.lastSentAt !== null && Date.parse(row.lastSentAt) + cooldownSeconds * 1000 > Date.now());
   const now = useNow(waiting);
@@ -138,6 +141,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const toPublish = (): void => onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId));
 
   const data = list.data;
+  const failed = loadFailed(list);
   // A page that no longer exists (guests erased from the last page) steps back to the last one instead of showing an empty list with no way out.
   useEffect(() => {
     if (list.data && !list.isFetching && list.data.items.length === 0 && offset > 0) setOffset(lastPageOffset(list.data.total, PAGE_SIZE));
@@ -148,13 +152,13 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   // A guest created a moment ago shows up "appearing" until the read model lists it (a few seconds): nothing seems lost.
   const [tick, setTick] = useState(0);
   const refetch = list.refetch;
-  const appearing = data && !list.isError && offset === 0 && !filtered ? notYetListed(celebrationId, data.items, Date.now()) : [];
+  const appearing = data && !failed && offset === 0 && !filtered ? notYetListed(celebrationId, data.items, Date.now()) : [];
   useEffect(() => {
     if (appearing.length === 0) return undefined;
     const timer = setTimeout(() => { void refetch(); setTick((n) => n + 1); }, 4000);
     return () => clearTimeout(timer);
   }, [appearing.length, tick, refetch]);
-  const empty = Boolean(data) && !list.isError && data?.total === 0 && !filtered && appearing.length === 0;
+  const empty = Boolean(data) && !failed && data?.total === 0 && !filtered && appearing.length === 0;
   return (
     <View style={{ gap: spacing[4] }}>
       {empty || !summary || summary.total === 0 ? null : <TotalsStrip total={summary.total} confirmed={summary.confirmed} pending={summary.pending} declined={summary.declined} />}
@@ -187,7 +191,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
       {selecting && !off ? <SelectionBar count={selected.size} onReview={() => review([...selected])} onCancel={() => { setSelecting(false); setSelected(new Set()); }} /> : null}
       {!off && sentNote !== null ? <Notice kind="success"><Text testID="sent-note" accessibilityLiveRegion="polite" style={styles.body}>{t("guests.email.sent", { count: sentNote })}</Text></Notice> : null}
       {!off && statusPage && !statusPage.complete ? <Notice><Text testID="status-truncated" style={styles.body}>{t("guests.email.statusTruncated")}</Text></Notice> : null}
-      {emailStatus.isError && !off && !emailStatus.data ? <Notice kind="error"><Text style={styles.body}>{t("guests.email.statusError")}</Text><ActionButton icon="refresh" variant="secondary" label={t("guests.email.statusRetry")} onPress={() => { void emailStatus.refetch(); }} testID="email-status-retry" /></Notice> : null}
+      {emailStatus.isError && !off && !emailStatus.data && !unreachable ? <Notice kind="error"><Text style={styles.body}>{t("guests.email.statusError")}</Text><ActionButton icon="refresh" variant="secondary" label={t("guests.email.statusRetry")} onPress={() => { void emailStatus.refetch(); }} testID="email-status-retry" /></Notice> : null}
       {empty ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[3] }}>
           <View style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
@@ -201,8 +205,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
         </View>
       )}
       {list.isPending ? <GuestListSkeleton /> : null}
-      {list.isError ? <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} /> : null}
-      {data && !list.isError ? (
+      {failed ? <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} /> : null}
+      {/* A page that was never read has no way out without its pager: the previous one was. */}
+      {failed && offset > 0 ? <View style={styles.row}><ActionButton icon="back" variant="secondary" label={t("guests.list.prev")} onPress={() => setOffset(Math.max(0, offset - PAGE_SIZE))} testID="failed-page-back" /></View> : null}
+      {data && !failed ? (
         <View style={{ gap: spacing[3] }} accessibilityLiveRegion="polite">
           {empty ? <EmptyState illustration="guestsEmpty" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<ActionButton icon="plus" variant="secondary" label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} testID="empty-import" />} />
             : data.items.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
@@ -258,7 +264,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const go = (path: string, celebrationId: string) => () => props.onNavigate(withCelebration(path, celebrationId));
   return (
-    <CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
+    <CelebrationScreen {...props} savedCopy current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
       actions={({ celebration }) => <ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew, celebration.id)} testID="add-guest" />}
       menu={({ celebration }) => (
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[

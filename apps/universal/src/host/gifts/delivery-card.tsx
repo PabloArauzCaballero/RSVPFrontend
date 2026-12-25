@@ -32,7 +32,7 @@ export function DeliveryCard({ celebrationId, saved }: { readonly celebrationId:
         <Field label={t("gifts.host.free.delivery.label")} help={t("gifts.host.free.delivery.help")} value={notes} onChange={(value) => { setDraft(value); if (put.isError || put.isSuccess) put.reset(); }} multiline editable={!put.isPending} {...(error ? { error } : {})} testID="delivery-notes" />
         <Text style={styles.muted}>{t("gifts.host.free.delivery.counter", { count: notesLength(notes), max: DELIVERY_NOTES_MAX })}</Text>
       </View>
-      {put.isError ? (problemCode(put.error) === "CONTACT_IN_TEXT" ? <Notice kind="error">{t("gifts.host.free.delivery.contact")}</Notice> : <GiftErrorNotice error={put.error} />) : null}
+      {put.isError ? (problemCode(put.error) === "CONTACT_IN_TEXT" ? <Notice kind="error">{t("gifts.host.free.delivery.contact")}</Notice> : <GiftErrorNotice typed error={put.error} />) : null}
       {put.isSuccess && !changed ? <Notice kind="success"><Text style={styles.body} testID="delivery-saved">{t("gifts.host.free.delivery.saved")}</Text></Notice> : null}
       <View style={styles.row}><ActionButton icon="check" variant="secondary" label={t("gifts.host.free.delivery.saveShort")} accessibilityLabel={t("gifts.host.free.delivery.save")} busy={put.isPending} disabled={!changed || problem !== null} onPress={save} testID="delivery-save" /></View>
     </View>

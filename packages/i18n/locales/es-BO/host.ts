@@ -16,6 +16,12 @@ export const hostEsBO = {
     noCelebrationTitle: "Elige una celebración", noCelebrationBody: "Tus invitados, regalos y avisos viven dentro de cada celebración.", archivedTitle: "Esta celebración está archivada", archivedBody: "Solo se puede consultar. Para seguir editando, crea una celebración nueva.",
     archivedReadOnly: "Esta celebración está archivada: solo se puede consultar. Para seguir editando, crea una celebración nueva."
   },
+  creating: {
+    offline: "No hay conexión con el servidor y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    server: "El servidor no respondió y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    back: "Ya hay conexión. Puede que ya se haya guardado.",
+    check: { guests: "Revisa tu lista de invitados antes de repetir.", groups: "Revisa tus grupos antes de repetir.", gifts: "Revisa tu lista de regalos antes de repetir.", celebrations: "Revisa tus celebraciones antes de repetir.", pasted: "Al guardar otra vez comprobamos quién ya entró, para no repetir a nadie." }
+  },
   errors: {
     slugTaken: "Ese enlace ya lo usa otra celebración. Prueba con otro.",
     slugImmutable: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.",
@@ -27,6 +33,9 @@ export const hostEsBO = {
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
     networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    networkUnconfirmed: "No pudimos confirmar el cambio: se cortó la conexión con el servidor. Cuando vuelva, te mostraremos cómo quedó.",
+    backUnconfirmed: "Ya hay conexión. Revisa cómo quedó antes de repetir el cambio.",
+    backTyped: "Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo.",
     save: {
       INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
       BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",
@@ -75,6 +84,7 @@ export const hostEsBO = {
       fallbackCity: "Aún no hay proveedores en {{city}}. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.",
       swipeHint: "Desliza para ver más", featuredTitle: "Destacados", featuredLabel: "Proveedores destacados",
       emptyTitle: "Pronto habrá proveedores aquí", emptyBody: "Aún no hay proveedores verificados para este tipo de evento. Vuelve a mirar en unos días.",
+      waiting: "Los proveedores aparecen solos cuando se recupere la conexión.",
       error: "No pudimos cargar los proveedores. Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar"
     },
     list: {

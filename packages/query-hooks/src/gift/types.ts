@@ -33,6 +33,8 @@ export interface GiftItem {
   /** Read it with `effectivePrice`: when `priceKnown` is false the amount is 0 and means «no price», never «free» (D-11). */
   readonly price: Money; readonly source: GiftSource; readonly status: GiftItemStatus; readonly version: number;
   readonly productListingId?: string | null; readonly providerId?: string | null; readonly externalUrl?: string | null; readonly createdAt: string;
+  /** Only in the phone's copy, which never keeps the link: whether there was one. Read it with `hasStoreLink`. */
+  readonly savedStoreLink?: boolean;
   /** Present only when the host lets this viewer see who reserved (gift-settings). */
   readonly reservedByName?: string;
   /** 1.14.0 (R1): `UNAVAILABLE` when the catalog listing can no longer be bought; absent or `AVAILABLE` otherwise. Read it with `isGiftUnavailable`. */
@@ -86,3 +88,5 @@ export interface AddExternalGiftInput {
 export type AddGiftInput = AddCatalogedGiftInput | AddExternalGiftInput;
 export interface GiftSettings { readonly showRequesterToHost: boolean; readonly showRequesterToGuests: boolean; readonly version: number }
 export type UpdateGiftSettingsInput = Pick<GiftSettings, "showRequesterToHost" | "showRequesterToGuests">;
+/** The gift comes from a shop the host linked, on what the server says or on the phone's copy. */
+export const hasStoreLink = (item: Pick<GiftItem, "externalUrl" | "savedStoreLink">): boolean => Boolean(item.externalUrl) || item.savedStoreLink === true;

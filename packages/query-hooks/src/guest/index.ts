@@ -4,6 +4,7 @@ import { cachePolicy, retryTransient } from "../policy.js";
 import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
+import { forgetSavedGuests } from "../offline/snapshot.js";
 import { usePublicCelebration } from "../celebration/index.js";
 import { guestAccessApi, hostGuestsApi, hostNotificationsApi } from "./api.js";
 import { classifyRsvpError, tokenFingerprint } from "./rsvp-flow.js";
@@ -219,6 +220,6 @@ export function useEraseGuest(client: ApiClient, celebrationId: string) {
   return useMutation({
     mutationFn: (guestId: string) => hostGuestsApi(client).erase(celebrationId, guestId),
     // The detail query is left alone on purpose: refetching it would 404 and unmount the screen that is about to navigate away.
-    onSuccess: () => refetchAll(queryClient, invalidation.guestsChanged(celebrationId))
+    onSuccess: () => { forgetSavedGuests(queryClient, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); }
   });
 }

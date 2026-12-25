@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { ApiError } from "@rsvp/api-client";
+import { useBackOnline } from "../offline/offline-context";
 import { useT } from "../platform/providers";
+import { CreationInDoubt, creationInDoubt, type CreatedIn } from "./creation-notice";
 import { ErrorNotice, Notice } from "./ui";
 
 /**
@@ -46,14 +48,20 @@ export function scheduleStartError(error: unknown): { readonly index: number | n
   return { index: match ? Number(match[1]) : null };
 }
 
-export function CelebrationErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function CelebrationErrorNotice({ error, onReload, typed = true, createdIn }: { /** The form creates something: after a lost answer it may exist already. */ readonly createdIn?: CreatedIn; /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
+  const back = useBackOnline(error);
   const kind = errorKind(error);
   if (!error) return null;
+  const doubt = createdIn ? creationInDoubt(error) : null;
+  if (createdIn && doubt) return <CreationInDoubt error={error} state={doubt} createdIn={createdIn} />;
+  if (back) return <Notice>{t(typed ? "host.errors.backTyped" : "host.errors.backUnconfirmed")}</Notice>;
   const dateError = eventDateErrorKey(error);
   if (dateError) return <Notice kind="error">{t(dateError)}</Notice>;
-  if (kind === "other" || kind === "versionConflict") return <ErrorNotice error={error} {...(onReload ? { onReload } : {})} />;
+  if (kind === "other" || kind === "versionConflict") return <ErrorNotice typed={typed} error={error} {...(onReload ? { onReload } : {})} />;
   const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
+  // `fetch` fails the same way when the request never left and when the answer was lost after the server saved: nobody can say that nothing changed.
+  if (!typed && (kind === "network" || kind === "server")) return <Notice kind="error">{t(kind === "server" ? "host.errors.serverLoad" : "host.errors.networkUnconfirmed")}</Notice>;
   const message = kind === "rateLimited" ? (seconds ? t("host.errors.rateLimited", { seconds }) : t("host.errors.rateLimitedNoWait")) : t(`host.errors.${kind}`);
   return <Notice kind="error">{message}</Notice>;
 }

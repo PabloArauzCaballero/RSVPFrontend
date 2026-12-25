@@ -17,6 +17,8 @@ import { embeddedAccessToken, embeddedIdentity } from "./embedded-session";
 import { createAppSessionStore, type SessionClaims } from "./session";
 import { secureStorage } from "./secure-storage";
 import { useScheme, useThemeHydration } from "./theme";
+import { createOfflineRuntime, OfflineProvider, useOfflineRuntime } from "../offline/offline-context";
+import { offlineVault } from "../offline/vault";
 
 /**
  * Everything a screen needs from the platform, through context: the API client, the session
@@ -96,7 +98,11 @@ export interface AppProvidersProps {
   readonly queryClient?: QueryClient;
 }
 
-const QUERY_DEFAULTS = { queries: { retry: 1 } } as const;
+/**
+ * `networkMode: "always"`: a request is tried and fails even when the browser says it is offline. The default pauses it instead, and a paused
+ * mutation is sent by itself when the network returns: a queue of changes nobody confirmed, with the button spinning meanwhile.
+ */
+const QUERY_DEFAULTS = { queries: { retry: 1, networkMode: "always", refetchOnReconnect: true }, mutations: { networkMode: "always" } } as const;
 
 /**
  * B12: the query cache follows the signed-in person. Entries are hashed under `claims.userId`, and when it changes (sign-out, another
@@ -104,12 +110,14 @@ const QUERY_DEFAULTS = { queries: { retry: 1 } } as const;
  * child of the new session can read or fetch; it is idempotent (a repeated render with the same user is a no-op) and React Query
  * notifies its listeners asynchronously, so no other component is updated while this one renders.
  */
-function SessionQueryProvider({ queryClient, children }: PropsWithChildren<{ readonly queryClient?: QueryClient }>): ReactNode {
-  const userId = useAuth().claims.userId;
+function SessionQueryProvider({ queryClient, api, keep, children }: PropsWithChildren<{ readonly queryClient?: QueryClient; readonly api: ApiClient; /** The app with its real session keeps copies on the phone; a fixed session (tests, previews) does not. */ readonly keep: boolean }>): ReactNode {
+  const { claims: { userId }, state } = useAuth();
   useAppStateFocus();
   const [cache] = useState(() => createSessionQueryCache({ client: queryClient, defaults: QUERY_DEFAULTS, userId }));
+  const offline = useOfflineRuntime(() => createOfflineRuntime(cache.client, api, keep ? offlineVault : null));
+  offline.select(userId);
   cache.switchUser(userId);
-  return <QueryClientProvider client={cache.client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={cache.client}><OfflineProvider runtime={offline} status={state.status} userId={userId}>{children}</OfflineProvider></QueryClientProvider>;
 }
 
 const ANONYMOUS_CLAIMS: SessionClaims = { userId: null, roles: [], organizationIds: [] };
@@ -127,7 +135,7 @@ export function AppProviders({ children, client, claims, runtime, locale, queryC
   // The scheme is the person's choice or the system's. Style sheets are chosen per scheme at render time, so a change remounts the tree once (rare, and the stored choice makes it a start-up event on native).
   const scheme = useScheme();
   useThemeHydration();
-  const body = <SessionQueryProvider queryClient={queryClient}><PlatformContext.Provider value={platform}><UiProvider scheme={scheme} strings={stringsFor(resolvedLocale)}><SignOutProvider><LeaveGuardProvider><PushLifecycle client={platform.client} /><Fragment key={scheme}>{children}</Fragment></LeaveGuardProvider></SignOutProvider></UiProvider></PlatformContext.Provider></SessionQueryProvider>;
+  const body = <SessionQueryProvider queryClient={queryClient} api={platform.client} keep={app !== null}><PlatformContext.Provider value={platform}><UiProvider scheme={scheme} strings={stringsFor(resolvedLocale)}><SignOutProvider><LeaveGuardProvider><PushLifecycle client={platform.client} /><Fragment key={scheme}>{children}</Fragment></LeaveGuardProvider></SignOutProvider></UiProvider></PlatformContext.Provider></SessionQueryProvider>;
   return (
     <I18nextProvider i18n={i18n}>
       {app ? <AuthProvider manager={app.manager} identityClient={app.identityClient}>{body}</AuthProvider> : <StaticAuthProvider claims={claims ?? ANONYMOUS_CLAIMS}>{body}</StaticAuthProvider>}

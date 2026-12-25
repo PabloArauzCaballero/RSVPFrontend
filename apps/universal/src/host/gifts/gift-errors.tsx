@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { problemCode } from "@rsvp/query-hooks";
 import { useT } from "../../platform/providers";
+import { CreationInDoubt, creationInDoubt } from "../creation-notice";
 import { ErrorNotice, Notice } from "../ui";
 
 /**
@@ -23,10 +24,12 @@ const CODE_KEY: Readonly<Record<string, string>> = {
 /** The i18n key of a known problem code, or undefined. */
 export const giftErrorKey = (code: string | undefined): string | undefined => { const key = CODE_KEY[code ?? ""]; return key ? `gifts.host.errors.codes.${key}` : undefined; };
 
-export function GiftErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function GiftErrorNotice({ error, onReload, typed = false, creates = false }: { /** The form adds a gift: after a lost answer it may be on the list already. */ readonly creates?: boolean; /** The failed action was a form with something written in it. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const key = giftErrorKey(problemCode(error));
   if (!error) return null;
+  const doubt = creates ? creationInDoubt(error) : null;
+  if (doubt) return <CreationInDoubt error={error} state={doubt} createdIn="gifts" />;
   if (key) return <Notice kind="error">{t(key)}</Notice>;
-  return <ErrorNotice error={error} {...(onReload ? { onReload } : {})} />;
+  return <ErrorNotice error={error} typed={typed} {...(onReload ? { onReload } : {})} />;
 }

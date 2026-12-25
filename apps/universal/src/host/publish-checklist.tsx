@@ -119,7 +119,14 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
     ...(celebration.status === "PUBLISHED" ? [{ key: "unpublish", label: t("host.publish.unpublish"), onPress: () => setDialog("unpublish"), disabled: action.isPending, testID: "unpublish" }] : []),
     { key: "archive", label: t("host.publish.archive"), onPress: () => setDialog("archive"), destructive: true, disabled: action.isPending, testID: "archive" }
   ];
+  const failure = fromError.length || isEmailVerificationRequired(action.error) ? null : action.error;
   useScreenHeader({
+    status: failure || indexing.error ? (
+      <View style={{ gap: spacing[2] }}>
+        <CelebrationErrorNotice typed={false} error={failure} onReload={() => { void check.refetch(); refetch(); }} />
+        <CelebrationErrorNotice typed={false} error={indexing.error} onReload={refetch} />
+      </View>
+    ) : null,
     actions: draft
       ? <ActionButton icon="check" label={t("host.publish.publish")} disabled={Boolean(missing.length) || !check.isSuccess} busy={action.isPending} onPress={() => setDialog("publish")} testID="publish" />
       : live ? <ActionButton icon="copy" label={t("host.publish.copy")} onPress={() => { void share(); }} testID="copy-link" />
@@ -190,7 +197,6 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
         </View>
       ) : null}
       {gate.dialog}
-      <CelebrationErrorNotice error={fromError.length || isEmailVerificationRequired(action.error) ? null : action.error} onReload={() => { void check.refetch(); refetch(); }} />
       {celebration.status !== "ARCHIVED" ? (
         <View style={{ gap: spacing[3], maxWidth: 720 }}>
           {live ? (
@@ -217,7 +223,6 @@ function Checklist({ celebration, eventType, onNavigate, refetch }: { readonly c
               testID="search-indexing-switch"
               onChange={(value) => once((release) => indexing.mutate({ target: celebration, patch: { searchIndexing: value } }, { onSettled: () => { release(); refetch(); } }))}
             />
-            <CelebrationErrorNotice error={indexing.error} onReload={refetch} />
           </View>
           <View style={{ gap: spacing[2], paddingTop: spacing[2] }}>
             <Text style={styles.label}>{t("host.publish.whatsappPreview")}</Text>

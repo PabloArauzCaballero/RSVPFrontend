@@ -12,3 +12,6 @@ ca4e81b0516bd57ebfbbdf278c5627f436033b44:apps/seo-web/tests/redirect.test.ts:gen
 82ee0f6133e88fe7174eeca825f2fa8e2f3c280c:apps/seo-web/tests/gifts-r5.test.tsx:generic-api-key:318
 82ee0f6133e88fe7174eeca825f2fa8e2f3c280c:apps/seo-web/tests/gifts-r5.test.tsx:generic-api-key:319
 7b78699716f467dbfb7e0f56a790696f5d3aae1d:packages/query-hooks/src/gift/purchase-prompt.ts:generic-api-key:10
+# Synthetic JWT of the offline-copy tests ({"sub":"u"}, signature = the word "signature"): they check that a token never reaches the phone's file.
+f650c5ddee69be32fd40a5492a3a022978f41fd8:packages/query-hooks/test/offline-allow-list.test.ts:generic-api-key:7
+f650c5ddee69be32fd40a5492a3a022978f41fd8:apps/universal/test/offline-vault.test.ts:generic-api-key:21

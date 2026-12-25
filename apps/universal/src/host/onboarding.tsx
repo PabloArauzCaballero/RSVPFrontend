@@ -289,7 +289,6 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
             <ChoiceGroup label={t("host.onboarding.languageLabel")} value={language} onChange={setLanguage} choices={LANGUAGES.map((value) => ({ value, label: t(`celebration.language.${value}`) }))} />
           </MoreOptions>
         </View>
-        <CelebrationErrorNotice error={create.error} />
       </View>
     )
   };
@@ -318,7 +317,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     </View>
   );
   return (
-    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} current="onboarding" actions={primary}>
+    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} current="onboarding" actions={primary} status={step === 3 && create.error ? <CelebrationErrorNotice createdIn="celebrations" error={create.error} /> : null}>
       {wide ? (
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           {form}

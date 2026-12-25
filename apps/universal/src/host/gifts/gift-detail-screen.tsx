@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, type TextInput } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { fonts, useColors } from "@rsvp/ui";
-import { effectivePrice, isGiftListMissing, isGiftUnavailable, isGiftVersionConflict, quantityFloor, reservedUnits, useGiftCatalogProduct, useGiftList, useUpdateGiftItem, type Celebration, type GiftItem, type GiftItemPatch } from "@rsvp/query-hooks";
+import { useQueryClient } from "@tanstack/react-query";
+import { effectivePrice, isGiftListMissing, isGiftUnavailable, isGiftVersionConflict, isSavedCopy, giftListKey, loadFailed, quantityFloor, reservedUnits, useGiftCatalogProduct, useGiftList, useUpdateGiftItem, type Celebration, type GiftItem, type GiftItemPatch } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { ConnectionNeeded } from "../connection-needed";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { RetryNotice } from "../guests/parts";
 import { useUnsavedChangesGuard } from "../leave-guard";
@@ -77,7 +79,7 @@ function SaveOutcome({ saved, error, problem }: { readonly saved: boolean; reado
   if (isGiftVersionConflict(error)) return <Notice kind="error"><Text style={styles.body} testID="gift-conflict">{t("gifts.host.free.item.conflict")}</Text></Notice>;
   const floor = quantityFloor(error);
   if (floor !== undefined) return <Notice kind="error">{t("gifts.host.free.options.floor", { count: floor })}</Notice>;
-  return <GiftErrorNotice error={error} />;
+  return <GiftErrorNotice typed error={error} />;
 }
 
 function SaveAction({ busy, disabled, onPress }: { readonly busy: boolean; readonly disabled: boolean; readonly onPress: () => void }): ReactNode {
@@ -160,7 +162,10 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
   const back = (): void => onNavigate(withCelebration(HOST_ROUTES.gifts, celebration.id));
   // The form is gone before the screen goes back: what was typed about a removed gift is not «sin guardar».
   useEffect(() => { if (removed) back(); }, [removed]);
-  if (list.isPending || removed) return <Loading kind="form" />;
+  // The phone's copy leaves out what this form edits (the note, the link, the photo): it opens only on what the server says.
+  const onCopy = isSavedCopy(useQueryClient(), giftListKey(celebration.id));
+  if (list.isPending || removed || (onCopy && list.isFetching && !list.isError)) return <Loading kind="form" />;
+  if (onCopy && !loadFailed(list)) return <ConnectionNeeded error={list.error} onRetry={() => { void list.refetch(); }} />;
   if (list.isError && !list.data && !isGiftListMissing(list.error)) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
   if (!item || !list.data) {
     return <EmptyState illustration="noGifts" title={t("gifts.host.free.item.gone")} body={t("gifts.host.free.item.goneBody")} action={<ActionButton icon="back" label={t("gifts.host.free.item.back")} onPress={back} testID="gift-gone-back" />} />;
