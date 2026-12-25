@@ -142,6 +142,46 @@ Contra el código anterior fallan la prueba nueva de la sonda, la de las cabecer
 
 **Límites del filtro:** es sobre texto libre, así que no lo cubre todo (un número escrito con letras, por ejemplo). Se siguen tapando siete o más dígitos que no sean una fecha completa: «2026-2027» o «12-12-26 19:00».
 
+## Quinta vuelta: NO LISTO de la revisora Y sobre `20342cd1`
+
+**Hallazgo:** sin red, «Agregar a mi lista» parecía no hacer nada, porque el mensaje salía al final del formulario, fuera de la pantalla.
+
+**Causa:** cada pantalla ponía el resultado dentro de su contenido, y el botón está fijo. Medí los demás formularios sin red y pasaba igual en importar, configuración, modos, avisos, buscadores, regalo externo, datos de la cuenta y contraseña.
+
+**Corrección, en el marco (`host/shell.tsx`):** lo que pasó al guardar va siempre junto al botón, en la barra fija del teléfono o en la cabecera fija desde 960 px. Una pantalla de interruptores, sin botón, usa la misma barra. En invitado nuevo y cuenta también va ahí el «guardado». Los interruptores de modos, avisos y buscadores dicen «No se cambió nada» en vez de «tus cambios siguen aquí».
+
+Posición del mensaje sin desplazarse (Chromium, mock de contratos, y en px):
+
+| Pantalla | 390×844 antes | 390×844 ahora | 360×780 ahora | 1280×800 ahora |
+|---|---|---|---|---|
+| Invitado nuevo | 912 a 1102 | 603 a 715 | 508 a 646 | 255 a 315 |
+| Importar | 678 a 868 | 603 a 715 | 508 a 646 | 255 a 315 |
+| Configuración | 1123 a 1235 | 603 a 715 | 534 a 646 | 223 a 283 |
+| Modos, primer interruptor | 1637 a 1749 | 647 a 759 | 578 a 690 | 195 a 255 |
+| Avisos, primer canal | 816 a 954 | 647 a 759 | 578 a 690 | 199 a 259 |
+| Datos de la cuenta | 880 a 992 | 603 a 715 | 534 a 646 | 281 a 341 |
+| Regalo externo | 783 a 895 | 603 a 715 | 534 a 646 | 255 a 315 |
+
+También a la vista en las tres ventanas: contraseña, buscadores, despublicar y crear celebración. Ya lo estaban editor general, grupo nuevo y el interruptor de Regalos.
+
+**Prueba en navegador:** `e2e/guardar-sin-red.spec.ts` (`playwright.sin-red.config.ts`) mide la posición en 7 pantallas y 3 ventanas (390 claro es-BO, 360 oscuro en-US, 1280 claro es-BO), con axe y desborde: 21 de 21. Con el código anterior, los 9 casos que repetí (invitado nuevo, importar y cuenta) fallan. No corre en la CI, igual que las demás pruebas de estados.
+
+```
+eslint . --max-warnings 0 · tsc universal              0 · 0
+@rsvp/universal                                        2216 pasan, 1 omitida (ya lo estaba)
+expo export --platform ios / web                       0 · 0 (web: 0 archivos con la clave o el cifrado)
+```
+
+Cambié una aserción de `host-requirements.test.tsx`: busca el mismo mensaje en la barra de acciones, donde está ahora.
+
+**Pantallas en reposo:** 45 capturas (15 pantallas en 360, 768 y 1280) contra el código anterior, 43 idénticas. Las otras 2 son Ofertas del proveedor: la captura anterior salió durante la carga, así que no comparan nada.
+
+**Sin medir en navegador:** pedir cotización y el asistente de regalos (que #323 reemplaza); usan la misma pieza. Tampoco ajustes de invitados ni mis mensajes: el mock no los responde; ahí el mensaje va pegado encima del botón.
+
+| Sin red, 390 | 360, en-US | 1280 | Modos, 390 |
+|---|---|---|---|
+| ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-390-claro-es.jpg) | ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-360-oscuro-en.jpg) | ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-1280-claro-es.jpg) | ![](carril-a-sin-internet/guardar-sin-red-modos-390-claro-es.jpg) |
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.
