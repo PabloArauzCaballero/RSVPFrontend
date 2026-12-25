@@ -154,7 +154,7 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
       {/* Moving and removing come before the form: the host finds them without scrolling through it. */}
       <View style={styles.row}>
         {list.data.items.length > 1 ? <ActionButton icon={moving ? "close" : "rows"} variant="secondary" label={t(moving ? "gifts.host.free.item.moveDone" : "gifts.host.free.item.move")} onPress={() => setMoving((open) => !open)} testID="gift-move" /> : null}
-        <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
+        <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.removeShort")} accessibilityLabel={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
       </View>
       {moving ? <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} /> : null}
       {/* The key keeps one draft per gift; a refreshed list never replaces what the host is typing. */}

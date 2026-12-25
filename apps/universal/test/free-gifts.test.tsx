@@ -408,7 +408,7 @@ describe("in English too", () => {
     expect(await screen.findByText("Add something of mine")).toBeTruthy();
     cleanup();
     renderApp(<GiftDetailScreen celebrationId="c-1" giftId="g" onNavigate={navigate} />, client, HOST, "en-US");
-    expect(await screen.findByText("Remove from the list")).toBeTruthy();
+    expect(await screen.findByLabelText("Remove from the list")).toBeTruthy();
     expect(screen.getByTestId("gift-price").textContent).toBe("No price");
   });
 });

@@ -561,16 +561,25 @@ describe("D-11 · free gifts on the public list", () => {
     expect(card.querySelector("img")?.getAttribute("src")).toMatch(/\/media\/public\/assets\/0c0c0c0c-0000-4000-8000-000000000001\/medium$/);
   });
   it("200 gifts: only the rows near the screen are mounted, and the others wait in a box that a reader skips", async () => {
-    let seen: (near: readonly Element[]) => void = () => undefined;
-    const observed: Element[] = [];
-    vi.stubGlobal("IntersectionObserver", class { private readonly nodes: Element[] = []; constructor(callback: (entries: unknown[]) => void) { const before = seen; seen = (near) => { before(near); this.nodes.forEach((node) => callback([{ isIntersecting: near.includes(node), boundingClientRect: { height: 200 } }])); }; } observe(node: Element) { this.nodes.push(node); observed.push(node); } disconnect() { this.nodes.length = 0; } });
+    // jsdom has no layout: each row is 200 px tall, one under the other.
+    let scrolled = 0;
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = [...document.querySelectorAll(".gift-slot")].indexOf(this) * 200 - scrolled;
+      return { top, bottom: top + 200, height: 200 } as DOMRect;
+    });
+    vi.stubGlobal("innerHeight", 800);
     const many = Array.from({ length: 200 }, (_unused, n) => item({ id: `g-${n}`, title: `Regalo ${n}` }));
     stubFetch(() => json(201, {}), () => json(200, { items: many, partnerPriorityEnabled: true }));
     renderList();
     await screen.findByText("Regalo 0");
-    expect(document.querySelectorAll("[data-gift-id]")).toHaveLength(10);
-    expect(document.querySelectorAll('.gift-slot[aria-hidden="true"]')).toHaveLength(190);
-    act(() => seen(observed.slice(100, 112)));
-    expect([...document.querySelectorAll("[data-gift-id]")].map((card) => card.getAttribute("data-gift-id"))).toEqual(Array.from({ length: 12 }, (_unused, n) => `g-${100 + n}`));
+    const drawn = () => [...document.querySelectorAll("[data-gift-id]")].map((card) => Number(card.getAttribute("data-gift-id")?.slice(2)));
+    // 800 px of screen and 1 200 more on each side: the first ten rows and one touching the edge.
+    expect(drawn()).toEqual(Array.from({ length: 11 }, (_unused, n) => n));
+    expect(document.querySelectorAll('.gift-slot[aria-hidden="true"]')).toHaveLength(189);
+    scrolled = 20_000;
+    fireEvent.scroll(document);
+    await waitFor(() => expect(drawn()[0]).toBe(93));
+    expect(drawn().at(-1)).toBe(110);
+    rect.mockRestore();
   });
 });
