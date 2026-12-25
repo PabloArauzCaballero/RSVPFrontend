@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import { AppState, Platform } from "react-native";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
-import { ConnectionMonitor, type ConnectionState } from "@rsvp/query-hooks";
+import { ConnectionMonitor, isUnreachable, type ConnectionState } from "@rsvp/query-hooks";
 import type { AuthStatus } from "@rsvp/auth";
 import { OfflineKeeper } from "./keeper";
 import type { OfflineVault } from "./vault";
@@ -55,5 +55,7 @@ export function useConnection(): ConnectionState {
   const monitor = useContext(OfflineContext)?.monitor;
   return useSyncExternalStore(monitor?.subscribe ?? noSubscribe, monitor?.snapshot ?? noProblem, noProblem);
 }
+/** DOne cannot be reached and the frame is saying it: a screen does not say it again. */
+export const useUnreachable = (): boolean => isUnreachable(useConnection());
 
 export function useOfflineRuntime(create: () => OfflineRuntime): OfflineRuntime { return useState(create)[0]; }

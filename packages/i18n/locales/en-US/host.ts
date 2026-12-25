@@ -30,6 +30,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     network: "Cannot reach the server. Check your internet and try again; your changes are still here.",
     serverLoad: "The server did not respond as expected. Try again in a few minutes.",
     networkLoad: "Cannot reach the server. Check your internet and try again.",
+    networkUnchanged: "Nothing changed: we cannot reach the server. Check your internet and try again.",
     save: {
       INVALID: "A value is not valid. Check what you wrote and try again.",
       BAD_REQUEST: "A value is not in the expected format. Check what you wrote and try again.",
@@ -78,6 +79,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       fallbackCity: "No providers in {{city}} yet. Here are the ones across Bolivia: many travel to work events.",
       swipeHint: "Swipe to see more", featuredTitle: "Featured", featuredLabel: "Featured providers",
       emptyTitle: "Providers will show up here soon", emptyBody: "There are no verified providers for this kind of event yet. Check again in a few days.",
+      waiting: "Providers show up by themselves once the connection is back.",
       error: "We could not load the providers. Check your connection and try again.", retry: "Try again"
     },
     list: {

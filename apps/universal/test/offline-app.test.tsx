@@ -5,6 +5,7 @@ import { createMemorySessionStore, IdentityClient, SessionManager, sessionFromTo
 import { createContractMock } from "@rsvp/testing/contract-mock";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { CelebrationsScreen } from "../src/host/celebrations";
+import { GuestDetailScreen } from "../src/host/guests/guest-detail-screen";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { SummaryScreen } from "../src/host/guests/summary-screen";
@@ -27,10 +28,10 @@ const late: Failure = () => Promise.reject(new RequestTimeoutError("/x", 15_000)
 const mock = createContractMock();
 const { client: real, celebration } = contractClient(mock);
 for (const name of ["Rosa Mamani", "Beto Quispe", "Carla Rojas"]) mock.addGuest({ name, phone: "+59170012345" });
-const network: { failure: Failure | null } = { failure: null };
+const network: { failure: Failure | null; /** The gateway answers while a service behind it does not. */ gateway: boolean; only: RegExp | null } = { failure: null, gateway: false, only: null };
 const client: ApiClient = {
   request: (path, options) => {
-    if (network.failure) return network.failure();
+    if (network.failure && !(network.gateway && path === "/health") && (!network.only || network.only.test(path))) return network.failure();
     if (path === "/health") return Promise.resolve({} as never);
     if (path === "/celebrations") return Promise.resolve({ items: [celebration] } as never);
     if (path.startsWith("/identity/auth/logout")) return Promise.resolve(undefined as never);
@@ -61,7 +62,7 @@ async function useOnce(ui: React.ReactNode, ready: () => Promise<unknown>): Prom
 }
 const firstGuest = (): Promise<HTMLElement[]> => screen.findAllByRole("listitem", {}, { timeout: 5_000 });
 
-beforeEach(() => { resetSecureStore(); writtenBytes.clear(); network.failure = null; nav.mockClear(); });
+beforeEach(() => { resetSecureStore(); writtenBytes.clear(); network.failure = null; network.gateway = false; network.only = null; nav.mockClear(); });
 afterEach(cleanup);
 
 describe("carril A · the app opens without internet with the last thing it saw", () => {
@@ -95,6 +96,34 @@ describe("carril A · the app opens without internet with the last thing it saw"
     network.failure = null;
     await waitFor(() => expect(screen.queryByTestId("connection-offline")).toBeNull(), { timeout: 8_000 });
     expect(await firstGuest()).toBeTruthy();
+  });
+
+  it.each([["no network", lost], ["503", down]])("%s: only the frame speaks; back again, no error is left and nobody pressed anything", async (_name, failure) => {
+    await useOnce(guests, firstGuest);
+    network.failure = failure;
+    launch(guests);
+    await screen.findByTestId("connection-status").then((region) => waitFor(() => expect(region.textContent).not.toBe(""), { timeout: 5_000 }));
+    await waitFor(() => expect(screen.queryAllByRole("listitem").length).toBeGreaterThan(0));
+    // Long enough for the second try of every read to fail too.
+    await new Promise((resolve) => { setTimeout(resolve, 1_500); });
+    const quiet = (): void => {
+      expect(screen.queryByTestId("email-status-retry")).toBeNull();
+      expect(screen.queryAllByTestId(/^email-unknown-/)).toHaveLength(0);
+      expect(screen.queryAllByRole("alert")).toHaveLength(0);
+    };
+    quiet();
+    network.failure = null;
+    await waitFor(() => expect(screen.getByTestId("connection-status").textContent).toBe(""), { timeout: 8_000 });
+    await waitFor(() => expect(screen.queryAllByTestId(/^email-row-/).length).toBeGreaterThan(0), { timeout: 3_000 });
+    quiet();
+  }, 20_000);
+
+  it("only the state of the e-mails fails: the list says so", async () => {
+    network.failure = down;
+    network.only = /invitations\/email/;
+    launch(guests, { exp: LIVE });
+    expect(await screen.findByTestId("email-status-retry", {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.getByTestId("connection-status").textContent).toBe("");
   });
 
   it("a renewal refused with 401 ends the session and takes the copies with it", async () => {
@@ -150,6 +179,44 @@ describe("carril A · the app opens without internet with the last thing it saw"
     network.failure = null;
     fireEvent.click(screen.getByTestId("connection-needed-retry"));
     expect((await screen.findAllByRole("textbox", {}, { timeout: 5_000 })).length).toBeGreaterThan(0);
+  });
+
+  it("DOne down with its gateway up: a form blames DOne, not the internet, and its button stays put with the focus", async () => {
+    await useOnce(<SummaryScreen celebrationId={celebration.id} onNavigate={nav} />, () => screen.findByTestId("count-total", {}, { timeout: 5_000 }));
+    network.failure = down;
+    network.gateway = true;
+    launch(<GuestFormScreen celebrationId={celebration.id} onNavigate={nav} />);
+    expect(await screen.findByText("DOne no responde por ahora", {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.queryByText(/conexión|internet/i)).toBeNull();
+    const button = screen.getByTestId("connection-needed-retry");
+    button.focus();
+    let gone = false;
+    const observer = new MutationObserver(() => { gone ||= !button.isConnected; });
+    observer.observe(document.body, { childList: true, subtree: true });
+    // The first automatic re-read (4 s) and its second try.
+    await new Promise((resolve) => { setTimeout(resolve, 6_500); });
+    observer.disconnect();
+    expect(gone).toBe(false);
+    expect(document.activeElement).toBe(button);
+  }, 20_000);
+
+  it("a guest's detail without network says it is the detail that needs it, not a change", async () => {
+    await useOnce(<SummaryScreen celebrationId={celebration.id} onNavigate={nav} />, () => screen.findByTestId("count-total", {}, { timeout: 5_000 }));
+    network.failure = lost;
+    launch(<GuestDetailScreen celebrationId={celebration.id} guestId="g-1" onNavigate={nav} />);
+    expect(await screen.findByText(/^La ficha de cada invitado necesita conexión/, {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.queryByText(/cambios/)).toBeNull();
+  });
+
+  it("a guest opened from the list once the network is gone says the same, and opens by itself when it returns", async () => {
+    network.failure = lost;
+    network.only = /\/guests\/(?!celebrations\/[^/]+\/(?:summary|guests\?))/;
+    const guest = mock.addGuest({ name: "Delia Flores", phone: "+59170012346" });
+    launch(<GuestDetailScreen celebrationId={celebration.id} guestId={guest.id} onNavigate={nav} />, { exp: LIVE });
+    expect(await screen.findByText(/^La ficha de cada invitado necesita conexión/, {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.queryByText(/escribiste/)).toBeNull();
+    network.failure = null;
+    expect((await screen.findAllByText("Delia Flores", {}, { timeout: 8_000 })).length).toBeGreaterThan(0);
   });
 
   it("the connection drops with a form half written: saving says it, what was typed stays and nothing is sent later", async () => {

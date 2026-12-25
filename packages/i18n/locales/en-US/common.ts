@@ -58,7 +58,10 @@ export const enUS = {
   },
   connection: {
     offline: "No connection", server: "DOne is not responding", slow: "Updating", withTime: "{{state}} · data from {{time}}", withDate: "{{state}} · data from {{time}}", back: "Connection restored. Your data is up to date.",
-    needed: { title: "You need a connection for this", body: "Without internet you can see your celebrations, guests and gifts. Changes can be made once the connection is back." }
+    needed: {
+      offline: { title: "You need a connection for this", changes: "Without internet you can see your celebrations, guests and gifts. Changes can be made once the connection is back.", guest: "Each guest's details need a connection to open. Without internet you can see the list with their answers." },
+      server: { title: "DOne is not responding right now", changes: "Meanwhile you can see your celebrations, guests and gifts. Changes can be made once DOne responds again.", guest: "Each guest's details open once DOne responds again. Meanwhile you can see the list with their answers." }
+    }
   },
   errorBoundary: { title: "This part could not be shown", body: "Something failed while opening this screen. Your data is safe. Try again or go back to the start.", retry: "Try again", home: "Go to the start" },
   notFound: { title: "This page does not exist", intro: "The link may be incomplete. Go back to the start and we will pick up from there.", home: "Go to the start" },

@@ -52,6 +52,46 @@ expo export --platform web                     0 (0 archivos con la clave o el c
 
 **Puerta visual (Linux, 5 pantallas en 3 anchos):** 6 pasan y 9 fallan (Inicio, Invitados y Regalos). Las 9 **fallan igual en la base**: a las referencias les falta el dibujo de la cabecera. Contra la base, 8 capturas son idénticas y la novena difiere en 1647 píxeles de suavizado de texto. No regeneré referencias.
 
+## Segunda vuelta: NO LISTO de la revisora Y sobre `28f5013e`
+
+| Hallazgo | Causa | Corrección |
+|---|---|---|
+| 1. Errores que se quedan al volver el servidor | Al recuperarse solo se releía lo que ya tenía datos | Al irse el aviso se relee todo lo que falló en pantalla, lo guarde el teléfono o no (`ConnectionMonitor.recover`) |
+| 2. Invitados repite el problema 52 veces | El estado de los correos hablaba por su cuenta | Con DOne fuera de alcance solo habla el marco. Si falla solo ese estado, el recuadro sigue saliendo. Igual en Proveedores de Inicio |
+| 3. Con 503 culpa al internet | Un solo mensaje para las dos causas | `ConnectionNeeded` sigue al marco: título, texto y dibujo distintos, en tres idiomas. También en el editor de la invitación |
+| 4. «Reintentar» desaparece | Cada relectura volvía al esqueleto | El esqueleto queda para la primera carga. Lo que falló sin datos se pregunta sin tocar la pantalla (`askQuietly`) |
+| 5. «Tus cambios siguen aquí» en un interruptor | Texto de formulario usado en botones | «No se cambió nada…» en el interruptor; los demás botones de Regalos y las lecturas ya no prometen guardar nada |
+| 6. La ficha habla de cambios | Mensaje general | Dice que la ficha necesita conexión. Una ficha ya abierta no se cierra si falla su relectura |
+| 7. Buscar sin red | Declarado; AN-2 lo resuelve en C2 | Sin cambio |
+
+**Comprobado (mock de contratos, Chromium, bóveda de prueba en `localStorage` solo en una copia aparte):**
+
+| Caso | Con el corte | Al volver, sin tocar nada |
+|---|---|---|
+| Invitados, 503, 390 claro es-BO | 50 filas, 0 recuadros, 0 líneas; primera fila de y=767 a y=748 | aviso fuera a los 5,7 s; 0 errores, 50 estados de correo |
+| Invitados, 503, 360 oscuro en-US | igual; de y=801 a y=782 | 6,0 s; 0 errores |
+| Invitados, sin red | igual; de y=767 a y=748 | 1,9 s; 0 errores |
+| Inicio, 503 | sin alertas | Proveedores cargado, 0 errores |
+| Formulario, `/health` 200 y el resto 503, 32 s | el botón no se desmonta y conserva el foco (390 es-BO y 360 en-US) | se abre solo |
+
+axe sin críticos ni serios y sin desborde en Invitados, Inicio y formulario. No se pasó axe en la ficha ni en el interruptor.
+
+```
+eslint . --max-warnings 0 · harness:validate                    0 · 0
+tsc: universal, query-hooks, i18n, seo-web                      0
+@rsvp/query-hooks 470 · @rsvp/i18n 89
+@rsvp/universal   1180 + 1030 pasan, 1 omitida (ya lo estaba), 1 falla
+expo export --platform web / ios                                0 / 0 (web: 0 archivos con la clave o el cifrado)
+```
+
+La prueba que falló (`gift-assistant.test.tsx`) avisó de un error de esta vuelta: el asistente sí conserva lo elegido. Corregido; ese archivo pasa con 58 de 58. La suite completa no se repitió después de ese cambio de una línea. Las dos pruebas nuevas del vigilante fallan con el código anterior.
+
+| Formulario, 503 | Oscuro, en-US | Ficha sin red | Inicio, 503 |
+|---|---|---|---|
+| ![](carril-a-sin-internet/formulario-390-503-es.jpg) | ![](carril-a-sin-internet/formulario-360-503-oscuro-en.jpg) | ![](carril-a-sin-internet/ficha-390-sin-red-es.jpg) | ![](carril-a-sin-internet/inicio-390-503-es.jpg) |
+
+**Límite:** con el gateway vivo y un servicio caído, volver a preguntar puede tardar hasta 30 s.
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.

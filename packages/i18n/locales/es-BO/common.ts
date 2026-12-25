@@ -58,7 +58,10 @@ export const esBO = {
   },
   connection: {
     offline: "Sin conexión", server: "DOne no responde", slow: "Actualizando", withTime: "{{state}} · datos de las {{time}}", withDate: "{{state}} · datos del {{time}}", back: "Conexión recuperada. Tus datos están al día.",
-    needed: { title: "Para esto necesitas conexión", body: "Sin internet puedes ver tus celebraciones, invitados y regalos. Los cambios se hacen cuando vuelva la conexión." }
+    needed: {
+      offline: { title: "Para esto necesitas conexión", changes: "Sin internet puedes ver tus celebraciones, invitados y regalos. Los cambios se hacen cuando vuelva la conexión.", guest: "La ficha de cada invitado necesita conexión para abrirse. Sin internet puedes ver la lista con sus respuestas." },
+      server: { title: "DOne no responde por ahora", changes: "Mientras tanto puedes ver tus celebraciones, invitados y regalos. Los cambios se hacen cuando DOne vuelva a responder.", guest: "La ficha de cada invitado se abre cuando DOne vuelva a responder. Mientras tanto puedes ver la lista con sus respuestas." }
+    }
   },
   errorBoundary: { title: "Esta parte no se pudo mostrar", body: "Algo falló al abrir esta pantalla. Tus datos están a salvo. Prueba de nuevo o vuelve al inicio.", retry: "Reintentar", home: "Ir al inicio" },
   notFound: { title: "Esta página no existe", intro: "Puede que el enlace esté incompleto. Vuelve al inicio y seguimos desde ahí.", home: "Ir al inicio" },

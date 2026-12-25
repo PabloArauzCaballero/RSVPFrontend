@@ -677,6 +677,17 @@ describe("D-3 · the host releases a reserved gift", () => {
     expect(screen.queryByText(/Marta|Nombre antiguo/)).toBeNull();
   });
 
+  it("a switch that could not be saved says nothing changed, not that something written is still here", async () => {
+    const { client } = fakeClient(base({
+      "GET /gifts/celebrations/c-1/gift-settings": () => ({ showRequesterToHost: true, showRequesterToGuests: false, version: 1 }),
+      "PUT /gifts/celebrations/c-1/gift-settings": () => { throw new TypeError("Network request failed"); }
+    }));
+    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("visibility-showRequesterToHost"));
+    expect(await screen.findByText(/^No se cambió nada: no hay conexión con el servidor/)).toBeTruthy();
+    expect(screen.queryByText(/tus cambios siguen aquí/)).toBeNull();
+  });
+
   const mesa = (availability: string) => ({ items: [gift("Mesa", { status: "COMMITTED", availability })], partnerPriorityEnabled: true });
   const cancelled = () => ({ ...COMMITTED.items[0], status: "CANCELLED", cancellationReason: "HOST_CANCELLED" });
   it.each([

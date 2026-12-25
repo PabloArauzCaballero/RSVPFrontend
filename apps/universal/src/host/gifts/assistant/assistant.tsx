@@ -282,7 +282,7 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
               <ActionButton variant="secondary" label={t("gifts.host.wizard.errors.fix")} onPress={() => go("products")} testID="wizard-fix" />
             </Notice>
           ) : isNoAnswer(add.error) ? <Notice kind="error">{t("gifts.host.wizard.errors.offline")}</Notice>
-          : <GiftErrorNotice error={add.error} onReload={() => { void list.refetch(); }} />}
+          : <GiftErrorNotice typed error={add.error} onReload={() => { void list.refetch(); }} />}
           {!itemLevel && !isIdempotencyReused(add.error) ? <Text style={styles.muted}>{t("gifts.host.wizard.errors.retryHint")}</Text> : null}
         </View>
       ) : null}

@@ -64,7 +64,10 @@ export const ptBR: DeepStrings<typeof esBO> = {
   },
   connection: {
     offline: "Sem conexão", server: "O DOne não responde", slow: "Atualizando", withTime: "{{state}} · dados das {{time}}", withDate: "{{state}} · dados de {{time}}", back: "Conexão recuperada. Seus dados estão em dia.",
-    needed: { title: "Você precisa de conexão para isto", body: "Sem internet você pode ver suas celebrações, convidados e presentes. As mudanças podem ser feitas quando a conexão voltar." }
+    needed: {
+      offline: { title: "Você precisa de conexão para isto", changes: "Sem internet você pode ver suas celebrações, convidados e presentes. As mudanças podem ser feitas quando a conexão voltar.", guest: "A ficha de cada convidado precisa de conexão para abrir. Sem internet você pode ver a lista com as respostas." },
+      server: { title: "O DOne não responde no momento", changes: "Enquanto isso, você pode ver suas celebrações, convidados e presentes. As mudanças podem ser feitas quando o DOne voltar a responder.", guest: "A ficha de cada convidado abre quando o DOne voltar a responder. Enquanto isso, você pode ver a lista com as respostas." }
+    }
   },
   errorBoundary: { title: "Esta parte não pôde ser exibida", body: "Algo falhou ao abrir esta tela. Seus dados estão seguros. Tente de novo ou volte ao início.", retry: "Tentar de novo", home: "Ir para o início" },
   notFound: { title: "Esta página não existe", intro: "O link pode estar incompleto. Volte ao início e seguimos de lá.", home: "Ir para o início" },

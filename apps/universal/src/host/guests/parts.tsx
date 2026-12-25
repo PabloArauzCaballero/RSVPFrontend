@@ -80,7 +80,9 @@ export function FailureNotice({ error, onRetry, onReload, texts }: { readonly er
 export function RetryNotice({ error, onRetry, onReload }: { readonly error: unknown; readonly onRetry: () => void; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const own = classifyFailure(error).kind !== "api";
-  return <View style={{ gap: spacing[2] }}><FailureNotice error={error} onRetry={onRetry} {...(onReload ? { onReload } : {})} />{own ? null : <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} onPress={onRetry} />}</View>;
+  // It is a read: nothing was typed, so it does not promise to keep it.
+  const texts = { offline: t("host.errors.networkLoad"), unavailable: t("host.errors.serverLoad") };
+  return <View style={{ gap: spacing[2] }}><FailureNotice error={error} texts={texts} onRetry={onRetry} {...(onReload ? { onReload } : {})} />{own ? null : <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} onPress={onRetry} />}</View>;
 }
 
 /**

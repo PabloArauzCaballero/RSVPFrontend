@@ -76,6 +76,46 @@ describe("carril A · the connection, deduced from the requests", () => {
     stop();
   });
 
+  it("the server is back: what failed with nothing to show, kept by the phone or not, is read again without anyone pressing", async () => {
+    const { client, monitor, server, watch, stop } = world();
+    watch();
+    await settle();
+    let up = false;
+    const answer = (value: unknown) => () => (up ? Promise.resolve(value) : Promise.reject(toApiError(503, "c")));
+    const email = queryKeys.guest.emailStatus("c-1");
+    server.answer = answer(SUMMARY);
+    server.probe = answer({});
+    watch(email, answer([]));
+    watch(queryKeys.guest.list("c-1", { limit: 50, offset: 0 }), answer({ items: [] }));
+    await client.refetchQueries({ queryKey: KEY });
+    await settle();
+    expect(monitor.snapshot().problem).toBe("server");
+    expect(client.getQueryState(email)?.status).toBe("error");
+    up = true;
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(monitor.snapshot().problem).toBeNull();
+    for (const query of client.getQueryCache().getAll()) expect(query.state.status).toBe("success");
+    stop();
+  });
+
+  it("the gateway up with a service down: a read with nothing to show keeps its error while it is asked, and is read as soon as it answers", async () => {
+    const { client, monitor, server, read, watch, stop } = world();
+    server.answer = () => Promise.reject(toApiError(503, "c"));
+    watch();
+    await settle();
+    const seen: string[] = [];
+    const unwatch = client.getQueryCache().subscribe((event) => { seen.push(event.query.state.status); });
+    await vi.advanceTimersByTimeAsync(32_000);
+    expect(read.mock.calls.length).toBe(4);
+    expect(seen.filter((status) => status === "pending")).toEqual([]);
+    server.answer = () => Promise.resolve(SUMMARY);
+    await vi.advanceTimersByTimeAsync(30_000);
+    unwatch();
+    expect(client.getQueryData(KEY)).toEqual(SUMMARY);
+    expect(monitor.snapshot().problem).toBeNull();
+    stop();
+  });
+
   it("does not ask with the app in the background; on return it asks at once", async () => {
     const { server, probe, watch, stop } = world();
     server.answer = () => Promise.reject(lost());

@@ -181,7 +181,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
           onChange={() => update.mutate({ showRequesterToHost: current.showRequesterToHost, showRequesterToGuests: current.showRequesterToGuests, [row.key]: !current[row.key] }, { onSuccess: () => { void settings.refetch(); } })} />
       ))}
       {update.isSuccess ? <Notice kind="success">{t("gifts.host.visibility.saved")}</Notice> : null}
-      {update.isError ? <ErrorNotice error={update.error} /> : null}
+      {update.isError ? update.error instanceof TypeError ? <Notice kind="error">{t("host.errors.networkUnchanged")}</Notice> : <ErrorNotice typed={false} error={update.error} /> : null}
     </View>
   );
 }

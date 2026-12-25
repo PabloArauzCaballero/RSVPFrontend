@@ -76,7 +76,7 @@ export function StorePanel({ celebration, onSeeList, onChangeRule }: { readonly 
             ))}
           </RowList>
         </Notice>
-      ) : <GiftErrorNotice error={add.error} />}
+      ) : <GiftErrorNotice typed error={add.error} />}
       <Text style={styles.muted}>{priority ? t("gifts.host.store.ruleOn") : t("gifts.host.store.ruleOff")} {t(`gifts.host.store.mode${mode}`)}</Text>
     </View>
   );

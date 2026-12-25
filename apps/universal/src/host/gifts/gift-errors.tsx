@@ -17,10 +17,10 @@ const CODE_KEY: Readonly<Record<string, string>> = {
   GIFT_NOT_REMOVABLE: "notRemovable", GIFT_HAS_RESERVATIONS: "hasReservations"
 };
 
-export function GiftErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function GiftErrorNotice({ error, onReload, typed = false }: { /** The failed action was a form with something written in it. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const key = CODE_KEY[problemCode(error) ?? ""];
   if (!error) return null;
   if (key) return <Notice kind="error">{t(`gifts.host.errors.codes.${key}`)}</Notice>;
-  return <ErrorNotice error={error} {...(onReload ? { onReload } : {})} />;
+  return <ErrorNotice error={error} typed={typed} {...(onReload ? { onReload } : {})} />;
 }

@@ -27,6 +27,7 @@ export const hostEsBO = {
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
     networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    networkUnchanged: "No se cambió nada: no hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
     save: {
       INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
       BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",
@@ -75,6 +76,7 @@ export const hostEsBO = {
       fallbackCity: "Aún no hay proveedores en {{city}}. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.",
       swipeHint: "Desliza para ver más", featuredTitle: "Destacados", featuredLabel: "Proveedores destacados",
       emptyTitle: "Pronto habrá proveedores aquí", emptyBody: "Aún no hay proveedores verificados para este tipo de evento. Vuelve a mirar en unos días.",
+      waiting: "Los proveedores aparecen solos cuando se recupere la conexión.",
       error: "No pudimos cargar los proveedores. Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar"
     },
     list: {

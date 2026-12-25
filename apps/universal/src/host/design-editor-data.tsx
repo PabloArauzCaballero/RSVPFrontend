@@ -10,6 +10,7 @@ import { spacing } from "@rsvp/design-tokens";
 import { LoadingContent } from "../platform/loading-content";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, EmptyState, ErrorNotice, Notice } from "./ui";
+import { ConnectionNeeded } from "./connection-needed";
 import { DesignTemplatePicker } from "./design-template-picker";
 import { designMediaSource } from "./design-media";
 import { convertCompatibleTemplates } from "./compatible-design-templates";
@@ -97,8 +98,9 @@ export function DesignEditorData({ celebrationId, children, frame = (content) =>
   // The editor writes over what it opened: it waits for the server's answer, never for the phone's copy. Once open, a passing failure of a
   // re-read is told by the frame and does not close it with the person's changes inside.
   const onCopy = celebration.dataUpdatedAt > 0 && isSavedCopy(queryClient, queryKeys.celebration.detail(celebrationId));
-  if (celebration.isPending || found.isPending || (onCopy && celebration.isFetching)) return frame(<LoadingContent kind="form" />);
-  if (loadFailed(celebration) || loadFailed(found) || onCopy || !celebration.data) {
+  if (celebration.isPending || found.isPending || (onCopy && celebration.isFetching && !celebration.isError)) return frame(<LoadingContent kind="form" />);
+  if (onCopy && !loadFailed(celebration)) return frame(<ConnectionNeeded error={celebration.error} onRetry={() => { void celebration.refetch(); void found.refetch(); }} />);
+  if (loadFailed(celebration) || loadFailed(found) || !celebration.data) {
     const forbidden = [celebration.error, found.error].some((error) => error instanceof ApiError && error.status === 403);
     return frame(<View style={{ padding: spacing[6] }}>{forbidden ? <Notice kind="error">{t("designEditor.forbidden")}</Notice> : <ErrorNotice error={celebration.error ?? found.error} onReload={() => { void celebration.refetch(); void found.refetch(); }} />}</View>);
   }
