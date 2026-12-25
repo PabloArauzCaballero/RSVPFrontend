@@ -622,17 +622,15 @@ await check("P6-eventtype", "ajustes: cambiar tipo (borrador) con confirmacion; 
   await text(/Configuración guardada/).waitFor();
   assert.notEqual((await get(st.id)).eventTypeCode, "WEDDING", picked.join());
 });
-await check("P6-team", "ajustes equipo: UUID invalido bloqueado; dar acceso (GET confirma); quitar con ConfirmDialog (GET confirma)", async () => {
+await check("P6-team", "ajustes equipo: no pide UUID; quitar a quien ya tiene acceso con ConfirmDialog (GET confirma)", async () => {
+  const user = "11111111-1111-4111-8111-" + String(Date.now()).padStart(12, "0").slice(-12);
+  const added = await http("PUT", `/celebrations/${st.id}/collaborators/${user}`, { token: await token(), version: (await get(st.id)).version, body: { role: "CO_HOST" } });
+  assert.ok(added.status < 300, `PUT collaborator ${added.status}`);
   await open("/configuracion", st.id);
   await page.getByTestId("more-settings").click();
-  const user = "11111111-1111-4111-8111-" + String(Date.now()).padStart(12, "0").slice(-12);
-  await field("Identificador de la persona (UUID)").fill("no-es-uuid");
-  await text(/identificador de usuario válido/).waitFor();
-  assert.equal(await page.getByTestId("add-member").first().getAttribute("aria-disabled"), "true");
-  await field("Identificador de la persona (UUID)").fill(user);
-  await page.getByRole("radio", { name: "Coanfitrión" }).click();
-  await page.getByTestId("add-member").click();
-  await text(/Acceso guardado/).waitFor();
+  await page.getByTestId("team-soon").waitFor();
+  assert.equal(await page.getByTestId("member-user-id").count(), 0);
+  assert.ok(!(await page.evaluate(() => document.body.innerText)).includes(user), "the account id is not shown");
   assert.deepEqual((await get(st.id)).collaborators.find((m) => m.userId === user)?.role, "CO_HOST");
   await page.getByTestId(`remove-member-${user}`).click();
   await btn("Cancelar").click();

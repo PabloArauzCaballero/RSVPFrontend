@@ -26,5 +26,6 @@ export const hostCelebrationEnUS: DeepStrings<typeof hostCelebrationEsBO> = {
     change: "Change"
   },
   created: { style: "Choose the style" },
+  team: { soon: "You cannot add another person from here yet. Later you will be able to invite them by email.", member: "Person with access", memberCode: "Person {{number}} (their code ends in {{code}})" },
   untitled: "Untitled celebration"
 };
