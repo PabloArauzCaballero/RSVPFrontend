@@ -27,6 +27,8 @@ const big: typeof mock = {
   handle: (request) => {
     const path = request.path.split("?")[0] ?? "";
     if (request.method === "GET" && /^\/gifts\/celebrations\/[^/]+\/items$/.test(path)) return ok({ items: gifts, partnerPriorityEnabled: true });
+    const asked = new URL(request.path, "http://mock").searchParams.get("ids")?.split(",");
+    if (request.method === "GET" && path === "/listings/gift-catalog" && asked) return ok({ items: asked.map((listingId) => ({ listingId, title: "Producto", photo: { thumb: PIXEL, card: PIXEL, altText: null }, price: { amountMinor: 10_000, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Foto Altiplano", slug: "foto-altiplano", verified: true }, deliversToCity: true, leadTimeDays: 2, shippingCostMinor: 0, destinations: [], featured: false, category: "TABLEWARE", giftIdeas: [] })), total: asked.length, nextCursor: null });
     const listing = /^\/listings\/(0000[^/]+)$/.exec(path);
     if (request.method === "GET" && listing) return ok({ id: listing[1], providerId: "p-1", type: "PRODUCT", category: "TABLEWARE", city: "La Paz", title: "Producto", published: true, imageUrl: PIXEL });
     return mock.handle(request);

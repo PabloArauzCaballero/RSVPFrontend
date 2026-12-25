@@ -27,13 +27,19 @@ function Monogram({ title, size }: { readonly title: string; readonly size: numb
   );
 }
 
-/** The gift's face: the catalog's photo of a partner product, the host's own one, or a monogram. A photo that fails never leaves a broken image. */
-export function GiftThumbnail({ item, own, size = 48 }: { readonly item: Pick<GiftItem, "id" | "title" | "source" | "productListingId" | "photoAssetId">; readonly own: ReadonlyMap<string, string>; readonly size?: number }): ReactNode {
+/**
+ * The gift's face: the catalog's photo of a partner product, the host's own one, or a monogram. A photo that fails never leaves a broken image.
+ * `known` is what the list already read for this product (AN-4: all of them in one or two requests). Only `null`, a product the catalog no longer
+ * offers, asks for its own sheet; without `known` (the page of one gift) it does too.
+ */
+export function GiftThumbnail({ item, own, known, size = 48 }: { readonly item: Pick<GiftItem, "id" | "title" | "source" | "productListingId" | "photoAssetId">; /** The host's own photo of this gift, if it has one. */ readonly own?: string | undefined; readonly known?: { readonly photo: string | null | undefined }; readonly size?: number }): ReactNode {
   const client = useApiClient();
-  const listing = usePublicListing(client, item.source === "CATALOGED" ? item.productListingId ?? undefined : undefined);
+  const cataloged = item.source === "CATALOGED";
+  const alone = cataloged && (!known || known.photo === null);
+  const listing = usePublicListing(client, alone ? item.productListingId ?? undefined : undefined);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const catalog = listing.isError ? undefined : listing.data?.imageUrl;
-  const url = item.source === "CATALOGED" ? (catalog && isSafeHttps(catalog) ? catalog : undefined) : item.photoAssetId ? own.get(item.photoAssetId) : undefined;
+  const catalog = known?.photo ?? (listing.isError ? undefined : listing.data?.imageUrl);
+  const url = cataloged ? (catalog && isSafeHttps(catalog) ? catalog : undefined) : own;
   if (!url || url === failedUrl) return <Monogram title={item.title} size={size} />;
   return <Image source={{ uri: url }} onError={() => setFailedUrl(url)} resizeMode="cover" accessible={false} aria-hidden style={{ width: size, height: size, borderRadius: radius.md, flexShrink: 0 }} testID={`gift-thumbnail-${item.id}`} />;
 }

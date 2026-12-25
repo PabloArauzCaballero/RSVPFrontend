@@ -175,7 +175,7 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
   return (
     <View style={{ gap: spacing[6], maxWidth: 720 }} testID="gift-detail">
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
-        <GiftThumbnail item={item} own={photos} size={88} />
+        <GiftThumbnail item={item} own={item.photoAssetId ? photos.get(item.photoAssetId) : undefined} size={88} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text accessibilityRole="header" aria-level={2} style={styles.subtitle} testID="gift-title">{item.title}</Text>
           <Text style={{ color: price ? palette.text : palette.textMuted, fontSize: 18, lineHeight: 24, fontFamily: fonts.display, fontVariant: ["tabular-nums"] }} testID="gift-price">{price ? formatBs(price.amountMinor, locale, price.currency) : t("gifts.host.free.item.noPrice")}</Text>

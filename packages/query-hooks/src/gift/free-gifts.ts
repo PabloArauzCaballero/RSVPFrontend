@@ -24,6 +24,8 @@ export interface GiftCatalogQuery {
 }
 /** The server refuses a longer text (422). */
 export const GIFT_SEARCH_MAX = 80;
+/** Ids in one read, and also the largest page: the server refuses more of either (422). */
+export const GIFT_CATALOG_IDS_MAX = 48;
 
 /** Built from the closed list of parameters of the contract: any other one is 422 INVALID_QUERY, so nothing else is ever appended. */
 export function giftCatalogPath(query: GiftCatalogQuery, cursor?: string | null): string {

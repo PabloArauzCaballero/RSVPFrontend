@@ -1,9 +1,9 @@
 import { Chip, PressFeedback, SwitchRow, fonts, useColors } from "@rsvp/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftPhotos, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
@@ -14,6 +14,7 @@ import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, 
 import { Row, RowList } from "./offer-row";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { useStableActions } from "../../platform/use-stable-actions";
 import { WindowedRows } from "../../platform/windowed-rows";
 import { BalanceCard } from "./balance-card";
 import { DeliveryCard } from "./delivery-card";
@@ -37,8 +38,20 @@ function requesterName(reservation: GiftReservation | undefined): string | undef
 /** R7 · the celebration facts the replacements read needs and what the screen does with the outcome of the panel. */
 interface SwapContext { readonly celebrationId: string; readonly eventType: string; readonly content: Readonly<Record<string, unknown>>; readonly onSwapped: (oldTitle: string, newTitle: string) => void; readonly onStore: () => void; readonly onGone: () => void; readonly add: SwapMutation; readonly owner: string | null; readonly onOwner: (itemId: string) => void }
 
+/** What the rows ask of the screen. The same functions for the life of the screen (`useStableActions`), so a row is drawn again only when its gift changes. */
+interface RowActions {
+  readonly approve: (id: string) => void;
+  readonly reject: (item: GiftItem) => void;
+  /** D-3 · the committed reservation that holds the gift, which the host can release. */
+  readonly release: (item: GiftItem, reservation: GiftReservation) => void;
+  /** D-11 · opens the gift: edit, remove and order it. */
+  readonly open: (id: string) => void;
+  /** While the gift is «No disponible»: the shortcut to take it off the list without opening it. */
+  readonly remove: (item: GiftItem) => void;
+}
+
 /** C29 · One gift with its cover, origin, price, reservation status and actions. */
-function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject, approving, rejecting, locked, onRelease, releasing, onOpen, photos, swap, onRemove }: { readonly item: GiftItem; readonly first: boolean; readonly currencyLocale: ReturnType<typeof useLocale>; readonly reservedBy: string | undefined; readonly onApprove: (id: string) => void; readonly onReject: (item: GiftItem) => void; readonly approving: boolean; readonly rejecting: boolean; readonly locked: boolean; /** D-3 · present when the gift is held by a committed reservation the host can release. */ readonly onRelease?: () => void; readonly releasing?: boolean; /** D-11 · opens the gift: edit, remove and order it. */ readonly onOpen: () => void; readonly photos: ReadonlyMap<string, string>; /** R7 · what the replacements panel of an unavailable gift needs from the screen. */ readonly swap?: SwapContext; /** Present while the gift is «No disponible»: the shortcut to take it off the list without opening it. */ readonly onRemove?: () => void }): ReactNode {
+const GiftRow = memo(function GiftRow({ item, first, currencyLocale, reservedBy, actions, approving, rejecting, locked, reservation, releasing, ownPhoto, photo, swap }: { readonly item: GiftItem; readonly first: boolean; readonly currencyLocale: ReturnType<typeof useLocale>; readonly reservedBy: string | undefined; readonly actions: RowActions; readonly approving: boolean; readonly rejecting: boolean; readonly locked: boolean; /** D-3 · present when the gift is held by a committed reservation the host can release. */ readonly reservation: GiftReservation | undefined; readonly releasing: boolean; readonly ownPhoto: string | undefined; /** AN-4 · the catalog's photo, read for the whole list at once. */ readonly photo: string | null | undefined; /** R7 · what the replacements panel of an unavailable gift needs from the screen. */ readonly swap: SwapContext | undefined }): ReactNode {
   const styles = useStyles();
   const palette = useColors();
   const t = useT();
@@ -62,9 +75,9 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   useEffect(() => { if (!replacementsOpen && refocus.current) { refocus.current = false; (toggleRef.current as unknown as { focus?: () => void } | null)?.focus?.(); } }, [replacementsOpen]);
   return (
     <Row first={first} testID={`gift-${item.id}`}>
-      <PressFeedback accessibilityRole="link" onPress={onOpen} hoverTint testID={`open-gift-${item.id}`} style={{ borderRadius: radius.md }}>
+      <PressFeedback accessibilityRole="link" onPress={() => actions.open(item.id)} hoverTint testID={`open-gift-${item.id}`} style={{ borderRadius: radius.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
-        {tight ? null : <GiftThumbnail item={item} own={photos} />}
+        {tight ? null : <GiftThumbnail item={item} own={ownPhoto} known={{ photo }} />}
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.muted} numberOfLines={1}>{origin}{narrow ? ` · ${price}` : ""}</Text>
@@ -98,25 +111,25 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
           {replacementsOpen ? <ReplacementsPanel item={item} {...swap} onSwapped={(oldTitle, newTitle) => { refocus.current = true; setReplacementsOpen(false); swap.onSwapped(oldTitle, newTitle); }} /> : null}
         </View>
       ) : null}
-      {unavailable && onRemove ? (
+      {unavailable ? (
         <View style={[styles.row, { paddingLeft: narrow ? 0 : 48 + spacing[4], paddingTop: spacing[2] }]}>
-          <ActionButton icon="close" variant="secondary" label={t("gifts.host.free.item.remove")} accessibilityLabel={`${t("gifts.host.free.item.remove")}: «${item.title}»`} disabled={locked} onPress={onRemove} testID={`remove-gift-${item.id}`} />
+          <ActionButton icon="close" variant="secondary" label={t("gifts.host.free.item.remove")} accessibilityLabel={`${t("gifts.host.free.item.remove")}: «${item.title}»`} disabled={locked} onPress={() => actions.remove(item)} testID={`remove-gift-${item.id}`} />
         </View>
       ) : null}
       {item.status === "PROPOSED" ? (
         <View style={[styles.row, { paddingLeft: narrow ? 0 : 48 + spacing[4], paddingTop: spacing[2] }]}>
-          <ActionButton variant="secondary" label={approving ? t("gifts.host.approvingProposal") : t("gifts.host.approveProposal")} busy={approving} disabled={locked} onPress={() => onApprove(item.id)} testID={`approve-proposal-${item.id}`} />
-          <ActionButton icon="close" variant="secondary" label={rejecting ? t("gifts.host.rejectingProposal") : t("gifts.host.rejectProposal")} busy={rejecting} disabled={locked} onPress={() => onReject(item)} testID={`reject-proposal-${item.id}`} />
+          <ActionButton variant="secondary" label={approving ? t("gifts.host.approvingProposal") : t("gifts.host.approveProposal")} busy={approving} disabled={locked} onPress={() => actions.approve(item.id)} testID={`approve-proposal-${item.id}`} />
+          <ActionButton icon="close" variant="secondary" label={rejecting ? t("gifts.host.rejectingProposal") : t("gifts.host.rejectProposal")} busy={rejecting} disabled={locked} onPress={() => actions.reject(item)} testID={`reject-proposal-${item.id}`} />
         </View>
       ) : null}
-      {onRelease ? (
+      {reservation ? (
         <View style={[styles.row, { paddingLeft: narrow ? 0 : 48 + spacing[4], paddingTop: spacing[2] }]}>
-          <ActionButton icon="close" variant="secondary" label={t("gifts.host.release.action")} busy={releasing ?? false} disabled={locked} onPress={onRelease} testID={`release-${item.id}`} />
+          <ActionButton icon="close" variant="secondary" label={t("gifts.host.release.action")} busy={releasing} disabled={locked} onPress={() => actions.release(item, reservation)} testID={`release-${item.id}`} />
         </View>
       ) : null}
     </Row>
   );
-}
+});
 
 /**
  * One compact tile: the number first, its name under it. Three of them share a row even on a 360 px phone, so the list starts higher.
@@ -206,10 +219,22 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
   const [removeTarget, setRemoveTarget] = useState<GiftItem | null>(null);
   // Also what the detail of a gift leaves here after removing it.
   const [removed, setRemoved] = useRemovedGift(celebrationId);
-  const photos = useOwnGiftPhotos(celebrationId, (list.data?.items ?? []).map((item) => item.photoAssetId));
+  const photos = useGiftPhotos(client, (list.data?.items ?? []).map((item) => (item.source === "CATALOGED" ? item.productListingId : null)), locale);
+  const ownPhotos = useOwnGiftPhotos(celebrationId, (list.data?.items ?? []).map((item) => item.photoAssetId));
   const locked = approve.isPending || reject.isPending || release.isPending;
   const flight = useSingleFlightGate();
   const go = (path: string) => () => onNavigate(withCelebration(path, celebrationId));
+  const actions = useStableActions<RowActions & Pick<SwapContext, "onSwapped" | "onStore" | "onGone">>({
+    approve: (id) => { setRejected(null); reject.reset(); if (flight.begin()) approve.mutate(id, { onSettled: flight.end }); },
+    reject: (target) => { setRejected(null); approve.reset(); reject.reset(); setRejectTarget(target); },
+    release: (item, reservation) => { setReleased(null); release.reset(); setReleaseTarget({ item, reservation }); },
+    open: (id) => onNavigate(withCelebration(giftDetailPath(id), celebrationId)),
+    remove: (item) => { setRemoved(null); setRemoveTarget(item); },
+    onSwapped: (oldTitle, newTitle) => setSwapped({ oldTitle, newTitle }),
+    onStore: () => onNavigate(withCelebration(HOST_ROUTES.giftCatalog, celebrationId)),
+    onGone: () => { void list.refetch(); }
+  });
+  const swap: SwapContext = { add: swapBatch, owner: swapOwner, onOwner: setSwapOwner, celebrationId, eventType, content, onSwapped: actions.onSwapped, onStore: actions.onStore, onGone: actions.onGone };
   // «Agregar regalo» is the screen's one action, always in the same place; the people waiting are a message, not a second primary.
   useScreenHeader({ actions: <ActionButton icon="plus" label={t("gifts.host.list.add")} onPress={go(HOST_ROUTES.giftCatalog)} testID="go-add" /> });
   if (list.isPending) return <Loading kind="gifts" />;
@@ -245,16 +270,10 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
       : undefined;
 
     return (
-      <GiftRow key={item.id} first={index === 0} item={item} currencyLocale={locale} reservedBy={reservedBy} photos={photos} onOpen={go(giftDetailPath(item.id))}
-        onApprove={(id) => { setRejected(null); reject.reset(); if (flight.begin()) approve.mutate(id, { onSettled: flight.end }); }}
-        onReject={(target) => { setRejected(null); approve.reset(); reject.reset(); setRejectTarget(target); }}
+      <GiftRow key={item.id} first={index === 0} item={item} currencyLocale={locale} reservedBy={reservedBy} actions={actions} ownPhoto={item.photoAssetId ? ownPhotos.get(item.photoAssetId) : undefined} photo={photos.get(item.productListingId ?? "")}
         approving={approve.isPending && approve.variables === item.id} rejecting={reject.isPending && reject.variables === item.id} locked={locked}
-        swap={{ add: swapBatch, owner: swapOwner, onOwner: setSwapOwner, celebrationId, eventType, content, onSwapped: (oldTitle, newTitle) => setSwapped({ oldTitle, newTitle }), onStore: go(HOST_ROUTES.giftCatalog), onGone: () => { void list.refetch(); } }}
-        {...(isGiftUnavailable(item) ? { onRemove: () => { setRemoved(null); setRemoveTarget(item); } } : {})}
-        {...(releaseReservation ? {
-          onRelease: () => { setReleased(null); release.reset(); setReleaseTarget({ item, reservation: releaseReservation }); },
-          releasing: release.isPending && release.variables?.reservationId === releaseReservation.id
-        } : {})}
+        reservation={releaseReservation} releasing={release.isPending && release.variables?.reservationId === releaseReservation?.id && releaseReservation !== undefined}
+        swap={isGiftUnavailable(item) ? swap : undefined}
       />
     );
   };
