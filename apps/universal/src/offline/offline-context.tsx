@@ -7,7 +7,7 @@ import type { AuthStatus } from "@rsvp/auth";
 import { OfflineKeeper } from "./keeper";
 import type { OfflineVault } from "./vault";
 
-/** Kong answers `/health` itself, without a service behind or a rate limit of the person's. */
+/** Kong answers `/health` itself, without a service behind or a rate limit of the person's. Only `GET` and `HEAD`: a browser cannot ask it for permission first. */
 const PROBE_PATH = "/health";
 const PROBE_TIMEOUT_MS = 5_000;
 
@@ -17,7 +17,7 @@ export interface OfflineRuntime { readonly monitor: ConnectionMonitor; readonly 
 const browserOnline = (): boolean | undefined => (Platform.OS === "web" && typeof navigator !== "undefined" ? navigator.onLine : undefined);
 
 export function createOfflineRuntime(client: QueryClient, api: ApiClient, vault: OfflineVault | null): OfflineRuntime {
-  const monitor = new ConnectionMonitor({ client, browserOnline, probe: () => api.request(PROBE_PATH, { auth: false, timeoutMs: PROBE_TIMEOUT_MS }) });
+  const monitor = new ConnectionMonitor({ client, browserOnline, probe: () => api.request(PROBE_PATH, { auth: false, withoutPreflight: true, timeoutMs: PROBE_TIMEOUT_MS }) });
   const keeper = vault ? new OfflineKeeper(client, vault) : null;
   let current: string | null = null;
   return { monitor, keeper, select: (userId) => { if (userId !== current) { current = userId; monitor.reset(); } keeper?.select(userId); } };

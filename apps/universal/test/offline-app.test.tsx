@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient, RequestTimeoutError, toApiError, type ApiClient } from "@rsvp/api-client";
 import { createMemorySessionStore, IdentityClient, SessionManager, sessionFromTokens } from "@rsvp/auth";
+import { queryKeys } from "@rsvp/query-hooks";
+import { QueryClient } from "@tanstack/react-query";
 import { createContractMock } from "@rsvp/testing/contract-mock";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { CelebrationsScreen } from "../src/host/celebrations";
@@ -9,11 +11,12 @@ import { GuestDetailScreen } from "../src/host/guests/guest-detail-screen";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { SummaryScreen } from "../src/host/guests/summary-screen";
+import { createOfflineRuntime } from "../src/offline/offline-context";
 import { readingTime } from "../src/offline/connection-notice";
 import { offlineVault } from "../src/offline/vault";
 import { resetSecureStore, secureStoreSnapshot } from "./stubs/expo-secure-store";
 import { writtenBytes } from "./stubs/expo-file-system";
-import { CELEBRATION, contractClient, renderApp } from "./support";
+import { contractClient, renderApp } from "./support";
 
 const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 const tokens = (sub: string, exp: number) => ({ accessToken: `${b64({ alg: "RS256" })}.${b64({ sub, roles: ["HOST"], organizationIds: [], exp })}.sig`, refreshToken: `${sub}-`.padEnd(40, "r"), tokenType: "Bearer", expiresIn: 900 });
@@ -253,11 +256,28 @@ describe("carril A · limits", () => {
     expect(readingTime(at, "es-BO", at + 86_400_000)).toMatchObject({ today: false, text: expect.stringMatching(/^23 dic.*10:28$/) });
   });
 
-  it("the health path needs no session", async () => {
-    const fetchFn = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response("{}", { status: 200 }));
-    const api = createApiClient({ baseUrl: "http://gw.test", fetchFn: fetchFn as typeof fetch, tokenStore: { getAccessToken: async () => "secret", getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined }, refreshSession: { refresh: async () => { throw new Error("no"); } } });
-    await api.request("/health", { auth: false });
-    expect(new Headers(fetchFn.mock.calls[0]?.[1]?.headers).get("authorization")).toBeNull();
-    expect(CELEBRATION.id).toBe("c-1");
+  // Kong's `/health` route has no OPTIONS: a browser that has to ask for permission first never gets the answer, and the notice stays for good.
+  it("in a browser the gateway is asked without a preflight or a session, so the notice goes away when DOne is back", async () => {
+    vi.useFakeTimers();
+    try {
+      let back = false;
+      const fetchFn = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+        const asksPermission = [...new Headers(init?.headers).keys()].some((name) => name !== "accept");
+        if (!back || (String(url).endsWith("/health") && asksPermission)) throw new TypeError("Failed to fetch");
+        return new Response('{"message":"ok"}', { status: 200 });
+      });
+      const api = createApiClient({ baseUrl: "http://gw.test", fetchFn: fetchFn as typeof fetch, tokenStore: { getAccessToken: async () => "secret", getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined }, refreshSession: { refresh: async () => { throw new Error("no"); } } });
+      const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { monitor } = createOfflineRuntime(queries, api, null);
+      const stop = monitor.start();
+      await queries.prefetchQuery({ queryKey: queryKeys.celebration.all, queryFn: () => api.request("/celebrations") });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(monitor.snapshot().problem).toBe("server");
+      back = true;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(monitor.snapshot().problem).toBeNull();
+      expect(fetchFn.mock.calls.filter(([url]) => String(url).endsWith("/health"))).toHaveLength(1);
+      stop();
+    } finally { vi.useRealTimers(); }
   });
 });

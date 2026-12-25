@@ -19,15 +19,29 @@ const strings = (value: unknown): readonly string[] => (Array.isArray(value) ? v
 
 const HIDDEN = "•••";
 const URL_LIKE = /\b(?:https?:\/\/|www\.|wa\.me\/)\S+/gi;
-const EMAIL_LIKE = /[^\s@<>()]+@[^\s@<>()]+/g;
-/** Seven or more digits, with the separators people put in a phone number between them. */
-const PHONE_LIKE = /\+?\(?\d(?:[\s().\-–]*\d){6,}/g;
+/** «ana@gmail.com» and «ana @ gmail.com»; with spaces it needs a domain, so «Fiesta @ Casa» stays. */
+const EMAIL_LIKE = /[^\s@<>()]+(?:@[^\s@<>()]+|\s{0,3}@\s{0,3}[^\s@<>()]+\.[^\s@<>()]{2,})/g;
+/** Seven or more digits with up to three signs or spaces between them, whichever they are: only a letter ends the number. */
+const PHONE_LIKE = /\+?\(?\d(?:[^A-Za-z\u00C0-\u024F\d]{0,3}\d){6,}/g;
+/** What a title does carry with that many digits: a whole date (12-12-2026, 2026/12/12) and an hour (19:30). */
+const DATE_LIKE = /(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])([-/.])(?:0?[1-9]|1[0-2])\1(?:19|20)\d{2}|(?:19|20)\d{2}([-/.])(?:0?[1-9]|1[0-2])\2(?:0?[1-9]|[12]\d|3[01]))(?!\d)/g;
+const HOUR_LIKE = /(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])/g;
+/** Digits next to a date or an hour that are still not a phone («Mesa 12, 12/12/2026»). Any more and the whole number is hidden. */
+const LOOSE_DIGITS = 2;
+const digitsIn = (value: string): number => value.replace(/\D/g, "").length;
+function hidePhone(found: string): string {
+  // «Mesa 12 +591 70012345»: the sign starts the phone, so what is before it stays.
+  const plus = found.search(/\s\+\(?\d/);
+  if (plus > 0 && digitsIn(found.slice(plus)) >= 7 && digitsIn(found.slice(0, plus)) < 7) return `${found.slice(0, plus + 1)}${HIDDEN}`;
+  const rest = found.replace(DATE_LIKE, "").replace(HOUR_LIKE, "");
+  return found.startsWith("+") || digitsIn(rest) > LOOSE_DIGITS ? HIDDEN : found;
+}
 /** JWTs and other long opaque strings (32+ characters with no space, holding letters and digits). */
 const TOKEN_LIKE = /(?=\S*\d)(?=\S*[A-Za-z])[A-Za-z0-9_\-.=+/]{32,}/g;
 
 /** Free text without anything that identifies a contact or opens something: links, e-mails, phone numbers and tokens become «•••». */
 export function redact(value: string): string {
-  return value.replace(URL_LIKE, HIDDEN).replace(EMAIL_LIKE, HIDDEN).replace(TOKEN_LIKE, HIDDEN).replace(PHONE_LIKE, HIDDEN);
+  return value.replace(URL_LIKE, HIDDEN).replace(EMAIL_LIKE, HIDDEN).replace(TOKEN_LIKE, HIDDEN).replace(PHONE_LIKE, hidePhone);
 }
 const clean = (value: unknown): string | null => { const raw = text(value); return raw === null ? null : redact(raw); };
 

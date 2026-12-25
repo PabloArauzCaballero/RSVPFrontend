@@ -78,6 +78,18 @@ describe("carril A · what the phone may keep", () => {
   });
 
   it("redact leaves ordinary names and titles as they are", () => {
-    for (const value of ["María-José O'Connor", "Juego de 24 vasos", "Boda 2026", "Mesa 12", "Olla de 5,5 L"]) expect(redact(value)).toBe(value);
+    for (const value of ["María-José O'Connor", "Juego de 24 vasos", "Boda 2026", "Mesa 12", "Olla de 5,5 L", "Fiesta @ Casa"]) expect(redact(value)).toBe(value);
   });
+
+  it.each(["7001/2345", "700,12345", "7001_2345", "7001|2345", "7001:2345", "7 0 0 1 2 3 4 5", "700 - 12 - 345", "70:01:23:45", "+591 12-12-2026", "591 700/12/345", "70-01-2345", "12-13-2026", "012-12-2026", "12-12-20261", "ana @ gmail.com", "ana@ gmail.com", "ana @gmail.com"])("redact hides «%s» written inside a name", (contact) => {
+    expect(redact(`Ana ${contact}`)).toBe("Ana •••");
+  });
+
+  it("redact keeps a short number before a phone that starts with «+», and hides a number split by it", () => {
+    expect(redact("Mesa 12 +591 70012345")).toBe("Mesa 12 •••");
+    expect(redact("Ana 7001 + 2345")).toBe("Ana •••");
+    expect(redact("Ana 70012345 +591 70054321")).toBe("Ana •••");
+  });
+
+  it.each(["Boda 12-12-2026", "Boda 12.12.2026", "Boda 4/1/2027", "Boda 2026-12-12", "Boda 12/12/2026 19:30", "Del 12/12/2026 - 13/12/2026", "Brindis 19:00 - 23:00", "boda-ana-12-12-2026"])("redact keeps the date or the hour of «%s»", (title) => { expect(redact(title)).toBe(title); });
 });
