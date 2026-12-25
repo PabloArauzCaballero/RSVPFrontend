@@ -99,7 +99,7 @@ La suite completa se repitió sobre `5bfbbad1`, el commit del código. Las dos p
 | 1. Un fallo pasajero del llavero borra las copias buenas | «No se pudo leer» se trataba igual que «no hay copia» | `OfflineKeeper.load` distingue los tres casos. Tras un fallo no escribe encima y vuelve a leer a los 2, 5, 15 y luego cada 60 s. Lo borrado mientras tanto (invitado, celebración, acceso) no vuelve con el archivo |
 | 2. Del grupo solo quedaba un código | Los grupos no estaban en la lista permitida | Se guardan nombre y número de miembros de cada grupo, con el mismo filtro de texto. Elegir un grupo sin red sigue pidiendo conexión (AN-2, C2) |
 | 3. Una renovación lenta dejaba guardada la cuenta anterior | Las escrituras del llavero podían terminar en otro orden | Terminan en el orden en que se piden |
-| Aviso: A y B juntos muestran «Bs 0» | `giftOf` no copiaba `priceKnown` | Ya lo copia cuando es `false`. **No probado junto a #323** |
+| Aviso: A y B juntos muestran «Bs 0» | `giftOf` no copiaba `priceKnown` | Ya lo copia cuando es `false`. Probado junto a #323 en la fusión de más abajo |
 
 **También corregido:** un 401 de la comprobación inicial sacaba a quien acababa de entrar mientras tanto (en la web y en la app). La carrera ya existía; la destapó una prueba de la suite completa.
 
@@ -176,11 +176,30 @@ Cambié una aserción de `host-requirements.test.tsx`: busca el mismo mensaje en
 
 **Pantallas en reposo:** 45 capturas (15 pantallas en 360, 768 y 1280) contra el código anterior, 43 idénticas. Las otras 2 son Ofertas del proveedor: la captura anterior salió durante la carga, así que no comparan nada.
 
-**Sin medir en navegador:** pedir cotización y el asistente de regalos (que #323 reemplaza); usan la misma pieza. Tampoco ajustes de invitados ni mis mensajes: el mock no los responde; ahí el mensaje va pegado encima del botón.
+**Sin medir en navegador:** pedir cotización; usa la misma pieza. Tampoco ajustes de invitados ni mis mensajes: el mock no los responde; ahí el mensaje va pegado encima del botón.
 
 | Sin red, 390 | 360, en-US | 1280 | Modos, 390 |
 |---|---|---|---|
 | ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-390-claro-es.jpg) | ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-360-oscuro-en.jpg) | ![](carril-a-sin-internet/guardar-sin-red-invitado-nuevo-1280-claro-es.jpg) | ![](carril-a-sin-internet/guardar-sin-red-modos-390-claro-es.jpg) |
+
+## Fusión con Regalos libres (#323)
+
+#323 entró en `integra/anfitrion-libre` y chocaba con esta rama. Resuelto aquí, con `status` una sola vez en la cabecera y sin el asistente ni `store-panel.tsx`, que #323 eliminó. Al juntarlos aparecieron tres problemas, ya corregidos:
+
+- **El detalle de un regalo** es un formulario y podía abrirse sobre la copia del teléfono, que no trae nota, enlace ni foto. Ahora espera al servidor y lo dice.
+- **Las indicaciones de entrega** se habrían visto vacías sobre la copia. No se ofrecen hasta leer la lista.
+- **El precio vigente** no se copiaba: sin red se habría visto el del día en que se agregó. Ya se copia. Un regalo sin precio dice «Sin precio», no «Bs 0».
+
+```
+eslint · tsc universal y seo-web                       0 · 0
+@rsvp/universal   2190 pasan, 1 omitida (ya lo estaba) · query-hooks 507 · seo-web 497
+@rsvp/auth        144 (3 omitidas) · api-client 32 · i18n 89
+e2e/guardar-sin-red (8 pantallas, con «Algo mío», en 3 ventanas)   24 de 24
+expo export --platform ios / web                       0 · 0 (web: 0 archivos con la clave o el cifrado)
+gitleaks 8.24.3 sobre los commits de la rama           0
+```
+
+Las pruebas nuevas de A con B están en `offline-app.test.tsx`: lista y detalle con `/gifts` caído y su vuelta. **No probado:** el recorrido con Kong y servicios reales sobre esta fusión.
 
 ## Lo no probado
 

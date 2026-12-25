@@ -33,6 +33,7 @@ const CASES: readonly Case[] = [
   { name: "modos", path: `/modos${C}`, prepare: (page) => loaded(page, "switch-giftReservationMode"), act: async (page) => { await visible(page, "switch-giftReservationMode").click(); await confirm(page); } },
   { name: "avisos", path: `/preferencias${C}`, prepare: (page) => loaded(page, "pref-EMAIL"), act: (page) => visible(page, "pref-EMAIL").click() },
   { name: "buscadores", path: `/publicar${C}`, prepare: (page) => loaded(page, "search-indexing-switch"), act: (page) => visible(page, "search-indexing-switch").click() },
+  { name: "regalo-propio", path: `/regalos/externo${C}`, prepare: (page) => visible(page, "own-name").fill("Olla de barro"), act: (page) => visible(page, "own-save").click(), kept: (page) => expect(visible(page, "own-name")).toHaveValue("Olla de barro") },
   { name: "cuenta", path: "/perfil/datos", prepare: (page) => visible(page, "details-given-name").fill("Anita"), act: (page) => visible(page, "details-save").click() }
 ];
 
