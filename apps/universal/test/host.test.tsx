@@ -313,6 +313,10 @@ describe("guided sign-up defaults", () => {
 });
 
 describe("C7–C11 · content editor", () => {
+  // The fixture's event is on 19 December 2026: the clock stays before it, so these tests do not expire with the calendar.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T12:00:00Z") }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it.each([
     { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "Esa hora ya pasó. Elige una futura." },
     { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "That time has passed. Pick a later one." }

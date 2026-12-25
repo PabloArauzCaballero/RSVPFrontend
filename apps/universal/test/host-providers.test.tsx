@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { createApiClient, toApiError } from "@rsvp/api-client";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
 import { SummaryScreen } from "../src/host/guests/summary-screen";
 import { CATEGORY_ART_SLUGS } from "../src/host/providers/category-art";
@@ -359,6 +359,10 @@ describe("P2 · the provider's sheet inside the app", () => {
 });
 
 describe("P2 · «Pedir cotización» with the event's data filled in", () => {
+  // The fixture's event is on 19 December 2026: the clock stays before it, so these tests do not expire with the calendar.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T12:00:00Z") }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("fills date (celebration's zone), city, guests with companions and the host's contact, and sends them with the host's session and origin APP", async () => {
     const posted: Call[] = [];
     const { client } = fakeClient(catalogue({ [`POST /providers/${PROVIDER_ID}/quotes`]: (call: Call) => { posted.push(call); return { id: "44444444-4444-4444-8444-444444444444", providerId: PROVIDER_ID, status: "REQUESTED", leadId: "l", disclaimer: "DOne no presta el servicio.", listings: [] }; } }));
