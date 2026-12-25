@@ -3,7 +3,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import type { ApiClient } from "@rsvp/api-client";
 import { invalidation } from "../invalidation.js";
 import { queryKeys } from "../keys.js";
-import { retryTransient } from "../policy.js";
+import { answerNow, retryTransient } from "../policy.js";
 import { giftApi } from "./api.js";
 import { giftCatalogPath, type GiftCatalogPage, type GiftCatalogQuery, type GiftItemPatch } from "./free-gifts.js";
 import type { GiftItemList } from "./types.js";
@@ -19,7 +19,7 @@ export function useGiftCatalog(client: ApiClient, query: GiftCatalogQuery, enabl
     queryKey: catalogKey(query),
     queryFn: ({ pageParam, signal }) => client.request<GiftCatalogPage>(giftCatalogPath(query, pageParam), { auth: false, signal }),
     initialPageParam: null as string | null, getNextPageParam: (page) => page.nextCursor,
-    placeholderData: keepPreviousData, staleTime: 30_000, gcTime: 5 * 60_000, retry: retryTransient, enabled
+    ...answerNow, placeholderData: keepPreviousData, staleTime: 30_000, gcTime: 5 * 60_000, retry: retryTransient, enabled
   });
 }
 
@@ -37,8 +37,9 @@ export function useGiftCatalogProduct(client: ApiClient, listingId: string | nul
 export function useUpdateGiftItem(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...answerNow,
     mutationFn: ({ giftItemId, patch }: { readonly giftItemId: string; readonly patch: GiftItemPatch }) => giftApi(client).update(celebrationId, giftItemId, patch),
-    onSettled: () => refetchList(queryClient, celebrationId)
+    onSettled: () => { void refetchList(queryClient, celebrationId); }
   });
 }
 
@@ -50,6 +51,7 @@ export function useOrderGifts(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   const key = [...queryKeys.gift.list(celebrationId), "host"] as const;
   return useMutation({
+    ...answerNow,
     mutationFn: ({ itemIds, orderVersion }: { readonly itemIds: readonly string[]; readonly orderVersion: number }) => giftApi(client).putOrder(celebrationId, { itemIds: [...itemIds], orderVersion }),
     onMutate: async ({ itemIds }) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -62,6 +64,6 @@ export function useOrderGifts(client: ApiClient, celebrationId: string) {
     },
     onSuccess: (order) => { queryClient.setQueryData<GiftItemList>(key, (list) => (list ? { ...list, orderVersion: order.orderVersion } : list)); },
     onError: (_error, _input, context) => { if (context?.before) queryClient.setQueryData(key, context.before); },
-    onSettled: () => refetchList(queryClient, celebrationId)
+    onSettled: () => { void refetchList(queryClient, celebrationId); }
   });
 }

@@ -1,11 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "@rsvp/api-client";
 import {
   arrangeGifts, effectivePrice, giftCatalogPath, isGiftVersionConflict, moveGift, publicGiftPhotoUrl, quantityFloor, quickAddEntry, removalNeedsConfirmation, reservedUnits,
-  useGiftCatalog, useGiftList, useOrderGifts, useRemoveGiftItem, useUpdateGiftItem, type GiftItem
+  useAddGift, useGiftCatalog, useGiftList, useOrderGifts, useRemoveGiftItem, useUpdateGiftItem, type GiftItem
 } from "../src/index.js";
 
 const bob = (amountMinor: number) => ({ amountMinor, currency: "BOB" });
@@ -120,6 +120,16 @@ describe("D-11 · edit, remove and order", () => {
     const done = vi.fn();
     act(() => { view.result.current.remove.mutate({ giftItemId: "a" }, { onSuccess: done }); });
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+  });
+  it("without network a tap fails at once instead of waiting in silence for the connection", async () => {
+    const h = harness(() => { throw new TypeError("Failed to fetch"); });
+    const view = renderHook(() => useAddGift(h.client, "c-1"), { wrapper: h.wrapper });
+    onlineManager.setOnline(false);
+    try {
+      act(() => { view.result.current.mutate({ input: { source: "EXTERNAL", title: "Cena" }, idempotencyKey: "k" }); });
+      await waitFor(() => expect(view.result.current.isError).toBe(true));
+      expect(view.result.current.isPaused).toBe(false);
+    } finally { onlineManager.setOnline(true); }
   });
   it("the order moves on the screen at once, and goes back when somebody else ordered first", async () => {
     let conflict = false;
