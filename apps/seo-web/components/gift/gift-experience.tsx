@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { ApiError, type ApiClient } from '@rsvp/api-client';
 import { createTranslator, formatMinor, type GuestLocale } from '@rsvp/i18n/server';
 import {
-  activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, giftListBlocker, guestGiftState, guestVisible, insufficientUnitsLeft, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey,
+  activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, giftListBlocker, giftsRemovedByHost, guestGiftState, guestVisible, insufficientUnitsLeft, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey,
   reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, leadContextOf, useCelebrationBySlug, useGiftList, useMyGiftReservations, usePublicListing, usePurchasePrompt, useReserveGiftItem,
   type GiftFilters, type GiftItem, type GiftItemList, type GiftReservation, type GiftSourceFilter, type ListingSummary
 } from '@rsvp/query-hooks';
@@ -17,6 +17,7 @@ import { clearGuestCredential, readGuestCredential } from '../../lib/guest-crede
 import { GiftProviders } from './gift-providers';
 import { CancelReservationDialog } from './cancel-dialog';
 import { GiftPhoto } from './gift-photo';
+import { FIRST_ROWS, GiftSlot, WINDOW_FROM } from './gift-slot';
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from './gift-card-parts';
 import { browserPurchaseEnv } from '../../lib/purchase-prompt';
 import { CheckMark } from '../brand/check-mark';
@@ -73,8 +74,8 @@ function isSafeHttps(value: string): boolean {
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; } catch { return false; }
 }
 
-/** Applies the guest's filters and keeps partner gifts before the others (shared with the app: `arrangeGifts`). */
-export const arrange = (items: readonly GiftItem[], filters: GiftFilters): { readonly partner: GiftItem[]; readonly other: GiftItem[] } => arrangeGifts(items, filters);
+/** Applies the guest's filters and keeps the hosts' order (shared with the app: `arrangeGifts`). */
+export const arrange = (items: readonly GiftItem[], filters: GiftFilters): ReturnType<typeof arrangeGifts<GiftItem>> => arrangeGifts(items, filters);
 
 /** An inline confirmation that takes focus when it appears (the form it replaces is gone), like the app's `SuccessNote`. */
 function FocusNote({ children, testId, tone = 'ok', takeFocus = true }: { readonly children: ReactNode; readonly testId?: string; readonly tone?: 'ok' | 'warn' | 'info'; /** False for a note that is already there when the page opens. */ readonly takeFocus?: boolean }) {
@@ -104,6 +105,7 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
   // D-3 · the guest's own reservations (needs the link credential): after a reload the row still offers to cancel.
   const mineQuery = useMyGiftReservations(client, ready ? celebrationId : undefined, credential ?? null);
   const mine = activeReservationsByItem(mineQuery.data?.items);
+  const removedByHost = giftsRemovedByHost(mineQuery.data?.items);
   const cancel = useCancelGiftReservation(client, celebrationId, credential ?? null);
   const [cancelTarget, setCancelTarget] = useState<{ readonly item: GiftItem; readonly reservation: GiftReservation } | null>(null);
   const [cancelled, setCancelled] = useState<{ readonly title: string; readonly left: boolean } | null>(null);
@@ -135,11 +137,10 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
   const all = guestVisible(list.data?.items ?? []);
   const scoped = onlyItemId ? all.filter((item) => item.id === onlyItemId) : all;
   const maxMinor = maxPriceMinor(maxPrice);
-  const { partner, other } = arrange(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
-  const items = [...partner, ...other];
+  const { items, partner, other, grouped } = arrange(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
   const unfiltered = arrange(scoped, { source: 'all', onlyAvailable: false });
-  const visibleCount = unfiltered.partner.length + unfiltered.other.length;
-  const alternatives = (() => { const { partner: p, other: o } = arrange(all.filter((item) => item.id !== outcome?.item.id), { source: 'all', onlyAvailable: true }); return [...p, ...o].slice(0, 3); })();
+  const visibleCount = unfiltered.items.length;
+  const alternatives = arrange(all.filter((item) => item.id !== outcome?.item.id), { source: 'all', onlyAvailable: true }).items.slice(0, 3);
   const filtered = maxMinor !== undefined || source !== 'all' || onlyAvailable;
 
   const rsvpHref = credential ? `${personalLinkPath(slug, credential)}?lang=${locale}` : `/c/${encodeURIComponent(slug)}/rsvp?lang=${locale}`;
@@ -251,6 +252,26 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
     </FocusNote>
   );
 
+  // The refreshed list may no longer have the row of the gift that was just refused (the host removed it, or a filter hides it): then the answer goes on top and
+  // takes the focus, instead of vanishing with the row.
+  const takenId = !listClosed && outcome?.kind === 'taken' ? outcome.item.id : undefined;
+  const takenOnTop = takenId !== undefined && !items.some((item) => item.id === takenId);
+  const takenGone = takenId !== undefined && !all.some((item) => item.id === takenId);
+  /** The gift went to somebody else, or left the list altogether: say which, and offer others. */
+  const takenNote = (item: GiftItem): ReactNode => (
+    <div className="gift-taken" data-testid="gift-taken">
+      <FocusNote tone="warn"><h3>{t(takenGone ? 'gifts.guest.taken.goneTitle' : 'gifts.guest.taken.title')}</h3><p>{t(takenGone ? 'gifts.guest.taken.goneBody' : 'gifts.guest.taken.body', { title: item.title })}</p></FocusNote>
+      {alternatives.length === 0 ? <p className="rsvp-hint">{t('gifts.guest.taken.none')}</p> : (
+        <div className="gift-alternatives" data-testid="alternatives">
+          <p className="stepper__label">{t('gifts.guest.taken.alternatives')}</p>
+          {alternatives.map((alt) => onlyItemId
+            ? <a key={alt.id} className="gift-link" href={`/c/${encodeURIComponent(slug)}/regalos/${encodeURIComponent(alt.id)}?lang=${locale}`} data-testid={`alt-${alt.id}`}>{alt.title}</a>
+            : <button key={alt.id} type="button" className="gift-link" onClick={() => open(alt)} aria-label={t('gifts.guest.reserveFor', { title: alt.title })} data-testid={`alt-${alt.id}`}>{alt.title}</button>)}
+        </div>
+      )}
+    </div>
+  );
+
   const form = (item: GiftItem): ReactNode => {
     const state = guestGiftState(item, mine.get(item.id), { listClosed });
     return (
@@ -294,11 +315,12 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
     const quantity = buttonQuantity(state, chosen);
     const note = promptNote?.itemId === item.id ? promptNote.key : null;
     return (
-      <li key={item.id} className="gift-row" data-gift-id={item.id} data-source={item.source}>
+      <div className="gift-row" data-gift-id={item.id} data-source={item.source}>
         <GiftPhoto item={item} url={listing?.imageUrl} t={t} />
         <div className="gift-row__head">
           <h3 className="gift-row__title">{onlyItemId ? item.title : <a href={`/c/${encodeURIComponent(slug)}/regalos/${encodeURIComponent(item.id)}?lang=${locale}`} aria-label={t('gifts.card.open', { title: item.title })}>{item.title}</a>}</h3>
-          <p className="gift-row__price" data-testid={`gift-price-${item.id}`}>{formatMinor(price.amountMinor, price.currency, locale)}</p>
+          {/* D-11: a gift without a price shows none; «Bs 0» would say it is free. */}
+          {price ? <p className="gift-row__price" data-testid={`gift-price-${item.id}`}>{formatMinor(price.amountMinor, price.currency, locale)}</p> : null}
         </div>
         {item.description ? <p className="rsvp-hint">{item.description}</p> : null}
         <UnitsAndGroup id={item.id} state={state} t={t} />
@@ -320,17 +342,7 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
           </div>
         ) : null}
         {outcome?.kind === 'reserved' && outcome.item.id === item.id ? reservedNote(outcome) : null}
-        {!listClosed && outcome?.kind === 'taken' && outcome.item.id === item.id ? (
-          <div className="gift-taken" data-testid="gift-taken">
-            <FocusNote tone="warn"><h3>{t('gifts.guest.taken.title')}</h3><p>{t('gifts.guest.taken.body', { title: item.title })}</p></FocusNote>
-            {alternatives.length === 0 ? <p className="rsvp-hint">{t('gifts.guest.taken.none')}</p> : (
-              <div className="gift-alternatives" data-testid="alternatives">
-                <p className="stepper__label">{t('gifts.guest.taken.alternatives')}</p>
-                {alternatives.map((alt) => <button key={alt.id} type="button" className="gift-link" onClick={() => open(alt)} aria-label={t('gifts.guest.reserveFor', { title: alt.title })} data-testid={`alt-${alt.id}`}>{alt.title}</button>)}
-              </div>
-            )}
-          </div>
-        ) : null}
+        {!listClosed && outcome?.kind === 'taken' && outcome.item.id === item.id ? takenNote(item) : null}
         {asked && !opened && !state.productGone ? <PurchasePromptCard id={item.id} title={item.title} units={asked.units} reminder={asked.phase === 'reminder'} closed={listClosed && state.role === null} t={t} onAnswer={(answer) => answerPrompt(item, answer)} claimAnnouncement={() => prompt.claimAnnouncement(item.id)} /> : null}
         {note ? <FocusNote tone="info" testId={`gift-prompt-note-${item.id}`}><p>{t(note)}</p></FocusNote> : null}
         {opened ? form(item) : (
@@ -341,7 +353,7 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
               {listingId && state.showProviderButtons ? contact.map((destination) => destination === 'WHATSAPP' ? (
                 // W5-3: the provider's messages (or DOne's) and the final text in the guest's language, pt-BR included, before /r opens WhatsApp.
                 <MessageChoice key={destination} client={client} locale={locale} provider={{ providerId: listing?.providerId ?? item.providerId ?? '' }} listingId={listingId} label={t('gifts.card.viaWhatsApp')} testId={`gift-whatsapp-${item.id}`}
-                  preview={{ providerName: '', offer: { title: listing?.title ?? item.title, priceMinor: price.amountMinor, currency: price.currency }, quantity,
+                  preview={{ providerName: '', offer: { title: listing?.title ?? item.title, ...(price ? { priceMinor: price.amountMinor, currency: price.currency } : {}) }, quantity,
                     celebration: { title: textOf(page?.content?.['title']) ?? celebrationTitle, eventDate: textOf(page?.content?.['eventDate']), timeZone: page?.timeZone, deliveryNotes: list.data?.deliveryNotes } }}
                   // The version's name is not public: /r writes it, the preview cannot (documented limit of W5).
                   previewNote={item.variantCode ? t('partner.contactMessage.previewLimit') : undefined}
@@ -358,10 +370,14 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
           </>
         )}
         {contact.length > 0 && state.showProviderButtons && !opened ? <p className="rsvp-hint">{t(onlyItemId ? 'gifts.detail.partnerNote' : 'gifts.guest.partnerNote')}</p> : null}
-      </li>
+      </div>
     );
   };
-  const renderRow = (item: GiftItem) => <GiftWithListing key={item.id} client={client} item={item} render={row} />;
+  const rowsOf = (gifts: readonly GiftItem[], group: string): ReactNode => (
+    <ul className="gift-rows" data-group={group}>
+      {gifts.map((item, index) => <GiftSlot key={item.id} windowed={gifts.length > WINDOW_FROM} first={index < FIRST_ROWS}><GiftWithListing client={client} item={item} render={row} /></GiftSlot>)}
+    </ul>
+  );
 
   return (
     <main className="rsvp-shell gifts">
@@ -383,6 +399,8 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
             {mine.size > 0 ? <p>{t('gifts.guest.closed.keepsMine')}</p> : null}
           </FocusNote>
         ) : null}
+        {removedByHost.length > 0 ? <FocusNote tone="info" testId="gift-removed-by-host" takeFocus={false}><p>{t('gifts.guest.mine.removedByHost', { count: removedByHost.length, titles: removedByHost.map((title) => t('gifts.guest.mine.removedTitle', { title })).join(', ') })}{listClosed ? '' : ` ${t('gifts.guest.mine.removedNext')}`}</p></FocusNote> : null}
+        {takenOnTop && outcome ? takenNote(outcome.item) : null}
         {outcome?.kind === 'reserved' && !reservedInList ? reservedNote(outcome) : null}
         {cancelled ? <FocusNote testId="reservation-cancelled"><p>{t(cancelled.left ? 'gifts.guest.group.leaveDone' : 'gifts.guest.mine.done', { title: cancelled.title })}</p></FocusNote> : null}
         {cancel.isError && isReservationNotActive(cancel.error) ? <FocusNote tone="info" testId="reservation-not-active"><p>{t('gifts.guest.mine.notActive')}</p></FocusNote> : null}
@@ -413,8 +431,10 @@ function GiftBody({ slug, celebrationId, celebrationTitle, locale, eventType, in
         {onlyItemId && scoped.length === 0 ? <EmptyNote art={<NoGiftsArt className="state__art" />} title={t('gifts.detail.notFound')} body={t(listClosed ? 'gifts.detail.notFoundBodyClosed' : 'gifts.detail.notFoundBody')} /> : null}
         {!onlyItemId && !listClosed && visibleCount === 0 ? <EmptyNote art={<NoGiftsArt className="state__art" />} title={t('gifts.guest.empty.title')} body={t('gifts.guest.empty.body')} /> : null}
         {visibleCount > 0 && items.length === 0 ? <EmptyNote art={<EmptyArt className="state__art" />} title={t('gifts.empty.filtered')} body={t('gifts.empty.filteredBody')} /> : null}
-        {partner.length ? <section aria-labelledby="gifts-partner"><h2 id="gifts-partner" className="gift-group">{t('gifts.guest.groupPartner')}</h2><ul className="gift-rows" data-group="partner">{partner.map(renderRow)}</ul></section> : null}
-        {other.length ? <section aria-labelledby="gifts-other"><h2 id="gifts-other" className="gift-group">{t('gifts.guest.groupOther')}</h2><ul className="gift-rows" data-group="other">{other.map(renderRow)}</ul></section> : null}
+        {/* The hosts' own order (D-11). While it keeps the partner gifts first the two headings are true; once they mixed them, it is one list. */}
+        {grouped && partner.length ? <section aria-labelledby="gifts-partner"><h2 id="gifts-partner" className="gift-group">{t('gifts.guest.groupPartner')}</h2>{rowsOf(partner, 'partner')}</section> : null}
+        {grouped && other.length ? <section aria-labelledby="gifts-other"><h2 id="gifts-other" className="gift-group">{t('gifts.guest.groupOther')}</h2>{rowsOf(other, 'other')}</section> : null}
+        {grouped ? null : <section aria-labelledby="gifts-in-order"><h2 id="gifts-in-order" className="gift-group">{t('gifts.guest.title')}</h2>{rowsOf(items, 'in-order')}</section>}
       </GuestSheet>
       <CancelReservationDialog listClosed={listClosed} contributor={cancelTarget?.reservation.role === 'CONTRIBUTOR'} item={cancelTarget?.item ?? null} t={t} pending={cancel.isPending} failure={cancelFailure} onKeep={() => { setCancelTarget(null); cancel.reset(); }} onConfirm={confirmCancel} />
     </main>

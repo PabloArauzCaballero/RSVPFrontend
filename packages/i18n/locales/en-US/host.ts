@@ -417,7 +417,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       externalGiftMode: { label: "Store gifts", AUTO_ACCEPT: "Store gifts that get proposed show on the list without review.", RESTRICTED: "Store gifts that get proposed wait for your approval before they show." }
     },
     saved: "Mode updated.",
-    partnerPriority: { enable: "Turn on", disable: "Turn off", label: "Partners first", help: "Gifts from verified providers show first on your list, and when you add a store gift we suggest partner options.", on: "On", off: "Off" }
+    partnerPriority: { enable: "Turn on", disable: "Turn off", label: "Partners first", help: "Gifts from verified providers go first until you sort your list, and when you write a gift of your own we suggest similar ones from partners. It never holds you back.", on: "On", off: "Off" }
   },
   profile: {
     title: "Profile", intro: "Your account and how the app looks on this device.",

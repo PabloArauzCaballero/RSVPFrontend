@@ -149,6 +149,11 @@ function giftCountOf(value: unknown): GiftCountSummary | null {
   return isObject(value) && celebrationId !== null ? { celebrationId, itemCount: count(value["itemCount"]) ?? 0, reservedCount: count(value["reservedCount"]) ?? 0 } : null;
 }
 
+function moneyOf(value: unknown): { readonly amountMinor: number; readonly currency: string } | null {
+  if (!isObject(value)) return null;
+  const [amountMinor, currency] = [count(value["amountMinor"]), code(value["currency"])];
+  return amountMinor === null || currency === null ? null : { amountMinor, currency };
+}
 /** A gift as the host's list draws it. Who reserved it, the store link and the free text around it are left out. */
 function giftOf(value: unknown): GiftItem | null {
   if (!isObject(value) || !isObject(value["price"])) return null;
@@ -166,6 +171,8 @@ function giftOf(value: unknown): GiftItem | null {
     productUnavailable: value["productUnavailable"] === true ? true : undefined, productUnavailableReason: optional(code(value["productUnavailableReason"])) as GiftItem["productUnavailableReason"],
     // «No price» travels as an amount of 0 with this mark: without it the copy would say «Bs 0».
     priceKnown: value["priceKnown"] === false ? false : undefined,
+    // The price the list shows when Gift could read it: without it the copy would go back to the one of the day it was added.
+    currentPrice: optional(moneyOf(value["currentPrice"])),
     quantity: optional(count(value["quantity"])), groupGiftEnabled: value["groupGiftEnabled"] === true ? true : undefined,
     giftIdeaCode: optional(code(value["giftIdeaCode"])), variantCode: optional(code(value["variantCode"])),
     unitsReserved: optional(count(value["unitsReserved"])), unitsLeft: optional(count(value["unitsLeft"]))

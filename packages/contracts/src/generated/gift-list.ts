@@ -57,6 +57,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/gift-list/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the gifts in the order the host wants (host or organizer)
+         * @description Since 1.23.0 (D-11). MANAGE only (PF-3): a READ account or a guest link answers 403 HOST_REQUIRED before the body is read. itemIds are the gifts from first to last. The gifts it does not name go after, in the order they had, and an id that is not on the list (any more) is skipped. orderVersion is the one listGiftItems answered: 409 GIFT_ORDER_CONFLICT (with the current orderVersion) when somebody ordered the list in between, unless the result is the order it already has (PF-4). Guests see this order. It does not change the version of any gift. 404 GIFT_LIST_NOT_FOUND without a list.
+         */
+        put: operations["putGiftListOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/gift-settings": {
         parameters: {
             query?: never;
@@ -86,14 +106,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List gifts: cataloged first, then external; proposals visible to the host only
-         * @description Order is stable: source CATALOGED before EXTERNAL, then creation time, then id. Hosts also see PROPOSED/REJECTED items; guests see only AVAILABLE, PENDING_REVIEW and COMMITTED. With a guest credential the same rules apply (REQ-F22 public list for invitees): catalogued first, proposals hidden. `reservedByName` is present only when the host allows the viewer to see the requester (GET/PUT /gift-settings).
+         * List gifts in the host's order; proposals visible to the host only
+         * @description Order is stable: since 1.23.0 the place the host gave each gift (putGiftListOrder); the gifts never placed go after, source CATALOGED before EXTERNAL, then creation time, then id (the order of every list nobody ordered). Hosts also see PROPOSED/REJECTED items; guests see only AVAILABLE, PENDING_REVIEW and COMMITTED. With a guest credential the same rules apply (REQ-F22 public list for invitees): proposals hidden. `reservedByName` is present only when the host allows the viewer to see the requester (GET/PUT /gift-settings).
          */
         get: operations["listGiftItems"];
         put?: never;
         /**
-         * Add a cataloged gift (host) or an external gift (any member)
-         * @description CATALOGED requires an existing, published ProductListing of a VERIFIED provider (checked against Provider Catalog over HTTP): otherwise 422 CATALOG_PRODUCT_UNAVAILABLE. EXTERNAL requires a valid http(s) URL: otherwise 422 INVALID_EXTERNAL_URL.
+         * Add a partner product or a gift of the host's own (host or organizer)
+         * @description CATALOGED requires an existing, published ProductListing of a VERIFIED provider (checked against Provider Catalog over HTTP): otherwise 422 CATALOG_PRODUCT_UNAVAILABLE; its description (the note guests read) may not carry a phone number or a web address since 1.23.0 (422 CONTACT_IN_TEXT). EXTERNAL requires only a title since 1.23.0 (D-11); a url that is sent must be a valid http(s) URL: otherwise 422 INVALID_EXTERNAL_URL. It never asks to check the partner catalog first.
          */
         post: operations["addGiftItem"];
         delete?: never;
@@ -113,15 +133,15 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Take an unavailable gift off the list (host or organizer)
-         * @description Since 1.20.0 (R7). MANAGE only (PF-3). Only a gift that is UNAVAILABLE (its product left the gift lists, or the host swapped it for a replacement): 409 GIFT_NOT_REMOVABLE otherwise, and 409 GIFT_HAS_RESERVATIONS while it holds an active reservation (cancel it first). The gift stops appearing in listGiftItems and frees its gift idea and its product for a new pick. Repeating the call answers 204 again (PF-4). A gift of another celebration answers 404 (PF-3). No request body and no query parameters.
+         * Take a gift off the list (host or organizer)
+         * @description Since 1.20.0 (R7); any gift since 1.23.0 (D-11). MANAGE only (PF-3). A gift with active reservations needs cancelReservations=true: 409 GIFT_HAS_RESERVATIONS (with activeReservations, how many) otherwise, so the host confirms knowing it. Then its reservations are cancelled in the same transaction (cancellationReason HOST_CANCELLED) and each one publishes gift.reservation.cancelled.v2 (itemStatus REMOVED). Notification writes only to the guests who left a contact for a channel in use; since 1.24.0 every guest, with or without one, reads it in listMyReservations (removedGiftTitle). A 204 does not mean that a message was delivered. The gift stops appearing in listGiftItems and in the counts; its reservations keep their history. Repeating the call answers 204 again (PF-4). A gift of another celebration answers 404 (PF-3). No request body and no other query parameter (422).
          */
         delete: operations["removeGiftItem"];
         options?: never;
         head?: never;
         /**
-         * Change the quantity or the coordinated-contribution switch of a gift (host or organizer)
-         * @description Since 1.17.0 (R4). MANAGE only (PF-3). Only a cataloged gift that is not UNAVAILABLE or REJECTED. version is the optimistic lock (409 GIFT_VERSION_CONFLICT when stale). The quantity cannot go below the units reserved (409 QUANTITY_BELOW_RESERVED) and the switch cannot be turned off while several guests contribute (409 GROUP_GIFT_IN_USE). Sending the current values again changes nothing (PF-4).
+         * Edit a gift (host or organizer)
+         * @description Since 1.17.0 (R4); every field since 1.23.0 (D-11). MANAGE only (PF-3). version is the optimistic lock: 409 GIFT_VERSION_CONFLICT when somebody changed the gift in between; sending the current values again changes nothing, so a retry after a lost answer is safe (PF-4). 422 GIFT_FIELD_NOT_EDITABLE (with field) for a field that does not belong to the source of the gift: the title, price, photo and link of a partner product are the catalog's. The quantity cannot go below the units reserved (409 QUANTITY_BELOW_RESERVED) and the switch cannot be turned off while several guests contribute (409 GROUP_GIFT_IN_USE). 409 GIFT_NOT_EDITABLE for a REJECTED gift and for the quantity or the switch of an UNAVAILABLE one. 404 GIFT_NOT_FOUND for a gift that was removed or belongs to another celebration. The reservations of the gift stay as they are.
          */
         patch: operations["updateGiftItem"];
         trace?: never;
@@ -191,7 +211,7 @@ export interface paths {
         put?: never;
         /**
          * Reserve a gift (guest with a link credential, or a member JWT)
-         * @description Concurrency-safe: the gift row is locked for the whole transaction and the database also checks that the units never pass the quantity and that a gift has one coordinator. With N simultaneous requests for a gift of quantity 1 exactly one receives 201 and the others 409 GIFT_NOT_AVAILABLE (since 1.18.0, for a quantity of Q units, as many requests as fit in Q). Since 1.18.0 (R5) a 409 is GIFT_NOT_AVAILABLE (nothing left to reserve, or the gift is proposed, rejected or unavailable), INSUFFICIENT_UNITS (fewer units left than asked; carries unitsLeft) or ALREADY_RESERVED (the guest already holds a reservation for this gift), and a 422 is also INVALID_UNITS (units is not an integer between 1 and 200), a showName that is not a boolean (VALIDATION_FAILED) or an Idempotency-Key reused with another number of units (IDEMPOTENCY_KEY_REUSED). The guest is identified by the server: with a link credential, guestId is the one Guest returned for that credential; with a member JWT it is the JWT sub. The body never carries identity.
+         * @description Concurrency-safe: the gift row is locked for the whole transaction and the database also checks that the units never pass the quantity and that a gift has one coordinator. With N simultaneous requests for a gift of quantity 1 exactly one receives 201 and the others 409 GIFT_NOT_AVAILABLE (since 1.18.0, for a quantity of Q units, as many requests as fit in Q). Since 1.18.0 (R5) a 409 is GIFT_NOT_AVAILABLE (nothing left to reserve, or the gift is proposed, rejected, unavailable or removed), INSUFFICIENT_UNITS (fewer units left than asked; carries unitsLeft) or ALREADY_RESERVED (the guest already holds a reservation for this gift), and a 422 is also INVALID_UNITS (units is not an integer between 1 and 200), a showName that is not a boolean (VALIDATION_FAILED) or an Idempotency-Key reused with another number of units (IDEMPOTENCY_KEY_REUSED). The guest is identified by the server: with a link credential, guestId is the one Guest returned for that credential; with a member JWT it is the JWT sub. The body never carries identity.
          */
         post: operations["reserveGift"];
         delete?: never;
@@ -210,8 +230,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add the gifts of the host assistant in one call (host or organizer)
-         * @description Since 1.17.0 (R4). MANAGE only (PF-3): a READ account or a guest link answers 403 HOST_REQUIRED before the body is read. Idempotency-Key is required (428 IDEMPOTENCY_KEY_REQUIRED); a replay answers the original items with Idempotency-Replayed: true. All or nothing: any entry that is not an eligible product answers 422 with the stable code of the first failing entry (CATALOG_PRODUCT_UNAVAILABLE, GIFT_LISTING_NOT_PRODUCT, GIFT_LISTING_NOT_ELIGIBLE, INVALID_QUANTITY, INVALID_GIFT_IDEA, INVALID_VARIANT, DUPLICATE_GIFT_IDEA: the same idea twice in the request, or an idea that already has a gift on the list that is not REJECTED or UNAVAILABLE), itemIndex and, for catalog failures, failures [{itemIndex, code, productListingId}]. Emits gift.item.added.v1 per gift. 404 GIFT_LIST_NOT_FOUND without a list. Provider Catalog unavailable: 503.
+         * Add several partner products in one call (host or organizer)
+         * @description Since 1.17.0 (R4). MANAGE only (PF-3): a READ account or a guest link answers 403 HOST_REQUIRED before the body is read. Idempotency-Key is required (428 IDEMPOTENCY_KEY_REQUIRED); a replay answers the original items that are still on the list with Idempotency-Replayed: true, and 409 GIFT_REMOVED when all of them were removed since (1.24.0). All or nothing: any entry that is not an eligible product answers 422 with the stable code of the first failing entry (CATALOG_PRODUCT_UNAVAILABLE, GIFT_LISTING_NOT_PRODUCT, GIFT_LISTING_NOT_ELIGIBLE, INVALID_QUANTITY, INVALID_GIFT_IDEA, INVALID_VARIANT), itemIndex and, for catalog failures, failures [{itemIndex, code, productListingId}]. Emits gift.item.added.v1 per gift. 404 GIFT_LIST_NOT_FOUND without a list. Provider Catalog unavailable: 503. Since 1.23.0 (D-11) there is no limit of products per gift idea (DUPLICATE_GIFT_IDEA is never answered) and an entry needs no idea; at most 25 entries per call, with no limit on the list.
          */
         post: operations["addGiftItemsBatch"];
         delete?: never;
@@ -539,7 +559,7 @@ export interface paths {
         };
         /**
          * The calling guest's own reservations in this celebration (any status), oldest first
-         * @description Guest link credential only: guestId comes from Guest's validation of the credential, never from the request. Lets the guest page show a reservation and offer to cancel it after a reload. Hosts and member JWTs answer 403 GUEST_IDENTITY_REQUIRED.
+         * @description Guest link credential only: guestId comes from Guest's validation of the credential, never from the request. Lets the guest page show a reservation and offer to cancel it after a reload. Hosts and member JWTs answer 403 GUEST_IDENTITY_REQUIRED. Since 1.24.0 a reservation the host cancelled by removing the gift carries removedGiftTitle: the gift is no longer in listGiftItems, and the guest may have no contact to receive a message.
          */
         get: operations["listMyReservations"];
         put?: never;
@@ -886,11 +906,8 @@ export interface components {
             description?: string | null;
             partnerSuggestionsAcknowledged?: boolean;
             price: components["schemas"]["DevCompatMoney"];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            source: "DevCompatAddExternalGiftRequest";
+            /** @constant */
+            source: "EXTERNAL";
             title: string;
             /**
              * Format: uri
@@ -1031,8 +1048,49 @@ export interface components {
              */
             publishedAt?: string;
         });
+        /** @description Since 1.23.0 (D-11): a gift of the host's own; only the title is required. It accepts every body DevCompatAddExternalGiftRequest accepts. */
+        GiftAddExternalRequest: {
+            /** @description Category in the host's own words, when no gift idea fits. */
+            category?: string | null;
+            description?: string | null;
+            /** @description A gift idea of Provider Catalog (GET /providers/gift-ideas); a suggestion, never required. Not checked against the catalog. */
+            giftIdeaCode?: string | null;
+            /** @default false */
+            groupGiftEnabled: boolean;
+            /** @description Accepted from the apps from before 1.23.0; it decides nothing. */
+            partnerSuggestionsAcknowledged?: boolean;
+            /**
+             * Format: uuid
+             * @description Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party. Not checked against Template/Media: an id that is not a readable photo is stored and shows no picture.
+             */
+            photoAssetId?: string | null;
+            /** @description Absent or null: the host gives no price, which is not a price of 0 (priceKnown false). */
+            price?: components["schemas"]["DevCompatMoney"] | null;
+            /**
+             * @description true: the gift is AVAILABLE at once, whatever externalGiftMode says (who adds a gift is who would approve it). false or absent: PROPOSED while externalGiftMode is RESTRICTED.
+             * @default false
+             */
+            publish: boolean;
+            /**
+             * @description Business cap 50 by default (422 INVALID_QUANTITY above GIFT_MAX_QUANTITY_PER_GIFT).
+             * @default 1
+             */
+            quantity: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "GiftAddExternalRequest";
+            title: string;
+            /**
+             * Format: uri
+             * @description http or https; null or absent for a gift without a link.
+             */
+            url?: string | null;
+        };
         GiftBatchEntry: {
-            giftIdeaCode: string;
+            /** @description The gift idea the product was picked for. Optional since 1.23.0: null or absent for a product without an idea. */
+            giftIdeaCode?: string | null;
             /** @default false */
             groupGiftEnabled: boolean;
             /** Format: uuid */
@@ -1231,6 +1289,18 @@ export interface components {
             /** @description Since 1.17.0 (R4): the product version the host picked; null when none. The price stored is the listing price Provider Catalog reports (version prices are an open decision). */
             variantCode: string | null;
         };
+        /** @description Since 1.23.0 (D-11): what the host may give a gift of their own. */
+        GiftItemOwnFields: {
+            /** @description Category of an EXTERNAL gift in the host's own words; null when none. */
+            category: string | null;
+            /**
+             * Format: uuid
+             * @description Photo of an EXTERNAL gift (Template/Media asset); null when none and always null for a partner product, whose photo is the one of its listing.
+             */
+            photoAssetId: string | null;
+            /** @description false when the host gave this EXTERNAL gift no price: price is then { amountMinor: 0 } only so that older clients can read it, and it must not be shown, added up or filtered as a price. Always true for a partner product. */
+            priceKnown: boolean;
+        };
         /** @description Since 1.18.0 (R5, plan 5.7): what a guest sees of the units of a gift in listGiftItems. Counts for everyone; names only as each guest chose; never a guest id, phone or e-mail. */
         GiftItemParticipation: {
             /** @description Only for the coordinator viewing the gift: the contributors who chose to show their name. Empty for everybody else. */
@@ -1261,14 +1331,37 @@ export interface components {
                 units: number;
             } | null;
         };
+        /** @description Since 1.23.0 (D-11) every field of a gift of the host's own (EXTERNAL) and, for a partner product (CATALOGED), quantity, groupGiftEnabled, variantCode, description and giftIdeaCode. null clears an optional field; an absent one stays as it is. */
         GiftItemUpdateRequest: {
+            /** @description EXTERNAL only. Category in the host's own words, when no gift idea fits. */
+            category?: string | null;
+            /** @description The note guests read under the gift. On a partner product it may not carry a phone number or a web address (422 CONTACT_IN_TEXT). */
+            description?: string | null;
+            /** @description A gift idea of Provider Catalog (GET /providers/gift-ideas); a suggestion, never required. Not checked against the catalog. */
+            giftIdeaCode?: string | null;
             groupGiftEnabled?: boolean;
+            /**
+             * Format: uuid
+             * @description EXTERNAL only. Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party. Not checked against Template/Media: an id that is not a readable photo is stored and shows no picture.
+             */
+            photoAssetId?: string | null;
+            /** @description EXTERNAL only. null takes the price off (priceKnown false). */
+            price?: components["schemas"]["DevCompatMoney"] | null;
             quantity?: number;
+            /** @description EXTERNAL only. */
+            title?: string;
+            /**
+             * Format: uri
+             * @description EXTERNAL only. null takes the link off.
+             */
+            url?: string | null;
+            /** @description CATALOGED only: another version of the same product. It must exist and have stock (422 GIFT_LISTING_NOT_ELIGIBLE). A gift that was UNAVAILABLE because its version sold out goes back on offer. */
+            variantCode?: string | null;
             /** @description The version of the gift you read. */
             version: number;
         };
-        /** @description Since 1.17.0 (R4): DevCompatGiftItem plus quantity, groupGiftEnabled, giftIdeaCode and variantCode. Every gift answered by addGiftItem, approveExternalGift, rejectExternalGift, listGiftItems, addGiftItemsBatch and updateGiftItem carries them. */
-        GiftItemView: components["schemas"]["DevCompatGiftItem"] & components["schemas"]["GiftItemAssistantFields"];
+        /** @description Since 1.17.0 (R4): DevCompatGiftItem plus quantity, groupGiftEnabled, giftIdeaCode and variantCode. Every gift answered by addGiftItem, approveExternalGift, rejectExternalGift, listGiftItems, addGiftItemsBatch and updateGiftItem carries them. Since 1.23.0 also priceKnown, photoAssetId and category (GiftItemOwnFields). */
+        GiftItemView: components["schemas"]["DevCompatGiftItem"] & components["schemas"]["GiftItemAssistantFields"] & components["schemas"]["GiftItemOwnFields"];
         GiftLegacyCatalogedItem: {
             /**
              * @description Since 1.14.0 (M-6, R1). Present only when the gift's Provider Catalog listing is no longer a PRODUCT, so it can no longer be reserved; absent means available (the response of an unmarked gift is unchanged). Separate from status, which never says UNAVAILABLE. Only the owner's private lists carry it: the public guest page never has an UNAVAILABLE gift.
@@ -1303,6 +1396,15 @@ export interface components {
         GiftListDeliveryNotesRequest: {
             /** @description Delivery instructions, no exact address, no phone number or web address (422 CONTACT_IN_TEXT since 1.18.0). null or an empty text clears them. */
             deliveryNotes: string | null;
+        };
+        GiftListOrder: {
+            /** @description Every gift of the list (the host's view), first to last. */
+            itemIds: string[];
+            orderVersion: number;
+        };
+        GiftListOrderRequest: {
+            itemIds: string[];
+            orderVersion: number;
         };
         /** @description Since 1.13.0 (R8a): DevCompatGiftList plus its manual closure state. */
         GiftListView: components["schemas"]["DevCompatGiftList"] & {
@@ -1347,6 +1449,15 @@ export interface components {
             partnerPriorityEnabled: boolean;
             suggestions: components["schemas"]["GiftCatalogSuggestion"][];
         } & unknown;
+        /** @description Since 1.24.0: GiftReservationView as its own guest reads it in listMyReservations. */
+        GiftOwnReservation: components["schemas"]["GiftReservationView"] & {
+            /** @description Name of the gift, only when the host cancelled this reservation (HOST_CANCELLED) and the gift is no longer on the list; absent otherwise. */
+            removedGiftTitle?: string;
+        };
+        /** @description Since 1.24.0: GiftReservationViewList with GiftOwnReservation items. */
+        GiftOwnReservationList: {
+            items: components["schemas"]["GiftOwnReservation"][];
+        };
         GiftPrivateMixedPage: {
             /** Format: uuid */
             celebrationId: string;
@@ -1371,7 +1482,7 @@ export interface components {
             currency: "BOB";
             /**
              * Format: uuid
-             * @description Provider Catalog listing id; add it with POST /celebrations/{celebrationId}/items/batch (an UNAVAILABLE gift does not occupy its idea).
+             * @description Provider Catalog listing id; add it with POST /celebrations/{celebrationId}/items/batch.
              */
             listingId: string;
             priceMinor: number;
@@ -1550,6 +1661,8 @@ export interface components {
                  * @enum {string}
                  */
                 availability: "AVAILABLE" | "UNAVAILABLE";
+                /** @description Category of an EXTERNAL gift in the host's own words; null when none. */
+                category?: string | null;
                 /** @description Only for the coordinator viewing the gift: the contributors who chose to show their name. Empty for everybody else. */
                 contributorNames?: string[];
                 /** @description In a coordinated gift, how many chip in besides the coordinator ('3 personas aportan'). */
@@ -1567,6 +1680,13 @@ export interface components {
                 groupGiftEnabled?: boolean;
                 /** @description Active reservations (guests signed up). */
                 participants?: number;
+                /**
+                 * Format: uuid
+                 * @description Photo of an EXTERNAL gift (Template/Media asset); null when none and always null for a partner product, whose photo is the one of its listing.
+                 */
+                photoAssetId?: string | null;
+                /** @description false when the host gave this EXTERNAL gift no price: price is then { amountMinor: 0 } only so that older clients can read it, and it must not be shown, added up or filtered as a price. Always true for a partner product. */
+                priceKnown: boolean;
                 /** @description Since 1.21.0 (agotado con reserva). true when the product of this gift can no longer be bought: the gift is UNAVAILABLE, or its product left the gift lists (out of stock, version out of stock, unpublished, incomplete, hidden, provider suspended, rejected or not verified) while somebody holds a reservation, in which case the gift keeps its status and its reservations (D-3). Present for guests and hosts. A guest keeps the reservation and must not be offered the provider buttons while it is true. */
                 productUnavailable?: boolean;
                 /**
@@ -1597,6 +1717,8 @@ export interface components {
             leadContext?: string | null;
             /** @description Pass it as cursor to get the next page; null on the last page. */
             nextCursor: string | null;
+            /** @description Since 1.23.0: how many times the list was ordered; send it back in putGiftListOrder. */
+            orderVersion: number;
         };
         /** @description One page of RsvpAwareReservationList (since 1.12.0). */
         PagedReservationList: components["schemas"]["RsvpAwareReservationList"] & {
@@ -2165,6 +2287,49 @@ export interface operations {
             503: components["responses"]["DevCompatDependencyUnavailable"];
         };
     };
+    putGiftListOrder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Echoed in the response header and in problem.correlationId; generated when absent. */
+                "X-Correlation-Id"?: components["parameters"]["DevCompatCorrelationId"];
+            };
+            path: {
+                celebrationId: components["parameters"]["DevCompatCelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftListOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description The resulting order of the whole list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftListOrder"];
+                };
+            };
+            401: components["responses"]["DevCompatUnauthorized"];
+            403: components["responses"]["DevCompatForbidden"];
+            404: components["responses"]["DevCompatNotFound"];
+            /** @description Somebody else ordered the list (GIFT_ORDER_CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DevCompatProblem"];
+                };
+            };
+            422: components["responses"]["DevCompatValidation"];
+            503: components["responses"]["DevCompatDependencyUnavailable"];
+        };
+    };
     getGiftSettings: {
         parameters: {
             query?: never;
@@ -2266,6 +2431,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Since 1.23.0. A retry with the same key and body answers the gift the first request created (Idempotency-Replayed: true); the same key with another body is 422 IDEMPOTENCY_KEY_REUSED. Since 1.24.0, if that gift was removed from the list the answer is 409 GIFT_REMOVED. */
+                "Idempotency-Key"?: string;
                 /** @description Echoed in the response header and in problem.correlationId; generated when absent. */
                 "X-Correlation-Id"?: components["parameters"]["DevCompatCorrelationId"];
             };
@@ -2276,13 +2443,14 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DevCompatAddCatalogedGiftRequest"] | components["schemas"]["DevCompatAddExternalGiftRequest"];
+                "application/json": components["schemas"]["DevCompatAddCatalogedGiftRequest"] | components["schemas"]["GiftAddExternalRequest"];
             };
         };
         responses: {
             /** @description Gift created. EXTERNAL gifts are PROPOSED when externalGiftMode=RESTRICTED (emits gift.external-gift.proposed.v1), otherwise AVAILABLE (gift.item.added.v1) */
             201: {
                 headers: {
+                    "Idempotency-Replayed"?: "true";
                     [name: string]: unknown;
                 };
                 content: {
@@ -2292,24 +2460,12 @@ export interface operations {
             401: components["responses"]["DevCompatUnauthorized"];
             403: components["responses"]["DevCompatForbidden"];
             404: components["responses"]["DevCompatNotFound"];
-            /** @description partnerPriorityEnabled: the partner catalog must be checked first; resend with partnerSuggestionsAcknowledged=true */
+            /** @description GIFT_REMOVED (since 1.24.0): the gift this Idempotency-Key added was removed from the list; send a new key to add it again. Until 1.22.1 also PARTNER_CATALOG_FIRST; since 1.23.0 it is never answered and stays named for the clients that handle it. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example {
-                     *       "type": "https://rsvp.example/problems/partner-catalog-first",
-                     *       "title": "Check the partner catalog before adding an external gift.",
-                     *       "status": 409,
-                     *       "code": "PARTNER_CATALOG_FIRST",
-                     *       "suggestions": [
-                     *         {
-                     *           "productListingId": "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f",
-                     *           "title": "Batidora"
-                     *         }
-                     *       ]
-                     *     } */
                     "application/problem+json": components["schemas"]["DevCompatProblem"];
                 };
             };
@@ -2319,7 +2475,10 @@ export interface operations {
     };
     removeGiftItem: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Since 1.23.0: true confirms that the active reservations of the gift are cancelled. */
+                cancelReservations?: boolean;
+            };
             header?: {
                 /** @description Echoed in the response header and in problem.correlationId; generated when absent. */
                 "X-Correlation-Id"?: components["parameters"]["DevCompatCorrelationId"];
@@ -2560,6 +2719,15 @@ export interface operations {
             401: components["responses"]["DevCompatUnauthorized"];
             403: components["responses"]["DevCompatForbidden"];
             404: components["responses"]["DevCompatNotFound"];
+            /** @description GIFT_REMOVED (since 1.24.0): every gift this Idempotency-Key added was removed from the list; send a new key to add them again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DevCompatProblem"];
+                };
+            };
             422: components["responses"]["DevCompatValidation"];
             /** @description Idempotency-Key missing (IDEMPOTENCY_KEY_REQUIRED) */
             428: {
@@ -6907,7 +7075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GiftReservationViewList"];
+                    "application/json": components["schemas"]["GiftOwnReservationList"];
                 };
             };
             401: components["responses"]["DevCompatUnauthorized"];

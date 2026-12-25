@@ -7,6 +7,7 @@ import { useApiClient, useT } from "../../platform/providers";
 import { useUnreachable } from "../../offline/offline-context";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
+import { useDebounced } from "../../platform/use-debounced";
 import { ActionButton, EmptyState, FilterSelect, Notice, OverflowMenu, useStyles } from "../ui";
 import { FreshnessLine, GUEST_ROW_HEIGHT, GuestListSkeleton, GuestRow, RetryNotice, TextAction } from "./parts";
 import { GUEST_SETTINGS_PATH } from "./settings-input";
@@ -24,12 +25,6 @@ const SEARCH_MAX = 200;
 /** Below this width the two pickers stack (see the filters row). */
 const NARROW_FILTERS = 480;
 const FILTERS: readonly (RsvpStatus | "ALL")[] = ["ALL", "PENDING", "CONFIRMED", "DECLINED"];
-
-function useDebounced<TValue>(value: TValue, delay: number): TValue {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => { const timer = setTimeout(() => setDebounced(value), delay); return () => clearTimeout(timer); }, [value, delay]);
-  return debounced;
-}
 
 /** The clock of the resend cooldowns: ticks every 15 s only while some guest is still waiting, so an idle list schedules nothing. */
 function useNow(active: boolean): number {

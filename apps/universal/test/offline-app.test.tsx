@@ -7,6 +7,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { createContractMock } from "@rsvp/testing/contract-mock";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
 import { CelebrationsScreen } from "../src/host/celebrations";
+import { GiftDetailScreen } from "../src/host/gifts/gift-detail-screen";
+import { GiftsScreen } from "../src/host/gifts/gifts-screen";
 import { GuestDetailScreen } from "../src/host/guests/guest-detail-screen";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
@@ -32,10 +34,13 @@ const mock = createContractMock();
 const { client: real, celebration } = contractClient(mock);
 for (const name of ["Rosa Mamani", "Beto Quispe", "Carla Rojas"]) mock.addGuest({ name, phone: "+59170012345" });
 const network: { failure: Failure | null; /** The gateway answers while a service behind it does not. */ gateway: boolean; only: RegExp | null } = { failure: null, gateway: false, only: null };
+/** One gift of the host's own, with what the phone may not keep. */
+const GIFT_LIST = { items: [{ id: "g-olla", listId: "l", celebrationId: celebration.id, title: "Olla de barro", description: "La roja, no la negra", externalUrl: "https://tienda.example/olla", price: { amountMinor: 0, currency: "BOB" }, priceKnown: false, source: "EXTERNAL", status: "AVAILABLE", availability: "AVAILABLE", version: 1, createdAt: "2026-12-01T00:00:00Z", quantity: 1, unitsReserved: 0, unitsLeft: 1 }], partnerPriorityEnabled: true, orderVersion: 1, nextCursor: null, deliveryNotes: "Entregar en la calle Sucre", closed: false };
 const client: ApiClient = {
   request: (path, options) => {
     if (network.failure && !(network.gateway && path === "/health") && (!network.only || network.only.test(path))) return network.failure();
     if (path === "/health") return Promise.resolve({} as never);
+    if (/^\/gifts\/celebrations\/[^/]+\/items/.test(path) && (options?.method ?? "GET") === "GET") return Promise.resolve(GIFT_LIST as never);
     if (path === "/celebrations") return Promise.resolve({ items: [celebration] } as never);
     if (path.startsWith("/identity/auth/logout")) return Promise.resolve(undefined as never);
     return real.request(path, options);
@@ -238,6 +243,37 @@ describe("carril A · the app opens without internet with the last thing it saw"
     expect(name.value).toBe("Tía Rosa");
     expect(mock.state.log.filter((request) => request.method === "POST").length).toBe(before);
   });
+});
+
+describe("carril A + B · the gifts over the phone's copy", () => {
+  const list = <GiftsScreen celebrationId={celebration.id} onNavigate={nav} />;
+  const title = (): Promise<HTMLElement[]> => screen.findAllByText("Olla de barro", {}, { timeout: 5_000 });
+
+  it("the list shows the gift «Sin precio», never Bs 0, and does not offer the delivery notes it does not have", async () => {
+    await useOnce(list, async () => { await title(); expect((await screen.findByTestId("delivery-notes") as HTMLTextAreaElement).value).toBe("Entregar en la calle Sucre"); });
+    network.failure = down;
+    network.only = /^\/gifts/;
+    launch(list, { exp: LIVE });
+    await title();
+    await screen.findByTestId("connection-server", {}, { timeout: 5_000 });
+    expect(document.body.textContent).toContain("Sin precio");
+    expect(document.body.textContent).not.toMatch(/Bs\s?0/);
+    expect(screen.queryByTestId("delivery-notes")).toBeNull();
+    network.failure = null;
+    expect((await screen.findByTestId("delivery-notes", {}, { timeout: 12_000 }) as HTMLTextAreaElement).value).toBe("Entregar en la calle Sucre");
+  }, 25_000);
+
+  it("the form of a gift waits for the server: over the copy it would show the note and the link as empty", async () => {
+    await useOnce(list, title);
+    network.failure = down;
+    network.only = /^\/gifts/;
+    launch(<GiftDetailScreen celebrationId={celebration.id} giftId="g-olla" onNavigate={nav} />, { exp: LIVE });
+    expect(await screen.findByTestId("connection-needed-retry", {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.queryByTestId("gift-detail")).toBeNull();
+    network.failure = null;
+    expect(await screen.findByTestId("gift-detail", {}, { timeout: 12_000 })).toBeTruthy();
+    expect([...document.querySelectorAll("textarea, input")].map((field) => (field as HTMLInputElement).value)).toContain("La roja, no la negra");
+  }, 25_000);
 });
 
 describe("carril A · limits", () => {

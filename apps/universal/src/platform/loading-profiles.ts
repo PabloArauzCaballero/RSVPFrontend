@@ -35,9 +35,9 @@ export const HOST_LOADING = {
   preferences: { kind: "form", title: "guests.preferences.title", intro: "guests.preferences.intro" },
   push: { kind: "checklist", title: "guests.push.title", intro: "guests.push.intro", current: "preferences" },
   gifts: { kind: "gifts", title: "gifts.host.title", intro: "gifts.host.intro" },
-  giftCatalog: { kind: "gifts", title: "gifts.host.add.title", intro: "gifts.host.add.intro", current: "gifts" },
-  giftProviders: { kind: "gifts", title: "gifts.host.add.title", intro: "gifts.host.add.intro", current: "gifts" },
-  giftExternal: { kind: "form", title: "gifts.host.add.title", intro: "gifts.host.add.intro", current: "gifts" },
+  giftCatalog: { kind: "gallery", title: "gifts.host.free.catalog.title", current: "gifts" },
+  giftProviders: { kind: "gallery", title: "gifts.host.free.catalog.title", current: "gifts" },
+  giftExternal: { kind: "form", title: "gifts.host.free.own.title", current: "gifts" },
   giftInbox: { kind: "list", title: "gifts.host.title", intro: "gifts.host.inbox.intro" },
   organizations: { kind: "list", title: "org.title" },
   invitations: { kind: "list", title: "org.inbox.title", current: "organizations" },
@@ -115,11 +115,14 @@ for (const key of Object.keys(PORTAL_ROUTES) as PortalRoute[]) {
 const PRODUCT_SHEET: LoadingRoute = { area: "portal", current: "services", kind: "form", title: "portal.product.editTitle" };
 const GUEST_DETAIL: LoadingRoute = { area: "host", current: "guests", kind: "form", title: "guests.detail.title", intro: "guests.detail.intro" };
 
+const GIFT_DETAIL: LoadingRoute = { area: "host", current: "gifts", kind: "form", title: "gifts.host.free.item.title" };
+
 export function loadingProfile(pathname: string): LoadingRoute | undefined {
   const path = pathname.replace(/\/+$/, "");
   const exact = profiles.get(path);
   if (exact) return exact;
   if (/^\/invitados\/[^/]+$/.test(path)) return GUEST_DETAIL;
+  if (/^\/regalos\/[^/]+$/.test(path)) return GIFT_DETAIL;
   if (/^\/portal\/productos\/[^/]+$/.test(path)) return PRODUCT_SHEET;
   if (/^\/editor\/[^/]+$/.test(path)) return profiles.get(HOST_ROUTES.editor);
   if (/^\/evento\/proveedores\/[^/]+(\/cotizar)?$/.test(path)) return profiles.get(HOST_ROUTES.providers);

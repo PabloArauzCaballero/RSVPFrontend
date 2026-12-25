@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient, toApiError } from "@rsvp/api-client";
 import {
-  createBatchKeys, createBodyKeys, GIFT_UNAVAILABLE_REASONS, arrangeGifts, guestGiftState, guestVisible, isGiftUnavailable, replacementsFailure, replacementsPath, replacementsRetryable, swapEntry, swapFailureCode,
+  createBodyKeys, GIFT_UNAVAILABLE_REASONS, arrangeGifts, guestGiftState, guestVisible, isGiftUnavailable, replacementsFailure, replacementsPath, replacementsRetryable, swapEntry, swapFailureCode,
   unavailableReasonOf, useGiftReplacements, type GiftItem
 } from "../src/index.js";
 
@@ -79,10 +79,10 @@ describe("R7 · failures of the read and of the swap", () => {
     for (const kind of ["unavailable", "offline", "unknown"] as const) expect(replacementsRetryable(kind)).toBe(true);
   });
   it("swapFailureCode names only the 422 codes the panel explains", () => {
-    expect(swapFailureCode(failure(422, "DUPLICATE_GIFT_IDEA"))).toBe("DUPLICATE_GIFT_IDEA");
+    expect(swapFailureCode(failure(422, "GIFT_LISTING_NOT_ELIGIBLE"))).toBe("GIFT_LISTING_NOT_ELIGIBLE");
     expect(swapFailureCode(failure(422, "CATALOG_PRODUCT_UNAVAILABLE"))).toBe("CATALOG_PRODUCT_UNAVAILABLE");
     expect(swapFailureCode(failure(422, "SOMETHING_ELSE"))).toBeNull();
-    expect(swapFailureCode(failure(409, "DUPLICATE_GIFT_IDEA"))).toBeNull();
+    expect(swapFailureCode(failure(409, "GIFT_LISTING_NOT_ELIGIBLE"))).toBeNull();
     expect(swapFailureCode(new Error("boom"))).toBeNull();
   });
 });
@@ -170,12 +170,5 @@ describe("R7 · createBodyKeys (one Idempotency-Key per body)", () => {
     keys.reset(a);
     expect(keys(a)).not.toBe(first);
     expect(keys(b)).toBe("k2");
-  });
-  it("the default single-body keys are unchanged: another body replaces the key", () => {
-    let n = 0;
-    const keys = createBatchKeys(() => `k${++n}`);
-    const first = keys(a);
-    keys(b);
-    expect(keys(a)).not.toBe(first);
   });
 });

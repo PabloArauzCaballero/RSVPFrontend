@@ -69,6 +69,10 @@ const hoverLift = (variant: ButtonVariant, scheme: 'light' | 'dark'): ViewStyle 
 );
 
 /** Full width on a phone (a thumb target), content width from 640 px up, unless `block`. */
+/** A long label breaks into two lines before it leaves the screen (200 % of zoom, a large system font). */
+const SHRINKABLE = { maxWidth: '100%' } as const;
+const SHRINKABLE_LABEL = { flexShrink: 1 } as const;
+
 export function Button({ children, onPress, variant = 'primary', state = 'default', accessibilityLabel, testID, block = false, icon, buttonRef }: PropsWithChildren<{ /** The pressable itself, for a screen that has to put the focus back on it. */ buttonRef?: React.Ref<View> | undefined; icon?: string; onPress?: () => void; variant?: ButtonVariant; state?: State; accessibilityLabel?: string; testID?: string; block?: boolean }>) {
   const { palette, styles, strings, scheme } = useTheme();
   const { width } = useWindowDimensions();
@@ -95,10 +99,10 @@ export function Button({ children, onPress, variant = 'primary', state = 'defaul
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       testID={testID}
-      style={place}
+      style={[SHRINKABLE, place]}
     >
       <View style={[styles.button, variantStyle, disabled && styles.buttonDisabled, pressVisual(pressed && !disabled, reduced), hovered && !pressed && !disabled && !reduced && variant !== 'ghost' ? hoverLift(variant, scheme) : null]}>
-        {state === 'loading' ? <ActivityIndicator color={spinner} accessibilityLabel={strings.loading} /> : <><NavIcon name={icon ?? VARIANT_ICON[variant]} size={18} color={iconColor} /><Text style={[styles.buttonText, textStyle]}>{children}</Text></>}
+        {state === 'loading' ? <ActivityIndicator color={spinner} accessibilityLabel={strings.loading} /> : <><NavIcon name={icon ?? VARIANT_ICON[variant]} size={18} color={iconColor} /><Text style={[SHRINKABLE_LABEL, styles.buttonText, textStyle]}>{children}</Text></>}
       </View>
     </Pressable>
   );

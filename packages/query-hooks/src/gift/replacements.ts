@@ -7,8 +7,7 @@ import type { GiftItem } from "./types.js";
 /**
  * R7 (gift-list 1.19.0, 1.20.0 adds removeGiftItem; plan 5.10): the host's «3 reemplazos de la misma idea» of a gift its provider no longer offers.
  * `GET /celebrations/{celebrationId}/items/{giftItemId}/replacements` (listGiftReplacements) only READS. The contract has no replace operation: the swap
- * is the multiple add (`POST /items/batch`, addGiftItemsBatch) of the chosen listing, and an UNAVAILABLE gift does not occupy its idea, so the idea
- * is free to take the new product. The unavailable gift stays on the list, marked, until the provider offers it again or the host takes it off (`removeGiftItem`, 1.20.0; 409 while it has reservations).
+ * is the multiple add (`POST /items/batch`, addGiftItemsBatch) of the chosen listing, and an idea takes any number of products (D-11). The unavailable gift stays on the list, marked, until the provider offers it again or the host takes it off (`removeGiftItem`, 1.20.0; 409 while it has reservations).
  */
 export type GiftReplacements = GiftListComponents["schemas"]["GiftReplacements"];
 export type GiftReplacement = GiftListComponents["schemas"]["GiftReplacement"];
@@ -47,7 +46,7 @@ export function swapEntry(item: Pick<GiftItem, "quantity" | "groupGiftEnabled">,
 }
 
 /** The stable 422 codes of the swap that the panel explains in its own words; any other falls back to the generic message. */
-export const SWAP_CODES = ["CATALOG_PRODUCT_UNAVAILABLE", "GIFT_LISTING_NOT_ELIGIBLE", "GIFT_LISTING_NOT_PRODUCT", "DUPLICATE_GIFT_IDEA", "INVALID_QUANTITY", "INVALID_GIFT_IDEA"] as const;
+export const SWAP_CODES = ["CATALOG_PRODUCT_UNAVAILABLE", "GIFT_LISTING_NOT_ELIGIBLE", "GIFT_LISTING_NOT_PRODUCT", "INVALID_QUANTITY", "INVALID_GIFT_IDEA"] as const;
 export type SwapCode = (typeof SWAP_CODES)[number];
 export function swapFailureCode(error: unknown): SwapCode | null {
   if (!(error instanceof ApiError) || error.status !== 422) return null;

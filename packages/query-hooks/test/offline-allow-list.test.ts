@@ -67,6 +67,11 @@ describe("carril A · what the phone may keep", () => {
     expect(items.map((item) => item["priceKnown"])).toEqual([false, undefined]);
   });
 
+  it("a gift keeps the price of today that the list was showing", () => {
+    const { items } = offlineRule([...queryKeys.gift.list("c-1"), "host"])?.sanitize({ items: [{ ...GIFT, currentPrice: { amountMinor: 900, currency: "BOB", note: PHONE } }, { ...GIFT, currentPrice: null }] }) as { items: Record<string, unknown>[] };
+    expect(items.map((item) => item["currentPrice"])).toEqual([{ amountMinor: 900, currency: "BOB" }, undefined]);
+  });
+
   it("a phone in a field for codes is not copied", () => {
     const { items } = offlineRule(queryKeys.guest.list("c-1", { limit: 1, offset: 0 }))?.sanitize({ items: [{ ...GUEST, groupId: PHONE }], total: 1, limit: 1, offset: 0, freshness: FRESH }) as { items: { groupId: unknown }[] };
     expect(items[0]?.groupId).toBeNull();

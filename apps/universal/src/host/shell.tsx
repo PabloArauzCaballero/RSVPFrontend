@@ -7,6 +7,7 @@ import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
 import { useThemePreference } from "../platform/theme";
 import { ConnectionNotice } from "../offline/connection-notice";
+import { scrollTick } from "../platform/scroll-ticks";
 import { requestTabFocus, useScreenArrival, useScreenFocused } from "../platform/screen-arrival";
 
 /**
@@ -117,7 +118,8 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
   title: { color: palette.text, fontSize: 40, lineHeight: 44, fontWeight: "600", letterSpacing: -1.4, fontFamily: fontDisplay },
   tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
-  tab: { flex: 1, minHeight: TAB_HEIGHT },
+  /* Five tabs of 44 do not fit under 220 px (a phone at 200 % of zoom): there each one takes its fifth, 39 px at 195, instead of pushing Profile out. From 220 px on it changes nothing. */
+  tab: { flex: 1, minWidth: 0, minHeight: TAB_HEIGHT },
   /* Top-aligned (V41): a label on two lines grows downward, so every icon stays on one line across the bar. With one line it sits where it always did. */
   tabInner: { flexGrow: 1, alignItems: "center", justifyContent: "flex-start", gap: TAB_GAP, paddingTop: TAB_TOP, paddingHorizontal: 0 },
   tabDot: { width: 20, height: 2, borderRadius: 1, backgroundColor: "transparent" },
@@ -605,10 +607,10 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // when no bar is published, as from 768 px), so crossing the breakpoint keeps the same nodes and never remounts the content.
   const main = (
     <View style={s.scroll}>
-      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}{status ? <View testID="screen-status">{status}</View> : null}</View>{sectionTabBar}</View> : null}
+      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}{/* The band stays while the page scrolls, and so does what came of its button. */}{status ? <View testID="screen-status">{status}</View> : null}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         {/* iOS: the content insets follow the keyboard, so the focused field (a form at the end of a screen, «Pedir cotización») scrolls above it instead of under it. */}
-        <ScrollView role="main" tabIndex={0} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+        <ScrollView role="main" tabIndex={0} onScroll={scrollTick} scrollEventThrottle={64} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
           {wide ? null : <View style={[s.mHeader, back && s.mHeaderSub]}>{headRow}{sectionTabBar}</View>}
           <View style={wide ? undefined : s.mSheet}>{content}{stickyActions}</View>
         </ScrollView>

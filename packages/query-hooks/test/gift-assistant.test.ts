@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "@rsvp/api-client";
 import {
-  AFFORDABLE_UNITS_PER_GUESTS, assistantApi, balanceOf, bandOf, batchFailures, createBatchKeys, defaultVariant, ideaOverlapsBand, listingPriceOf, mayHaveBeenApplied, recommendationPath, suggestGroupGift, toBatchEntry
+  AFFORDABLE_UNITS_PER_GUESTS, assistantApi, balanceOf, bandOf, createBodyKeys, defaultVariant, mayHaveBeenApplied, recommendationPath
 } from "../src/index.js";
 
 interface Call { readonly method: string; readonly path: string; readonly headers: Headers; readonly body: unknown }
@@ -36,17 +36,6 @@ describe("R4 · the balance bar (§5.6)", () => {
     expect(balanceOf([{ unitMinor: 10_000, quantity: 10 }], 40).totalUnits).toBe(10);
     expect(balanceOf([], 0).needsAffordable).toBe(false);
   });
-  it("a range filter keeps the ideas whose prices reach it", () => {
-    expect(ideaOverlapsBand({ minMinor: 15_000, maxMinor: 90_000 }, "b1")).toBe(true);
-    expect(ideaOverlapsBand({ minMinor: 60_000, maxMinor: 90_000 }, "b1")).toBe(false);
-    expect(ideaOverlapsBand({ minMinor: 60_000, maxMinor: 90_000 }, "b4")).toBe(false);
-  });
-  it("the coordinated-gift switch is suggested only above Bs 1 000 for the whole quantity (§11)", () => {
-    expect(suggestGroupGift(100_000, 1)).toBe(false);
-    expect(suggestGroupGift(100_001, 1)).toBe(true);
-    expect(suggestGroupGift(40_000, 3)).toBe(true);
-    expect(suggestGroupGift(40_000, 2)).toBe(false);
-  });
 });
 
 describe("R4 · products and versions", () => {
@@ -54,14 +43,9 @@ describe("R4 · products and versions", () => {
     { id: "v-out", label: "Rojo", price: { amountMinor: 35_000, currency: "BOB" as const }, stock: "OUT_OF_STOCK" as const },
     { id: "v-ok", label: "Dorado", price: { amountMinor: 40_000, currency: "BOB" as const }, stock: "AVAILABLE" as const }
   ] };
-  it("preselects the first version in stock and counts the LISTING price, which is the one Gift stores, whatever version is chosen", () => {
+  it("preselects the first version in stock", () => {
     expect(defaultVariant(product)).toBe("v-ok");
     expect(defaultVariant({ variants: [] })).toBeNull();
-    expect(listingPriceOf(product)).toBe(30_000);
-  });
-  it("a batch entry carries the idea, the version, the quantity and the switch", () => {
-    expect(toBatchEntry({ ideaCode: "CAKE", listingId: L, variantId: "v-ok", quantity: 2, groupGift: true })).toEqual({ productListingId: L, giftIdeaCode: "CAKE", variantCode: "v-ok", quantity: 2, groupGiftEnabled: true });
-    expect(toBatchEntry({ ideaCode: "CAKE", listingId: L, variantId: null, quantity: 1, groupGift: false })).toEqual(entry);
   });
 });
 
@@ -72,24 +56,10 @@ describe("R4 · the recommendation URL has no parameter outside the closed list"
   });
 });
 
-describe("R4 · 422 of the batch: itemIndex and failures", () => {
-  const error = (problem: Record<string, unknown>) => new ApiError(422, "c", { title: "x", status: 422, ...problem });
-  it("the first failing entry and the catalog failures merge by index, ordered", () => {
-    const failures = batchFailures(error({ code: "CATALOG_PRODUCT_UNAVAILABLE", itemIndex: 2, productListingId: L, failures: [{ itemIndex: 0, code: "GIFT_LISTING_NOT_ELIGIBLE", productListingId: "p0" }, { itemIndex: 2, code: "CATALOG_PRODUCT_UNAVAILABLE", productListingId: L }] }));
-    expect(failures).toEqual([{ itemIndex: 0, code: "GIFT_LISTING_NOT_ELIGIBLE", productListingId: "p0" }, { itemIndex: 2, code: "CATALOG_PRODUCT_UNAVAILABLE", productListingId: L }]);
-  });
-  it("a 422 about the request itself, or another status, has no entry to point at", () => {
-    expect(batchFailures(error({ code: "INVALID_DELIVERY_NOTES" }))).toEqual([]);
-    expect(batchFailures(new ApiError(409, "c", { title: "x", status: 409, code: "X", itemIndex: 1 }))).toEqual([]);
-    expect(batchFailures(new Error("boom"))).toEqual([]);
-  });
-});
-
-
 describe("R4 · Idempotency-Key", () => {
   it("the same selection keeps its key and another selection gets a new one", () => {
     let n = 0;
-    const keyFor = createBatchKeys(() => `k${++n}`);
+    const keyFor = createBodyKeys(() => `k${++n}`);
     expect(keyFor({ items: [entry] })).toBe("k1");
     expect(keyFor({ items: [entry] })).toBe("k1");
     expect(keyFor({ items: [{ ...entry, quantity: 2 }] })).toBe("k2");
@@ -97,7 +67,7 @@ describe("R4 · Idempotency-Key", () => {
   });
   it("`reset` forgets the key: an identical body after a success is a new request", () => {
     let n = 0;
-    const keyFor = createBatchKeys(() => `k${++n}`);
+    const keyFor = createBodyKeys(() => `k${++n}`);
     expect(keyFor({ items: [entry] })).toBe("k1");
     keyFor.reset();
     expect(keyFor({ items: [entry] })).toBe("k2");
