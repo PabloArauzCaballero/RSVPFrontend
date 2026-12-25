@@ -1,11 +1,12 @@
 "use client";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { invalidation } from "../invalidation.js";
 import { queryKeys } from "../keys.js";
 import { answerNow, retryTransient } from "../policy.js";
 import { giftApi } from "./api.js";
-import { giftCatalogPath, type GiftCatalogPage, type GiftCatalogQuery, type GiftItemPatch } from "./free-gifts.js";
+import { GIFT_CATALOG_IDS_MAX, giftCatalogPath, type GiftCatalogPage, type GiftCatalogQuery, type GiftItemPatch } from "./free-gifts.js";
 import type { GiftItemList } from "./types.js";
 
 // A client module on purpose, like assistant-hooks.ts: seo-web's server components import this barrel.
@@ -31,6 +32,35 @@ export function useGiftCatalogProduct(client: ApiClient, listingId: string | nul
     queryKey: [...catalogKey(query), "one"] as const,
     queryFn: async ({ signal }) => (await client.request<GiftCatalogPage>(giftCatalogPath(query), { auth: false, signal })).items[0] ?? null,
     staleTime: 30_000, gcTime: 5 * 60_000, retry: retryTransient, enabled: Boolean(listingId)
+  });
+}
+
+/** What is known of the photo of a partner's product: its address, `null` (it has none here) or still `undefined` (being read). */
+export type GiftPhotos = ReadonlyMap<string, string | null>;
+
+/**
+ * AN-4 · the photos of the partner products of a list, `GIFT_CATALOG_IDS_MAX` per request instead of one request per product. The ids travel in
+ * their own order, so moving a gift asks nothing. A product that cannot be a gift now is not in the answer: it is `null`, like all of them when the
+ * read fails, and the row that shows it can still ask for its own.
+ */
+export function useGiftPhotos(client: ApiClient, listingIds: readonly (string | null | undefined)[], locale: string): GiftPhotos {
+  const wanted = [...new Set(listingIds.filter((id): id is string => Boolean(id)))].sort().join(",");
+  const groups = useMemo(() => {
+    const ids = wanted ? wanted.split(",") : [];
+    return Array.from({ length: Math.ceil(ids.length / GIFT_CATALOG_IDS_MAX) }, (_unused, index) => ids.slice(index * GIFT_CATALOG_IDS_MAX, (index + 1) * GIFT_CATALOG_IDS_MAX));
+  }, [wanted]);
+  return useQueries({
+    queries: groups.map((ids) => ({
+      queryKey: ["providers", "gift-photos", ids.join(","), locale] as const,
+      queryFn: async ({ signal }: { readonly signal: AbortSignal }): Promise<readonly (readonly [string, string | null])[]> => {
+        const page = await client.request<GiftCatalogPage>(giftCatalogPath({ ids, limit: GIFT_CATALOG_IDS_MAX, locale }), { auth: false, signal });
+        const found = new Map(page.items.map((product) => [product.listingId, product.photo?.thumb ?? null]));
+        return ids.map((id) => [id, found.get(id) ?? null] as const);
+      },
+      staleTime: 5 * 60_000, gcTime: 30 * 60_000, retry: false
+    })),
+    combine: useMemo(() => (results: readonly { readonly data?: readonly (readonly [string, string | null])[] | undefined; readonly isError: boolean }[]): GiftPhotos =>
+      new Map(results.flatMap((result, index) => result.data ?? (result.isError ? (groups[index] ?? []).map((id) => [id, null] as const) : []))), [groups])
   });
 }
 

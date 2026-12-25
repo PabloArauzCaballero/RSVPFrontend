@@ -79,9 +79,9 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     // One honest sentence instead of «Proveedores en Cochabamba» above providers that are not in Cochabamba.
     expect(screen.getByTestId("home-providers-where").textContent).toBe("Aún no hay proveedores en Cochabamba. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.");
     expect(calls.filter((call) => call.path === "/providers/categories").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
-    // The recommended providers follow the same scope: the whole country.
+    // The recommended providers end in the same scope, the whole country. They are asked with the categories (AN-13), so the city was asked once too.
     await screen.findByTestId("home-featured-row");
-    expect(calls.filter((call) => call.path === "/providers" && query(call).get("pageSize") === "12" && query(call).get("page") === "1").every((call) => query(call).get("city") === null)).toBe(true);
+    expect(calls.filter((call) => call.path === "/providers" && query(call).get("pageSize") === "12" && query(call).get("page") === "1").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
     fireEvent.click(screen.getByTestId("home-providers-see-all"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores?c=c-1&ciudad=bolivia");
     fireEvent.click(screen.getByTestId("home-providers-my-quotes"));

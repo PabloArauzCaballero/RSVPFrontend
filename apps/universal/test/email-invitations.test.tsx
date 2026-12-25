@@ -11,7 +11,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createApiClient, toApiError } from "@rsvp/api-client";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders, type AppRuntime } from "../src/platform/providers";
-import { contractClient, fakeClient, HttpFailure, renderApp, type Handler, guestRowName } from "./support";
+import { contractClient, fakeClient, HttpFailure, renderApp, type Handler, guestRowName, layOutRows, pickInvite } from "./support";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
 const navigate = vi.fn();
@@ -67,7 +67,7 @@ describe("Decision 14 · per-guest e-mail state in the list (text AND icon, last
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Recién Enviada");
     // The cooldown is the server's: it is learned from the first summary the host opens.
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(await screen.findByTestId("audience-all"));
     await screen.findByTestId("summary-count");
     fireEvent.click(screen.getByTestId("send-cancel"));
@@ -87,7 +87,7 @@ describe("Decision 14 · per-guest e-mail state in the list (text AND icon, last
     const ids = Object.fromEntries(mock.listGuests().map((guest) => [guest.name, guest.id]));
     expect(within(screen.getByTestId(`email-row-${ids["Sin Correo"]}`)).getByText("Sin correo")).toBeTruthy();
     expect(screen.queryByTestId(`email-send-${ids["Sin Correo"]}`)).toBeNull();
-    expect(screen.getByTestId(`email-send-${ids["Con Correo"]}`).getAttribute("aria-label")).toBe("Enviar invitación a Con Correo");
+    expect(screen.getByTestId(`email-send-${ids["Con Correo"]}`).getAttribute("aria-label")).toBe("Enviar correo con la invitación a Con Correo");
   });
 });
 
@@ -102,7 +102,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     expect(screen.getByTestId("audience-all")).toBeTruthy();
     expect(screen.getByTestId("audience-pending")).toBeTruthy();
     expect(screen.getByTestId("audience-one")).toBeTruthy();
@@ -134,7 +134,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez", status: "CONFIRMED" }); m.addGuest({ name: "Beto Ramos" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-pending"));
     expect((await screen.findByTestId("summary-count")).textContent).toBe("La recibirá 1 invitado");
     expect(previews(mock).at(-1)?.body).toEqual({ audience: "PENDING" });
@@ -145,7 +145,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Sin Correo", email: null, phone: "+59171234567" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Sin Correo");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     expect((await screen.findByTestId("summary-count")).textContent).toBe("Nadie la recibiría con esta selección.");
     expect(screen.getByTestId("summary-skip-noEmail").textContent).toBe("Sin correo: 1");
@@ -159,7 +159,7 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
     const ids = Object.fromEntries(mock.listGuests().map((guest) => [guest.name, guest.id]));
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-one"));
     expect(screen.queryByTestId("send-email-sheet")).toBeNull();
     expect(screen.getByTestId("selection-bar").textContent).toContain("Marca a quién le envías la invitación.");
@@ -193,17 +193,18 @@ describe("Decision 14 · summary before sending, then an explicit confirmation",
     const { client, id } = world((m) => { const guest = m.addGuest({ name: "Ana Pérez" }); m.state.email.status.set(guest.id, { status: "DELIVERED", lastSentAt: iso(30), sendCount: 1 }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     expect((await screen.findByTestId("summary-count")).textContent).toBe("Nadie la recibiría con esta selección.");
     expect(screen.getByTestId("summary-skip-alreadySentRecently").textContent).toBe("Ya la recibieron hace poco: 1");
   });
 
   it("500 guests: the summary lists 50 names and counts the rest", async () => {
+    layOutRows();
     const { client, id } = world((m) => { for (let n = 1; n <= 500; n += 1) m.addGuest({ name: `Invitado ${String(n).padStart(3, "0")}` }); m.state.email.perDayRemaining = 1000; m.state.email.perCelebrationRemaining = 1000; });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Invitado 001");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     expect((await screen.findByTestId("summary-count")).textContent).toBe("La recibirán 500 invitados");
     expect(within(screen.getByTestId("summary-recipients")).getAllByRole("listitem")).toHaveLength(50);
@@ -216,7 +217,7 @@ describe("Decision 14 · errors, retries and offline never lose the choice", () 
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     await screen.findByTestId("summary-count");
     mock.state.failNext.push({ status: 429, headers: { "content-type": "application/problem+json", "retry-after": "30" }, body: { title: "Too many", status: 429 } });
@@ -279,7 +280,7 @@ describe("Language and layout", () => {
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client, undefined, "en-US");
     await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     expect(screen.getByText("Who do you send the invitation to?")).toBeTruthy();
     fireEvent.click(screen.getByTestId("audience-all"));
     expect((await screen.findByTestId("summary-count")).textContent).toBe("1 guest will get it");
@@ -290,7 +291,7 @@ describe("Language and layout", () => {
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     const dialog = screen.getByRole("dialog"); // one dialog, the platform's own
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.getAttribute("aria-label")).toBe("¿A quién le envías la invitación?");
@@ -349,7 +350,7 @@ describe("Quota, unpublished invitation and unknown status", () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     await screen.findByTestId("summary-count");
     mock.state.email.perDayRemaining = 0; // the quota ran out between the summary and the confirmation
@@ -364,7 +365,7 @@ describe("Quota, unpublished invitation and unknown status", () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.state.email.published = false; });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
-    fireEvent.click(screen.getByTestId("send-email"));
+    await pickInvite("send-email");
     fireEvent.click(screen.getByTestId("audience-all"));
     await screen.findByTestId("summary-count");
     fireEvent.click(screen.getByTestId("send-confirm"));
@@ -476,6 +477,7 @@ describe("Correo APAGADO (503 DependencyUnavailable, o 404 de un backend anterio
     const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     await open("Ana Pérez");
+    fireEvent.click(await screen.findByTestId("invite"));
     expect(await screen.findByTestId("send-email")).toBeTruthy();
   });
 });

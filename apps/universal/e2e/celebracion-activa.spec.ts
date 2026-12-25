@@ -105,7 +105,7 @@ for (const scheme of ["light", "dark"] as const) {
       await axeClean(page);
       await shot(page, `5-regalos-de-B-barra-${suffix}`);
       // 5. Mi invitación desde la barra vuelve a preguntar, ahora con B (la activa) marcada y primera.
-      await bar(page, "Mi invitación").click();
+      await bar(page, "Invitación").click();
       await expect(page).toHaveURL(/\/editor\/general$/);
       await expect(ask).toBeVisible();
       await expect(ask.getByRole("radio").first()).toHaveAccessibleName(B_NAME);

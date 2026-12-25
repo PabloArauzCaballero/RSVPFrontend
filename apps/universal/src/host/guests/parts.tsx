@@ -170,7 +170,7 @@ export const GUEST_ROW_HEIGHT = 84;
 const NARROW = 480;
 
 /**
- * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer drops under the name so long names keep their width.
+ * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer goes under the name, before the contact, so long names keep their width.
  * `select` (a checkbox) and `footer` (the e-mail line with its own buttons) sit OUTSIDE the press target: a button inside a button is invalid on web and unreliable for screen readers.
  * The row has NO `accessibilityLabel`: its name is its own visible text (name, detail, answer), so it always contains what is on screen
  * (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`; W6-10) and voice control reaches it by the words shown. What a press
@@ -186,13 +186,14 @@ export function GuestRow({ name, detail, status, hint, onPress, extra, select, f
   const gap = narrow ? spacing[3] : spacing[4];
   const main = (
     <PressFeedback {...described.props} onPress={onPress} hoverTint>
-      <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: spacing[4], paddingBottom: footer ? spacing[1] : spacing[4], paddingHorizontal: inset }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: narrow && footer ? spacing[3] : spacing[4], paddingBottom: footer ? (narrow ? 0 : spacing[1]) : spacing[4], paddingHorizontal: inset }}>
         <Avatar name={name} size={avatar} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
-          {detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
+          {/* AN-1 · on a phone the answer shares the line of the contact, so three people fit under the search instead of two. */}
+          {narrow ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}><StatusBadge status={status} />{detail ? <Text style={[styles.muted, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>{detail}</Text> : null}</View>
+            : detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
           {extra}
-          {narrow ? <View style={{ alignSelf: "flex-start", paddingTop: spacing[1] }}><StatusBadge status={status} /></View> : null}
         </View>
         {narrow ? null : <StatusBadge status={status} />}
       </View>

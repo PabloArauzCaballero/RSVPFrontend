@@ -7,7 +7,7 @@ export const hostCelebrationEsBO = {
     /** Lo que dice el lector de pantalla del botón del encabezado; empieza con el nombre visible (WCAG 2.5.3). */
     label: "{{name}}, celebración que estás viendo. Cambiar de celebración",
     title: "¿Qué celebración quieres ver?",
-    intro: "Lo que cambies aquí cambia toda la app: Inicio, Invitados, Regalos y Mi invitación.",
+    intro: "Lo que cambies aquí cambia toda la app: Inicio, Invitados, Regalos e Invitación.",
     current: "La que estás viendo",
     all: "Ver todas mis celebraciones",
     close: "Cerrar"

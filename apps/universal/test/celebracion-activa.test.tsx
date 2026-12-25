@@ -386,7 +386,7 @@ describe("Mi invitación y Regalos preguntan PRIMERO de qué celebración (Pablo
     const walk = (dir: string): void => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (name.endsWith(".tsx") && !name.startsWith("_")) files.push(path); } };
     walk(root);
     const choosing = files.filter((file) => readFileSync(file, "utf8").includes('arrival: "choose"')).map((file) => relative(root, file).split("\\").join("/")).sort();
-    expect(choosing).toEqual(["bandeja/regalos.tsx", "diseno.tsx", "editor/[section].tsx", "editor/galeria.tsx", "editor/traducciones.tsx", "preview.tsx", "regalos/catalogo.tsx", "regalos/externo.tsx", "regalos/index.tsx", "regalos/proveedores.tsx", "templates.tsx"]);
+    expect(choosing).toEqual(["bandeja/regalos.tsx", "diseno.tsx", "editor/[section].tsx", "editor/galeria.tsx", "editor/traducciones.tsx", "preview.tsx", "publicar.tsx", "regalos/catalogo.tsx", "regalos/externo.tsx", "regalos/index.tsx", "regalos/proveedores.tsx", "templates.tsx"]);
   });
 });
 

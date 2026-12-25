@@ -25,7 +25,7 @@ export const HOST_LOADING = {
   summary: { kind: "summary", title: "guests.summary.title", intro: "guests.summary.intro" },
   providers: { kind: "list", title: "host.providers.list.title", intro: "host.providers.list.intro" },
   providerQuotes: { kind: "list", title: "host.providers.quotes.title", intro: "host.providers.quotes.intro" },
-  guests: { kind: "people", title: "guests.list.title", intro: "guests.list.intro" },
+  guests: { kind: "people", title: "guests.list.title" },
   guestNew: { kind: "form", title: "guests.form.title", intro: "guests.form.intro", current: "guests" },
   guestImport: { kind: "form", title: "guests.import.title", intro: "guests.import.intro", current: "guests" },
   guestGroups: { kind: "list", title: "guests.groups.title", intro: "guests.groups.intro", current: "guests" },

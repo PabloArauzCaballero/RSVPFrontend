@@ -17,7 +17,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     action: "Send by email", actionMore: "Send the invitation by email", chooseTitle: "Who do you send the invitation to?", chooseIntro: "It reaches them by email with your invitation's design and their personal link. You will see a summary before anything is sent.",
     all: "To everyone", allHint: "To every guest who has an email.", pending: "To those who have not replied", pendingHint: "Only to guests who have not answered yet.", oneByOne: "One by one", oneByOneHint: "Pick in your list who gets it.", close: "Close",
     select: { start: "Pick who to send to", row: "Pick {{name}}", rowHint: "Picks or unpicks this guest for sending", rowNoEmailHint: "Has no email, so they can't be picked for sending", noEmail: "{{name}} has no email", count_one: "{{count}} picked", count_other: "{{count}} picked", none: "Pick who gets the invitation.", review: "Review and send", cancel: "Cancel selection", region: "Selection to send by email" },
-    row: { send: "Send", resend: "Resend", retry: "Try again", sendTo: "Send the invitation to {{name}}", resendTo: "Resend the invitation to {{name}}", retryTo: "Try sending to {{name}} again", noEmail: "No email", unknown: "Sending status not available right now.", lastSent: "Last sent: {{date}}", sentTimes_one: "{{count}} send", sentTimes_other: "{{count}} sends" },
+    row: { send: "Send email", resend: "Resend", retry: "Try again", sendTo: "Send email with the invitation to {{name}}", resendTo: "Resend the invitation to {{name}}", retryTo: "Try sending to {{name}} again", noEmail: "No email", unknown: "Sending status not available right now.", lastSent: "Last sent: {{date}}", sentTimes_one: "{{count}} send", sentTimes_other: "{{count}} sends" },
     why: { wait: "You can resend in {{time}}.", BOUNCED: "Their email bounced and will not be used again from here. Give them their personal link another way, for example WhatsApp.", UNSUBSCRIBED: "They unsubscribed: they will not get more emails.", QUEUED: "Already queued.", noEmail: "Add their email to send them the invitation." },
     wait: { s: "{{count}} s", min: "{{count}} min", h: "{{count}} h" },
     status: { NONE: "Not sent", QUEUED: "Queued", SENT: "Sent", DELIVERED: "Delivered", BOUNCED: "Bounced", FAILED: "Failed", UNSUBSCRIBED: "Unsubscribed", label: "Email: {{status}}" },
@@ -40,7 +40,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     stale: "We are still adding up the latest changes ({{seconds}} s ago). The numbers catch up on their own; there is nothing you need to do.", refresh: "Refresh"
   },
   summary: {
-    myCelebrations: "My celebrations", createAnother: "Create another celebration",
+    shareLink: "Share link", myCelebrations: "My celebrations", createAnother: "Create another celebration",
     title: "Your celebration", intro: "Invite today. Know tomorrow who is coming.",
     progressTitle: "How you are doing",
     confirmed: "Confirmed", pending: "Not answered", declined: "Not attending", companions: "Companions", total: "Guests",
@@ -68,10 +68,15 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     openRequests_one: "{{count}} companion request to review", openRequests_other: "{{count}} companion requests to review"
   },
   list: {
-    title: "Who is coming", intro: "Your guest list, with each reply next to the name.", totalGuests_one: "{{count}} guest", totalGuests_other: "{{count}} guests", search: "Search by name or email", filterLabel: "Filter by reply", all: "All",
-    emptyTitle: "Here you will see who is coming", empty: "Add the first people and send them their link. Their replies show up here.", appearing: "Appearing…", emptyFilteredTitle: "No matches", emptyFiltered: "We could not find anyone with that search. Try another name or email.",
+    title: "Who is coming", tally: { ALL_one: "guest", ALL_other: "guests", CONFIRMED_one: "coming", CONFIRMED_other: "coming", PENDING_one: "no reply yet", PENDING_other: "no reply yet", DECLINED_one: "not coming", DECLINED_other: "not coming" },
+    searchShort: "Name or email", groupShort: "Group", found_one: "{{count}} person of {{total}}", found_other: "{{count}} people of {{total}}", foundInGroup_one: "{{count}} person in {{group}}", foundInGroup_other: "{{count}} people in {{group}}", clear: "Show everyone", search: "Search by name or email", filterLabel: "Filter by reply", all: "All",
+    emptyTitle: "Here you will see who is coming", empty: "Add the first people and send them their link. Their replies show up here.", appearing: "Appearing…", emptyFilteredTitle: "No matches", emptyFiltered: "We could not find anyone with that search. Try another name or email.", emptyGroup: "There is nobody in {{group}} yet.", emptyGroupReply: "Nobody in {{group}} has given that reply yet.",
     add: "Add guest", import: "Paste a list", groups: "Groups", page: "Showing {{from}}–{{to}} of {{total}}", prev: "Previous", next: "Next",
     companions: "Companions allowed: {{count}}", openHint: "Opens this guest's details and answer", retry: "Try again", settings: "Guest settings", groupFilter: "Filter by group", allGroups: "All groups"
+  },
+  invite: {
+    action: "Invite", title: "How do you want to invite?", queueHint: "One chat per person, with their personal link.", remindHint: "One chat per person, for those who have not replied yet.", emailHint: "With your invitation's design. You choose who gets it.",
+    general: "Send the link to a group", generalHint: "One link for a whole WhatsApp group. It carries nobody's name.", generalDraft: "Publish your invitation first. We will take you there.", messagesHint: "Change what your WhatsApp messages say."
   },
   form: {
     title: "Add guest", intro: "An email or a phone number is enough.", name: "Name", email: "Email", emailHelp: "Optional if you enter a phone. With an email you can send them the invitation from your list.", companions: "Companions allowed", companionsHelp: "How many more people they can bring without asking for approval.",

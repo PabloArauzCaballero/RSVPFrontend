@@ -158,8 +158,8 @@ export const useLocalePreference = (): { readonly locale: AppLocale; readonly se
   return { locale, setLocale, options: supportedLocales };
 };
 
-/** `t` with the same signature everywhere (screens, theme engine). */
+/** `t` with the same signature everywhere (screens, theme engine). The same function until the language changes, so a memoized row can take it. */
 export function useT(): Translate {
   const { t } = useTranslation();
-  return (key, values) => t(key, values ?? {});
+  return useCallback((key, values) => t(key, values ?? {}), [t]);
 }

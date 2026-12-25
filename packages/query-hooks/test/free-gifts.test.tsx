@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "@rsvp/api-client";
 import {
   arrangeGifts, effectivePrice, giftCatalogPath, isGiftVersionConflict, moveGift, moveShownGift, publicGiftPhotoUrl, quantityFloor, quickAddEntry, removalNeedsConfirmation, reservedUnits,
-  useAddGift, useGiftCatalog, useGiftList, useOrderGifts, useRemoveGiftItem, useUpdateGiftItem, type GiftItem
+  useAddGift, useGiftCatalog, useGiftList, useGiftPhotos, useOrderGifts, useRemoveGiftItem, useUpdateGiftItem, type GiftItem
 } from "../src/index.js";
 
 const bob = (amountMinor: number) => ({ amountMinor, currency: "BOB" });
@@ -159,5 +159,42 @@ describe("D-11 · edit, remove and order", () => {
     conflict = true;
     await act(async () => { await expect(view.result.current.order.mutateAsync({ itemIds: ["a", "b"], orderVersion: 8 })).rejects.toMatchObject({ status: 409 }); });
     await waitFor(() => expect(ids()).toEqual(["b", "a"]));
+  });
+});
+
+describe("AN-4 · the photos of a list are read together", () => {
+  const id = (n: number) => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
+  const answer = ({ path }: Seen) => {
+    const ids = new URL(path, "http://x").searchParams.get("ids")?.split(",") ?? [];
+    return { body: { items: ids.filter((entry) => entry !== id(3)).map((entry) => ({ listingId: entry, photo: { thumb: `https://img.test/${entry}`, card: "https://img.test/card", altText: null } })), total: ids.length, nextCursor: null } };
+  };
+
+  it("asks 48 products per request, not one request per product, and nothing for the host's own gifts", async () => {
+    const h = harness(answer);
+    const wanted = [null, undefined, ...Array.from({ length: 60 }, (_unused, n) => id(n)), id(1)];
+    const view = renderHook(({ ids }) => useGiftPhotos(h.client, ids, "es-BO"), { wrapper: h.wrapper, initialProps: { ids: wanted } });
+    await waitFor(() => expect(view.result.current.size).toBe(60));
+    expect(h.calls).toHaveLength(2);
+    expect(h.calls.every((call) => new URL(call.path, "http://x").searchParams.get("ids")!.split(",").length <= 48)).toBe(true);
+    expect(view.result.current.get(id(59))).toBe(`https://img.test/${id(59)}`);
+    // A product the catalog no longer offers: known to have no photo here, so its row can ask for its own sheet.
+    expect(view.result.current.get(id(3))).toBeNull();
+    // Moving a gift changes the order of the list, not what has to be read.
+    view.rerender({ ids: [...wanted].reverse() });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(h.calls).toHaveLength(2);
+  });
+
+  it("does not stay waiting when the server refuses: every product is known to have no photo here", async () => {
+    const h = harness(() => ({ status: 422, body: { status: 422, code: "INVALID_QUERY" } }));
+    const view = renderHook(() => useGiftPhotos(h.client, [id(1), id(2)], "es-BO"), { wrapper: h.wrapper });
+    await waitFor(() => expect([...view.result.current.values()]).toEqual([null, null]));
+  });
+
+  it("asks nothing for an empty list", () => {
+    const h = harness(answer);
+    const view = renderHook(() => useGiftPhotos(h.client, [null], "es-BO"), { wrapper: h.wrapper });
+    expect(view.result.current.size).toBe(0);
+    expect(h.calls).toHaveLength(0);
   });
 });

@@ -144,6 +144,7 @@ async function run(mode) {
     scene("AN-7", "cola", `/invitados${c}`, async ({ page, tap, look, chats, taps }) => {
       const back = () => page.evaluate(() => { for (const state of ["hidden", "visible"]) { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state }); document.dispatchEvent(new Event("visibilitychange")); } });
       const next = async (count) => { for (let waited = 0; chats.length < count && waited < 200; waited += 1) await page.waitForTimeout(25); assert.equal(chats.length, count); await back(); for (const tab of page.context().pages().slice(1)) await tab.close(); };
+      await tap("invite");
       await tap("whatsapp-queue-invite");
       await page.getByTestId("whatsapp-queue-picker-confirmed").waitFor();
       await tap("whatsapp-queue-picker-open");
