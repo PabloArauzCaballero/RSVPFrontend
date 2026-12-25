@@ -212,9 +212,9 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
       {step && step.kind !== "addGuests" && step.kind !== "done" ? <NextCard step={step} t={t} /> : null}
       {step?.kind === "addGuests" ? null : (
         <>
-          <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
-          {/* AN-9 · once published, the link is one tap away; before, it opened for nobody. */}
+          {/* AN-9 · once published, the link is one tap away; before, it opened for nobody. Above the celebration's card, so it opens whole on a 360×780 phone. */}
           {celebration.status === "PUBLISHED" ? <ShareLink celebration={celebration} /> : null}
+          <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
           {data.total > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing[3] : spacing[4] }}>
               <StatTile testID="count-confirmed" label={t("guests.summary.confirmed")} value={data.confirmed} total={data.total} swatch={chips[scheme].yes.dot} />
