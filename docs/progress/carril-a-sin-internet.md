@@ -226,6 +226,38 @@ El arreglo está primero en `a52dcbd4`, directamente sobre `40455cf7` y sin B; d
 
 En `a52dcbd4` la corrida completa dio un fallo, en `gift-assistant.test.tsx`: tocaba «Reintentar» con el botón todavía ocupado. Ahora espera a que se libere; ese archivo se repitió solo, 58 de 58.
 
+## Séptima vuelta: hallazgo de la integradora en iOS sobre `a52dcbd4` y `c59f1231`
+
+**Qué fallaba:** con `/health` en 200 y las lecturas cortadas, la app decía «Ya hay conexión. Revisa cómo quedó» con el valor viejo delante.
+
+**Causa:** `invalidateQueries` se resuelve aunque las lecturas fallen, y `settle()` lo tomaba como relectura hecha.
+
+**Corrección (`connection.ts`):** la escritura sigue en duda hasta que terminan bien las lecturas en pantalla, pedidas después de ella. Mientras tanto se reintentan cada 4 a 30 s, solo con la app delante.
+
+- **Siempre cuentan** las lecturas que el teléfono guarda (celebración, invitados, regalos y sus ajustes).
+- **También cuentan** las que muestran ese cambio y no se guardan. Las declara la mutación con `shownBy`: avisos, publicar, despublicar, archivar.
+- **Las demás** no la retienen si el servidor les contesta, aunque sea un 503. Si no contesta nadie, sí.
+- Una primera carga que ya iba en camino puede traer el valor de antes: se pide otra vez.
+- Lo que la app escribe sola en la caché (deshacer un interruptor) no cuenta como lectura.
+
+| | `9d1449e4` (sin B, sobre `a52dcbd4`) | `e00ec3f4` (con la integración) |
+|---|---|---|
+| App | 2228 pasan, 1 omitida (ya lo estaba) | 2295 pasan, 1 omitida (ya lo estaba) |
+| `query-hooks` | 512 | 521 |
+| `seo-web` | no se corrió | 497 |
+| `guardar-sin-red.spec.ts` | 26 de 26 | 32 de 32 |
+| Tipos de la app y de `query-hooks` | 0 · 0 | 0 · 0 |
+| eslint | 0 en los archivos tocados | 0 en todo el repo |
+| Exportación iOS y web · gitleaks | no se corrió | 0 · 0 · 0 |
+
+**Pruebas nuevas:** 9 en `offline-connection.test.ts`, 6 en `lost-answer.test.tsx` (una por pantalla) y el caso del simulador en Chromium, en 3 ventanas. Con el código anterior fallan 8 de las 9 y las 6; la novena comprueba que un 503 opcional no la retiene, y eso ya era así.
+
+**No repetido:** el simulador de iOS (aquí no hay macOS) ni un intermediario delante de Celebration real.
+
+| En duda, 390 | Releída, 390 | En duda, 360 en-US |
+|---|---|---|
+| ![](carril-a-sin-internet/respuesta-perdida-en-duda-390-claro-es.jpg) | ![](carril-a-sin-internet/respuesta-perdida-releida-390-claro-es.jpg) | ![](carril-a-sin-internet/respuesta-perdida-en-duda-360-oscuro-en.jpg) |
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.
