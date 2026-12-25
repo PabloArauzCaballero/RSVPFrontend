@@ -54,8 +54,15 @@ export interface GuestFind { readonly search?: string | undefined; readonly stat
 
 /** Fewer digits than these are looked for only in the name: «12» is a table, not a phone. */
 const PHONE_DIGITS = 4;
-/** What was typed as a phone number, with or without the country code, spaces or dashes; «» when it is not one. */
-const typedNumber = (search: string): string => { const digits = digitsOf(search); return digits.length >= PHONE_DIGITS && /^[+\d\s().-]+$/.test(search) ? digits : ""; };
+/**
+ * What was typed or pasted as a phone number, with or without the country code; «» when it is not one. A number copied from another app can carry
+ * marks nobody sees (`Cf`, the direction of the text) and other dashes (`Pd`), and «00» is the «+» of a landline.
+ */
+const typedNumber = (search: string): string => {
+  const shown = search.replace(/\p{Cf}/gu, "").trim();
+  const digits = digitsOf(shown).replace(/^00/, "");
+  return digits.length >= PHONE_DIGITS && /^[+\d\s().\p{Pd}]+$/u.test(shown) ? digits : "";
+};
 
 /**
  * The people that fit, in the same order. Every word has to be somewhere in the name or the e-mail, in any order: «qui mar» finds Marta Quispe.
