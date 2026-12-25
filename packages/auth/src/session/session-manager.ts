@@ -77,10 +77,14 @@ export class SessionManager {
       this.state = { status: "loading", session: null };
       for (const listener of this.listeners) listener(this.state);
     }
+    // What this start-up finds out is about the session it found: once someone signs in or out meanwhile, it has nothing to say.
+    const { epoch } = this;
     const session = await this.get();
+    if (epoch !== this.epoch) return this.state;
     if (!session && this.identity.transport === "cookie") {
       // Web reload: memory is empty but the httpOnly cookie may still hold a live refresh token.
       try { await this.refresh(); } catch (error) {
+        if (epoch !== this.epoch) return this.state;
         if (error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) this.publish(null);
         else {
           // No proof the cookie expired: keep the route guarded and offer recovery instead of signing out.
@@ -96,7 +100,7 @@ export class SessionManager {
     if (!isExpired(session.accessToken)) return this.state;
     try { await this.refresh(); } catch (error) {
       // A rejected refresh token ends the session; a network failure keeps it so the next request can retry.
-      if (error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) await this.end();
+      if (epoch === this.epoch && error instanceof ApiError && error.status === STATUS_UNAUTHORIZED) await this.end();
     }
     return this.state;
   }

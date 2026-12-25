@@ -4,14 +4,14 @@ import { SessionManager, createMemorySessionStore, sessionFromTokens, type Ident
 import { tokens } from "./helpers.js";
 
 /** An Identity whose renewal the test answers when it wants. */
-function world(exp = 1) {
+function world(exp = 1, transport: "body" | "cookie" = "body") {
   let answer!: (tokens: TokenPair) => void;
   let refuse!: (error: unknown) => void;
   const identity = {
-    transport: "body", login: vi.fn(), register: vi.fn(), verifyLoginDeviceCode: vi.fn(), logout: vi.fn(async () => undefined),
+    transport, login: vi.fn(), register: vi.fn(), verifyLoginDeviceCode: vi.fn(), logout: vi.fn(async () => undefined),
     refresh: vi.fn(() => new Promise<TokenPair>((resolve, reject) => { answer = resolve; refuse = reject; }))
   } as unknown as IdentityApi;
-  const store = createMemorySessionStore(sessionFromTokens(tokens({ exp })));
+  const store = createMemorySessionStore(transport === "cookie" ? undefined : sessionFromTokens(tokens({ exp })));
   const manager = new SessionManager(store, identity);
   return { manager, store, identity, answer: (pair: TokenPair) => answer(pair), refuse: (error: unknown) => refuse(error) };
 }
@@ -49,6 +49,16 @@ describe("carril A · the stored session opens the app without waiting for its r
     await restored;
     expect(manager.getState().status).toBe("anonymous");
     expect(await store.getSession()).toBeNull();
+  });
+
+  it.each(["body", "cookie"] as const)("a start-up refused with 401 does not take out who signed in meanwhile (%s)", async (transport) => {
+    const { manager, store, identity, refuse } = world(1, transport);
+    const restored = manager.restore();
+    await vi.waitFor(() => expect(identity.refresh).toHaveBeenCalled());
+    await manager.establish(sessionFromTokens(tokens({ exp: Math.floor(Date.now() / 1000) + 900, sub: "u-new" })));
+    refuse(toApiError(401, "c"));
+    expect((await restored).session?.userId).toBe("u-new");
+    expect((await store.getSession())?.userId).toBe("u-new");
   });
 
   it.each([["signing in as someone else", "u-new"], ["signing out", undefined]])("%s during a slow keychain write has the last word", async (_how, user) => {

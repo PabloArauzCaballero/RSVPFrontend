@@ -92,6 +92,25 @@ La suite completa se repitió sobre `5bfbbad1`, el commit del código. Las dos p
 
 **Límite:** con el gateway vivo y un servicio caído, volver a preguntar puede tardar hasta 30 s.
 
+## Tercera vuelta: NO LISTO de la revisora X sobre `034241de`
+
+| Hallazgo | Causa | Corrección |
+|---|---|---|
+| 1. Un fallo pasajero del llavero borra las copias buenas | «No se pudo leer» se trataba igual que «no hay copia» | `OfflineKeeper.load` distingue los tres casos. Tras un fallo no escribe encima y vuelve a leer a los 2, 5, 15 y luego cada 60 s. Lo borrado mientras tanto (invitado, celebración, acceso) no vuelve con el archivo |
+| 2. Del grupo solo quedaba un código | Los grupos no estaban en la lista permitida | Se guardan nombre y número de miembros de cada grupo, con el mismo filtro de texto. Elegir un grupo sin red sigue pidiendo conexión (AN-2, C2) |
+| 3. Una renovación lenta dejaba guardada la cuenta anterior | Las escrituras del llavero podían terminar en otro orden | Terminan en el orden en que se piden |
+| Aviso: A y B juntos muestran «Bs 0» | `giftOf` no copiaba `priceKnown` | Ya lo copia cuando es `false`. **No probado junto a #323** |
+
+**También corregido:** un 401 de la comprobación inicial sacaba a quien acababa de entrar mientras tanto (en la web y en la app). La carrera ya existía; la destapó una prueba de la suite completa.
+
+```
+eslint, tsc (universal, query-hooks, auth, seo-web)   0
+@rsvp/universal 1181 + 1032 pasan, 1 omitida · @rsvp/query-hooks 473 · @rsvp/auth 144 (3 omitidas)
+expo export --platform web / ios                      0 / 0 (web: 0 archivos con la clave o el cifrado; antes del último ajuste de `auth`)
+```
+
+Contra el código anterior fallan las pruebas nuevas del llavero (2), de la cuenta nueva durante una escritura lenta (1) y del 401 tardío (2).
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.
