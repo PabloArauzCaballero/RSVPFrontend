@@ -4,9 +4,9 @@ import type { AppLocale, Translate } from "@rsvp/i18n";
 const PLAIN = /^(\d+)(?:[.,](\d{1,2}))?$/;
 /** «1.500», «1.500,50», «1,500.50»: groups of three after the first, always with the same mark, and the other mark for the decimals. */
 const GROUPED = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/;
-/** How people write each currency before an amount, besides its code. «$» alone is never bolivianos. */
+/** How people write each currency before an amount, besides its code («$us» is the usual way in Bolivia). «$» alone is never bolivianos. */
 const SYMBOLS: Readonly<Record<string, readonly string[]>> = {
-  BOB: ["BS"], USD: ["US$", "$"], EUR: ["€"], ARS: ["$"], BRL: ["R$"], CLP: ["$"], PEN: ["S/"], PYG: ["₲", "GS"], MXN: ["$"]
+  BOB: ["BS"], USD: ["US$", "$US", "$"], EUR: ["€"], ARS: ["$"], BRL: ["R$"], CLP: ["$"], PEN: ["S/"], PYG: ["₲", "GS"], MXN: ["MX$", "$"]
 };
 const MARK = /^([a-z$€₲/]+)\.?\s*(?=\d)/i;
 const marksOf = (currency: string): readonly string[] => [currency, ...(SYMBOLS[currency] ?? [])];
