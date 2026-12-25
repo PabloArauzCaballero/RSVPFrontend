@@ -90,10 +90,10 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
 
   it("50 personas: dos toques, un solo envío, y nada se guarda antes de revisar", async () => {
     const mock = await open(Array.from({ length: 50 }, (_, n) => `Persona ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n % 26]}${n < 26 ? "" : "bis"} 7123${String(1000 + n)}`).join("\n"));
-    expect((await screen.findByTestId("paste-counts")).textContent).toBe("50 listas para guardar");
+    expect((await screen.findByTestId("paste-counts")).textContent).toBe("50 personas por guardar");
     expect(within(screen.getByTestId("paste-ready")).getByText("+591 71231000")).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
-    fireEvent.click(screen.getByTestId("save-list"));
+    fireEvent.click(await screen.findByTestId("save-list"));
     expect((await screen.findByTestId("paste-saved")).textContent).toContain("50 invitados más en tu lista");
     expect(posts(mock)).toHaveLength(1);
     expect(mock.listGuests()).toHaveLength(50);
@@ -104,14 +104,14 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
 
   it("una línea incompleta se corrige ahí mismo, al salir del campo", async () => {
     const mock = await open("Marta Quispe\nLuis 71234567");
-    expect((await screen.findByTestId("paste-counts")).textContent).toBe("1 lista para guardar · 1 por corregir");
+    expect((await screen.findByTestId("paste-counts")).textContent).toBe("1 persona por guardar · 1 por corregir");
     const line = screen.getByTestId("fix-1");
     expect(screen.getByText(es("guests.paste.problems.contact"))).toBeTruthy();
     fireEvent.change(line, { target: { value: "Marta Quispe 72345678" } });
     expect(screen.getByTestId("paste-counts").textContent).toContain("1 por corregir");
     fireEvent.blur(line);
-    expect(screen.getByTestId("paste-counts").textContent).toBe("2 listas para guardar");
-    fireEvent.click(screen.getByTestId("save-list"));
+    expect(screen.getByTestId("paste-counts").textContent).toBe("2 personas por guardar");
+    fireEvent.click(await screen.findByTestId("save-list"));
     await screen.findByTestId("paste-saved");
     expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Marta Quispe", "Luis"]);
   });
@@ -129,7 +129,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     expect((await screen.findByText("Ya está en tu lista como Anita."))).toBeTruthy();
     expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByTestId("keep-1"));
-    fireEvent.click(screen.getByTestId("save-list"));
+    fireEvent.click(await screen.findByTestId("save-list"));
     await screen.findByTestId("paste-saved");
     expect(mock.listGuests()).toHaveLength(2);
   });
@@ -150,10 +150,10 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     const mock = await open("Ana 71234567\nBeto 72345678");
     await screen.findByTestId("paste-counts");
     mock.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } });
-    fireEvent.click(screen.getByTestId("save-list"));
+    fireEvent.click(await screen.findByTestId("save-list"));
     expect(await screen.findByText(es("guests.errors.unavailable"))).toBeTruthy();
     mock.addGuest({ name: "Ana", phone: "+59171234567" }); // the server had saved her before the answer was lost
-    fireEvent.click(screen.getByTestId("save-list"));
+    fireEvent.click(await screen.findByTestId("save-list"));
     await screen.findByTestId("paste-saved");
     expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Ana", "Beto"]);
   });

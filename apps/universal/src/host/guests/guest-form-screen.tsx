@@ -139,9 +139,9 @@ function FirstGuest({ celebrationId, published, guest, onNavigate, onAnother }: 
           <ActionButton icon="plus" variant="secondary" label={t("guests.form.firstAnother")} onPress={onAnother} testID="first-guest-another" />
         </CenteredActions>
       </Celebrate></Enter>
-      <SuccessNote message={t("guests.form.saved", { name: guest.name })} />
-      {problem ? <Notice kind="error"><Text accessibilityRole="alert" style={styles.body} testID="first-guest-problem">{problemText(problem)}</Text></Notice> : null}
       <View style={{ alignSelf: "center" }}><TextAction label={t("guests.form.firstAction")} onPress={go(HOST_ROUTES.guests)} testID="first-guest-list" /></View>
+      {problem ? <Notice kind="error"><Text accessibilityRole="alert" style={styles.body} testID="first-guest-problem">{problemText(problem)}</Text></Notice> : null}
+      <SuccessNote message={t("guests.form.saved", { name: guest.name })} />
       {chat ? <GuestWhatsappPicker celebrationId={celebrationId} guest={{ guestId: guest.id, name: guest.name, locale: guest.locale }} messageCase="HOST_INVITATION" visible onClose={() => setChat(false)} onProblem={setProblem} /> : null}
     </View>
   );

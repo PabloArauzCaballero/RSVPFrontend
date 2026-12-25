@@ -32,8 +32,8 @@ const NUMBER = /(?:\+ ?)?(?:\(\+?\d{1,4}\)|\d)(?:(?:[\d .\-/]|\(\d{1,4}\))*\d)?/
 const MIN_PHONE_DIGITS = 6;
 const EDGES = /^[\s,;:|/<>"'\-–—]+|[\s,;:|/<>"'\-–—]+$/gu;
 /** Where a number or an e-mail was, so the word that announced it («cel. 712…») goes with it and the name around it closes up. */
-const TAKEN = "\u0001";
-const ANNOUNCED = /(?:(?<![\p{L}\d])(?:tel[eé]fono|tel|celular|cell|cel|m[oó]vil|mobile|phone|whatsapp|wsp|wpp|correo|e-?mail)[.:]*\s*)?\u0001/giu;
+const TAKEN = "\uE000";
+const ANNOUNCED = /(?:(?<![A-Za-zÀ-ÿ\d])(?:tel[eé]fono|tel|celular|cell|cel|m[oó]vil|mobile|phone|whatsapp|wsp|wpp|correo|e-?mail)[.:]*\s*)?\uE000/giu;
 /** A Bolivian number typed without its country code: mobiles start with 6 or 7, landlines with 2, 3 or 4. Anything else (a date, an ID) is asked, not saved. */
 const BOLIVIAN = /^\+591[23467]\d{7}$/;
 
