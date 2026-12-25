@@ -413,4 +413,3 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
 - **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
 - **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
-

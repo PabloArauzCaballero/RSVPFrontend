@@ -54,7 +54,7 @@ export const adminEsBO = {
     queue: {
       intro: "Lo que escriben los anfitriones cuando eligen «Otro». Conviértelo en idea con un toque. No mostramos de quién es ni de qué celebración.", used_one: "En {{count}} celebración", used_other: "En {{count}} celebraciones",
       convert: "Convertir", convertFor: "Convertir en idea: {{name}}", dismiss: "Descartar", dismissFor: "Descartar: {{name}}",
-      inactive: "Ya existe la idea «{{name}}», pero está inactiva y nadie la ve. Si la activas, la usamos para este texto.", activate: "Activarla y usarla", activated: "«{{name}}» está activa otra vez y se usa para este texto.", 
+      inactive: "Ya existe la idea «{{name}}», pero está inactiva y nadie la ve. Si la activas, la usamos para este texto.", activate: "Activarla y usarla", activated: "«{{name}}» está activa otra vez y se usa para este texto.",
       converted: "«{{name}}» ya es una idea y se sugiere en todos los eventos.", linked: "Ya había una idea llamada «{{name}}». La usamos y no creamos otra.", complete: "Completar la idea", dismissed: "Descartaste «{{name}}».", undo: "Deshacer",
       empty: "No hay categorías nuevas por revisar.",
       withheld_one: "{{count}} texto no se muestra: lo escribió una sola persona o trae un contacto, y podría identificar a alguien.", withheld_other: "{{count}} textos no se muestran: los escribió una sola persona o traen un contacto, y podrían identificar a alguien."

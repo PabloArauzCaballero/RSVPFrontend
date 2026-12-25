@@ -57,7 +57,7 @@ export const adminEnUS: DeepStrings<typeof adminEsBO> = {
     queue: {
       intro: "What hosts write when they choose “Other”. Turn it into an idea with one tap. We do not show who wrote it or for which celebration.", used_one: "In {{count}} celebration", used_other: "In {{count}} celebrations",
       convert: "Turn into idea", convertFor: "Turn into idea: {{name}}", dismiss: "Dismiss", dismissFor: "Dismiss: {{name}}",
-      inactive: "The idea “{{name}}” already exists, but it is inactive and nobody sees it. If you activate it, we use it for this text.", activate: "Activate and use it", activated: "“{{name}}” is active again and used for this text.", 
+      inactive: "The idea “{{name}}” already exists, but it is inactive and nobody sees it. If you activate it, we use it for this text.", activate: "Activate and use it", activated: "“{{name}}” is active again and used for this text.",
       converted: "“{{name}}” is now an idea, suggested for every event.", linked: "There was already an idea called “{{name}}”. We used it and did not create another.", complete: "Complete the idea", dismissed: "You dismissed “{{name}}”.", undo: "Undo",
       empty: "There are no new categories to review.",
       withheld_one: "{{count}} text is not shown: only one person wrote it or it carries a contact, so it could identify someone.", withheld_other: "{{count}} texts are not shown: only one person wrote them or they carry a contact, so they could identify someone."
