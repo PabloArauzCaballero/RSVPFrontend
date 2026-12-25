@@ -60,6 +60,11 @@ export class ConnectionMonitor {
   private queued = false;
   /** DOne could not be reached: when it can again, what failed meanwhile is read again. */
   private down = false;
+  /** A write lost its answer: it may have been applied, so what is on screen is read again as soon as something answers. */
+  private unsure = false;
+  /** Those failures, and the ones after which the screen was already read again. */
+  private lostWrites: object[] = [];
+  private readonly readAgain = new WeakSet<object>();
   /** Reads being asked without touching the screen (`askQuietly`). */
   private readonly asking = new Set<string>();
   private stopped = true;
@@ -75,6 +80,8 @@ export class ConnectionMonitor {
 
   readonly subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   readonly snapshot = (): ConnectionState => this.state;
+  /** The write that failed with this error got no answer, and what is on screen was read again since. */
+  wasReadAgain(error: unknown): boolean { return typeof error === "object" && error !== null && this.readAgain.has(error); }
 
   start(): () => void {
     this.stopped = false;
@@ -95,7 +102,18 @@ export class ConnectionMonitor {
         if (event.type !== "updated") return;
         if (event.action.type === "success") this.reached("mutation");
         // A write that did not arrive is only told as «no connection»: a 503 of one feature is that feature's own message.
-        else if (event.action.type === "error") this.failed("mutation", event.action.error, false);
+        else if (event.action.type === "error") {
+          const error: unknown = event.action.error;
+          const kind = connectionFailure(error, this.browserOnline());
+          this.failed("mutation", error, false);
+          if (kind === null) return;
+          this.unsure = true;
+          // The server did answer that it cannot attend: the frame leaves it to that feature's message, so nobody else would ask.
+          if (error instanceof ApiError) { this.check(); return; }
+          this.lostWrites.push(error as object);
+          this.failures.set("mutation", kind);
+          this.update();
+        }
       }),
       onlineManager.subscribe((online) => { if (online) this.check(); this.update(); }),
       focusManager.subscribe((focused) => { if (focused && this.unreachable()) this.check(); else this.schedule(); })
@@ -104,7 +122,7 @@ export class ConnectionMonitor {
   }
 
   /** Another person: what failed for the previous one says nothing about this one's data. */
-  reset(): void { this.failures.clear(); this.down = false; this.attempt = 0; this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; this.update(); }
+  reset(): void { this.failures.clear(); this.down = false; this.unsure = false; this.lostWrites = []; this.attempt = 0; this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; this.update(); }
 
   private failed(hash: string, error: unknown, essential: boolean): void {
     const kind = connectionFailure(error, this.browserOnline());
@@ -116,6 +134,7 @@ export class ConnectionMonitor {
 
   private reached(hash: string): void {
     this.failures.delete(hash);
+    this.settle();
     // The network is back by the hand of another request: what failed while it was gone is read again now, not at the next probe.
     const lost = [...this.failures].filter(([, kind]) => kind === "offline");
     if (lost.length && Date.now() - this.rereadAt >= REREAD_GAP_MS) { for (const [other] of lost) this.failures.delete(other); this.reread(false); }
@@ -182,10 +201,24 @@ export class ConnectionMonitor {
         for (const hash of this.failures.keys()) if (!active.has(hash)) this.failures.delete(hash);
         // The gateway may be up with a service down behind it: a read with nothing to show would swap its message for the skeleton on every
         // turn, so those are asked without touching the screen.
+        this.settle();
         this.reread(!wasOffline);
         if (!wasOffline) this.askQuietly();
-      } else for (const [hash, kind] of this.failures) if (kind !== failure) this.failures.set(hash, failure);
+      } else if (this.unsure && this.failures.size === 0) this.failures.set("mutation", failure);
+      else for (const [hash, kind] of this.failures) if (kind !== failure) this.failures.set(hash, failure);
       this.update();
+    });
+  }
+
+  /** The truth after a write without an answer: whatever is on screen, stale or not, because the write may have changed it. */
+  private settle(): void {
+    if (!this.unsure) return;
+    this.unsure = false;
+    const writes = this.lostWrites;
+    this.lostWrites = [];
+    void this.client.invalidateQueries({ refetchType: "active" }).then(() => {
+      writes.forEach((write) => this.readAgain.add(write));
+      if (writes.length && !this.stopped) this.listeners.forEach((listener) => listener());
     });
   }
 

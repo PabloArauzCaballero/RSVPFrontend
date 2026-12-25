@@ -533,6 +533,16 @@ export function useScreenActionsInHeader(): boolean {
   return useContext(ScreenActionsContext)?.inHeader ?? false;
 }
 
+/** At most this part of the window: with very large text a long message would push the button (and its own end) out of reach. */
+const STATUS_MAX_SHARE = 0.4;
+/** What came of the action, inside the fixed bar: it scrolls on its own when it does not fit. */
+function BarStatus({ children }: PropsWithChildren): ReactNode {
+  const { height } = useWindowDimensions();
+  const max = Math.round(height * STATUS_MAX_SHARE);
+  const [overflows, setOverflows] = useState(false);
+  return <ScrollView style={{ maxHeight: max, flexGrow: 0 }} onContentSizeChange={(_width, content) => setOverflows(content > max)} {...(overflows ? { tabIndex: 0 as const } : {})} testID="bar-status">{children}</ScrollView>;
+}
+
 export function ScreenActions({ children, label, summary, status, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; /** What came of the action (it could not be saved, it was saved): stays beside the button, in the bar or in the header, wherever the page is scrolled. */ readonly status?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
   const slot = useContext(ScreenActionsContext);
   const inHeader = slot?.inHeader ?? false;
@@ -543,7 +553,7 @@ export function ScreenActions({ children, label, summary, status, ground, testID
   latest.current = slot;
   useEffect(() => () => { latest.current?.publish(null, null); }, []);
   if (inHeader) return null;
-  const above = status || summary ? <>{status}{summary}</> : null;
+  const above = status || summary ? <>{status ? <BarStatus>{status}</BarStatus> : null}{summary}</> : null;
   return <StickyActions label={label} {...(testID ? { testID } : {})} {...(above ? { summary: above } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
 }
 
@@ -583,7 +593,7 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{children}</View>;
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
-  const stickyActions = (actions || status) && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
+  const stickyActions = (actions || status) && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: <BarStatus>{status}</BarStatus> } : {})}>{actions}</StickyActions> : null;
   const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : [s.mTitle, back && s.mTitleSub]}>{title}</Text>;
   // The intro runs the full width under the title row: beside the menu button it wrapped into a narrow column on a phone.

@@ -27,7 +27,9 @@ export const hostEsBO = {
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
     networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
-    networkUnchanged: "No se cambió nada: no hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    networkUnconfirmed: "No pudimos confirmar el cambio: se cortó la conexión con el servidor. Cuando vuelva, te mostraremos cómo quedó.",
+    backUnconfirmed: "Ya hay conexión. Revisa cómo quedó antes de repetir el cambio.",
+    backTyped: "Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo.",
     save: {
       INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
       BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",

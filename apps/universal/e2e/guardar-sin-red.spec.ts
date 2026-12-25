@@ -12,7 +12,7 @@ const VIEWS = [
   { name: "360-oscuro-en", width: 360, height: 780, colorScheme: "dark", locale: "en-US" },
   { name: "1280-claro-es", width: 1280, height: 800, colorScheme: "light", locale: "es-BO" }
 ] as const;
-const FAILED = /No hay conexión con el servidor|no hay conexión con el servidor|(can't|cannot|couldn't) reach the server|no connection to the server/i;
+const FAILED = /No hay conexión con el servidor|No pudimos confirmar el cambio|could not confirm the change|(can't|cannot|couldn't) reach the server|no connection to the server/i;
 
 const visible = (page: Page, testID: string): Locator => page.getByTestId(testID).filter({ visible: true }).first();
 /** The network is cut only once the screen has its data: before that there is nothing to press. */
@@ -47,6 +47,31 @@ const inSight = (notice: Locator): Promise<boolean> => notice.evaluate((node) =>
 for (const view of VIEWS) {
   test.describe(view.name, () => {
     test.use({ actionTimeout: 15_000, viewport: { width: view.width, height: view.height }, colorScheme: view.colorScheme, locale: view.locale });
+    if (view.width < 960) {
+      test("invitado-nuevo con la letra al doble: se alcanzan el botón y el final del mensaje", async ({ page, context }) => {
+        const [guest] = CASES as readonly [Case];
+        await page.goto(guest.path, { waitUntil: "domcontentloaded", timeout: 120_000 });
+        await guest.prepare(page);
+        await context.setOffline(true);
+        await guest.act(page);
+        const notice = page.getByText(FAILED).filter({ visible: true });
+        await expect(notice).toHaveCount(1);
+        await page.evaluate(() => {
+          const sizes = [...document.querySelectorAll<HTMLElement>("body *")].map((node) => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight)] as const);
+          for (const [node, size, line] of sizes) { node.style.fontSize = `${size * 2}px`; if (line) node.style.lineHeight = `${line * 2}px`; }
+        });
+        // On the web the bar sticks inside the page, so a header this tall is scrolled away first; on a phone the bar is outside the scroll.
+        await page.getByRole("main").filter({ visible: true }).evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        await expect.poll(() => inSight(visible(page, "save-guest"))).toBe(true);
+        const bar = visible(page, "bar-status");
+        await bar.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        const [box, text] = [await bar.boundingBox(), await notice.boundingBox()];
+        if (!box || !text) throw new Error("La barra o el mensaje no se dibujaron");
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(text.y + text.height).toBeLessThanOrEqual(box.y + box.height + 1);
+        if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/guardar-sin-red-letra-doble-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
+      });
+    }
     for (const { name, path, prepare, act, kept } of CASES) {
       test(`${name}: sin red, el resultado queda a la vista`, async ({ page, context }) => {
         await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: "reduce" });
