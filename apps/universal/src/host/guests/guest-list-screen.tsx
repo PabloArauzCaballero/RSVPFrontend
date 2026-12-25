@@ -11,6 +11,7 @@ import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
 import { asText } from "../content-draft";
 import { publicUrl } from "../device-preview";
 import { moveFocus } from "../../platform/move-focus";
+import { useKeyboardUp } from "../../platform/use-keyboard-up";
 import { useStableActions } from "../../platform/use-stable-actions";
 import { openWhatsapp, type WhatsappOpenResult } from "../../platform/whatsapp";
 import { WhatsappFallback } from "../../platform/whatsapp-fallback";
@@ -94,6 +95,9 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilterValue>("ALL");
   const [group, setGroup] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  /** The phone's keyboard is up for the search: the bar would ride on top of it and cover the very people found. */
+  const typing = useKeyboardUp() && searchFocused;
   /** Rows only make their entrance on arrival, never under the fingers of who is filtering. */
   const [still, setStill] = useState(false);
   // The letter shows at once; the list follows when the phone has a moment.
@@ -197,7 +201,7 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
           </View>
         </Notice>
       ) : null,
-    actions: selecting && !off ? null : (
+    actions: (selecting && !off) || typing ? null : (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
         {empty || !data ? null : <View style={{ flexShrink: 0 }}><ActionButton icon="share" variant="secondary" label={t("guests.invite.action")} onPress={() => setInviting(true)} testID="invite" buttonRef={inviteButton} /></View>}
         <View style={{ flexGrow: 1 }}><ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew)} testID="add-guest" /></View>
@@ -208,7 +212,7 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
     <View style={{ gap: spacing[3] }}>
       {empty || !data ? null : (
         <>
-          <GuestSearch groups={groups.data?.items ?? []} search={search} onSearch={(value) => { setStill(true); setSearch(value); }} group={group} onGroup={(value) => { setStill(true); setGroup(value); }} />
+          <GuestSearch groups={groups.data?.items ?? []} search={search} onSearch={(value) => { setStill(true); setSearch(value); }} onFocusChange={setSearchFocused} group={group} onGroup={(value) => { setStill(true); setGroup(value); }} />
           <StatusTotals counts={counts} value={status} onChange={(value) => { setStill(true); setStatus(value); }} />
         </>
       )}
