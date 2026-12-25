@@ -403,6 +403,17 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Con menos de 220 px de ventana las cinco pestañas se reparten el ancho** (39 px a 195). Descartado: quitar una pestaña o dejar que la página se desplace de lado.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
 
+## Catalogar desde el admin (2026-12-25, carril D, D-11)
+
+- **Las ideas y lo que escriben los anfitriones están en una sola pantalla.** Son la misma tarea: ver qué piden y convertirlo en atajo. Descartado: una bandeja aparte en «Revisión», porque nada de esto espera aprobación.
+- **«Convertir» es un toque y no abre ningún formulario.** La idea nace con el nombre en español, para todos los eventos y al final; «Completar la idea» queda a la vista. Si ya había una con ese nombre, se usa esa y se dice.
+- **El tipo de una categoría se frena antes de enviar,** con cuántas ofertas hay y qué hacer. El servidor lo comprueba igual. Con un backend anterior a 3.30.0 el tipo no se muestra ni se envía.
+- **El motivo por el que no se guardó va encima de los botones** (`EditorDialog.notice`), fuera de lo que se desplaza: en un formulario largo quedaba escondido.
+- **«Tipo de regalo» lee todas las ideas, no las recomendaciones.** Las recomendaciones solo traen ideas con productos de aliados, y el anfitrión puede querer una sin ellos. Una idea desactivada solo aparece en el regalo que ya la tiene, con su nombre y nunca con su código.
+- **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
+- **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
+- **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
+
 ## Importar sin repetir a nadie (2026-12-25, carril E, V4-d)
 
 - **Una clave por lista, no por toque.** La lista que se envía decide la clave: igual al reintentar, otra si cambió. Descartado: una clave por pantalla, porque una lista corregida recibiría 409.

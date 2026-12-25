@@ -26,6 +26,8 @@ export interface FilterSelectProps<T extends string = string> {
   options: readonly FilterOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Searchable pickers: a `pinned` option chosen with something written in the search field comes here with that text, when given («Otro…» → «telescopio»). */
+  onPickPinned?: (value: T, query: string) => void;
   testID?: string;
   /** Center the searchable picker within a bounded panel on desktop web. */
   compactOnDesktop?: boolean;
@@ -55,14 +57,14 @@ const text = (option: FilterOption): string => (option.count === undefined ? opt
  * Filter picker for more than `FILTER_SELECT_THRESHOLD` options. Web: a native `<select>` (keyboard, mobile pickers and
  * screen readers for free; 44 px tall; themed with `color-scheme`). Native: a button that opens a sheet of radios.
  */
-export function FilterSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false }: FilterSelectProps<T>) {
+export function FilterSelect<T extends string = string>({ label, options, value, onChange, onPickPinned, testID, compactOnDesktop = false, sheetTitle = false }: FilterSelectProps<T>) {
   const { palette, scheme } = useTheme();
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
   const sheetBottom = useSheetBottom();
   const current = options.find((option) => option.value === value) ?? options[0];
   if (!current) return null;
-  if (options.length > SEARCH_THRESHOLD) return <SearchableSelect label={label} options={options} value={value} onChange={onChange} compactOnDesktop={compactOnDesktop} sheetTitle={sheetTitle} {...(testID ? { testID } : {})} />;
+  if (options.length > SEARCH_THRESHOLD) return <SearchableSelect label={label} options={options} value={value} onChange={onChange} compactOnDesktop={compactOnDesktop} sheetTitle={sheetTitle} {...(onPickPinned ? { onPickPinned } : {})} {...(testID ? { testID } : {})} />;
   const box = { minHeight: TOUCH, borderRadius: radius.button, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface };
 
   if (Platform.OS === 'web') {

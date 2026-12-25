@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Image, Text, View, type TextInput } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { useGiftRecommendations, useUploadMedia, type Celebration } from "@rsvp/query-hooks";
+import { useAllGiftIdeas, useUploadMedia, type Celebration } from "@rsvp/query-hooks";
 import { MediaPermissionError } from "../../platform/media-file";
 import { pickMedia } from "../../platform/pick-media";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -94,9 +94,10 @@ export function OwnGiftDetails({ celebration, currency = celebration.currency, d
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
-  // The catalog's ideas give the gift a type in one tap; whatever is not there is written in the host's words.
-  const ideas = useGiftRecommendations(client, { locale });
-  const kinds = (ideas.data?.items ?? []).map((entry) => ({ value: entry.idea.code, label: entry.idea.name }));
+  // The ideas give the gift a type in one tap, whether or not a partner sells it; whatever is not there is written in the host's words.
+  // One that the administrator deactivated is only listed for the gift that already has it, with its name.
+  const ideas = useAllGiftIdeas(client, locale);
+  const kinds = (ideas.data ?? []).filter((idea) => idea.active !== false || idea.code === draft.kind).map((idea) => ({ value: idea.code, label: idea.name }));
   const known = draft.kind === NO_KIND || draft.kind === OTHER_KIND || kinds.some((kind) => kind.value === draft.kind);
   const set = <K extends keyof OwnGiftDraft>(key: K) => (value: OwnGiftDraft[K]): void => onChange((current) => ({ ...current, [key]: value }));
   return (
@@ -109,7 +110,9 @@ export function OwnGiftDetails({ celebration, currency = celebration.currency, d
       <View style={{ gap: spacing[2], alignItems: "flex-start" }}>
         <Text style={styles.label}>{t("gifts.host.free.own.kind")}</Text>
         <FilterSelect label={t("gifts.host.free.own.kind")} value={draft.kind} onChange={set("kind")} testID="own-kind" compactOnDesktop sheetTitle
-          options={[{ value: NO_KIND, label: t("gifts.host.free.own.kindNone") }, ...(known ? [] : [{ value: draft.kind, label: draft.kind }]), ...kinds, { value: OTHER_KIND, label: t("gifts.host.free.own.kindOther") }]} />
+          // Never a dead end: whatever is looked for and is not there becomes the host's own words.
+          onPickPinned={(kind, words) => onChange((current) => ({ ...current, kind, category: [...words].slice(0, CATEGORY_MAX).join("") }))}
+          options={[{ value: NO_KIND, label: t("gifts.host.free.own.kindNone") }, ...(known ? [] : [{ value: draft.kind, label: draft.kind }]), ...kinds, { value: OTHER_KIND, label: t("gifts.host.free.own.kindOther"), pinned: true }]} />
       </View>
       {draft.kind === OTHER_KIND ? <Field inputRef={fields.category} label={t("gifts.host.free.own.category")} value={draft.category} onChange={set("category")} editable={!disabled} {...(problems.category ? { error: t(`gifts.host.free.own.${problems.category}`, { max: CATEGORY_MAX }) } : {})} testID="own-category" /> : null}
       <Field inputRef={fields.note} label={t("gifts.host.free.own.note")} help={t("gifts.host.free.own.noteHelp")} value={draft.note} onChange={set("note")} multiline editable={!disabled} {...(problems.note ? { error: t(`gifts.host.free.own.${problems.note}`, { max: NOTE_MAX }) } : {})} testID="own-note" />

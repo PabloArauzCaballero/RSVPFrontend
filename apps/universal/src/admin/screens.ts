@@ -3,6 +3,7 @@
  * one chunk the first time one of its routes opens. Route files take their screen with `lazyScreen(load…, (zone) => zone.X)`.
  */
 export { CategoriesScreen, GeographyScreen } from "./catalog";
+export { GiftIdeasScreen } from "./gift-ideas";
 export { DashboardScreen, OperationsScreen } from "./other-screens";
 export { MetricsScreen, OrganizationsScreen, UsersScreen } from "./insight";
 export { ModerationScreen, VerificationScreen } from "./queues";

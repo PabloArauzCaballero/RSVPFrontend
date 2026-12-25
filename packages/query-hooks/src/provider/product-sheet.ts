@@ -118,6 +118,9 @@ export function productSheetService(client: ApiClient, put: typeof fetch = (inpu
       api.delete("/providers/{providerId}/listings/{listingId}/photos/{photoId}", { path: { providerId, listingId, photoId } }) as Promise<void>,
     giftIdeas: async (category: string, locale: string): Promise<readonly GiftIdea[]> =>
       (await api.get("/providers/gift-ideas", { query: { category, locale: sheetLocale(locale) }, auth: false })).items ?? [],
+    /** Every idea, also the ones an administrator deactivated (`active: false`): a gift keeps the idea it was given, and its name is still shown. */
+    allGiftIdeas: async (locale: string): Promise<readonly GiftIdea[]> =>
+      (await api.get("/providers/gift-ideas", { query: { includeInactive: "true", locale: sheetLocale(locale) }, auth: false })).items ?? [],
     whatsappTemplate: (providerId: string): Promise<WhatsappTemplateView> =>
       api.get("/providers/{providerId}/whatsapp-template", { path: { providerId } }),
     saveWhatsappTemplate: (providerId: string, template: WhatsappTemplate): Promise<WhatsappTemplateView> =>
@@ -154,6 +157,7 @@ export const productSheetKeys = {
   sheet: (providerId: string, listingId: string, locale: string) => ["providers", providerId, "listing-sheet", listingId, locale] as const,
   listings: (providerId: string) => ["providers", providerId, "listings"] as const,
   giftIdeas: (category: string, locale: string) => ["providers", "gift-ideas", category, locale] as const,
+  allGiftIdeas: (locale: string) => ["providers", "gift-ideas", "all", locale] as const,
   whatsappTemplate: (providerId: string) => ["providers", providerId, "whatsapp-template"] as const
 };
 // ---- WhatsApp template (§5.8): what the portal can check and show before saving. The server stays the judge. ----
