@@ -64,8 +64,10 @@ Capturas: `evidence/anfitrion-c2a/hoja-real-*.jpg` (servicios reales) y `hoja-<m
 ![Aviso junto al botón](evidence/anfitrion-c2a/aviso-junto-al-boton.jpg)
 
 - Tras unir las dos partes: suite de la app, 2248 pasan y 1 omitida; `@rsvp/i18n`, `eslint` y `typecheck`, salida 0. Se repitieron AN-5, AN-5-falla y V4-b en los seis modos (18 de 18).
-- **A 1280 px** el aviso todavía sale al comienzo del contenido: el encabezado fijo que lo mantiene a la vista llega con #323 (`shell.tsx`). Falta medirlo con los dos juntos.
-- **2** lo corrige #322, por reparto de la integradora. **3** (guardar sin red solo gira) depende de `providers.tsx`, también de #322; falta repetirlo con los dos juntos.
+- **A 1280 px**, con este PR solo, el aviso sale al comienzo del contenido. **Con #322 (`40455cf7`) dentro queda a la vista** (y=218), porque ese carril fija el resultado en el encabezado.
+- **Prueba conjunta con #322:** fusión sin conflictos, tipos en 0, 304 pruebas de las pantallas compartidas y 18 de 18 en navegador (AN-5, AN-5-falla y AN-16 en seis modos). Ahora comparten cuatro archivos: `guest-form-screen.tsx`, `import-screen.tsx`, `onboarding.tsx` y `screen-actions-header.test.tsx`.
+- #322 y #323 chocan entre sí (`shell.tsx`, `gifts/` y `DECISIONS.md`); no viene de este PR.
+- **2** lo corrige #322, por reparto de la integradora. **3** (guardar sin red solo gira) depende de `providers.tsx`, también de #322; falta repetirlo cortando la red.
 
 ## Lo no probado
 - iPhone, Android, lector de pantalla y letra grande.
