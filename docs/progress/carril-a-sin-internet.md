@@ -111,11 +111,42 @@ expo export --platform web / ios                      0 / 0 (web: 0 archivos con
 
 Contra el código anterior fallan las pruebas nuevas del llavero (2), de la cuenta nueva durante una escritura lenta (1) y del 401 tardío (2).
 
+## Cuarta vuelta: NO LISTO de la revisora X sobre `af5902ca`
+
+| Hallazgo | Causa | Corrección |
+|---|---|---|
+| 1. En la web, «DOne no responde» se quedaba con el servidor ya de vuelta | La sonda de `/health` llevaba `X-Correlation-Id`: el navegador pregunta antes con `OPTIONS` y esa ruta de Kong contesta 404 | La sonda sale sin cabeceras propias (`withoutPreflight` en `packages/api-client`). No hace falta tocar el backend. El mock de contratos ahora también contesta 404 a ese `OPTIONS` |
+| 2. Teléfonos y correos con otros separadores pasaban el filtro | Se enumeraban los separadores | Vale cualquier signo o espacio, hasta tres seguidos; solo una letra corta el número. Correo con espacios junto a la arroba, si tiene dominio |
+| 3. Una fecha en el título se tapaba | Ocho dígitos con guiones parecen un teléfono | Las fechas con día, mes y año de cuatro cifras (y las horas `19:30`) se conservan |
+
+**Kong 3.9.1 real** con el `kong.yml` de RSVPBackend (`regalos-libres-stack.mjs` de `feat/b-regalos-libres`, solo cambian los hosts), celebration, guest, gift y catálogo con PostgreSQL, Chromium, sin interceptar pedidos:
+
+| Caso | 390×844 claro es-BO | 360×780 oscuro en-US |
+|---|---|---|
+| `docker stop` de Kong y abrir Invitados | «DOne no responde · datos de las 18:15» | «DOne is not responding · data from 6:15 PM» |
+| `docker start`, sin tocar nada | aviso fuera a los 5,3 s, 0 alertas | 5,3 s, 0 alertas |
+| Sin red y vuelta | aviso fuera a los 0,2 s, 0 alertas | 0,1 s, 0 alertas |
+
+axe sin críticos ni serios y sin desborde con el aviso puesto. Control en la misma página: `/health` sin cabeceras da 200; con `x-correlation-id`, `Failed to fetch`.
+
+```
+eslint . --max-warnings 0 · harness:validate                    0 · 0
+tsc: universal, seo-web, query-hooks, api-client, testing       0
+@rsvp/universal 2213 pasan, 1 omitida (ya lo estaba) · query-hooks 499 · auth 144 (3 omitidas)
+@rsvp/api-client 32 · i18n 89 · seo-web 491
+expo export --platform ios / web                                0 · 0 (web: 0 archivos con la clave o el cifrado)
+gitleaks 8.24.3 sobre los commits de la rama                    0 (dos tokens sintéticos de prueba, en .gitleaksignore con su motivo)
+```
+
+Contra el código anterior fallan la prueba nueva de la sonda, la de las cabeceras y 15 del filtro.
+
+**Límites del filtro:** es sobre texto libre, así que no lo cubre todo (un número escrito con letras, por ejemplo). Se siguen tapando siete o más dígitos que no sean una fecha completa: «2026-2027» o «12-12-26 19:00».
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.
-- **Backend real:** todo corrió contra el mock de contratos. `/health` se comprobó leyendo `kong.yml`.
-- **gitleaks** (no está en esta sesión) y la puerta visual completa en macOS.
+- **Backend real:** en la web se probó la caída y la vuelta con Kong y servicios reales. El arranque con copias guardadas, los formularios y Regalos solo se probaron contra el mock de contratos.
+- La puerta visual completa en macOS.
 - El aviso «Actualizando · datos de las…» (copia en pantalla más de 4 s sin respuesta) solo tiene prueba unitaria.
 - La letra grande se probó solo en el aviso, no en toda la pantalla.
 
@@ -124,7 +155,7 @@ Contra el código anterior fallan las pruebas nuevas del llavero (2), de la cuen
 - En el teléfono, un servidor apagado también se lee «Sin conexión»: sin NetInfo no se distingue. «DOne no responde» sale con 5xx, 429 o plazo agotado.
 - De los invitados se guarda **lo que se vio**: quien solo abrió la primera página tiene 50. Buscar y filtrar necesita red.
 - El detalle de un invitado y el nombre de quien reservó un regalo no se guardan (D-11.4).
-- Un título con siete o más dígitos seguidos se ve con «•••» sin conexión.
+- Un título con siete o más dígitos seguidos que no sean una fecha completa se ve con «•••» sin conexión.
 - El id de la celebración activa ya se recordaba por cuenta y **sigue** tras cerrar sesión; es opaco.
 - La hora del aviso usa el reloj del teléfono, no la zona de la celebración.
 - Para Pablo: conviene revisar si la política de privacidad debe mencionar esta copia en el teléfono.
