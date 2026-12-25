@@ -9,6 +9,7 @@ import { guestAccessApi, hostGuestsApi, hostNotificationsApi } from "./api.js";
 import { classifyRsvpError, tokenFingerprint } from "./rsvp-flow.js";
 import type { CompanionDecision, PublicCelebrationRef, RegisterGuestInput, RsvpResponse, RsvpState, UnregisteredConfirmation } from "./types.js";
 
+export * from "./import-keys.js";
 export * from "./types.js";
 export * from "./rsvp-flow.js";
 export * from "./api.js";
@@ -119,9 +120,10 @@ export function useRegisterGuest(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: (input: RegisterGuestInput) => hostGuestsApi(client).register(celebrationId, input), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
 }
+export interface ImportGuestsVariables { readonly csv: string; /** `createImportKeys().keyFor(csv)`: the same one on every retry of the same list. */ readonly idempotencyKey: string }
 export function useImportGuests(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (csv: string) => hostGuestsApi(client).importCsv(celebrationId, csv), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
+  return useMutation({ mutationFn: ({ csv, idempotencyKey }: ImportGuestsVariables) => hostGuestsApi(client).importCsv(celebrationId, csv, idempotencyKey), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
 }
 
 /** POST /rsvp/resolve: legacy `/rsvp/{token}` links find their celebration (and slug) from the credential alone. */

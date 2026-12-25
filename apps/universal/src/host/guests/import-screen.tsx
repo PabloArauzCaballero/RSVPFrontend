@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { Enter, fonts } from "@rsvp/ui";
-import { useImportGuests, type CsvReport } from "@rsvp/query-hooks";
+import { createImportKeys, useImportGuests, type CsvReport, type ImportKeys } from "@rsvp/query-hooks";
 import { canPickTextFile, pickTextFile } from "../../platform/files";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
@@ -43,7 +43,7 @@ export function ImportReport({ report }: { readonly report: CsvReport }): ReactN
   );
 }
 
-function CsvBody({ celebrationId, csv, onCsvText: setCsv, onNavigate, onPaste }: { readonly celebrationId: string; readonly csv: string; readonly onCsvText: (csv: string) => void; readonly onNavigate: (href: string) => void; readonly onPaste: () => void }): ReactNode {
+function CsvBody({ celebrationId, keys, csv, onCsvText: setCsv, onNavigate, onPaste }: { readonly celebrationId: string; readonly keys: ImportKeys; readonly csv: string; readonly onCsvText: (csv: string) => void; readonly onNavigate: (href: string) => void; readonly onPaste: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
@@ -65,7 +65,10 @@ function CsvBody({ celebrationId, csv, onCsvText: setCsv, onNavigate, onPaste }:
   const start = (): void => {
     if (!flight.begin()) return;
     setProblem(""); setBadEmails([]);
-    run.mutate(completeCsvPhones(csv), { onSettled: flight.end });
+    const body = completeCsvPhones(csv);
+    // V4-d · the same file sent again after a lost answer repeats its key, so the server saves it once. The promise, not the callbacks of
+    // `mutate`: those are lost if the host looks at the other way in meanwhile, and the key would outlive an import that finished.
+    run.mutateAsync({ csv: body, idempotencyKey: keys.keyFor(body) }).then(keys.reset, () => undefined /* `run.error` is shown */).finally(flight.end);
   };
   const submit = (): void => {
     if (!csv.trim()) { setProblem(t("guests.import.empty")); return; }
@@ -139,10 +142,11 @@ function ImportBody(props: { readonly celebrationId: string; readonly onNavigate
   // What was typed in one way in stays while the host looks at the other, and leaving the screen asks before losing the pasted list.
   const [draft, setDraft] = useState<PasteDraft>(EMPTY_PASTE);
   const [csv, setCsv] = useState("");
+  const [keys] = useState(() => createImportKeys());
   useUnsavedChangesGuard(draft.text.trim() !== "");
   return way === "paste"
-    ? <PasteGuests {...props} draft={draft} onDraft={(change) => setDraft((current) => ({ ...current, ...change }))} onCsv={() => setWay("csv")} />
-    : <CsvBody {...props} csv={csv} onCsvText={setCsv} onPaste={() => setWay("paste")} />;
+    ? <PasteGuests {...props} keys={keys} draft={draft} onDraft={(change) => setDraft((current) => ({ ...current, ...change }))} onCsv={() => setWay("csv")} />
+    : <CsvBody {...props} keys={keys} csv={csv} onCsvText={setCsv} onPaste={() => setWay("paste")} />;
 }
 
 export function ImportGuestsScreen(props: ScreenProps): ReactNode {

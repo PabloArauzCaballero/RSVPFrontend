@@ -93,6 +93,8 @@ export function createContractMock(options: MockOptions = {}) {
     groups: new Map<string, { id: string; name: string; memberIds: string[] }>(),
     requests: new Map<string, MockCompanionRequest>(),
     idempotent: new Map<string, { fingerprint: string; response: MockResponse }>(),
+    /** guest-rsvp 1.18.0 (V4-d): guest imports by Idempotency-Key. */
+    imports: new Map<string, { csv: string; answer: MockResponse }>(),
     preferences: { EMAIL: true, SMS: false, WHATSAPP: false, PUSH: true } as Record<string, boolean>,
     eventTypes: {} as Record<string, boolean>,
     quietHours: null as { start: number; end: number } | null,
@@ -745,7 +747,16 @@ export function createContractMock(options: MockOptions = {}) {
         if (guest.groupId) state.groups.get(guest.groupId)?.memberIds.push(guest.id);
         return json(201, guestBody(guest));
       }
-      if (rest === "guests/import" && method === "POST") return csvImport(String(bodyOf()["csv"] ?? ""));
+      if (rest === "guests/import" && method === "POST") {
+        // guest-rsvp 1.18.0 (V4-d): with a key, the same list answers the first report; another list is a 409.
+        const csv = String(bodyOf()["csv"] ?? "");
+        const key = request.headers["idempotency-key"];
+        const first = key === undefined ? undefined : state.imports.get(key);
+        if (first) return first.csv === csv ? first.answer : problem(409, "Idempotency-Key was used for another request", { code: "IdempotencyConflict" });
+        const answer = csvImport(csv);
+        if (key !== undefined) state.imports.set(key, { csv, answer });
+        return answer;
+      }
       const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token|phone))?$/.exec(rest);
       if (guestRouteMatch) {
         const guest = state.guests.get(guestRouteMatch[1]!);

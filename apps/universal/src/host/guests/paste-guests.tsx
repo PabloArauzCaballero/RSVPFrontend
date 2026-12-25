@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { dialCountry, parsePhone } from "@rsvp/forms";
-import { hostGuestsApi, invalidation, useImportGuests, type CsvReport } from "@rsvp/query-hooks";
+import { hostGuestsApi, invalidation, useImportGuests, type CsvReport, type ImportKeys } from "@rsvp/query-hooks";
 import { Enter, useColors } from "@rsvp/ui";
 import { useApiClient, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
@@ -60,7 +60,7 @@ function outcomeOf(report: CsvReport, sent: readonly PastedGuest[], pending: rea
   };
 }
 
-export function PasteGuests({ celebrationId, draft, onDraft, onNavigate, onCsv }: { readonly celebrationId: string; readonly draft: PasteDraft; readonly onDraft: (change: Partial<PasteDraft>) => void; readonly onNavigate: (href: string) => void; readonly onCsv: () => void }): ReactNode {
+export function PasteGuests({ celebrationId, keys, draft, onDraft, onNavigate, onCsv }: { readonly celebrationId: string; /** V4-d: a retry of the same list repeats its key, so the server saves it once. */ readonly keys: ImportKeys; readonly draft: PasteDraft; readonly onDraft: (change: Partial<PasteDraft>) => void; readonly onNavigate: (href: string) => void; readonly onCsv: () => void }): ReactNode {
   const t = useT();
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -99,8 +99,14 @@ export function PasteGuests({ celebrationId, draft, onDraft, onNavigate, onCsv }
     setProblem(""); setChecking(true);
     try {
       const list = await readSaved();
-      // Whoever got in with the lost answer is now in sight as repeated: from here it is a list like any other.
-      if (list?.settled) onDraft({ unconfirmed: null });
+      if (draft.unconfirmed && list?.settled) {
+        const { before } = draft.unconfirmed;
+        const entered = savedSince(guests, before ?? [], list.people);
+        // Whoever got in with the lost answer is now in sight as repeated: from here it is a list like any other, and adding them again on
+        // purpose is a new import. While nobody is in sight the server may still be saving them, so it is looked at again before sending.
+        if (entered.size > 0) keys.reset();
+        if (entered.size > 0 || !before) onDraft({ unconfirmed: null });
+      }
       setUnverified(draft.unconfirmed !== null && !list?.settled);
       setKept(new Set()); setReview({ guests, saved: list?.people ?? null, recovered: 0 });
     } finally { setChecking(false); flight.end(); }
@@ -117,6 +123,7 @@ export function PasteGuests({ celebrationId, draft, onDraft, onNavigate, onCsv }
         if (!list?.settled) { setUnverified(true); return; }
         const { before } = draft.unconfirmed;
         const entered = savedSince(readyOf(current, wanted), before ?? [], list.people);
+        if (entered.size > 0) keys.reset();
         // «Agregar igual» was said about the person seen in the review, not about the one who has just been saved.
         wanted = new Set([...wanted].filter((line) => !entered.has(line)));
         // Without the earlier reading they may have been there before, so they show as repeated and are not announced as new.
@@ -132,12 +139,13 @@ export function PasteGuests({ celebrationId, draft, onDraft, onNavigate, onCsv }
         return;
       }
       onDraft({ unconfirmed: { before: current.saved } });
-      const report = await run.mutateAsync(guestListCsv(sent));
+      const csv = guestListCsv(sent);
+      const report = await run.mutateAsync({ csv, idempotencyKey: keys.keyFor(csv) });
       const result = outcomeOf(report, sent, pending);
       finish({ ...result, imported: result.imported + current.recovered });
     } catch { /* `run.error` is shown in the review, with everything still there */ } finally { setChecking(false); flight.end(); }
   };
-  const finish = (result: Outcome): void => { onDraft(EMPTY_PASTE); setOutcome(result); };
+  const finish = (result: Outcome): void => { keys.reset(); onDraft(EMPTY_PASTE); setOutcome(result); };
   const restart = (guests: readonly PastedGuest[]): void => { run.reset(); setOutcome(null); setReview(null); onDraft({ text: asText(guests) }); };
 
   if (outcome) return <PasteOutcome outcome={outcome} onList={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} onRestart={restart} />;
