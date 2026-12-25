@@ -328,7 +328,7 @@ describe("M10 · D-1 · search engines only when the host turns them on", () => 
     renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("search-indexing-switch"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
-    await waitFor(() => expect(screen.getByTestId("search-indexing").textContent).toContain("Alguien guardó cambios mientras editabas"));
+    await waitFor(() => expect(screen.getByRole("group", { name: "Acciones" }).textContent).toContain("Alguien guardó cambios mientras editabas"));
     expect(screen.getByTestId("search-indexing-switch").getAttribute("aria-checked")).toBe("false");
   });
 });

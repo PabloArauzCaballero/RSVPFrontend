@@ -248,6 +248,19 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
   }
 
   const missing = step === "products" ? active.filter((entry) => !picked(entry)) : [];
+  const submitFailure = step === "summary" && add.isError ? (
+    <View testID="wizard-submit-error" style={{ gap: spacing[2] }}>
+      {itemLevel ? (
+        <Notice kind="error">
+          <Text style={styles.itemTitle}>{t("gifts.host.wizard.errors.failedTitle", { count: failures.length })}</Text>
+          <Text style={styles.body}>{t("gifts.host.wizard.errors.failedHelp")}</Text>
+          <ActionButton variant="secondary" label={t("gifts.host.wizard.errors.fix")} onPress={() => go("products")} testID="wizard-fix" />
+        </Notice>
+      ) : isNoAnswer(add.error) ? <Notice kind="error">{t("gifts.host.wizard.errors.offline")}</Notice>
+      : <GiftErrorNotice typed error={add.error} onReload={() => { void list.refetch(); }} />}
+      {!itemLevel && !isIdempotencyReused(add.error) ? <Text style={styles.muted}>{t("gifts.host.wizard.errors.retryHint")}</Text> : null}
+    </View>
+  ) : null;
   return (
     <View style={{ gap: spacing[5] }} testID="gift-assistant">
       <StepProgress step={index + 1} total={STEPS.length} name={name} progressLabel={t("gifts.host.wizard.progress")} stepText={t("gifts.host.wizard.step", { n: index + 1 })}
@@ -273,19 +286,6 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
           ) : null}
         </View>
       </Enter>
-      {step === "summary" && add.isError ? (
-        <View testID="wizard-submit-error" style={{ gap: spacing[2] }}>
-          {itemLevel ? (
-            <Notice kind="error">
-              <Text style={styles.itemTitle}>{t("gifts.host.wizard.errors.failedTitle", { count: failures.length })}</Text>
-              <Text style={styles.body}>{t("gifts.host.wizard.errors.failedHelp")}</Text>
-              <ActionButton variant="secondary" label={t("gifts.host.wizard.errors.fix")} onPress={() => go("products")} testID="wizard-fix" />
-            </Notice>
-          ) : isNoAnswer(add.error) ? <Notice kind="error">{t("gifts.host.wizard.errors.offline")}</Notice>
-          : <GiftErrorNotice error={add.error} onReload={() => { void list.refetch(); }} />}
-          {!itemLevel && !isIdempotencyReused(add.error) ? <Text style={styles.muted}>{t("gifts.host.wizard.errors.retryHint")}</Text> : null}
-        </View>
-      ) : null}
       {guard && step === "summary" ? (
         <Notice key={list.errorUpdateCount} kind="error">
           <Text style={styles.body} testID="wizard-list-error">{t("gifts.host.wizard.errors.listUnreadable")}</Text>
@@ -294,7 +294,7 @@ export function GiftAssistant({ celebration, eventTypeName, onSeeList, onStore }
       ) : null}
       {crashed !== null && step === "summary" ? <Notice kind="error"><Text style={styles.body} testID="wizard-crashed">{t("gifts.host.wizard.errors.generic")}</Text></Notice> : null}
       {step === "ideas" ? <Text style={styles.muted} testID="wizard-selected">{active.length === 0 ? t("gifts.host.wizard.ideas.needOne") : t("gifts.host.wizard.ideas.selected", { count: active.length })}</Text> : null}
-      <ScreenActions label={t("common.actions")}>
+      <ScreenActions label={t("common.actions")} status={submitFailure}>
         {step === "ideas" ? <ActionButton label={t("gifts.host.wizard.ideas.continue")} disabled={active.length === 0} onPress={() => go("products")} testID="wizard-next" /> : null}
         {step === "products" ? <ActionButton label={t("gifts.host.wizard.next")} disabled={!complete} onPress={() => go("summary")} testID="wizard-next" /> : null}
         {step === "summary" ? <ActionButton label={sending ? t("gifts.host.wizard.summary.submitting") : t("gifts.host.wizard.summary.submit", { count: lines.length })} busy={sending} disabled={!complete || notesTooLong || sending} onPress={() => { void submit(); }} testID="wizard-submit" /> : null}

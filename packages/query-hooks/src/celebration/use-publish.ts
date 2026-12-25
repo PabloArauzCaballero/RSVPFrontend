@@ -3,6 +3,7 @@ import { ValidationError, type ApiClient } from "@rsvp/api-client";
 import { cachePolicy } from "../policy.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
+import { shownBy } from "../offline/connection.js";
 import { celebrationApi, type Versioned } from "./api.js";
 import type { PublicPageState } from "./types.js";
 
@@ -49,6 +50,7 @@ export type PublicationAction = { readonly kind: "publish" } | { readonly kind: 
 export function usePublicationAction(client: ApiClient, id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...shownBy(queryKeys.celebration.publishCheck(id), queryKeys.celebration.publicPage(id)),
     mutationFn: ({ target, action }: { readonly target: Versioned; readonly action: PublicationAction }) => {
       const api = celebrationApi(client);
       if (action.kind === "unpublish") return api.unpublish(target, action.reason);

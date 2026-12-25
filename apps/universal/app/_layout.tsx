@@ -12,6 +12,7 @@ import { useBrandFonts } from '../src/platform/fonts';
 import { AppProviders, useLocale } from '../src/platform/providers';
 import { SafeFrame } from '../src/platform/safe-frame';
 import { useAuth } from '../src/auth/auth-context';
+import { useOfflineReady } from '../src/offline/offline-context';
 import { BootCurtain } from '../src/welcome/boot-curtain';
 import { BOOT_CURTAIN_ENABLED } from '../src/welcome/boot-curtain-enabled';
 import { hasSeenWelcome } from '../src/welcome/welcome-state';
@@ -41,10 +42,11 @@ function AppNavigation() {
   );
 }
 
-/** Tells the launch curtain when the session is known (the first screen no longer shows "checking"). */
+/** Tells the launch curtain when the session is known (the first screen no longer shows "checking") and the phone's copies were read, so it opens on data. */
 function SessionKnown({ onKnown }: { readonly onKnown: () => void }) {
   const { state } = useAuth();
-  const known = state.status !== 'loading';
+  const copiesRead = useOfflineReady();
+  const known = state.status !== 'loading' && copiesRead;
   useEffect(() => { if (known) onKnown(); }, [known, onKnown]);
   return null;
 }

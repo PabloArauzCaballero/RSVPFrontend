@@ -791,6 +791,8 @@ describe("R4 · step 3 · balance and delivery notes", () => {
       const panel = await screen.findByTestId("wizard-notes-failed");
       expect(panel.textContent).toMatch(/Agregamos 2 regalos, pero no pudimos guardar tus indicaciones/);
       expect(screen.queryByTestId("wizard-done")).toBeNull();
+      // The panel shows a render before the failed request releases the button.
+      await waitFor(() => expect(screen.getByTestId("wizard-notes-retry").getAttribute("aria-disabled")).not.toBe("true"));
       fireEvent.click(screen.getByTestId("wizard-notes-retry"));
       expect(await screen.findByTestId("wizard-done")).toBeTruthy();
       expect(screen.getByTestId("wizard-done-title").textContent).toBe("Listo: agregamos 2 regalos");

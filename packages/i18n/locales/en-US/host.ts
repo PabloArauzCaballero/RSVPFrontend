@@ -19,6 +19,12 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     noCelebrationTitle: "Choose a celebration", noCelebrationBody: "Your guests, gifts and notices live inside each celebration.", archivedTitle: "This celebration is archived", archivedBody: "It is read-only. To keep editing, create a new celebration.",
     archivedReadOnly: "This celebration is archived: you can only view it. To keep editing, create a new celebration."
   },
+  creating: {
+    offline: "There is no connection to the server and we do not know if it was saved. What you typed is still here.",
+    server: "The server did not answer and we do not know if it was saved. What you typed is still here.",
+    back: "You are connected again. It may already be saved.",
+    check: { guests: "Check your guest list before repeating.", groups: "Check your groups before repeating.", gifts: "Check your gift list before repeating.", celebrations: "Check your celebrations before repeating." }
+  },
   errors: {
     slugTaken: "Another celebration already uses that link. Try a different one.",
     slugImmutable: "The link can no longer be changed because the invitation was published or archived.",
@@ -30,6 +36,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     network: "Cannot reach the server. Check your internet and try again; your changes are still here.",
     serverLoad: "The server did not respond as expected. Try again in a few minutes.",
     networkLoad: "Cannot reach the server. Check your internet and try again.",
+    networkUnconfirmed: "We could not confirm the change: the connection to the server dropped. When it is back, we will show you how it ended up.",
+    backUnconfirmed: "You are connected again. Check how it ended up before repeating the change.",
+    backTyped: "You are connected again. What you typed is still here: you can save it now.",
     save: {
       INVALID: "A value is not valid. Check what you wrote and try again.",
       BAD_REQUEST: "A value is not in the expected format. Check what you wrote and try again.",
@@ -78,6 +87,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       fallbackCity: "No providers in {{city}} yet. Here are the ones across Bolivia: many travel to work events.",
       swipeHint: "Swipe to see more", featuredTitle: "Featured", featuredLabel: "Featured providers",
       emptyTitle: "Providers will show up here soon", emptyBody: "There are no verified providers for this kind of event yet. Check again in a few days.",
+      waiting: "Providers show up by themselves once the connection is back.",
       error: "We could not load the providers. Check your connection and try again.", retry: "Try again"
     },
     list: {
