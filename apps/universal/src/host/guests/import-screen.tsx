@@ -118,11 +118,10 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
               </View>
             </View>
           ) : null}
-          <FailureNotice error={run.error} onRetry={submit} />
         </View>
       )}
       {run.data ? null : (
-        <ScreenActions label={t("common.actions")}>
+        <ScreenActions label={t("common.actions")} status={run.error ? <FailureNotice error={run.error} /> : null}>
           <ActionButton label={run.isPending ? t("guests.import.running") : t("guests.import.run")} busy={run.isPending} onPress={submit} testID="run-import" />
         </ScreenActions>
       )}

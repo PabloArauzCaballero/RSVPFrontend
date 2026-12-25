@@ -99,10 +99,9 @@ function DetailsForm({ me }: { readonly me: Me }): ReactNode {
         <Field label={t("host.profile.details.familyName")} value={draft.familyName} onChange={set("familyName")} error={errors["familyName"]} maxLength={PROFILE_NAME_MAX + 20} testID="details-family-name" />
         <PhoneField label={t("host.profile.details.phone")} help={t("host.profile.details.phoneHelp")} value={draft.phone} onChange={set("phone")} onBlur={checkPhone} error={errors["phone"]} own testID="details-phone" />
         <CountryCityField value={place} onChange={(next) => { setPlace(next); setMessage(null); }} cityError={errors["city"]} countryError={errors["country"]} onSubmit={save} testID="details" />
-        {message ? <Notice kind={message === "saved" ? "success" : "info"}>{t(`host.profile.details.${message}`)}</Notice> : null}
-        {update.isError && !Object.keys(fieldErrorsOf(update.error)).length ? <ErrorNotice error={update.error} /> : null}
       </Section>
-      <ScreenActions label={t("host.profile.details.title")}>
+      <ScreenActions label={t("host.profile.details.title")} status={update.isError && !Object.keys(fieldErrorsOf(update.error)).length ? <ErrorNotice error={update.error} />
+        : message ? <Notice kind={message === "saved" ? "success" : "info"}>{t(`host.profile.details.${message}`)}</Notice> : null}>
         <ActionButton label={update.isPending ? t("host.profile.details.saving") : t("host.profile.details.save")} busy={update.isPending} onPress={save} testID="details-save" />
       </ScreenActions>
     </>
@@ -160,13 +159,11 @@ export function AccountPasswordScreen(props: AccountScreenProps): ReactNode {
         <AuthField label={t("host.profile.password.current")} value={current} onChange={setCurrent} error={errors["currentPassword"]} secret autoComplete="current-password" textContentType="password" editable={!busy} testID="password-current" />
         <NewPasswordFields password={next} confirmation={repeat} onPassword={setNext} onConfirmation={setRepeat} errors={{ password: errors["newPassword"], confirmation: errors["repeat"] }}
           labels={{ password: t("host.profile.password.next"), confirmation: t("host.profile.password.confirm") }} editable={!busy} onSubmit={() => { void submit(); }} testID="password-new" />
-        {done ? <Notice kind="success">{t("host.profile.password.saved")}</Notice> : null}
-        {failure ? <ErrorNotice error={failure} /> : null}
         <Pressable accessibilityRole="link" onPress={() => props.onNavigate("/recuperar")} testID="password-forgot" style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
           <Text style={[styles.body, { textDecorationLine: "underline" }]}>{t("host.profile.password.forgot")}</Text>
         </Pressable>
       </View>
-      <ScreenActions label={t("host.profile.password.title")}>
+      <ScreenActions label={t("host.profile.password.title")} status={failure ? <ErrorNotice error={failure} /> : done ? <Notice kind="success">{t("host.profile.password.saved")}</Notice> : null}>
         <ActionButton label={busy ? t("host.profile.password.saving") : t("host.profile.password.save")} busy={busy} onPress={() => { void submit(); }} testID="password-save" />
       </ScreenActions>
     </AccountFrame>

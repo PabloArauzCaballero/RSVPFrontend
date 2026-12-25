@@ -5,7 +5,7 @@ import { useHostNotificationPreferences, useUpdateHostNotificationPreferences, t
 import { SwitchRow, formatClock } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
-import { CelebrationScreen, type ScreenProps } from "../gate";
+import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, FilterSelect, Notice, OverflowMenu, Section, useStyles } from "../ui";
 import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton } from "./parts";
@@ -72,6 +72,8 @@ function PreferencesBody({ celebrationId }: { readonly celebrationId: string }):
     update.mutate(body, { onSuccess: () => setOutcome({ result: "saved", area }), onError: () => setOutcome({ result: "failed", area }), onSettled: flight.end });
   };
   const here = (area: "toggles" | "quiet", result: "saved" | "failed"): boolean => outcome?.area === area && outcome.result === result;
+  // The switches fill more than one view: the failure is told where the host is, not in the first card.
+  useScreenHeader({ status: update.isError ? <FailureNotice error={update.error} texts={{ offline: t(update.error instanceof TypeError ? "host.errors.networkUnchanged" : "host.errors.networkLoad") }} /> : null });
   if (prefs.isPending) return <BlockSkeleton />;
   if (prefs.isError) return <RetryNotice error={prefs.error} onRetry={() => { void prefs.refetch(); }} />;
   const channels = prefs.data.channels ?? {};
@@ -89,7 +91,6 @@ function PreferencesBody({ celebrationId }: { readonly celebrationId: string }):
         })}
         {here("toggles", "saved") ? <Notice kind="success">{t("guests.preferences.saved")}</Notice> : null}
         {here("toggles", "failed") ? <Notice kind="error">{t("guests.preferences.saveFailed")}</Notice> : null}
-        {update.isError ? <FailureNotice error={update.error} /> : null}
       </Section>
       <Section title={t("guests.preferences.eventsTitle")}>
         <Text style={styles.body}>{t("guests.preferences.eventsIntro")}</Text>

@@ -51,6 +51,7 @@ export function StorePanel({ celebration, onSeeList, onChangeRule }: { readonly 
 
   // «Agregar regalo» is the screen's one action (top right; a fixed bar on a phone); the rule of partners-first is changed from «⋯».
   useScreenHeader({
+    status: error ? <Notice kind="error">{error}</Notice> : add.error && !partnerFirst ? <GiftErrorNotice typed error={add.error} /> : null,
     actions: <ActionButton label={partnerFirst ? t("gifts.host.store.submitAnyway") : t("gifts.host.store.submit")} variant={partnerFirst ? "secondary" : "primary"} busy={add.isPending} disabled={add.isPending} onPress={() => send(partnerFirst)} testID="external-submit" />,
     menu: <OverflowMenu items={[{ key: "rule", label: t("gifts.host.store.ruleChange"), onPress: onChangeRule, testID: "go-modes" }]} />
   });
@@ -59,7 +60,6 @@ export function StorePanel({ celebration, onSeeList, onChangeRule }: { readonly 
       <Field label={t("gifts.host.store.name")} value={title} onChange={setTitle} testID="external-title" />
       <Field label={t("gifts.host.store.url")} value={url} onChange={setUrl} keyboardType="url" testID="external-url" />
       <Field label={t("gifts.host.store.price", { currency: celebration.currency })} value={price} onChange={setPrice} help={t("gifts.host.store.priceHelp")} keyboardType="decimal-pad" testID="external-price" />
-      {error ? <Notice kind="error">{error}</Notice> : null}
       {done ? <Notice kind="success"><Text style={styles.body}>{done}</Text><ActionButton icon="plus" variant="secondary" label={t("gifts.host.add.seeList")} onPress={onSeeList} testID="see-list" /></Notice> : null}
       {partnerFirst ? (
         <Notice kind="info">
@@ -76,7 +76,7 @@ export function StorePanel({ celebration, onSeeList, onChangeRule }: { readonly 
             ))}
           </RowList>
         </Notice>
-      ) : <GiftErrorNotice typed error={add.error} />}
+      ) : null}
       <Text style={styles.muted}>{priority ? t("gifts.host.store.ruleOn") : t("gifts.host.store.ruleOff")} {t(`gifts.host.store.mode${mode}`)}</Text>
     </View>
   );

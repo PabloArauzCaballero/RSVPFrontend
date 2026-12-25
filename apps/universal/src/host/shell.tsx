@@ -472,7 +472,7 @@ export function PersistentShell({ store, children }: PropsWithChildren<{ readonl
   );
 }
 
-interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (node: ReactNode) => void }
+interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (actions: ReactNode, status: ReactNode) => void }
 const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
 
 /**
@@ -531,17 +531,18 @@ export function useScreenActionsInHeader(): boolean {
   return useContext(ScreenActionsContext)?.inHeader ?? false;
 }
 
-export function ScreenActions({ children, label, summary, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
+export function ScreenActions({ children, label, summary, status, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; /** What came of the action (it could not be saved, it was saved): stays beside the button, in the bar or in the header, wherever the page is scrolled. */ readonly status?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
   const slot = useContext(ScreenActionsContext);
   const inHeader = slot?.inHeader ?? false;
   // Every render republishes (like the dock does), so busy/disabled never lag behind the form.
-  useLayoutEffect(() => { if (slot && inHeader) slot.publish(children); });
+  useLayoutEffect(() => { if (slot && inHeader) slot.publish(children, status ?? null); });
   // Withdraw only on unmount: a width change replaces `slot`, and a cleanup keyed on it would run after the new publish and erase it.
   const latest = useRef(slot);
   latest.current = slot;
-  useEffect(() => () => { latest.current?.publish(null); }, []);
+  useEffect(() => () => { latest.current?.publish(null, null); }, []);
   if (inHeader) return null;
-  return <StickyActions label={label} {...(testID ? { testID } : {})} {...(summary ? { summary } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
+  const above = status || summary ? <>{status}{summary}</> : null;
+  return <StickyActions label={label} {...(testID ? { testID } : {})} {...(above ? { summary: above } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
 }
 
 /**
@@ -555,7 +556,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * `art` is the screen's one drawing, at the right of the title (C2, docs/design/identidad-visual.md §8); it gives way to any other
  * illustration on the page (an empty state, an error), so a screen never shows two.
  */
-export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status: ownStatus, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** What came of the screen's action or where the work stands ("unsaved changes", "saved", why it could not be saved). Always in view: in the bar fixed at the bottom below 960 px (alone when the screen has no action there) and in the fixed header from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -573,12 +574,14 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // decided above, by the navigator's focus: this transition only sees mounts, and going back mounts nothing.
   const actionsInHeader = width >= ACTIONS_IN_HEADER;
   const [formActions, setFormActions] = useState<ReactNode>(null);
-  const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: setFormActions }), [actionsInHeader]);
+  const [formStatus, setFormStatus] = useState<ReactNode>(null);
+  const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: (next, result) => { setFormActions(next); setFormStatus(result); } }), [actionsInHeader]);
+  const status = formStatus ?? ownStatus;
   // The transition wraps the children in its own box, so the column's gap would stop at it: the stack re-applies it, and a screen's blocks (a notice, then a card) never touch.
-  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{status && actionsInHeader ? status : null}{children}</View>;
+  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{children}</View>;
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
-  const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
+  const stickyActions = (actions || status) && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
   const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : [s.mTitle, back && s.mTitleSub]}>{title}</Text>;
   // The intro runs the full width under the title row: beside the menu button it wrapped into a narrow column on a phone.
@@ -602,7 +605,7 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // when no bar is published, as from 768 px), so crossing the breakpoint keeps the same nodes and never remounts the content.
   const main = (
     <View style={s.scroll}>
-      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}</View>{sectionTabBar}</View> : null}
+      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}{status ? <View testID="screen-status">{status}</View> : null}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         {/* iOS: the content insets follow the keyboard, so the focused field (a form at the end of a screen, «Pedir cotización») scrolls above it instead of under it. */}
         <ScrollView role="main" tabIndex={0} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">

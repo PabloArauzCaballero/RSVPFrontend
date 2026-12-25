@@ -46,14 +46,16 @@ export function scheduleStartError(error: unknown): { readonly index: number | n
   return { index: match ? Number(match[1]) : null };
 }
 
-export function CelebrationErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function CelebrationErrorNotice({ error, onReload, typed = true }: { /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const kind = errorKind(error);
   if (!error) return null;
   const dateError = eventDateErrorKey(error);
   if (dateError) return <Notice kind="error">{t(dateError)}</Notice>;
-  if (kind === "other" || kind === "versionConflict") return <ErrorNotice error={error} {...(onReload ? { onReload } : {})} />;
+  if (kind === "other" || kind === "versionConflict") return <ErrorNotice typed={typed} error={error} {...(onReload ? { onReload } : {})} />;
   const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
+  // A request without an answer in time may have arrived: only one that never left can say that nothing changed.
+  if (!typed && (kind === "network" || kind === "server")) return <Notice kind="error">{t(kind === "server" ? "host.errors.serverLoad" : error instanceof TypeError ? "host.errors.networkUnchanged" : "host.errors.networkLoad")}</Notice>;
   const message = kind === "rateLimited" ? (seconds ? t("host.errors.rateLimited", { seconds }) : t("host.errors.rateLimitedNoWait")) : t(`host.errors.${kind}`);
   return <Notice kind="error">{message}</Notice>;
 }
