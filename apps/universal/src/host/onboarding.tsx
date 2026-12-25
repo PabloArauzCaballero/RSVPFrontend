@@ -314,7 +314,7 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
     </View>
   );
   return (
-    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} current="onboarding" actions={primary} status={step === 3 && create.error ? <CelebrationErrorNotice error={create.error} /> : null}>
+    <Screen title={t("host.onboarding.title")} intro={t("host.onboarding.intro")} current="onboarding" actions={primary} status={step === 3 && create.error ? <CelebrationErrorNotice createdIn="celebrations" error={create.error} /> : null}>
       {wide ? (
         <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>
           {form}

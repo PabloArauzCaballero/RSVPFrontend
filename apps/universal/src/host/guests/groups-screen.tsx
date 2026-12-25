@@ -40,7 +40,7 @@ function GroupsBody({ celebrationId }: { readonly celebrationId: string }): Reac
   const form = (
     <View style={[styles.card, { maxWidth: 720 }]}>
       <Field label={t("guests.groups.name")} value={name} onChange={(value) => { setName(value); setProblem(""); setLastCreated(""); }} error={problem || undefined} testID="group-name" />
-      <FailureNotice error={create.error} onRetry={submit} />
+      <FailureNotice createdIn="groups" error={create.error} onRetry={submit} />
       {lastCreated ? <SuccessNote message={t("guests.groups.created", { name: lastCreated })} /> : null}
       <ActionButton label={create.isPending ? t("guests.groups.creating") : t("guests.groups.create")} busy={create.isPending} onPress={submit} testID="create-group" />
     </View>

@@ -101,7 +101,7 @@ function Form({ celebrationId, onNavigate, groupId }: { readonly celebrationId: 
           </View>
         ) : null}
       </View>
-      <ScreenActions label={t("common.actions")} status={register.error ? <FailureNotice error={register.error} />
+      <ScreenActions label={t("common.actions")} status={register.error ? <FailureNotice createdIn="guests" error={register.error} />
         : saved ? <SuccessNote message={t("guests.form.saved", { name: saved.name })} {...(saved.first ? {} : { detail: t("guests.form.savedDetail") })} /> : null}>
         <ActionButton label={register.isPending || checking ? t("guests.form.saving") : t("guests.form.save")} busy={register.isPending || checking} onPress={submit} testID="save-guest" />
       </ScreenActions>

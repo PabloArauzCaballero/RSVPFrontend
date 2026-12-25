@@ -111,6 +111,28 @@ for (const view of VIEWS) {
       expect(await visible(page, "switch-giftReservationMode").textContent()).not.toBe(before);
       if (OUT) await page.screenshot({ path: `${OUT}/respuesta-perdida-releida-${view.name}.jpg`, type: "jpeg", quality: 70 });
     });
+    test("grupo: guardado con la respuesta perdida, dice que puede estar y lo enseña; no invita a repetir", async ({ page }) => {
+      const group = `Familia Rojas ${view.name}`;
+      let posts = 0;
+      await page.route(/\/groups(\?|$)/, async (route) => {
+        if (route.request().method() !== "POST") { await route.continue(); return; }
+        posts += 1;
+        await route.fetch();
+        await route.abort("connectionreset");
+      });
+      await page.goto(`/invitados/grupos${C}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+      await visible(page, "group-name").fill(group);
+      await visible(page, "create-group").click();
+      const back = page.getByText(/^(Ya hay conexión\. Puede que ya se haya guardado\. Revisa tus grupos|You are connected again\. It may already be saved\. Check your groups)/).filter({ visible: true });
+      await expect(back).toHaveCount(1, { timeout: 30_000 });
+      await expect(page.getByRole("listitem").filter({ hasText: group })).toHaveCount(1);
+      await expect(page.getByText(/ya puedes guardarlo|you can save it now/)).toHaveCount(0);
+      expect(posts).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(violations.filter((violation) => violation.impact === "critical" || violation.impact === "serious").map((violation) => violation.id)).toEqual([]);
+      if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/respuesta-perdida-grupo-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
+    });
     for (const { name, path, prepare, act, kept } of CASES) {
       test(`${name}: sin red, el resultado queda a la vista`, async ({ page, context }) => {
         await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: "reduce" });

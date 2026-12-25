@@ -16,6 +16,12 @@ export const hostEsBO = {
     noCelebrationTitle: "Elige una celebración", noCelebrationBody: "Tus invitados, regalos y avisos viven dentro de cada celebración.", archivedTitle: "Esta celebración está archivada", archivedBody: "Solo se puede consultar. Para seguir editando, crea una celebración nueva.",
     archivedReadOnly: "Esta celebración está archivada: solo se puede consultar. Para seguir editando, crea una celebración nueva."
   },
+  creating: {
+    offline: "No hay conexión con el servidor y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    server: "El servidor no respondió y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    back: "Ya hay conexión. Puede que ya se haya guardado.",
+    check: { guests: "Revisa tu lista de invitados antes de repetir.", groups: "Revisa tus grupos antes de repetir.", gifts: "Revisa tu lista de regalos antes de repetir.", celebrations: "Revisa tus celebraciones antes de repetir." }
+  },
   errors: {
     slugTaken: "Ese enlace ya lo usa otra celebración. Prueba con otro.",
     slugImmutable: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.",

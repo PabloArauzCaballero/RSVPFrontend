@@ -231,13 +231,13 @@ describe("carril A · the app opens without internet with the last thing it saw"
     network.failure = lost;
     const before = mock.state.log.filter((request) => request.method === "POST").length;
     fireEvent.click(screen.getByRole("button", { name: /Guardar|Agregar/ }));
-    expect(await screen.findByText(/lo que escribiste sigue aquí/, {}, { timeout: 5_000 })).toBeTruthy();
+    expect(await screen.findByText(/no sabemos si se guardó\. Lo que escribiste sigue aquí/, {}, { timeout: 5_000 })).toBeTruthy();
     expect(name.value).toBe("Tía Rosa");
     network.failure = null;
     await waitFor(() => expect(screen.queryByTestId("connection-offline")).toBeNull(), { timeout: 8_000 });
     expect(name.value).toBe("Tía Rosa");
     // «No hay conexión» is not left written once there is one.
-    expect(await screen.findByText("Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo.")).toBeTruthy();
+    expect(await screen.findByText("Ya hay conexión. Puede que ya se haya guardado. Revisa tu lista de invitados antes de repetir.")).toBeTruthy();
     expect(screen.queryByText(/No hay conexión con el servidor/)).toBeNull();
     expect(mock.state.log.filter((request) => request.method === "POST").length).toBe(before);
   });

@@ -51,7 +51,7 @@ export function StorePanel({ celebration, onSeeList, onChangeRule }: { readonly 
 
   // «Agregar regalo» is the screen's one action (top right; a fixed bar on a phone); the rule of partners-first is changed from «⋯».
   useScreenHeader({
-    status: error ? <Notice kind="error">{error}</Notice> : add.error && !partnerFirst ? <GiftErrorNotice typed error={add.error} /> : null,
+    status: error ? <Notice kind="error">{error}</Notice> : add.error && !partnerFirst ? <GiftErrorNotice typed creates error={add.error} /> : null,
     actions: <ActionButton label={partnerFirst ? t("gifts.host.store.submitAnyway") : t("gifts.host.store.submit")} variant={partnerFirst ? "secondary" : "primary"} busy={add.isPending} disabled={add.isPending} onPress={() => send(partnerFirst)} testID="external-submit" />,
     menu: <OverflowMenu items={[{ key: "rule", label: t("gifts.host.store.ruleChange"), onPress: onChangeRule, testID: "go-modes" }]} />
   });
