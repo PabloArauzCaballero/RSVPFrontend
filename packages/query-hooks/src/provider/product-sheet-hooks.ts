@@ -128,6 +128,11 @@ export function useGiftIdeas(client: ApiClient, category: string | undefined, lo
   });
 }
 
+/** Every gift idea with its name, deactivated ones included (`active: false`: shown where they already are, never offered). */
+export function useAllGiftIdeas(client: ApiClient, locale: string) {
+  return useQuery({ queryKey: productSheetKeys.allGiftIdeas(locale), queryFn: () => productSheetService(client).allGiftIdeas(locale), staleTime: 300_000 });
+}
+
 /** The ideas of a category read now (cache first, same key as `useGiftIdeas`): a save that depends on them must not guess when the list is still loading. Rejects when the read fails. */
 export function fetchGiftIdeas(queryClient: QueryClient, client: ApiClient, category: string, locale: string) {
   return queryClient.fetchQuery({ queryKey: productSheetKeys.giftIdeas(category, locale), queryFn: () => productSheetService(client).giftIdeas(category, locale), staleTime: 300_000 });
