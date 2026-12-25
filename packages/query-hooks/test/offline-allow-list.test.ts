@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offlineRule, queryKeys, redact } from "../src/index";
+import { hasStoreLink, offlineRule, queryKeys, redact, type GiftItem } from "../src/index";
 
 /** Synthetic data. Every field an answer can carry is filled with something that must not reach the phone. */
 const PHONE = "+59170012345";
@@ -65,6 +65,14 @@ describe("carril A · what the phone may keep", () => {
     expect(offlineRule(queryKeys.guest.groups("c-1"))?.sanitize({ items: [{ id: "gr-1", celebrationId: "c-1", name: "Familia Rojas", memberCount: 3 }] })).toEqual({ items: [{ id: "gr-1", celebrationId: "c-1", name: "Familia Rojas", memberCount: 3 }] });
     const { items } = offlineRule([...queryKeys.gift.list("c-1"), "host"])?.sanitize({ items: [{ ...GIFT, priceKnown: false }, GIFT] }) as { items: Record<string, unknown>[] };
     expect(items.map((item) => item["priceKnown"])).toEqual([false, undefined]);
+  });
+
+  it("a gift keeps that it came from a shop, never the link", () => {
+    const sanitized = offlineRule([...queryKeys.gift.list("c-1"), "host"])?.sanitize({ items: [GIFT, { ...GIFT, externalUrl: null }] }) as { items: GiftItem[] };
+    expect(sanitized.items.map(hasStoreLink)).toEqual([true, false]);
+    // The copy is cleaned again when the app opens: nothing is lost the second time.
+    expect(offlineRule([...queryKeys.gift.list("c-1"), "host"])?.sanitize(sanitized)).toEqual(sanitized);
+    expect(JSON.stringify(sanitized)).not.toMatch(/https?:|externalUrl/);
   });
 
   it("a gift keeps the price of today that the list was showing", () => {

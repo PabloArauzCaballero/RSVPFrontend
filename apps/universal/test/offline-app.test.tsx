@@ -260,6 +260,8 @@ describe("carril A + B · the gifts over the phone's copy", () => {
     await title();
     await screen.findByTestId("connection-server", {}, { timeout: 5_000 });
     expect(document.body.textContent).toContain("Sin precio");
+    expect(document.body.textContent).toContain("De una tienda");
+    expect(document.body.textContent).not.toContain("Agregado por ti");
     expect(document.body.textContent).not.toMatch(/Bs\s?0/);
     expect(screen.queryByTestId("delivery-notes")).toBeNull();
     network.failure = null;

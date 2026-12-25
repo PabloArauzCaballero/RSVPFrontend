@@ -170,6 +170,8 @@ function giftOf(value: unknown): GiftItem | null {
     availability: value["availability"] === "UNAVAILABLE" ? "UNAVAILABLE" as const : undefined, unavailableReason: optional(code(value["unavailableReason"])) as GiftItem["unavailableReason"],
     productUnavailable: value["productUnavailable"] === true ? true : undefined, productUnavailableReason: optional(code(value["productUnavailableReason"])) as GiftItem["productUnavailableReason"],
     // «No price» travels as an amount of 0 with this mark: without it the copy would say «Bs 0».
+    // Not the link, which can carry anything: only that there is one («De una tienda»). A copy goes through here again when it is opened.
+    savedStoreLink: text(value["externalUrl"]) || value["savedStoreLink"] === true ? true : undefined,
     priceKnown: value["priceKnown"] === false ? false : undefined,
     // The price the list shows when Gift could read it: without it the copy would go back to the one of the day it was added.
     currentPrice: optional(moneyOf(value["currentPrice"])),

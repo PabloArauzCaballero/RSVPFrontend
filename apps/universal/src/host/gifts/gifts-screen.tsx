@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, hasStoreLink, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
@@ -47,7 +47,7 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   const narrow = width < 520;
   // At 200 % of zoom the words need the width more than the picture does (0 is a window not measured yet).
   const tight = width !== 0 && width < 240;
-  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : item.externalUrl ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
+  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : hasStoreLink(item) ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
   const amount = effectivePrice(item);
   const price = amount ? formatBs(amount.amountMinor, currencyLocale, amount.currency) : t("gifts.host.free.item.noPrice");
   const unavailable = isGiftUnavailable(item);
