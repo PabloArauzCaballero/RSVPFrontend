@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, type RenderResult } from "@testing-library/react";
+import { vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { createApiClient, toApiError, type ApiClient, type RequestOptions } from "@rsvp/api-client";
 import { MOCK_HOST_JWT, type ContractMock } from "@rsvp/testing/contract-mock";
@@ -150,4 +151,18 @@ export function chosenValue(target: HTMLElement | string): string {
   const value = (checked?.getAttribute("data-testid") ?? prefix).slice(prefix.length);
   fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1) as HTMLElement);
   return value;
+}
+
+/** AN-1 · every way to invite is behind «Invitar»: opens it and chooses one (`send-email`, `whatsapp-queue-invite`…). */
+export async function pickInvite(testID: string): Promise<void> {
+  fireEvent.click(await screen.findByTestId("invite"));
+  fireEvent.click(await screen.findByTestId(testID));
+}
+
+/** jsdom gives every element a box of 0 at 0, so a windowed list draws all its rows. This lays the stretches of rows one under the other, `height` px each. */
+export function layOutRows(height = 1000): void {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box(this: HTMLElement) {
+    const place = [...document.querySelectorAll("[data-testid='rows-drawn'], [data-testid='rows-waiting']")].indexOf(this);
+    return (place < 0 ? { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 } : { top: place * height, bottom: (place + 1) * height, left: 0, right: 390, width: 390, height }) as DOMRect;
+  });
 }

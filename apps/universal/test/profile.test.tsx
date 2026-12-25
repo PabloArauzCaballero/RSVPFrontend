@@ -66,7 +66,7 @@ describe("Profile screen", () => {
     ["row-details", "/perfil/datos?c=c-1"], ["row-password", "/perfil/contrasena?c=c-1"], ["row-devices", "/perfil/dispositivos?c=c-1"],
     ["row-organizations", HOST_ROUTES.organizations], ["row-invitations", HOST_ROUTES.invitations],
     ["row-channels", "/preferencias?c=c-1"], ["row-inbox", "/notificaciones?c=c-1"], ["row-push", "/permisos-push?c=c-1"],
-    ["row-celebrations", "/celebraciones?lista=1"], ["row-settings", "/configuracion?c=c-1"], ["row-modes", "/modos?c=c-1"], ["row-publish", "/publicar?c=c-1"],
+    ["row-celebrations", "/celebraciones?lista=1"], ["row-settings", "/configuracion?c=c-1"], ["row-modes", "/modos?c=c-1"],
     ["row-terms", "/terminos"], ["row-privacy", "/privacidad"], ["row-delete-account", "/perfil/eliminar-cuenta?c=c-1"]
   ])("%s opens %s (the old routes stay, the row links to them)", async (row, href) => {
     const go = vi.fn();

@@ -26,8 +26,8 @@ import { useStyles } from "../ui";
  * - `GuestWhatsappPicker`: one guest (detail and list row). The `MessagePicker` of W1 in its server flow: the text the guest receives is the
  *   one guest-rsvp confirms (`…/whatsapp/preview`), and the link with the guest's number and personal link comes from `…/whatsapp/links`.
  * - `WhatsappQueueSheet`: the pending guests one at a time (never a mass send: WhatsApp links cannot). «Abrir WhatsApp para {nombre}», and when
- *   the host comes back (AppState `active`; `visibilitychange`/`pageshow` on the web) the send is reported `…/opened` and «Siguiente», «Saltar»
- *   and «Terminar» are offered, with the focus on «Siguiente».
+ *   the host comes back (AppState `active`; `visibilitychange`/`pageshow` on the web) the send is reported `…/opened` and the next person's
+ *   «Abrir WhatsApp para {nombre}» has the focus: one tap per person (AN-7). «Saltar a {nombre}» and «Terminar» stay at hand.
  * - `WhatsappStatusLine`: «Abierto en WhatsApp el …» in the celebration's time zone. Never «Enviado» (PF-2).
  *
  * Privacy (PF-1): links, numbers and texts live only in this component's state and leave it when the sheet closes. Nothing is logged,
@@ -241,7 +241,7 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
   // The whole queue shares one text: no guest's name, the rest of the celebration's values as for one guest.
   const values = useMessageValues(celebrationId, locale, undefined);
 
-  // Back from WhatsApp: the chat that was handed over is reported «opened», and the focus goes to «Siguiente» (§2.10).
+  // Back from WhatsApp: the chat that was handed over is reported «opened», and the focus goes to the next person's button (§2.10).
   useEffect(() => {
     if (!visible) return undefined;
     return subscribeReturn(() => setStep((current) => {
@@ -254,12 +254,34 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
   const back = step.kind === "queue" && step.back;
   useEffect(() => { if (back) moveFocus(nextButton.current); }, [back]);
 
-  /** «Siguiente» or «Terminar» after an opened chat also proves the host is back, when no return event came (a desktop tab that never hid). */
+  /** The next person's button or «Terminar» after an opened chat also proves the host is back, when no return event came (a desktop tab that never hid). */
   const reportIfOpened = (current: QueueStep): void => {
     if (current.kind !== "queue" || current.back || current.last?.outcome !== "opened") return;
     const sendId = current.queue.entries[current.queue.current]?.item.sendId;
     if (sendId) markOpened(sendId);
   };
+  /** One chat at a time: a second tap before WhatsApp takes the link would open the same person's chat again. */
+  const opening = useRef(false);
+  const openOnce = async (queue: WhatsappQueue): Promise<void> => {
+    if (opening.current) return;
+    opening.current = true;
+    try { await openCurrent(queue, reserveWhatsapp()); } finally { opening.current = false; }
+  };
+  /** AN-7 · from the person just written to, straight to the next one's chat, in the same tap (the browser only lets a tab open inside it). */
+  const openNext = (): void => {
+    if (step.kind !== "queue" || opening.current) return;
+    reportIfOpened(step);
+    const queue = advance(step.queue, false);
+    setStep({ kind: "queue", queue, back: false });
+    if (queue.current >= 0) void openOnce(queue);
+  };
+  /** «Saltar a {nombre}» right after an opened chat: the next person is left without a chat and the one after is offered. */
+  const skipNext = (): void => {
+    if (step.kind !== "queue" || opening.current) return;
+    reportIfOpened(step);
+    setStep({ kind: "queue", queue: advance(advance(step.queue, false), true), back: false });
+  };
+  const skipCurrent = (): void => { if (step.kind === "queue" && !opening.current) setStep({ kind: "queue", queue: advance(step.queue, true), back: false }); };
   const close = (): void => { links.reset(); setStep({ kind: "choose" }); selectionRef.current = null; onClose(); };
 
   const request = async (selection: PickerSelection, renew: boolean): Promise<WhatsappLinksBatch> => {
@@ -319,18 +341,17 @@ export function WhatsappQueueSheet({ celebrationId, messageCase, visible, onClos
           {step.problem === "generic" && selectionRef.current ? <SheetButton variant="secondary" icon="refresh" label={t("hostMessages.errors.retry")} onPress={() => { const selection = selectionRef.current; if (selection) void start(selection); }} testID="whatsapp-queue-retry" /> : null}
         </View>
       ) : (
-        <QueueBody queue={step.queue} last={step.last} back={step.back} nextButton={nextButton}
-          onOpen={() => { void openCurrent(step.queue, reserveWhatsapp()); }}
-          onNext={(skip) => { reportIfOpened(step); setStep({ kind: "queue", queue: advance(step.queue, skip), back: false }); }}
+        <QueueBody queue={step.queue} last={step.last} nextButton={nextButton}
+          onOpen={() => { void openOnce(step.queue); }} onNext={openNext} onSkip={step.queue.entries[step.queue.current]?.state === "opened" ? skipNext : skipCurrent}
           onFinish={() => { reportIfOpened(step); close(); }} />
       )}
     </WhatsappSheet>
   );
 }
 
-function QueueBody({ queue, last, back, nextButton, onOpen, onNext, onFinish }: {
-  readonly queue: WhatsappQueue; readonly last: WhatsappOpenResult | undefined; readonly back: boolean; readonly nextButton: React.RefObject<ViewType | null>;
-  readonly onOpen: () => void; readonly onNext: (skip: boolean) => void; readonly onFinish: () => void;
+function QueueBody({ queue, last, nextButton, onOpen, onNext, onSkip, onFinish }: {
+  readonly queue: WhatsappQueue; readonly last: WhatsappOpenResult | undefined; readonly nextButton: React.RefObject<ViewType | null>;
+  readonly onOpen: () => void; readonly onNext: () => void; readonly onSkip: () => void; readonly onFinish: () => void;
 }): ReactNode {
   const t = useT();
   const styles = useStyles();
@@ -361,10 +382,12 @@ function QueueBody({ queue, last, back, nextButton, onOpen, onNext, onFinish }: 
           : <WhatsappFallbackContent outcome="failed" text={last.text} phoneE164={last.phoneE164 ?? null} onRetry={onOpen} testID="whatsapp-queue-fallback" />
       ) : null}
       {opened ? null : <SheetButton icon="share" label={t("hostMessages.queue.openFor", { name })} hint={t("whatsapp.open.hint")} onPress={onOpen} testID="whatsapp-queue-open" />}
-      {opened || back ? (
-        <SheetButton buttonRef={nextButton} icon="arrow" label={following ? t("hostMessages.queue.next", { name: following.item.displayName }) : t("hostMessages.queue.summary")} onPress={() => onNext(false)} testID="whatsapp-queue-next" />
+      {opened ? (
+        following
+          ? <SheetButton buttonRef={nextButton} icon="share" label={t("hostMessages.queue.openFor", { name: following.item.displayName })} hint={t("whatsapp.open.hint")} onPress={onNext} testID="whatsapp-queue-next" />
+          : <SheetButton buttonRef={nextButton} icon="arrow" label={t("hostMessages.queue.summary")} onPress={onNext} testID="whatsapp-queue-next" />
       ) : null}
-      {opened ? null : <SheetButton variant="secondary" icon="arrow" label={t("hostMessages.queue.skip")} onPress={() => onNext(true)} testID="whatsapp-queue-skip" />}
+      {opened && !following ? null : <SheetButton variant="secondary" icon="arrow" label={opened && following ? t("hostMessages.queue.skipTo", { name: following.item.displayName }) : t("hostMessages.queue.skip")} onPress={onSkip} testID="whatsapp-queue-skip" />}
       {leftOut}
     </View>
   );

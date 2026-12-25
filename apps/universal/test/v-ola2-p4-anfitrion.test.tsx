@@ -60,6 +60,7 @@ describe("V46 · importar invitados en el iPhone: un archivo, no texto técnico"
     const { client, id } = world();
     files.picked = { name: "lista.csv", size: 40, text: "name,email,phone,locale,allowedCompanions,groupId\nAna,ana@x.co,,es-BO,1," };
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     const choose = await screen.findByTestId("choose-csv-file");
     // The technical first row and «groupId» are no longer text to decipher on the screen (they travel only in the copied template).
     expect(document.body.textContent).not.toMatch(/groupId|allowedCompanions/);
@@ -73,6 +74,7 @@ describe("V46 · importar invitados en el iPhone: un archivo, no texto técnico"
     const { client, id } = world();
     files.picked = { name: "enorme.csv", size: 2_000_000, text: null };
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.click(await screen.findByTestId("choose-csv-file"));
     expect(await screen.findByText(es("guests.import.fileTooBig"))).toBeTruthy();
     expect(screen.queryByText(/Archivo elegido/)).toBeNull();

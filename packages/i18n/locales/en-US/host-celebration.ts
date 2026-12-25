@@ -6,7 +6,7 @@ export const hostCelebrationEnUS: DeepStrings<typeof hostCelebrationEsBO> = {
   switcher: {
     label: "{{name}}, the celebration you are viewing. Switch celebration",
     title: "Which celebration do you want to see?",
-    intro: "What you change here changes the whole app: Home, Guests, Gifts and My invitation.",
+    intro: "What you change here changes the whole app: Home, Guests, Gifts and Invitation.",
     current: "The one you are viewing",
     all: "See all my celebrations",
     close: "Close"
@@ -25,5 +25,7 @@ export const hostCelebrationEnUS: DeepStrings<typeof hostCelebrationEsBO> = {
     label: "Celebration",
     change: "Change"
   },
+  created: { style: "Choose the style" },
+  team: { soon: "You cannot add another person from here yet. Later you will be able to invite them by email.", member: "Person with access", memberCode: "Person {{number}} (their code ends in {{code}})" },
   untitled: "Untitled celebration"
 };

@@ -7,7 +7,7 @@ export const hostCelebrationEsBO = {
     /** Lo que dice el lector de pantalla del botón del encabezado; empieza con el nombre visible (WCAG 2.5.3). */
     label: "{{name}}, celebración que estás viendo. Cambiar de celebración",
     title: "¿Qué celebración quieres ver?",
-    intro: "Lo que cambies aquí cambia toda la app: Inicio, Invitados, Regalos y Mi invitación.",
+    intro: "Lo que cambies aquí cambia toda la app: Inicio, Invitados, Regalos e Invitación.",
     current: "La que estás viendo",
     all: "Ver todas mis celebraciones",
     close: "Cerrar"
@@ -26,5 +26,9 @@ export const hostCelebrationEsBO = {
     label: "Celebración",
     change: "Cambiar"
   },
+  /** AN-16: lo que sigue después de crear la celebración. */
+  created: { style: "Elegir el estilo" },
+  /** AN-11: el equipo, mientras el backend no permita invitar por correo (BE #239). */
+  team: { soon: "Todavía no puedes sumar a otra persona desde aquí. Más adelante podrás invitarla con su correo.", member: "Persona con acceso", memberCode: "Persona {{number}} (su código termina en {{code}})" },
   untitled: "Celebración sin nombre"
 };

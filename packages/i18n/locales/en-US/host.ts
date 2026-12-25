@@ -14,16 +14,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     notFound: "We could not find this celebration, or you do not have access to it.",
     accessDenied: "This area is for hosts and planners only.",
     invalid: "Check this value: {{detail}}",
-    noCelebration: "Choose a celebration to continue.",
     chooseCelebration: "Choose a celebration",
-    noCelebrationTitle: "Choose a celebration", noCelebrationBody: "Your guests, gifts and notices live inside each celebration.", archivedTitle: "This celebration is archived", archivedBody: "It is read-only. To keep editing, create a new celebration.",
-    archivedReadOnly: "This celebration is archived: you can only view it. To keep editing, create a new celebration."
+    archivedTitle: "This celebration is archived", archivedBody: "It is read-only. To keep editing, create a new celebration."
   },
   creating: {
     offline: "There is no connection to the server and we do not know if it was saved. What you typed is still here.",
     server: "The server did not answer and we do not know if it was saved. What you typed is still here.",
     back: "You are connected again. It may already be saved.",
-    check: { guests: "Check your guest list before repeating.", groups: "Check your groups before repeating.", gifts: "Check your gift list before repeating.", celebrations: "Check your celebrations before repeating." }
+    check: { guests: "Check your guest list before repeating.", groups: "Check your groups before repeating.", gifts: "Check your gift list before repeating.", celebrations: "Check your celebrations before repeating.", pasted: "When you save again we check who already made it, so nobody is repeated." }
   },
   errors: {
     slugTaken: "Another celebration already uses that link. Try a different one.",
@@ -69,15 +67,14 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     mapLabel: "Map: move it until the pin sits on the place", mapUnavailable: "We could not load the map. You can search for the place by name.", mapUnavailableNoSearch: "We could not load the map. Write the place as text.", hint: "Move the map until the pin sits right on the place.", myLocation: "Use my location", use: "Done", cancel: "Cancel"
   },
   limits: {
-    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLong: "Some texts are too long. Shorten them to save.", fieldsTooLongIn: "Some texts are too long in: {{sections}}. Shorten them to save.",
+    requiredMissing: "To save, fill in: {{fields}}.", fieldsTooLongIn: "Some texts are too long in: {{sections}}. Shorten them to save.",
     tooLong_one: "Remove {{count}} character: the maximum is {{max}}.",
     tooLong_other: "Remove {{count}} characters: the maximum is {{max}}.",
     slugLength: "The link must be between 3 and 80 characters.",
-    slugPattern: "Use only lowercase letters, numbers and single hyphens, with no hyphen at the start or end.",
-    userId: "Enter a valid user identifier (UUID format)."
+    slugPattern: "Use only lowercase letters, numbers and single hyphens, with no hyphen at the start or end."
   },
   nav: { label: "Dashboard sections" },
-  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
+  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "Invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", profile: "Profile", providers: "Providers", providerQuotes: "Quotes", label: "Section tabs" },
   providers: {
     home: {
@@ -108,7 +105,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     },
     quote: {
       title: "Ask for a quote", intro: "We filled in your event details. Check them and send: {{name}} will answer by your e-mail or phone.",
-      back: "{{name}}", backLabel: "Back to the details of {{name}}", eventSection: "Your event", contactSection: "How they answer you",
+      backLabel: "Back to the details of {{name}}", eventSection: "Your event", contactSection: "How they answer you",
       prefilled: "We took the date, the city and the guests from your celebration. You can change them.", guestsHelp: "Your list adds up to {{count}} with companions.",
       sentTitle: "Request sent", sentBody: "{{name}} got your request and will answer at {{email}}.", sentList: "You will find it in “My quotes.”",
       seeMyQuotes: "See my quotes", keepLooking: "Keep looking at providers",
@@ -129,10 +126,10 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     portal: { title: "Your provider portal", body: "This is where you run your clients' events. Your profile, offers and quote requests are in your portal.", action: "Go to my portal" },
     enroll: { title: "Appear in the marketplace as an event planner", body: "Event planners are now providers too: you create your profile in “Wedding & event planners”, we verify it and you get quote requests. Your clients' events stay here.", action: "Create my provider profile", busy: "Preparing your profile…", failed: "We could not turn on your provider profile. Check your connection and try again.", refused: "Your account cannot turn on a provider profile. If you think this is a mistake, write to us:", contact: "Write to support" }
   },
-  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", open: "Open {{title}}", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived", FINISHED: "Finished" },
+  picker: { title: "My celebrations", intro: "Each celebration has its own invitation, guests and gifts. Create as many as you need.", emptyTitle: "Your celebrations will live here", emptyBody: "Create the first one in three steps and see how it looks before you share it.", create: "Create a celebration", untitled: "Untitled", noDate: "No date yet", status: { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived", FINISHED: "Finished" },
     createAnother: "Create another celebration", tableLabel: "Your celebrations", unknownType: "Other",
     columns: { name: "Name", type: "Event type", date: "Date", status: "Status", confirmed: "Confirmed", gifts: "Gifts", actions: "Actions" },
-    noData: "No data", moreOptions: "More options",
+    noData: "No data",
     view: { label: "Show", active: "Active", archived: "Archived" },
     archivedEmptyTitle: "You have no archived celebrations", archivedEmptyBody: "The ones you archive will show up here, and you can bring them back.",
     actions: { open: "Open", customize: "Customize", duplicate: "Duplicate", archive: "Archive", unarchive: "Unarchive" },
@@ -159,7 +156,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     dateRejected: "Choose a valid date.",
     previewTitle: "How it's shaping up", previewHint: "It changes as you type.", previewShow: "See how it looks", previewHide: "Hide", previewFallbackTitle: "Your celebration",
     create: "Create my invitation", readyTitle: "Your invitation is ready", readyBody: "For now it's a draft: only you can see it. Fill in what's missing and publish it whenever you like.",
-    another: "Create another celebration", finish: "Finish my invitation", chooseStyle: "Pick another style"
+    another: "Create another celebration", finish: "Finish my invitation"
   },
   eventCopy: {
     wedding: {
@@ -303,11 +300,11 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     save: "Save changes", dirty: "You have unsaved changes.", leaveTitle: "You have unsaved changes", leaveBody: "If you leave now, what you typed is lost. Leave anyway?", leave: "Leave without saving", stay: "Keep editing", viewPreview: "See how it looks", previewTitle: "How your guests see it", closePreview: "Close preview", previewDraftNote: "It includes what you typed, even if you haven't saved it yet.",
     sections: { general: "The basics", hosts: "Who", venues: "Where", story: "About the event", schedule: "Schedule", sections: "More details" },
     about: { general: "The first thing your guests see.", anfitriones: "The names shown on the invitation.", extras: "Add {{list}}.", itinerario: "What happens, and when." },
-    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", eventDate: "Date", eventTime: "Time", endDate: "Last day", endTime: "End time", endTimeHelp: "If left blank, the end time is 11:59 p.m.", multiDay: "Lasts more than one day", venueName: "Location", extraField: "Extra detail: {{field}}" },
+    general: { slug: "Your invitation's link", slugLocked: "The link can no longer be changed because the invitation was published or archived.", title: "Celebration name", subtitle: "Welcome line", endDate: "Last day", endTime: "End time", endTimeHelp: "If left blank, the end time is 11:59 p.m.", multiDay: "Lasts more than one day", venueName: "Location", extraField: "Extra detail: {{field}}" },
     hosts: { help: "The roles come from the event type: {{eventType}}." },
     venues: { name: "Venue name", address: "Address", kind: "Type", kinds: { ceremony: "Ceremony", reception: "Reception", other: "Other" }, add: "Add venue", item: "Venue {{n}}" },
     schedule: {
-      title: "Activity", date: "Date", time: "Time", description: "Details", add: "Add activity", item: "Activity {{n}}",
+      title: "Activity", description: "Details", add: "Add activity", item: "Activity {{n}}",
       zoneHelp: "Enter times in the event's time zone: {{timeZone}}.", venue: "Venue (optional)", noVenue: "No venue",
       startInvalid: "Choose a valid date and time for this activity.",
       startNotFuture: "That time has passed. Pick a later one.",
@@ -331,7 +328,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     cameraDenied: "We don't have permission to use the camera. Turn it on in your phone settings or choose the file.", unreadable: "We could not open that file. Choose it again.", openSettings: "Open settings"
   },
   media: {
-    title: "Files", quota: "{{assets}} of {{maxAssets}} files · {{used}} of {{max}} used", quotaFull: "You reached the file limit of this invitation. Delete one to upload another.",
+    quota: "{{assets}} of {{maxAssets}} files · {{used}} of {{max}} used", quotaFull: "You reached the file limit of this invitation. Delete one to upload another.",
     add: "Add files", addMusic: "Upload music (MP3)", help: "JPG, PNG, WebP, GIF, AVIF, SVG or HEIC, up to {{max}} MB each (SVG: up to {{svgMax}} MB).", helpMusic: "MP3 up to {{max}} MB and {{minutes}} minutes.",
     queued: "Waiting", uploading: "Uploading {{name}}…", progressLabel: "Progress of {{name}}", quotaLabel: "Space used", processing: "Preparing {{name}}…", done: "Done: {{name}}.", retry: "Retry", remove: "Remove from list", clear: "Clear list",
     retryNamed: "Retry {{name}}", removeNamed: "Remove from list {{name}}", takePhoto: "Take photo", openSettings: "Open settings",
@@ -395,28 +392,28 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     goTo: "Complete", publish: "Publish celebration", publishConfirm: "Your invitation will be visible to anyone with the link. Publish now?",
     done: { title: "Your invitation is published", body: "Share the link and tomorrow you will know who is coming." },
     unpublish: "Unpublish", unpublishConfirm: "The site stops showing until you publish it again. The link stays the same.", reasonLabel: "Reason (optional)",
-    archive: "Archive", archiveConfirm: "Archiving is final: the celebration can no longer be published or edited.", more: "More options",
+    archive: "Archive", archiveConfirm: "Archiving is final: the celebration can no longer be published or edited.",
     status: { DRAFT: "Draft: only you can see it.", PUBLISHED: "Published: anyone with the link can see it.", ARCHIVED: "Archived." },
     live: { PUBLISHING: "Publishing… Your invitation will be visible in a few seconds. We will tell you here when it is ready to share.", UNPUBLISHING: "Taking your invitation down… It may stay visible for a few seconds.", HIDDEN: "A moderation decision hides your invitation: your guests cannot see it.", slow: "This is taking longer than usual. You can leave this screen; if nothing changes in a few minutes, contact us.", unknown: "We could not check whether your invitation is visible yet. Try again before sharing the link." },
     searchIndexing: { label: "Show in search engines", on: "Google and other search engines may show your invitation, and it is listed in the sitemap.", off: "Only people with the link see it: we ask search engines not to show it." },
-    share: "Share the link", link: "Public link", copy: "Copy link", copied: "Link copied.", whatsappPreview: "How it looks on WhatsApp"
+    share: "Share the link", link: "Public link", copy: "Copy link", copied: "Link copied.", copyFailed: "We could not copy it. Copy it yourself: {{url}}", whatsappPreview: "How it looks on WhatsApp"
   },
   settings: {
     title: "Settings", intro: "Languages and RSVP deadline for your celebration.", general: "Languages", saved: "Settings saved.", languages: "Site languages", defaultLanguage: "Main language", timeZone: "Time zone", currency: "Currency", more: "More options", format: "Time and currency", formatHelp: "They already match your area. Change them only if your celebration is somewhere else.",
-    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Enter the date and time in the event's time zone: {{timeZone}}.", none: "No deadline: your guests reply whenever they like.", clear: "Remove deadline",
+    deadline: { label: "RSVP deadline", date: "Date", time: "Time", help: "Enter the date and time in the event's time zone: {{timeZone}}.", clear: "Remove deadline",
       past: "That date has passed: your guests can no longer reply or change their answer.", effect: "Your guests can reply until {{date}} ({{zone}})." }
   },
   settingsExtra: {
     eventType: { label: "Celebration type", help: "Changing it changes the hosts and the data required to publish. Your content is kept.", locked: "The type can only be changed while the celebration is a draft.", save: "Change type" },
     team: { title: "Team", help: "People with access to this celebration. A co-host can edit; a read-only person can only view.", empty: "For now only you have access.",
-      roles: { CO_HOST: "Co-host", VIEWER: "Read-only" }, userId: "Person's identifier (UUID)", role: "Permission", add: "Give access", remove: "Remove access", removeTitle: "Remove access", removeBody: "This person will no longer see your celebration.", added: "Access saved.", removed: "Access removed." },
+      roles: { CO_HOST: "Co-host", VIEWER: "Read-only" }, remove: "Remove access", removeTitle: "Remove access", removeBody: "This person will no longer see your celebration.", removed: "Access removed." },
     audit: { title: "Change history", empty: "No changes recorded yet.", item: "{{action}} · {{at}}",
       actions: { CREATED: "You created the celebration", TYPE_ASSIGNED: "The celebration type changed", CONFIGURED: "The content was updated", SETTINGS_UPDATED: "The settings were updated", PUBLISHED: "It was published", UNPUBLISHED: "It was unpublished", ARCHIVED: "It was archived", TEMPLATE_SELECTED: "A template was chosen", other: "A change to the celebration" } }
   },
   modes: {
     title: "Control modes", intro: "Choose what is approved on its own and what goes through you.", help: "You can change it any time.",
     nonRetroactive: "The change applies to what comes next. What already waits for your answer keeps waiting.",
-    values: { AUTO_ACCEPT: "Automatic", RESTRICTED: "With my review" }, current: "Now: {{value}}",
+    values: { AUTO_ACCEPT: "Automatic", RESTRICTED: "With my review" },
     confirmTitle: "Switch to “{{value}}”", confirm: "Yes, switch", change: "Switch to “{{value}}”",
     switches: {
       giftReservationMode: { label: "Gift reservations", AUTO_ACCEPT: "When a guest reserves a gift it is committed at once and nobody else can choose it.", RESTRICTED: "Every reservation reaches Reservations and the gift is held until you approve or reject it." },
@@ -439,11 +436,11 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
       devices: "Trusted devices", devicesHint: "Where you sign in without a verification code",
       organizations: "Team and organizations", invitations: "Team invitations",
       deleteAccount: "Delete account",
-      appearance: "Appearance", language: "App language",
+      language: "App language",
       channels: "Notices by channel", channelsHint: "Which notices reach you and where",
       inbox: "Notice inbox", unread_one: "{{count}} unread notice", unread_other: "{{count}} unread notices", push: "Notifications on this device",
       celebrations: "My celebrations", settings: "Celebration settings", settingsHint: "Languages, deadline, team and history",
-      modes: "Control modes", publish: "Publish invitation",
+      modes: "Control modes",
       noCelebration: "Open a celebration to see its settings, notices and modes.",
       terms: "Terms and conditions", privacy: "Privacy policy", contact: "Write to us"
     },

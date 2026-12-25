@@ -83,7 +83,10 @@ describe("two-level navigation", () => {
     expect(bar?.tabs.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation"]);
     expect(bar?.account.key).toBe("profile");
     expect(bar?.accountActive).toBe(false);
-    for (const current of ["profile", "notifications", "preferences", "settings", "publish", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
+    for (const current of ["profile", "notifications", "preferences", "settings", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
+    // AN-9 · publishing is part of the invitation, in sight beside its content.
+    expect(accountBar(nav, "publish")?.accountActive).toBe(false);
+    expect(nav.find((item) => item.key === "invitation")?.tabs?.map((tab) => tab.key).slice(0, 2)).toEqual(["editor", "publish"]);
     // U1: the portal and the back office have the same bar: four destinations plus Profile, no «Más».
     expect(accountBar(portalNav(t), "home")?.account.key).toBe("profile");
     expect(accountBar(adminNav(t), "users")?.tabs.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);

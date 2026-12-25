@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, MOCK_VALID_TOKEN, type ContractMock } from "@rsvp/testing/contract-mock";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
@@ -22,7 +23,7 @@ import { createTranslator } from "@rsvp/i18n";
 import { QueryClient } from "@tanstack/react-query";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders } from "../src/platform/providers";
-import { contractClient, HOST, renderApp, guestRowName } from "./support";
+import { contractClient, HOST, renderApp, guestRowName, layOutRows, pickInvite } from "./support";
 
 const saved = vi.hoisted(() => ({ files: [] as { name: string; text: string }[] }));
 vi.mock("../src/platform/files", () => ({
@@ -42,35 +43,91 @@ function world(setup?: (mock: ContractMock) => void) {
   return { mock, client, celebration, id: mock.celebrationId };
 }
 beforeEach(() => { navigate.mockClear(); saved.files.length = 0; resetSecureStore(); clipboard.value = ""; vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, states)", () => {
-  it("lists guests with status, filters by response and searches on the server", async () => {
+  it("lists guests with status, filters by response and searches on the phone", async () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez", status: "CONFIRMED" }); m.addGuest({ name: "Beto Ramos" }); m.addGuest({ name: "Carla Vega", status: "DECLINED" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     expect(await screen.findByRole("button", { name: guestRowName("Ana Pérez") })).toBeTruthy();
     expect(screen.getByRole("button", { name: guestRowName("Beto Ramos") })).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "CONFIRMED" } });
+    // AN-1 · the totals are the filter.
+    fireEvent.click(screen.getByRole("radio", { name: "1 confirmó" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Beto Ramos") })).toBeNull());
-    expect(mock.state.log.some((call) => call.path.includes("status=CONFIRMED"))).toBe(true);
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "ALL" } });
+    expect(screen.getByTestId("status-CONFIRMED").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByTestId("found-count").textContent).toMatch(/^1 persona de \d+$/);
+    fireEvent.click(screen.getByTestId("clear-filters"));
     fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "carla" } });
     expect(await screen.findByRole("button", { name: guestRowName("Carla Vega") })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Ana Pérez") })).toBeNull());
-    expect(mock.state.log.some((call) => call.path.includes("search=carla"))).toBe(true);
+    // AN-2 · what the host types stays on the phone: it can be a phone number or an e-mail (PF-1).
+    expect(mock.state.log.some((call) => /[?&](search|status)=/.test(call.path))).toBe(false);
   });
 
-  it("500 guests stay usable: 50 per page, server paging, never 500 rows in the DOM", async () => {
+  it("AN-2 · finds by part of a name, without accents or capitals and in any order of words, and lists in alphabetical order", async () => {
+    const { client, id } = world((m) => { for (const name of ["Zoe Arce", "Óscar Núñez", "marta Quispe", "Álvaro Peña", "Ñusta Rojas", "Nora Vaca"]) m.addGuest({ name }); });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await screen.findByText("Zoe Arce");
+    const names = (): (string | undefined)[] => screen.getAllByRole("listitem").map((row) => ["Zoe Arce", "Óscar Núñez", "marta Quispe", "Álvaro Peña", "Ñusta Rojas", "Nora Vaca"].find((name) => row.textContent?.includes(name)));
+    expect(names()).toEqual(["Álvaro Peña", "marta Quispe", "Nora Vaca", "Ñusta Rojas", "Óscar Núñez", "Zoe Arce"]);
+    for (const [typed, found] of [["mar", ["marta Quispe"]], ["NUNEZ", ["Óscar Núñez"]], ["qui mar", ["marta Quispe"]], ["alv", ["Álvaro Peña"]], ["ñ", ["Nora Vaca", "Álvaro Peña", "Ñusta Rojas", "Óscar Núñez"]]] as const) {
+      fireEvent.change(screen.getByTestId("guest-search"), { target: { value: typed } });
+      await waitFor(() => expect([...names()].sort()).toEqual([...found].sort()));
+    }
+  });
+
+  it("the chosen group is named in full in the line of the result, and an empty one is not blamed on a search", async () => {
+    const { client, id } = world((m) => {
+      m.state.groups.set("g-1", { id: "g-1", name: "Familia Quispe", memberIds: [] }); m.state.groups.set("g-2", { id: "g-2", name: "Familia Quiroga", memberIds: [] });
+      m.addGuest({ name: "Ana Quispe", groupId: "g-1", status: "CONFIRMED" }); m.addGuest({ name: "Beto Quispe", groupId: "g-1" }); m.addGuest({ name: "Zoe Arce" });
+    });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    const group = await screen.findByRole("combobox", { name: "Filtrar por grupo" });
+    fireEvent.change(group, { target: { value: "g-1" } });
+    await waitFor(() => expect(screen.getByTestId("found-count").textContent).toBe("2 personas de Familia Quispe"));
+    fireEvent.click(screen.getByTestId("status-CONFIRMED"));
+    await waitFor(() => expect(screen.getByTestId("found-count").textContent).toBe("1 persona de Familia Quispe"));
+    fireEvent.click(screen.getByTestId("status-DECLINED"));
+    expect(await screen.findByText("Nadie de Familia Quispe ha dado esa respuesta todavía.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("status-ALL"));
+    fireEvent.change(group, { target: { value: "g-2" } });
+    expect(await screen.findByText("Todavía no hay nadie en Familia Quiroga.")).toBeTruthy();
+    expect(screen.queryByText(/con esa búsqueda/)).toBeNull();
+  });
+
+  it("500 guests stay usable: the whole list in pages of 100, and only the rows near the screen in the DOM", async () => {
+    layOutRows();
     const { mock, client, id } = world((m) => { for (let n = 1; n <= 500; n += 1) m.addGuest({ name: `Invitado ${String(n).padStart(3, "0")}` }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    // 50 rows: `findByRole` computes every accessible name on each retry; the row's text says the page arrived (row names: w6-guest-row-name.test.tsx).
     expect(await screen.findByText("Invitado 001")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(50);
-    expect(screen.getByTestId("page-range").textContent).toBe("Mostrando 1–50 de 500");
-    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
-    expect(await screen.findByText("Invitado 051")).toBeTruthy();
-    expect(mock.state.log.at(-1)?.path).toContain("offset=50");
-    expect(screen.getAllByRole("listitem")).toHaveLength(50);
+    expect(screen.getAllByRole("listitem").length).toBeLessThanOrEqual(40);
+    expect(screen.getByTestId("status-ALL").getAttribute("aria-label")).toBe("500 invitados");
+    expect(screen.getAllByRole("listitem")[0]?.getAttribute("aria-setsize")).toBe("500");
+    const pages = mock.state.log.filter((call) => call.path.includes("guest-list"));
+    expect(pages.map((call) => new URL(call.path, "http://x").searchParams.get("offset")).sort()).toEqual(["0", "100", "200", "300", "400"]);
+    // Somebody of the last page is one search away, with nothing asked.
+    fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "487" } });
+    expect(await screen.findByText("Invitado 487")).toBeTruthy();
+    expect(mock.state.log.filter((call) => call.path.includes("guest-list"))).toHaveLength(5);
+  });
+
+  it("AN-1 · «Invitar» holds every way to invite; the link for a group needs a published invitation and carries nobody's name", async () => {
+    const opened: string[] = [];
+    vi.spyOn(Linking, "openURL").mockImplementation(async (url: string) => { opened.push(url); });
+    const { mock, celebration } = world((m) => { m.addGuest({ name: "Beatriz Rojas" }); });
+    const draft = renderApp(<GuestListScreen celebrationId={celebration.id} onNavigate={navigate} />, contractClient(mock, { ...celebration, status: "DRAFT" }).client);
+    fireEvent.click(await screen.findByTestId("invite"));
+    expect(screen.getByTestId("invite-general").textContent).toContain("Primero publica tu invitación");
+    fireEvent.click(screen.getByTestId("invite-general"));
+    expect(navigate).toHaveBeenLastCalledWith(`/publicar?c=${celebration.id}`);
+    expect(opened).toEqual([]);
+    draft.unmount();
+    renderApp(<GuestListScreen celebrationId={celebration.id} onNavigate={navigate} />, contractClient(mock, { ...celebration, status: "PUBLISHED" }).client);
+    await pickInvite("invite-general");
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened[0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(opened[0]!)).toContain(`/c/${celebration.slug}`);
+    expect(opened[0]).not.toMatch(/Beatriz|Rojas/);
   });
 
   it("empty, filtered-empty, error with retry, and 403", async () => {
@@ -86,6 +143,11 @@ describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, stat
     const filtered = renderApp(<GuestListScreen celebrationId={some.id} onNavigate={navigate} />, some.client);
     fireEvent.change(await screen.findByTestId("guest-search"), { target: { value: "zzz" } });
     expect(await screen.findByText(/No encontramos a nadie con esa búsqueda/)).toBeTruthy();
+    // A reply nobody gave is not a search that failed.
+    fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("status-DECLINED"));
+    expect(await screen.findByText("Nadie ha dado esa respuesta todavía.")).toBeTruthy();
+    expect(screen.queryByText(/con esa búsqueda/)).toBeNull();
     filtered.unmount();
 
     const broken = world((m) => { m.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } }); });
@@ -158,10 +220,54 @@ describe("REQ-F16-02 · C20 add one guest", () => {
   });
 });
 
+describe("AN-16 · el primer invitado lleva al paso que sirve ahora", () => {
+  const first = async (status: "DRAFT" | "PUBLISHED", contact: { readonly phone?: string; readonly email?: string }) => {
+    const mock = createContractMock({ now: () => NOW });
+    const base = contractClient(mock).celebration;
+    const { client } = contractClient(mock, { ...base, status });
+    renderApp(<GuestFormScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    await screen.findByTestId("guest-name");
+    type("Nombre", "Luz Mamani");
+    if (contact.phone) type("Teléfono (WhatsApp)", contact.phone);
+    if (contact.email) type("Correo electrónico", contact.email);
+    fireEvent.click(screen.getByTestId("save-guest"));
+    await screen.findByTestId("first-guest");
+    expect(screen.queryByTestId("save-guest")).toBeNull(); // the milestone is the only thing to act on
+    return mock;
+  };
+
+  it("borrador: publicar, porque su enlace todavía no se abriría", async () => {
+    const mock = await first("DRAFT", { phone: "71234567" });
+    expect(screen.queryByTestId("first-guest-whatsapp")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Publicar mi invitación" }));
+    expect(navigate).toHaveBeenCalledWith(`/publicar?c=${mock.celebrationId}`);
+  });
+
+  it("publicada y con teléfono: su WhatsApp, sin salir de la pantalla", async () => {
+    await first("PUBLISHED", { phone: "71234567" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar por WhatsApp a Luz Mamani" }));
+    expect(await screen.findByTestId("guest-whatsapp-picker")).toBeTruthy();
+  });
+
+  it("publicada y solo con correo: su ficha, donde está el enlace; y se puede seguir agregando sin repetir la bienvenida", async () => {
+    const mock = await first("PUBLISHED", { email: "luz@example.com" });
+    fireEvent.click(screen.getByTestId("first-guest-detail"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/${mock.listGuests()[0]!.id}?c=${mock.celebrationId}`);
+    fireEvent.click(screen.getByTestId("first-guest-another"));
+    type("Nombre", "Beto Ramos");
+    type("Correo electrónico", "beto@example.com");
+    fireEvent.click(screen.getByTestId("save-guest"));
+    expect(await screen.findByText("Beto Ramos ya está en tu lista.")).toBeTruthy();
+    expect(screen.queryByTestId("first-guest")).toBeNull();
+    expect(screen.getByTestId("save-guest")).toBeTruthy();
+  });
+});
+
 describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("imports the valid rows and lists each failed row with its line number and reason", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     await screen.findByTestId("run-import");
     const csv = ["name,email,phone,locale,allowedCompanions", "Ana,ana@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto,beto-sin-arroba,,es-BO,0", "Carla,carla@example.com,,es-BO,x"].join("\n");
     fireEvent.click(screen.getByTestId("run-import"));
@@ -172,7 +278,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
     expect(within(await screen.findByTestId("csv-email-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
     fireEvent.click(screen.getByTestId("import-anyway"));
-    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 3 con error, de 4 filas.");
+    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importado, 3 con error, de 4 filas.");
     expect(within(screen.getByTestId("import-error-3")).getByText("Línea 3 · Campo: nombre")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-5")).getByText("Los acompañantes son un número entero, de 0 en adelante.")).toBeTruthy();
@@ -182,6 +288,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("a wrong header reports line 1 and imports nothing", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "nombre,correo\nAna,a@b.co" } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect(await screen.findByTestId("import-error-1")).toBeTruthy();
@@ -545,10 +652,54 @@ describe("REQ-F17-02/05 · C24 report and safe CSV export", () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "A" }); });
     renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
     await screen.findByRole("button", { name: guestRowName("A") });
+    fireEvent.click(await screen.findByTestId("report-more")); // nobody answered yet: the file waits in the menu (AN-14)
+    await screen.findByTestId("export-csv");
     mock.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } });
     fireEvent.click(screen.getByTestId("export-csv"));
     expect(await screen.findByText("No pudimos preparar el archivo. Inténtalo de nuevo.")).toBeTruthy();
     expect(saved.files).toHaveLength(0);
+  });
+});
+
+describe("AN-14 · el botón fijo solo ofrece lo que sirve ahora", () => {
+  it("Respuestas sin invitados: agregar, y ningún archivo vacío que exportar", async () => {
+    const { client, id } = world();
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-add-guest"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/nuevo?c=${id}`);
+    expect(screen.queryByTestId("export-csv")).toBeNull();
+    expect(screen.queryByTestId("report-more")).toBeNull();
+  });
+
+  it("Respuestas con invitados y nadie que respondió: invitar; el archivo sigue en el menú", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana" }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-invite"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados?c=${id}`);
+    fireEvent.click(screen.getByTestId("report-more"));
+    fireEvent.click(await screen.findByTestId("export-csv"));
+    await waitFor(() => expect(saved.files).toHaveLength(1));
+  });
+
+  it("un filtro sin nadie no ofrece exportar una hoja vacía", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana", status: "CONFIRMED", version: 1 }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByTestId("export-csv")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "DECLINED" } });
+    await waitFor(() => expect(screen.queryByTestId("export-csv")).toBeNull());
+  });
+
+  it("Bandeja sin nada por leer: no hay «Marcar todos como leídos»", async () => {
+    const { client, id } = world();
+    renderApp(<NotificationsScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByText("Tu bandeja está tranquila")).toBeTruthy();
+    expect(screen.queryByTestId("mark-all")).toBeNull();
+  });
+
+  it("plurales: uno no se cuenta como varios", () => {
+    expect(es("guests.groups.members", { count: 1 })).toBe("1 integrante");
+    expect(es("guests.groups.members", { count: 2 })).toBe("2 integrantes");
+    expect(es("guests.settings.retentionCurrent", { count: 1 })).toBe("Los datos se conservan 1 día desde el registro.");
   });
 });
 
@@ -687,6 +838,38 @@ describe("REQ-F19-01 (code path only) · push permission and device registration
   });
 });
 
+describe("AN-9 · compartir el enlace desde Inicio", () => {
+  const published = () => { const { mock, celebration } = world((m) => { m.addGuest({ name: "Ana Pérez" }); }); return { celebration, client: contractClient(mock, { ...celebration, status: "PUBLISHED" }).client, draft: contractClient(mock, { ...celebration, status: "DRAFT" }).client }; };
+  const clipboardOf = (writeText: (text: string) => Promise<void>) => { Object.defineProperty(globalThis.navigator, "clipboard", { configurable: true, value: { writeText } }); };
+  afterEach(() => { Reflect.deleteProperty(globalThis.navigator, "clipboard"); });
+
+  it("publicada: un toque copia el enlace público y lo dice debajo del botón", async () => {
+    const copied: string[] = [];
+    clipboardOf(async (text) => { copied.push(text); });
+    const { celebration, client } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("share-link"));
+    expect((await screen.findByTestId("share-link-result")).textContent).toBe("Enlace copiado.");
+    expect(copied).toEqual([expect.stringMatching(new RegExp(`/c/${celebration.slug}$`))]);
+  });
+
+  it("si el navegador no deja copiar, no dice que se copió: muestra el enlace (PF-2)", async () => {
+    clipboardOf(async () => { throw new Error("NotAllowedError"); });
+    const { celebration, client } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("share-link"));
+    expect((await screen.findByTestId("share-link-result")).textContent).toContain(`/c/${celebration.slug}`);
+    expect(screen.queryByText("Enlace copiado.")).toBeNull();
+  });
+
+  it("un borrador no ofrece un enlace que nadie puede abrir", async () => {
+    const { celebration, draft } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, draft);
+    await screen.findByTestId("next-step");
+    expect(screen.queryByTestId("share-link")).toBeNull();
+  });
+});
+
 describe("Reorganización · una acción primaria arriba a la derecha, secundarias en «⋯», filtros en selector", () => {
   const ids = (list: readonly HTMLElement[]): string[] => list.map((node) => node.getAttribute("aria-label") ?? node.textContent ?? "");
 
@@ -696,21 +879,20 @@ describe("Reorganización · una acción primaria arriba a la derecha, secundari
     await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     expect(screen.getAllByRole("button", { name: "Agregar invitado" })).toHaveLength(1);
     expect(screen.queryByRole("menuitem")).toBeNull(); // closed: nothing to tab through
-    expect(screen.queryByRole("button", { name: "Importar CSV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pegar una lista" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Importar CSV", "Grupos", "Ajustes de invitados"]);
+    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Pegar una lista", "Grupos", "Ajustes de invitados"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Grupos" }));
     expect(navigate).toHaveBeenCalledWith(`/invitados/grupos?c=${id}`);
     fireEvent.click(screen.getByTestId("add-guest"));
     expect(navigate).toHaveBeenLastCalledWith(`/invitados/nuevo?c=${id}`);
   });
 
-  it("lista: la respuesta se filtra con un selector de cuatro opciones, no con fichas", async () => {
-    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+  it("lista: los totales son el filtro, con su número y su plural", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto", status: "CONFIRMED" }); m.addGuest({ name: "Caro", status: "CONFIRMED" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    const select = await screen.findByRole("combobox", { name: "Filtrar por respuesta" });
-    expect(Array.from((select as HTMLSelectElement).options).map((option) => option.textContent)).toEqual(["Todos", "Sin responder", "Confirmó", "No asistirá"]);
-    expect(screen.queryByRole("radio")).toBeNull();
+    await screen.findByTestId("guest-totals");
+    expect(screen.getAllByRole("radio").map((option) => option.getAttribute("aria-label"))).toEqual(["3 invitados", "2 confirmaron", "1 sin responder", "0 no vienen"]);
   });
 
   it("respuestas: «Exportar CSV» arriba a la derecha y «Exportar para el catering» en el menú", async () => {

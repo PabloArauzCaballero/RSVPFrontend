@@ -68,7 +68,7 @@ const manyProviders = [
 const SHOTS = [
   { name: "configuracion-plazo", path: `/configuracion${C}`, variants: ["390-claro"], scrollTo: "deadline-time", ids: "V50" },
   { name: "configuracion-formato", path: `/configuracion${C}`, variants: ["390-claro"], taps: ["more-settings"], scrollTo: "settings-time-zone", ids: "V50" },
-  { name: "configuracion-equipo", path: `/configuracion${C}`, variants: ["390-claro"], patches: [withCollaborators], taps: ["more-settings"], scrollTo: "add-member", ids: "V45" },
+  { name: "configuracion-equipo", path: `/configuracion${C}`, variants: ["390-claro"], patches: [withCollaborators], taps: ["more-settings"], scrollTo: "team-soon", ids: "V45" },
   { name: "invitados-importar", path: `/invitados/importar${C}`, variants: ["390-claro", "390-letra-grande"], ids: "V46" },
   { name: "invitados-vacio", path: `/invitados${C}`, variants: ["390-claro"], patches: emptyGuests, ids: "V46" },
   { name: "invitados-atrasado", path: `/invitados${C}`, variants: ["390-claro"], patches: [staleFreshness], scrollTo: /^Actualizado /, ids: "V58" },

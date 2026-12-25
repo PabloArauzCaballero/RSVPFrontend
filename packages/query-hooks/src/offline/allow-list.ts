@@ -225,7 +225,8 @@ export function offlineRule(queryKey: QueryKey): OfflineRule | null {
   if (family === "guests" && isId(second)) {
     if (size === 3 && third === "summary") return { name: "guestSummary", scope: second, sanitize: guestSummaryOf };
     if (size === 3 && third === "groups") return { name: "guestGroups", scope: second, sanitize: (data) => itemsOf(data, groupOf) };
-    if (size === 4 && third === "list" && isPlainPage(fourth)) return { name: "guestList", scope: second, sanitize: guestListOf };
+    // `whole` is every page in one answer, with no search or filter in its key.
+    if (size === 4 && third === "list" && (fourth === "whole" || isPlainPage(fourth))) return { name: "guestList", scope: second, sanitize: guestListOf };
     return null;
   }
   if (family === "gifts" && isId(second) && size === 3) {

@@ -93,6 +93,7 @@ describe("the forms that own their state state their action with ScreenActions",
     const { client } = contractClient(mock);
     setWidth(1024);
     renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={vi.fn()} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     const button = await screen.findByTestId("run-import");
     expectInHeader(button);
     fireEvent.click(button);
