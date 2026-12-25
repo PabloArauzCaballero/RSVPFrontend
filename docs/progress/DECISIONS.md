@@ -426,3 +426,11 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
 - **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
 - **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
+
+## Anfitrión práctico 2 (2026-12-25, carril C2b)
+
+- **Una pantalla de atrás se duerme, no se desmonta.** `ScreenFocusGate` la suspende 500 ms después de perder el frente: conserva formulario, desplazamiento y consultas. No duerme mientras algo se guarda, para que un formulario no quede «sin guardar» después de guardarse. En iPhone y Android la inmediata anterior sigue despierta por el gesto de volver. Descartado: desmontarla (pierde lo escrito).
+- **La lista de invitados se lee entera** en páginas de 100 y se ordena, busca y filtra en la app. Lo que se escribe en el buscador ya no sale del teléfono. Descartado: cambiar la búsqueda del servicio (no sirve sin red). Costo: 1.000 invitados son 10 pedidos al abrir; mientras hay cambios en camino se relee más despacio cuanto más larga es.
+- **Los totales son el filtro** y las formas de invitar están en un solo «Invitar», que cuesta un toque más.
+- **Publicar es la segunda pestaña de Invitación,** para que se vea sin deslizar, y ya no está en Perfil.
+- **Una foto de regalo que el catálogo ya no devuelve** se pide aparte, solo si su fila se dibuja.
