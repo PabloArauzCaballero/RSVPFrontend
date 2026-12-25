@@ -26,5 +26,9 @@ export const hostCelebrationEsBO = {
     label: "Celebración",
     change: "Cambiar"
   },
+  /** AN-16: lo que sigue después de crear la celebración. */
+  created: { style: "Elegir el estilo" },
+  /** AN-11: el equipo, mientras el backend no permita invitar por correo (BE #239). */
+  team: { soon: "Todavía no puedes sumar a otra persona desde aquí. Más adelante podrás invitarla con su correo.", member: "Persona con acceso", memberCode: "Persona {{number}} (su código termina en {{code}})" },
   untitled: "Celebración sin nombre"
 };

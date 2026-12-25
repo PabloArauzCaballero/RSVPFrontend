@@ -25,5 +25,7 @@ export const hostCelebrationPtBR: DeepStrings<typeof hostCelebrationEsBO> = {
     label: "Celebração",
     change: "Trocar"
   },
+  created: { style: "Escolher o estilo" },
+  team: { soon: "Ainda não dá para adicionar outra pessoa por aqui. Mais adiante você poderá convidá-la pelo e-mail.", member: "Pessoa com acesso", memberCode: "Pessoa {{number}} (o código termina em {{code}})" },
   untitled: "Celebração sem nome"
 };

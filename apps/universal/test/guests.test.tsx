@@ -158,10 +158,54 @@ describe("REQ-F16-02 · C20 add one guest", () => {
   });
 });
 
+describe("AN-16 · el primer invitado lleva al paso que sirve ahora", () => {
+  const first = async (status: "DRAFT" | "PUBLISHED", contact: { readonly phone?: string; readonly email?: string }) => {
+    const mock = createContractMock({ now: () => NOW });
+    const base = contractClient(mock).celebration;
+    const { client } = contractClient(mock, { ...base, status });
+    renderApp(<GuestFormScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    await screen.findByTestId("guest-name");
+    type("Nombre", "Luz Mamani");
+    if (contact.phone) type("Teléfono (WhatsApp)", contact.phone);
+    if (contact.email) type("Correo electrónico", contact.email);
+    fireEvent.click(screen.getByTestId("save-guest"));
+    await screen.findByTestId("first-guest");
+    expect(screen.queryByTestId("save-guest")).toBeNull(); // the milestone is the only thing to act on
+    return mock;
+  };
+
+  it("borrador: publicar, porque su enlace todavía no se abriría", async () => {
+    const mock = await first("DRAFT", { phone: "71234567" });
+    expect(screen.queryByTestId("first-guest-whatsapp")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Publicar mi invitación" }));
+    expect(navigate).toHaveBeenCalledWith(`/publicar?c=${mock.celebrationId}`);
+  });
+
+  it("publicada y con teléfono: su WhatsApp, sin salir de la pantalla", async () => {
+    await first("PUBLISHED", { phone: "71234567" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar por WhatsApp a Luz Mamani" }));
+    expect(await screen.findByTestId("guest-whatsapp-picker")).toBeTruthy();
+  });
+
+  it("publicada y solo con correo: su ficha, donde está el enlace; y se puede seguir agregando sin repetir la bienvenida", async () => {
+    const mock = await first("PUBLISHED", { email: "luz@example.com" });
+    fireEvent.click(screen.getByTestId("first-guest-detail"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/${mock.listGuests()[0]!.id}?c=${mock.celebrationId}`);
+    fireEvent.click(screen.getByTestId("first-guest-another"));
+    type("Nombre", "Beto Ramos");
+    type("Correo electrónico", "beto@example.com");
+    fireEvent.click(screen.getByTestId("save-guest"));
+    expect(await screen.findByText("Beto Ramos ya está en tu lista.")).toBeTruthy();
+    expect(screen.queryByTestId("first-guest")).toBeNull();
+    expect(screen.getByTestId("save-guest")).toBeTruthy();
+  });
+});
+
 describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("imports the valid rows and lists each failed row with its line number and reason", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     await screen.findByTestId("run-import");
     const csv = ["name,email,phone,locale,allowedCompanions", "Ana,ana@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto,beto-sin-arroba,,es-BO,0", "Carla,carla@example.com,,es-BO,x"].join("\n");
     fireEvent.click(screen.getByTestId("run-import"));
@@ -172,7 +216,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
     expect(within(await screen.findByTestId("csv-email-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
     fireEvent.click(screen.getByTestId("import-anyway"));
-    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 3 con error, de 4 filas.");
+    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importado, 3 con error, de 4 filas.");
     expect(within(screen.getByTestId("import-error-3")).getByText("Línea 3 · Campo: nombre")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-5")).getByText("Los acompañantes son un número entero, de 0 en adelante.")).toBeTruthy();
@@ -182,6 +226,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("a wrong header reports line 1 and imports nothing", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "nombre,correo\nAna,a@b.co" } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect(await screen.findByTestId("import-error-1")).toBeTruthy();
@@ -545,10 +590,54 @@ describe("REQ-F17-02/05 · C24 report and safe CSV export", () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "A" }); });
     renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
     await screen.findByRole("button", { name: guestRowName("A") });
+    fireEvent.click(await screen.findByTestId("report-more")); // nobody answered yet: the file waits in the menu (AN-14)
+    await screen.findByTestId("export-csv");
     mock.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } });
     fireEvent.click(screen.getByTestId("export-csv"));
     expect(await screen.findByText("No pudimos preparar el archivo. Inténtalo de nuevo.")).toBeTruthy();
     expect(saved.files).toHaveLength(0);
+  });
+});
+
+describe("AN-14 · el botón fijo solo ofrece lo que sirve ahora", () => {
+  it("Respuestas sin invitados: agregar, y ningún archivo vacío que exportar", async () => {
+    const { client, id } = world();
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-add-guest"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/nuevo?c=${id}`);
+    expect(screen.queryByTestId("export-csv")).toBeNull();
+    expect(screen.queryByTestId("report-more")).toBeNull();
+  });
+
+  it("Respuestas con invitados y nadie que respondió: invitar; el archivo sigue en el menú", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana" }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-invite"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados?c=${id}`);
+    fireEvent.click(screen.getByTestId("report-more"));
+    fireEvent.click(await screen.findByTestId("export-csv"));
+    await waitFor(() => expect(saved.files).toHaveLength(1));
+  });
+
+  it("un filtro sin nadie no ofrece exportar una hoja vacía", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana", status: "CONFIRMED", version: 1 }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByTestId("export-csv")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "DECLINED" } });
+    await waitFor(() => expect(screen.queryByTestId("export-csv")).toBeNull());
+  });
+
+  it("Bandeja sin nada por leer: no hay «Marcar todos como leídos»", async () => {
+    const { client, id } = world();
+    renderApp(<NotificationsScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByText("Tu bandeja está tranquila")).toBeTruthy();
+    expect(screen.queryByTestId("mark-all")).toBeNull();
+  });
+
+  it("plurales: uno no se cuenta como varios", () => {
+    expect(es("guests.groups.members", { count: 1 })).toBe("1 integrante");
+    expect(es("guests.groups.members", { count: 2 })).toBe("2 integrantes");
+    expect(es("guests.settings.retentionCurrent", { count: 1 })).toBe("Los datos se conservan 1 día desde el registro.");
   });
 });
 
@@ -695,9 +784,9 @@ describe("Reorganización · una acción primaria arriba a la derecha, secundari
     await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     expect(screen.getAllByRole("button", { name: "Agregar invitado" })).toHaveLength(1);
     expect(screen.queryByRole("menuitem")).toBeNull(); // closed: nothing to tab through
-    expect(screen.queryByRole("button", { name: "Importar CSV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pegar una lista" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Importar CSV", "Grupos", "Ajustes de invitados"]);
+    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Pegar una lista", "Grupos", "Ajustes de invitados"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Grupos" }));
     expect(navigate).toHaveBeenCalledWith(`/invitados/grupos?c=${id}`);
     fireEvent.click(screen.getByTestId("add-guest"));

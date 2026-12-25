@@ -143,9 +143,9 @@ async function list() {
   const S = "Invitados (lista)";
   await makeGuest(`semilla${stamp}`); // the list shows its empty state (without search or filters) when nobody is on it
   const open = async () => { await go(page, "/invitados"); await tid(page, "add-guest").waitFor(); await tid(page, "guest-search").waitFor(); };
-  await matrix.check(S, "add-guest / Más opciones: Importar CSV, Grupos, Ajustes", "VALIDO navegan a su pantalla; lo secundario esta tras 'Más opciones'", async () => {
-    await open(); assert.equal(await menuItem(page, "Importar CSV").count(), 0, "Importar CSV must stay hidden until the 'Más opciones' menu opens");
-    for (const [click, path] of [[() => tid(page, "add-guest").click(), "/invitados/nuevo"], [async () => { await openMore(page, "guests-more"); await menuItem(page, "Importar CSV").click(); }, "/invitados/importar"], [async () => { await openMore(page, "guests-more"); await menuItem(page, "Grupos").click(); }, "/invitados/grupos"], [async () => { await openMore(page, "guests-more"); await tid(page, "guest-settings").click(); }, "/invitados/ajustes"]]) {
+  await matrix.check(S, "add-guest / Más opciones: Pegar una lista, Grupos, Ajustes", "VALIDO navegan a su pantalla; lo secundario esta tras 'Más opciones'", async () => {
+    await open(); assert.equal(await menuItem(page, "Pegar una lista").count(), 0, "Pegar una lista must stay hidden until the 'Más opciones' menu opens");
+    for (const [click, path] of [[() => tid(page, "add-guest").click(), "/invitados/nuevo"], [async () => { await openMore(page, "guests-more"); await menuItem(page, "Pegar una lista").click(); }, "/invitados/importar"], [async () => { await openMore(page, "guests-more"); await menuItem(page, "Grupos").click(); }, "/invitados/grupos"], [async () => { await openMore(page, "guests-more"); await tid(page, "guest-settings").click(); }, "/invitados/ajustes"]]) {
       await open(); await click(); await page.waitForURL((u) => u.pathname === path); await noBlank(page, path);
     }
   });
@@ -317,7 +317,7 @@ async function groups() {
 async function importSection() {
   const S = "Importar CSV";
   const IMPORT = /\/guests\/celebrations\/[^/]+\/guests\/import$/;
-  const open = async () => { await go(page, "/invitados/importar"); await tid(page, "run-import").waitFor(); };
+  const open = async () => { await go(page, "/invitados/importar"); await tid(page, "use-csv").click(); await tid(page, "run-import").waitFor(); };
   const header = "name,email,phone,locale,allowedCompanions,groupId";
   await matrix.check(S, "run-import", "LIMITE vacio no envia", async () => { await open(); const posts = track(page, isCall("POST", IMPORT)); await tid(page, "run-import").click(); await text(page, "Pega o elige un CSV primero.").waitFor(); assert.equal(posts.count(), 0); });
   await matrix.check(S, "run-import", "LIMITE solo encabezado y encabezado invalido: error del backend legible", async () => {
@@ -454,11 +454,11 @@ async function notifications() {
     await tid(page, `read-${unread.id}`).waitFor(); assert.ok(!(await inbox()).find((n) => n.id === unread.id).readAt);
   });
   await seedUnread(2);
-  await matrix.check(S, "mark-all", "VALIDO doble clic: marca todo una vez; despues deshabilitado", async () => {
+  await matrix.check(S, "mark-all", "VALIDO doble clic: marca todo una vez; despues desaparece", async () => {
     await open(); const before = (await inbox()).filter((n) => !n.readAt).length; const posts = track(page, isCall("POST", READ));
     if (before === 0) throw new Error("nothing unread to mark"); await tid(page, "mark-all").dblclick(); await page.waitForFunction(() => /^0 sin leer/.test(document.querySelector('[data-testid="unread-count"]')?.textContent ?? ""), null, { timeout: 15000 });
     for (let waited = 0; (await inbox()).some((n) => !n.readAt) && waited < 40; waited += 1) await sleep(500); // the cache flips at once; the server answers one by one
-    posts.stop(); assert.equal(posts.count(), before, `POSTs ${posts.count()} vs unread ${before}`); await sleep(800); assert.equal((await inbox()).filter((n) => !n.readAt).length, 0); assert.equal(await tid(page, "mark-all").isDisabled(), true); return `${before} avisos, ${posts.count()} POST, GET: 0 sin leer`;
+    posts.stop(); assert.equal(posts.count(), before, `POSTs ${posts.count()} vs unread ${before}`); await sleep(800); assert.equal((await inbox()).filter((n) => !n.readAt).length, 0); assert.equal(await tid(page, "mark-all").count(), 0); return `${before} avisos, ${posts.count()} POST, GET: 0 sin leer`;
   });
   await matrix.check(S, "mark-all", "ERROR 429 / 503: revierte y avisa", async () => {
     await host("POST", `${G}/guests`, { name: `Aviso ${stamp}`, email: `aviso.${stamp}@example.com`, allowedCompanions: 0 }); await sleep(500);

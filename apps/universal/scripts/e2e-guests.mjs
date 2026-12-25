@@ -128,16 +128,18 @@ try {
   record("F16", "REQ-F16-02", "validation on save, phone-only guest accepted (E.164), saved and visible to the mock");
 
   { const { page, context } = await open(1280, `/invitados/importar${c}`);
+    await page.getByTestId("use-csv").click();
     await page.getByTestId("csv-input").waitFor();
     await shot("F16", "C21-importar-vacio", 1280, page);
     await page.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", "Ana Nueva,ana.nueva@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto Nuevo,beto-sin-arroba,,es-BO,0", "Carla Nueva,carla.nueva@example.com,,es-BO,x"].join("\n"));
     await page.getByTestId("run-import").click();
     await page.getByTestId("import-summary").waitFor();
-    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importados, 3 con error, de 4 filas.");
+    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importado, 3 con error, de 4 filas.");
     await page.getByTestId("import-error-3").waitFor();
     await shot("F16", "C21-informe-por-fila", 1280, page);
     await context.close(); }
   { const { page, context } = await open(360, `/invitados/importar${c}`);
+    await page.getByTestId("use-csv").click();
     await page.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", "Otra,otra@example.com,,es-BO,1", "Mala,mala,,es-BO,1"].join("\n"));
     await page.getByTestId("run-import").click();
     await page.getByTestId("import-error-3").waitFor();
