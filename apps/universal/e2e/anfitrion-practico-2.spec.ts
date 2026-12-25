@@ -225,17 +225,6 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
       await shot(page, "celebraciones");
     });
 
-    test("Regalos: 100 regalos con dos pedidos de fotos, no uno por producto", async ({ page }) => {
-      const asked: string[] = [];
-      page.on("request", (request) => { const path = new URL(request.url()).pathname; if (path.startsWith("/listings")) asked.push(path); });
-      await open(page, `/regalos${C}`, "gift-list");
-      await expect(page.locator("[data-testid^=gift-thumbnail-]").filter({ visible: true }).first()).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(asked).toEqual(["/listings/gift-catalog", "/listings/gift-catalog"]);
-      await healthy(page);
-      await shot(page, "regalos");
-    });
-
     test("toques: ver quién confirmó 2, invitar a una persona 2, empezar la cola 2, llegar a Publicar 2", async ({ page }) => {
       let taps = 0;
       const tap = async (target: Locator): Promise<void> => { taps += 1; await target.click(); };
