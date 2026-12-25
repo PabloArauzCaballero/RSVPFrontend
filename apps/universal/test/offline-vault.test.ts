@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@rsvp/query-hooks";
-import { FORMAT_VERSION, open, seal } from "../src/offline/cipher";
+import { FORMAT_VERSION, open, PIECE_BYTES, seal } from "../src/offline/cipher";
 import { OfflineKeeper, TOUCH_AFTER_MS, WRITE_AFTER_MS } from "../src/offline/keeper";
 import { systemRandom } from "../src/offline/random";
 import { accountTag, offlineVault, type OfflineVault } from "../src/offline/vault";
@@ -36,7 +36,7 @@ describe("carril A · the sealed file", () => {
   it("does not open damaged, cut, with pieces swapped, of another version, of another account or with another key", async () => {
     const file = await seal("x".repeat(40_000), key, "cuenta", prefix, now);
     const changed = (edit: (bytes: Uint8Array) => Uint8Array | void): Uint8Array => { const copy = file.slice(); return edit(copy) ?? copy; };
-    const piece = 16 * 1024 + 16;
+    const piece = PIECE_BYTES + 16;
     const cases: readonly Uint8Array[] = [
       changed((b) => { b[100] = (b[100] ?? 0) ^ 1; }), changed((b) => { b[4] = FORMAT_VERSION + 1; }), changed((b) => b.slice(0, -1)), changed((b) => b.slice(0, 25 + piece)), new Uint8Array(0), new Uint8Array(500),
       changed((b) => { b.set(file.slice(25 + piece, 25 + 2 * piece), 25); b.set(file.slice(25, 25 + piece), 25 + piece); })
@@ -187,6 +187,6 @@ describe("carril A · from the cache to the file", () => {
     going = false;
     const size = writtenBytes.get(FILE)?.length ?? 0;
     expect(size).toBeGreaterThan(50_000);
-    expect(frames).toBeGreaterThanOrEqual(Math.floor(size / (16 * 1024)));
+    expect(frames).toBeGreaterThanOrEqual(Math.floor(size / PIECE_BYTES));
   });
 });

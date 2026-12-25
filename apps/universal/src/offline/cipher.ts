@@ -15,7 +15,7 @@ export const PREFIX_BYTES = 20;
 const MAGIC = utf8ToBytes("DONE");
 const HEADER_BYTES = MAGIC.length + 1 + PREFIX_BYTES;
 const TAG_BYTES = 16;
-const PIECE_BYTES = 16 * 1024;
+export const PIECE_BYTES = 8 * 1024;
 const SEALED_PIECE = PIECE_BYTES + TAG_BYTES;
 
 export type Pause = () => Promise<void>;
