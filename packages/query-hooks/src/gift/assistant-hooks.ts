@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { invalidation } from "../invalidation.js";
+import { answerNow } from "../policy.js";
 import { assistantApi, type BatchKeys, mayHaveBeenApplied, type GiftBatchRequest } from "./assistant.js";
 
 // A client module on purpose: seo-web's server components import this barrel.
@@ -16,6 +17,7 @@ const refetchAll = (queryClient: ReturnType<typeof useQueryClient>, keys: readon
 export function useAddGiftBatch(client: ApiClient, celebrationId: string, keyFor: BatchKeys) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...answerNow,
     mutationFn: (body: GiftBatchRequest) => assistantApi(client).addBatch(celebrationId, body, keyFor(body)),
     onSuccess: (_result, body) => { keyFor.reset(body); void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); },
     onError: (error) => { if (!mayHaveBeenApplied(error)) void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); }
@@ -24,7 +26,8 @@ export function useAddGiftBatch(client: ApiClient, celebrationId: string, keyFor
 export function useSetDeliveryNotes(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...answerNow,
     mutationFn: (deliveryNotes: string | null) => assistantApi(client).putDeliveryNotes(celebrationId, deliveryNotes),
-    onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
+    onSettled: () => { void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); }
   });
 }

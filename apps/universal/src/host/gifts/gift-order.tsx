@@ -32,8 +32,7 @@ export function GiftOrder({ celebrationId, list, giftId }: { readonly celebratio
     if (ok) { move(wanted); setPlace(""); }
   };
   return (
-    <View style={{ gap: spacing[3] }} testID="gift-order">
-      <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.host.free.item.order")}</Text>
+    <View style={{ gap: spacing[3] }} testID="gift-order" role="region" accessibilityLabel={t("gifts.host.free.item.order")}>
       <Text role="status" accessibilityLiveRegion="polite" style={styles.body} testID="gift-position">{t("gifts.host.free.item.position", { position, total })}</Text>
       <View style={styles.row}>
         <ActionButton icon="chevronUp" variant="secondary" label={t("gifts.host.free.item.up")} disabled={position === 1} onPress={() => move("up")} testID="move-up" />

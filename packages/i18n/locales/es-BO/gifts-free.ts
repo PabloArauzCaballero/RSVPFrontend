@@ -32,13 +32,13 @@ export const giftsFreeEsBO = {
     version: "Versión", versionOption: "{{label}} · {{price}}", versionOut: "{{label}} · agotada"
   },
   item: {
-    title: "Tu regalo", backLabel: "Mi lista", back: "Volver a mi lista", edit: "Editar", save: "Guardar cambios", saved: "Cambios guardados.", unchanged: "Aún no cambiaste nada.",
+    name: "Nombre", move: "Mover", moveDone: "Cerrar", title: "Tu regalo", backLabel: "Mi lista", back: "Volver a mi lista", edit: "Editar", save: "Guardar cambios", saved: "Cambios guardados.", unchanged: "Aún no cambiaste nada.",
     fromPartner: "De un aliado. El nombre y el precio son los de su catálogo.", noPrice: "Sin precio", noLink: "Sin enlace", own: "Agregado por ti",
     conflict: "Otra persona cambió este regalo mientras lo editabas. Actualizamos los datos y conservamos lo que escribiste: revísalo y guarda otra vez.",
     gone: "Este regalo ya no está en la lista", goneBody: "Puede que otra persona lo haya quitado.",
     versionsFailed: "No pudimos leer las versiones de este producto.",
     order: "Lugar en la lista", position: "Lugar {{position}} de {{total}}. Tus invitados lo ven en este orden.", first: "Al principio", up: "Subir", down: "Bajar", last: "Al final", place: "Mover al lugar", placeGo: "Mover", placeInvalid: "Escribe un número entre 1 y {{total}}.", moved: "Ahora está en el lugar {{position}}.", orderConflict: "Otra persona ordenó la lista al mismo tiempo. La actualizamos: vuelve a moverlo.",
-    remove: "Quitar de la lista", confirmTitle: "¿Quitar «{{title}}»?", confirmBody: "Sale de tu lista y tus invitados ya no lo ven.",
+    remove: "Quitar de la lista", removeShort: "Quitar", confirmTitle: "¿Quitar «{{title}}»?", confirmBody: "Sale de tu lista y tus invitados ya no lo ven.",
     confirmReservedTitle: "«{{title}}» ya está reservado", confirmReservedBody_one: "Si lo quitas, cancelamos {{count}} reserva y le avisamos a quien lo reservó. No se puede deshacer.", confirmReservedBody_other: "Si lo quitas, cancelamos {{count}} reservas y les avisamos a quienes lo reservaron. No se puede deshacer.",
     confirm: "Sí, quitarlo", confirmReserved: "Quitar y avisar", keep: "No, dejarlo", removed: "Quitaste «{{title}}» de tu lista."
   },

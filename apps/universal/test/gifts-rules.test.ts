@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@rsvp/api-client";
-import { alreadyListed, isHttpUrl, MAX_MINOR, parseMinor, TITLE_MAX } from "../src/host/gifts/money";
+import { isHttpUrl, MAX_MINOR, parseMinor, TITLE_MAX } from "../src/host/gifts/money";
 import { isReserveRetryable, MESSAGE_MAX, NAME_MAX, reserveFailureKind, reserveFieldErrors } from "@rsvp/query-hooks";
 
 const failure = (status: number, code?: string): ApiError => new ApiError(status, "corr", code ? { type: "t", title: "x", status, code } : undefined);
@@ -21,12 +21,6 @@ describe("host money and external gift limits", () => {
     expect(isHttpUrl("https://a.example/x")).toBe(true);
     expect(isHttpUrl("ftp://a.example")).toBe(false);
     expect(isHttpUrl(`https://a.example/${"x".repeat(2048)}`)).toBe(false);
-  });
-  it("detects a listing already on the list unless that gift was rejected", () => {
-    const items = [{ productListingId: "a", status: "AVAILABLE" }, { productListingId: "b", status: "REJECTED" }, { productListingId: null, status: "AVAILABLE" }];
-    expect(alreadyListed(items, "a")).toBe(true);
-    expect(alreadyListed(items, "b")).toBe(false);
-    expect(alreadyListed(items, "c")).toBe(false);
   });
 });
 

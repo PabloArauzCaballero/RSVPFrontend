@@ -16,7 +16,7 @@ import { useSingleFlightGate } from "../../platform/single-flight";
 import { WindowedRows } from "../../platform/windowed-rows";
 import { BalanceCard } from "./balance-card";
 import { DeliveryCard } from "./delivery-card";
-import { takeGiftNotice } from "./gift-notice";
+import { useRemovedGift } from "./gift-notice";
 import { GiftThumbnail, useOwnGiftPhotos } from "./gift-photo";
 import { formatBs } from "./money";
 import { RemoveGiftDialog } from "./remove-gift";
@@ -58,7 +58,8 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   useEffect(() => { if (!replacementsOpen && refocus.current) { refocus.current = false; (toggleRef.current as unknown as { focus?: () => void } | null)?.focus?.(); } }, [replacementsOpen]);
   return (
     <Row first={first} testID={`gift-${item.id}`}>
-      <PressFeedback accessibilityRole="link" onPress={onOpen} hoverTint testID={`open-gift-${item.id}`} style={{ flexDirection: "row", alignItems: "center", gap: spacing[4], borderRadius: radius.md }}>
+      <PressFeedback accessibilityRole="link" onPress={onOpen} hoverTint testID={`open-gift-${item.id}`} style={{ borderRadius: radius.md }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
         <GiftThumbnail item={item} own={photos} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
@@ -76,6 +77,7 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
             <View testID={`gift-status-${item.id}`}><Chip tone={STATUS_TONE[status]}>{t(`gifts.host.status.${status}`)}</Chip></View>
           </View>
         )}
+        </View>
       </PressFeedback>
       {soldOut ? (
         <View testID={`gift-soldout-${item.id}`} style={{ paddingTop: spacing[1] }}>
@@ -94,7 +96,7 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
       ) : null}
       {unavailable && onRemove ? (
         <View style={[styles.row, { paddingLeft: narrow ? 0 : 48 + spacing[4], paddingTop: spacing[2] }]}>
-          <ActionButton icon="close" variant="secondary" label={t("gifts.host.free.item.remove")} accessibilityLabel={`${t("gifts.host.free.item.remove")}: ${item.title}`} disabled={locked} onPress={onRemove} testID={`remove-gift-${item.id}`} />
+          <ActionButton icon="close" variant="secondary" label={t("gifts.host.free.item.remove")} accessibilityLabel={`${t("gifts.host.free.item.remove")}: «${item.title}»`} disabled={locked} onPress={onRemove} testID={`remove-gift-${item.id}`} />
         </View>
       ) : null}
       {item.status === "PROPOSED" ? (
@@ -197,9 +199,8 @@ function GiftsBody({ celebrationId, editable, eventType, content, onNavigate }: 
   const [rejected, setRejected] = useState<string | null>(null);
   // A gift that is «No disponible» leaves the list when the host says so (the replacement does not remove it by itself); any other from its detail.
   const [removeTarget, setRemoveTarget] = useState<GiftItem | null>(null);
-  const [removed, setRemoved] = useState<string | null>(null);
-  // The detail of a gift comes back here after removing it: this line says so, once.
-  useEffect(() => { const gone = takeGiftNotice(celebrationId); if (gone) setRemoved(gone); }, [celebrationId]);
+  // Also what the detail of a gift leaves here after removing it.
+  const [removed, setRemoved] = useRemovedGift(celebrationId);
   const photos = useOwnGiftPhotos(celebrationId, (list.data?.items ?? []).map((item) => item.photoAssetId));
   const locked = approve.isPending || reject.isPending || release.isPending;
   const flight = useSingleFlightGate();

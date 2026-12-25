@@ -31,13 +31,13 @@ export const giftsFreeEnUS = {
     version: "Version", versionOption: "{{label}} · {{price}}", versionOut: "{{label}} · sold out"
   },
   item: {
-    title: "Your gift", backLabel: "My list", back: "Back to my list", edit: "Edit", save: "Save changes", saved: "Changes saved.", unchanged: "You have not changed anything yet.",
+    name: "Name", move: "Move", moveDone: "Close", title: "Your gift", backLabel: "My list", back: "Back to my list", edit: "Edit", save: "Save changes", saved: "Changes saved.", unchanged: "You have not changed anything yet.",
     fromPartner: "From a partner. The name and the price are the ones in their catalog.", noPrice: "No price", noLink: "No link", own: "Added by you",
     conflict: "Someone else changed this gift while you were editing. We refreshed it and kept what you wrote: check it and save again.",
     gone: "This gift is no longer on the list", goneBody: "Someone else may have removed it.",
     versionsFailed: "We could not read the versions of this product.",
     order: "Place on the list", position: "Place {{position}} of {{total}}. Your guests see this order.", first: "To the top", up: "Move up", down: "Move down", last: "To the end", place: "Move to place", placeGo: "Move", placeInvalid: "Enter a number between 1 and {{total}}.", moved: "It is now in place {{position}}.", orderConflict: "Someone else sorted the list at the same time. We refreshed it: move the gift again.",
-    remove: "Remove from the list", confirmTitle: "Remove “{{title}}”?", confirmBody: "It leaves your list and your guests no longer see it.",
+    remove: "Remove from the list", removeShort: "Remove", confirmTitle: "Remove “{{title}}”?", confirmBody: "It leaves your list and your guests no longer see it.",
     confirmReservedTitle: "“{{title}}” is already reserved", confirmReservedBody_one: "If you remove it, we cancel {{count}} reservation and tell the person who reserved it. This cannot be undone.", confirmReservedBody_other: "If you remove it, we cancel {{count}} reservations and tell the people who reserved it. This cannot be undone.",
     confirm: "Yes, remove it", confirmReserved: "Remove and tell them", keep: "No, keep it", removed: "You removed “{{title}}” from your list."
   },

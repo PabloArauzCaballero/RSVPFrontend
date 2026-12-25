@@ -546,13 +546,17 @@ export function createContractMock(options: MockOptions = {}) {
       const idea = (code: string, es: string, en: string) => ({ code, name: es, names: { "es-BO": es, "en-US": en }, categories: [], eventTypes: [], priceHintMinor: null, active: true });
       return json(200, { items: [idea("DINNERWARE_SET", "Juego de vajilla", "Dinnerware set"), idea("CAKE", "Torta o repostería", "Cake or pastries")] }, { "cache-control": "public, max-age=300" });
     }
+    // provider-catalog 3.22.0 (D-11): the products a gift can be, and the ideas that are shortcuts to them. The same three products in both.
+    const giftCard = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
+    const plates = [giftCard("00000000-0000-4000-8000-0000000000a1", "Juego de platos dorados", 30_000), giftCard("00000000-0000-4000-8000-0000000000a2", "Vajilla de porcelana", 90_000)];
+    const cakes = [giftCard("00000000-0000-4000-8000-0000000000a3", "Torta de bodas", 45_000)];
+    if (method === "GET" && path === "/listings/gift-catalog") {
+      const items = [...plates.map((card) => ({ ...card, category: "TABLEWARE", giftIdeas: ["DINNERWARE_SET"] })), ...cakes.map((card) => ({ ...card, category: "PASTRY", giftIdeas: ["CAKE"] }))];
+      return json(200, { items, total: items.length, nextCursor: null }, { "cache-control": "public, max-age=30" });
+    }
     if (method === "GET" && path === "/providers/gift-ideas/recommendations") {
-      const card = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
-      const idea = (code: string, name: string, products: ReturnType<typeof card>[]) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });
-      return json(200, { eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [
-        idea("DINNERWARE_SET", "Juego de vajilla", [card("00000000-0000-4000-8000-0000000000a1", "Juego de platos dorados", 30_000), card("00000000-0000-4000-8000-0000000000a2", "Vajilla de porcelana", 90_000)]),
-        idea("CAKE", "Torta o repostería", [card("00000000-0000-4000-8000-0000000000a3", "Torta de bodas", 45_000)])
-      ] }, { "cache-control": "public, max-age=60" });
+      const idea = (code: string, name: string, products: typeof plates) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });
+      return json(200, { eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [idea("DINNERWARE_SET", "Juego de vajilla", plates), idea("CAKE", "Torta o repostería", cakes)] }, { "cache-control": "public, max-age=60" });
     }
 
     // Contract 1.3.0 (A18): the demo celebration is PUBLISHED and its public page (/celebrations/public/{slug}, above) exists, so it is LIVE (and not hidden by moderation: `moderation` is null, contract 1.6.0).

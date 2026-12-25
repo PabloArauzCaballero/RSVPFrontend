@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
 import { effectiveAmountMinor } from "./guest-card.js";
 import { ApiError, type ApiClient } from "@rsvp/api-client";
-import { cachePolicy } from "../policy.js";
+import { answerNow, cachePolicy } from "../policy.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
 import { giftApi } from "../domains.js";
@@ -180,8 +180,9 @@ export function useDecideReservation(client: ApiClient, celebrationId: string) {
 export function useAddGift(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...answerNow,
     mutationFn: ({ input, idempotencyKey }: { readonly input: AddGiftInput; readonly idempotencyKey: string }) => addGiftWithList(client, celebrationId, input, idempotencyKey),
-    onSuccess: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
+    onSuccess: () => void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
   });
 }
 export function useApproveExternalGift(client: ApiClient, celebrationId: string) {
@@ -195,11 +196,12 @@ export function useRejectExternalGift(client: ApiClient, celebrationId: string) 
 }
 /**
  * Gift List 1.23.0 (D-11) · the host takes any gift off the list. With active reservations the server answers 409 GIFT_HAS_RESERVATIONS until
- * `cancelReservations` confirms it; then it cancels them and tells the guests. Repeating it is harmless.
+ * `cancelReservations` confirms it; then it cancels them and tells the guests. Repeating it is harmless. The answer does not wait for the list to be read
+ * again: the screen of that gift would find it gone and never get to say it was removed.
  */
 export function useRemoveGiftItem(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: ({ giftItemId, cancelReservations = false }: { readonly giftItemId: string; readonly cancelReservations?: boolean }) => giftService(client).remove(celebrationId, giftItemId, cancelReservations), onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)) });
+  return useMutation({ ...answerNow, mutationFn: ({ giftItemId, cancelReservations = false }: { readonly giftItemId: string; readonly cancelReservations?: boolean }) => giftService(client).remove(celebrationId, giftItemId, cancelReservations), onSettled: () => { void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); } });
 }
 
 /** REQ-F23-06 · who may see the requester of a reservation (host only). */

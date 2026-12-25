@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { fonts, useColors } from "@rsvp/ui";
@@ -7,6 +7,7 @@ import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { RetryNotice } from "../guests/parts";
+import { useUnsavedChangesGuard } from "../leave-guard";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, Field, Loading, Notice, useStyles } from "../ui";
 import { GiftErrorNotice } from "./gift-errors";
@@ -84,12 +85,13 @@ function OwnGiftEditor({ celebration, item, photoUrl }: { readonly celebration: 
   const [photoBusy, setPhotoBusy] = useState(false);
   const patch = ownGiftPatch(before, draft, item.version, celebration.currency);
   const problems = ownGiftProblems(draft);
+  useUnsavedChangesGuard(patch !== null);
   const change = (next: Parameters<typeof setDraft>[0]): void => { clear(); setDraft(next); };
   const submit = (): void => { if (Object.keys(problems).length === 0 && !photoBusy) save(patch, reset); };
   useScreenHeader({ actions: <SaveAction busy={update.isPending} disabled={!patch || photoBusy || Object.keys(problems).length > 0} onPress={submit} /> });
   return (
     <View style={{ gap: spacing[5] }}>
-      <OwnGiftName draft={draft} problems={problems} onChange={(next) => change(() => next)} onSubmit={submit} disabled={update.isPending} />
+      <OwnGiftName draft={draft} problems={problems} onChange={(next) => change(() => next)} onSubmit={submit} disabled={update.isPending} editing />
       <OwnGiftDetails celebration={celebration} draft={draft} problems={problems} photoUrl={photoUrl} minQuantity={Math.max(1, reservedUnits(item))} groupInUse={isHeld(item)} onChange={change} onPhotoBusy={setPhotoBusy} disabled={update.isPending} />
       <SaveOutcome saved={saved} error={update.error} />
     </View>
@@ -106,6 +108,7 @@ function PartnerGiftEditor({ celebration, item }: { readonly celebration: Celebr
   const product = useGiftCatalogProduct(client, item.productListingId, locale);
   const patch = partnerPatch(before, draft, item.version);
   const tooLong = draft.note.trim().length > NOTE_MAX;
+  useUnsavedChangesGuard(patch !== null);
   const change = (part: Partial<PartnerDraft>): void => { clear(); setDraft((current) => ({ ...current, ...part })); };
   const submit = (): void => { if (!tooLong) save(patch, reset); };
   useScreenHeader({ actions: <SaveAction busy={update.isPending} disabled={!patch || tooLong} onPress={submit} /> });
@@ -130,10 +133,14 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
   const client = useApiClient();
   const list = useGiftList(client, celebration.id);
   const [removing, setRemoving] = useState<GiftItem | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const item = list.data?.items.find((entry) => entry.id === giftId);
   const photos = useOwnGiftPhotos(celebration.id, [item?.photoAssetId]);
   const back = (): void => onNavigate(withCelebration(HOST_ROUTES.gifts, celebration.id));
-  if (list.isPending) return <Loading kind="form" />;
+  // The form is gone before the screen goes back: what was typed about a removed gift is not «sin guardar».
+  useEffect(() => { if (removed) back(); }, [removed]);
+  if (list.isPending || removed) return <Loading kind="form" />;
   if (list.isError && !list.data && !isGiftListMissing(list.error)) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
   if (!item || !list.data) {
     return <EmptyState illustration="noGifts" title={t("gifts.host.free.item.gone")} body={t("gifts.host.free.item.goneBody")} action={<ActionButton icon="back" label={t("gifts.host.free.item.back")} onPress={back} testID="gift-gone-back" />} />;
@@ -150,13 +157,15 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
           <Text style={styles.muted}>{t(`gifts.host.status.${item.availability === "UNAVAILABLE" ? "UNAVAILABLE" : item.status}`)}</Text>
         </View>
       </View>
+      {/* Moving and removing come before the form: the host finds them without scrolling through it. */}
+      <View style={styles.row}>
+        {list.data.items.length > 1 ? <ActionButton icon={moving ? "close" : "rows"} variant="secondary" label={t(moving ? "gifts.host.free.item.moveDone" : "gifts.host.free.item.move")} onPress={() => setMoving((open) => !open)} testID="gift-move" /> : null}
+        <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.removeShort")} accessibilityLabel={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
+      </View>
+      {moving ? <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} /> : null}
       {/* The key keeps one draft per gift; a refreshed list never replaces what the host is typing. */}
       {editable ? (item.source === "CATALOGED" ? <PartnerGiftEditor key={item.id} celebration={celebration} item={item} /> : <OwnGiftEditor key={item.id} celebration={celebration} item={item} photoUrl={item.photoAssetId ? photos.get(item.photoAssetId) : undefined} />) : null}
-      <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} />
-      <View style={[styles.row, { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[5] }]}>
-        <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
-      </View>
-      <RemoveGiftDialog celebrationId={celebration.id} target={removing} onClose={() => setRemoving(null)} onRemoved={(gone) => { setRemoving(null); leaveGiftNotice(celebration.id, gone.title); back(); }} />
+      <RemoveGiftDialog celebrationId={celebration.id} target={removing} onClose={() => setRemoving(null)} onRemoved={(gone) => { setRemoving(null); leaveGiftNotice(celebration.id, gone.title); setRemoved(true); }} />
     </View>
   );
 }
