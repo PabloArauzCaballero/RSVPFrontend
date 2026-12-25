@@ -175,6 +175,7 @@ describe("C2–C5 · picker and onboarding", () => {
     fireEvent.click(screen.getByTestId("onboarding-next"));
     type("Novia", "Ana");
     type("Novio", "Luis");
+    fireEvent.click(screen.getByTestId("onboarding-preview-toggle")); // AN-8: on a phone it waits closed
     expect(previewSeenBy("preview-frame-mobile")).toContain("Ana");
     fillWhenWhere();
     fireEvent.click(screen.getByTestId("onboarding-next"));
@@ -188,6 +189,7 @@ describe("C2–C5 · picker and onboarding", () => {
     renderApp(<OnboardingScreen step={1} onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByRole("radio", { name: "Boda" }));
     fireEvent.click(screen.getByTestId("onboarding-next"));
+    pickTime("Hora", ""); // the proposed 19:00 (AN-8), cleared by the host
     fireEvent.click(screen.getByTestId("onboarding-next"));
     expect(screen.getByText("Completa los datos marcados para continuar.")).toBeTruthy();
     // Novia, Novio and Ubicación say it next to themselves; the date and the time with their own words
@@ -283,6 +285,10 @@ describe("C2–C5 · picker and onboarding", () => {
     // The milestone is a quiet status region with the drawn check: the decorative backdrop of the old identity is gone.
     expect(screen.getByText("Tu invitación está lista").closest('[role="status"]')).not.toBeNull();
     expect(document.querySelector('[data-illustration^="moment-"]')).toBeNull();
+    // AN-16 · one main action (the style); completing the details is secondary and another celebration is a link.
+    expect(screen.queryByTestId("onboarding-customize")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Elegir el estilo" }));
+    expect(navigate).toHaveBeenCalledWith("/templates?c=c-1");
     fireEvent.click(screen.getByTestId("onboarding-finish"));
     expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
     // Varias celebraciones: desde aquí se puede crear otra, sin pasar por Ajustes.

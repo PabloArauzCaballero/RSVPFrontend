@@ -122,10 +122,20 @@ export function ReportScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const [status, setStatus] = useState<RsvpStatus | "ALL">("ALL");
   const exporter = useReportExport(props.celebrationId, status);
+  // AN-14 · the fixed button is the one that serves now: nobody in the list → add; nobody answered → invite; otherwise, the file. While the
+  // totals are on their way there is none, and if they cannot be read the export stays (it reads the list by itself).
+  const totals = useGuestSummary(useApiClient(), props.celebrationId ?? "");
+  const summary = totals.data;
+  const listed = !summary ? totals.isError : (status === "ALL" ? summary.total : { CONFIRMED: summary.confirmed, PENDING: summary.pending, DECLINED: summary.declined }[status]) > 0;
+  const next = summary && summary.total === 0 ? "add" : summary && summary.confirmed + summary.declined === 0 ? "invite" : listed ? "export" : null;
+  const exportItem = (celebration: { readonly slug: string }) => ({ key: "export", label: t("guests.report.export"), testID: "export-csv", disabled: exporter.exporting, onPress: () => { void exporter.run("full", celebration.slug); } });
   return (
     <CelebrationScreen {...props} current="report" title={t("guests.report.title")} intro={t("guests.report.intro")}
-      actions={({ celebration }) => <ActionButton label={exporter.exporting ? t("guests.report.exporting") : t("guests.report.export")} busy={exporter.exporting} onPress={() => { void exporter.run("full", celebration.slug); }} testID="export-csv" />}
-      menu={({ celebration }) => <OverflowMenu label={t("guests.more")} testID="report-more" items={[{ key: "catering", label: t("guests.report.exportCatering"), testID: "export-catering", disabled: exporter.exporting, onPress: () => { void exporter.run("catering", celebration.slug); } }]} />}>
+      actions={({ celebration }) => next === null ? null
+        : next === "add" ? <ActionButton icon="plus" label={t("guests.list.add")} onPress={() => props.onNavigate(withCelebration(HOST_ROUTES.guestNew, celebration.id))} testID="report-add-guest" />
+        : next === "invite" ? <ActionButton icon="share" label={t("guests.report.invite")} onPress={() => props.onNavigate(withCelebration(HOST_ROUTES.guests, celebration.id))} testID="report-invite" />
+        : <ActionButton label={exporter.exporting ? t("guests.report.exporting") : t("guests.report.export")} busy={exporter.exporting} onPress={() => { void exporter.run("full", celebration.slug); }} testID="export-csv" />}
+      menu={({ celebration }) => !listed ? null : <OverflowMenu label={t("guests.more")} testID="report-more" items={[...(next === "invite" ? [exportItem(celebration)] : []), { key: "catering", label: t("guests.report.exportCatering"), testID: "export-catering", disabled: exporter.exporting, onPress: () => { void exporter.run("catering", celebration.slug); } }]} />}>
       {({ celebration }) => <ReportBody celebrationId={celebration.id} timeZone={celebration.timeZone} status={status} onStatus={setStatus} exportMessage={exporter.message} onNavigate={props.onNavigate} />}
     </CelebrationScreen>
   );

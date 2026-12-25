@@ -72,7 +72,7 @@ describe("Screen · the standard way back", () => {
 describe("guest screens under «Quién viene» go back by the header", () => {
   it.each([
     ["Agregar invitado", (id: string, go: (href: string) => void) => <GuestFormScreen celebrationId={id} onNavigate={go} />],
-    ["Importar invitados", (id: string, go: (href: string) => void) => <ImportGuestsScreen celebrationId={id} onNavigate={go} />]
+    ["Trae tu lista", (id: string, go: (href: string) => void) => <ImportGuestsScreen celebrationId={id} onNavigate={go} />]
   ])("%s: one back control to the list, the tabs kept, no «Volver a la lista» link in the content", async (_name, render) => {
     setWidth(375);
     const mock = createContractMock({ now: () => new Date("2026-12-04T12:00:00Z") });

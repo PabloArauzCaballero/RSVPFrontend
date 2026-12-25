@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
-import { themeFromTemplate, type TemplateDocument } from "@rsvp/celebration-theme/model";
+import { themeFromTemplate } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
-import { useCompatibleTemplates, useSelectTemplate, type Celebration, type Template, type TranslatedEventType } from "@rsvp/query-hooks";
+import { useCompatibleTemplates, useSelectTemplate, type Celebration, type TranslatedEventType } from "@rsvp/query-hooks";
 import { Enter, SkeletonList, Skeleton } from "@rsvp/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { previewView } from "./preview-model";
@@ -11,6 +11,8 @@ import { CelebrationErrorNotice } from "./celebration-errors";
 import { LoadFailed } from "./load-failed";
 import { useScreenHeader } from "./gate";
 import { useCustomize } from "./customize";
+import { asTemplateDocument } from "./template-document";
+import { TemplateStrip } from "./template-strip";
 import { ActionButton, ChoiceGroup, EmptyState, Notice, OverflowMenu, SuccessNote, useStyles } from "./ui";
 
 const WIDE = 960;
@@ -19,8 +21,7 @@ const PREVIEW_WIDTH = 360;
 const PREVIEW_HEIGHT = 560;
 const PREVIEW_HEIGHT_NARROW = 420;
 
-/** Template documents from the API are TemplateDocument-compatible by contract. */
-export const asTemplateDocument = (template: Template): TemplateDocument => template as unknown as TemplateDocument;
+export { asTemplateDocument };
 
 /**
  * Pick a style and see the invitation in it at once, with the host's own words and date. Only templates compatible with
@@ -66,18 +67,20 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   if (templates.isError) return <LoadFailed title={t("host.templates.loadFailedTitle")} error={templates.error} onRetry={() => { void templates.refetch(); }} testID="retry-templates" />;
   if (templates.isSuccess && !items.length) return <EmptyState illustration="published" title={t("host.templates.emptyTitle")} body={t("host.templates.emptyBody")} />;
 
-  const choices = items.map((template) => ({ value: template.id, label: template.id === celebration.templateId ? `${template.name} · ${t("host.templates.current")}` : template.name, ...(wide ? { description: template.description } : {}) }));
-  const feedback = (
-    <View style={{ gap: spacing[3] }}>
+  const choices = items.map((template) => ({ value: template.id, label: template.id === celebration.templateId ? `${template.name} · ${t("host.templates.current")}` : template.name, description: template.description }));
+  const note = applied ? <Enter from="up" key={applied}><SuccessNote message={t("host.templates.applied", { name: applied })} /></Enter> : null;
+  const pick = (id: string): void => { setFocused(id); setApplied(null); };
+  const title = celebration.content["title"];
+  const picker = wide ? (
+    <View style={{ gap: spacing[3], width: LIST_WIDTH }}>
+      <ChoiceGroup label={t("host.templates.list")} value={candidate?.id ?? null} onChange={pick} choices={choices} />
       <CelebrationErrorNotice error={select.error} />
-      {applied ? <Enter from="up" key={applied}><SuccessNote message={t("host.templates.applied", { name: applied })} /></Enter> : null}
+      {note}
     </View>
-  );
-  const picker = (
-    <View style={{ gap: spacing[3], width: wide ? LIST_WIDTH : "100%" }}>
-      <ChoiceGroup label={t("host.templates.list")} value={candidate?.id ?? null} onChange={(id) => { setFocused(id); setApplied(null); }} choices={choices} />
-      {!wide && candidate?.description ? <Text style={styles.muted}>{candidate.description}</Text> : null}
-      {wide ? feedback : null}
+  ) : (
+    <View style={{ gap: spacing[2] }}>
+      <TemplateStrip templates={items} value={candidate?.id ?? null} current={celebration.templateId} title={typeof title === "string" && title.trim() ? title : celebration.slug} onChange={pick} />
+      {candidate?.description ? <Text style={styles.muted}>{candidate.description}</Text> : null}
     </View>
   );
   const stage = candidate ? (
@@ -90,10 +93,10 @@ export function TemplateGallery({ celebration, eventType, onApplied, onSeeFull, 
   ) : null;
   return (
     <View style={{ gap: spacing[4] }}>
-      <Text style={styles.muted}>{t("host.templates.preserved")}</Text>
-      {/* Narrow screens put the invitation first so a tap on a style changes what is already in view. */}
-      {wide ? <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>{picker}{stage}</View> : <>{stage}{picker}</>}
-      {wide ? null : feedback}
+      {wide ? <Text style={styles.muted}>{t("host.templates.preserved")}</Text> : null}
+      {/* AN-10 · narrow screens: the row of styles first and the invitation right under it, so choosing and seeing share the screen. */}
+      {wide ? <View style={{ flexDirection: "row", gap: spacing[8], alignItems: "flex-start" }}>{picker}{stage}</View> : <>{picker}{note}{stage}</>}
+      {wide ? null : <Text style={styles.muted}>{t("host.templates.preserved")}</Text>}
     </View>
   );
 }
