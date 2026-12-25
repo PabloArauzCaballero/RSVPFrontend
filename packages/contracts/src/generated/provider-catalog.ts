@@ -2249,7 +2249,7 @@ export interface components {
             categories: string[];
             /** @description Made by the server from the Spanish name; it never changes. */
             code: string;
-            /** @description Event types of celebration-site it is suggested for. Empty: every event type. */
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
             eventTypes: string[];
             /** @description es-BO is required; without en-US the Spanish name is shown. */
             names: {
@@ -2277,7 +2277,7 @@ export interface components {
             active?: boolean;
             /** @description Category codes that accept products. Empty: no product covers the idea yet; a host can still give it to a gift of their own. */
             categories?: string[];
-            /** @description Event types of celebration-site it is suggested for. Empty: every event type. */
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
             eventTypes?: string[];
             /** @description es-BO is required; without en-US the Spanish name is shown. */
             names: {
@@ -2294,7 +2294,7 @@ export interface components {
             active?: boolean;
             /** @description Category codes that accept products. Empty: no product covers the idea yet; a host can still give it to a gift of their own. */
             categories?: string[];
-            /** @description Event types of celebration-site it is suggested for. Empty: every event type. */
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
             eventTypes?: string[];
             /** @description es-BO is required; without en-US the Spanish name is shown. */
             names?: {
@@ -9698,8 +9698,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description VALIDATION_FAILED (details.field), or GIFT_IDEA_CATEGORY_INVALID (details.categories: unknown ones or ones that only accept services). */
+            /** @description VALIDATION_FAILED (details.field), or GIFT_IDEA_CATEGORY_INVALID (details.categories: unknown ones or ones that only accept services), or GIFT_IDEA_EVENT_TYPE_INVALID (details.eventTypes: ones that are not an active event type of Celebration). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EVENT_TYPES_UNAVAILABLE: event types were added and Celebration did not say which ones exist. Nothing is saved; retry. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9750,7 +9759,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description VALIDATION_FAILED or GIFT_IDEA_CATEGORY_INVALID, as in the creation. */
+            /** @description VALIDATION_FAILED, GIFT_IDEA_CATEGORY_INVALID or GIFT_IDEA_EVENT_TYPE_INVALID, as in the creation. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9761,6 +9770,15 @@ export interface operations {
             };
             /** @description IF_MATCH_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EVENT_TYPES_UNAVAILABLE: event types were added and Celebration did not say which ones exist. Nothing is saved; retry. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

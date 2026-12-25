@@ -196,7 +196,7 @@ describe("REQ-F23-01 · pending reservations inbox", () => {
 
 describe("REQ-F23-03 · amounts and links the host types", () => {
   it("money and url parsing", () => {
-    expect(parseMinor("150.50")).toBe(15050); expect(parseMinor("150,5")).toBe(15050); expect(parseMinor("150")).toBe(15000); expect(parseMinor("1.234")).toBeNull(); expect(parseMinor("-1")).toBeNull();
+    expect(parseMinor("150.50")).toBe(15050); expect(parseMinor("150,5")).toBe(15050); expect(parseMinor("150")).toBe(15000); expect(parseMinor("1.234")).toBe(123_400); expect(parseMinor("-1")).toBeNull();
     expect(isHttpUrl("https://a.example/x")).toBe(true); expect(isHttpUrl("javascript:alert(1)")).toBe(false);
   });
 });

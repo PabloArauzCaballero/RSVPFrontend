@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@rsvp/api-client";
-import { arrangeGifts, buttonQuantity, clampUnits, effectivePrice, guestGiftState, insufficientUnitsLeft, reserveFailureKind, reserveFailureMessage, type GiftItem } from "../src/index.js";
+import { arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftsRemovedByHost, guestGiftState, insufficientUnitsLeft, reserveFailureKind, reserveFailureMessage, type GiftItem } from "../src/index.js";
 
 const item = (over: Partial<GiftItem> = {}): GiftItem => ({
   id: "g1", listId: "l", celebrationId: "c", title: "Vajilla", price: { amountMinor: 45000, currency: "BOB" }, source: "CATALOGED", status: "AVAILABLE", availability: "AVAILABLE", version: 1, createdAt: "2026-11-01T00:00:00Z", ...over
+});
+
+describe("1.24.0 · gifts the host took off the list", () => {
+  const cancelled = (itemId: string, removedGiftTitle?: string) => ({ id: `r-${itemId}`, itemId, celebrationId: "c", status: "CANCELLED" as const, requestedAt: "2026-12-01T00:00:00Z", cancellationReason: "HOST_CANCELLED" as const, ...(removedGiftTitle ? { removedGiftTitle } : {}) });
+  it("are named once each; nothing on an older server or without reservations", () => {
+    expect(giftsRemovedByHost([cancelled("a", "Hamaca"), cancelled("a", "Hamaca"), cancelled("b", "Carpa"), cancelled("c")])).toEqual(["Hamaca", "Carpa"]);
+    expect(giftsRemovedByHost(undefined)).toEqual([]);
+  });
 });
 
 describe("R5 · guestGiftState: what the guest's card says and offers", () => {

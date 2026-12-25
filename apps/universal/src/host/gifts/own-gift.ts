@@ -1,5 +1,5 @@
 import type { AddExternalGiftInput, GiftItem, GiftItemPatch } from "@rsvp/query-hooks";
-import { CATEGORY_MAX, NOTE_MAX, TITLE_MAX, isHttpUrl, parseMinor, typedAmount, withScheme } from "./money";
+import { CATEGORY_MAX, NOTE_MAX, TITLE_MAX, isHttpUrl, isOtherCurrency, parseMinor, typedAmount, withScheme } from "./money";
 
 /** «Agregar algo mío» and the edit of such a gift share one draft: everything but the name may stay empty, and an empty price is «sin precio», never 0. */
 export interface OwnGiftDraft {
@@ -11,14 +11,14 @@ export const NO_KIND = "";
 export const OTHER_KIND = "~other";
 export const EMPTY_OWN_GIFT: OwnGiftDraft = { title: "", url: "", price: "", photoAssetId: null, kind: NO_KIND, category: "", note: "", quantity: 1, group: false };
 
-export type OwnGiftProblem = "nameRequired" | "nameTooLong" | "urlInvalid" | "priceInvalid" | "categoryTooLong" | "noteTooLong";
+export type OwnGiftProblem = "nameRequired" | "nameTooLong" | "urlInvalid" | "priceInvalid" | "priceCurrency" | "categoryTooLong" | "noteTooLong";
 export type OwnGiftProblems = Readonly<Partial<Record<"title" | "url" | "price" | "category" | "note", OwnGiftProblem>>>;
-export function ownGiftProblems(draft: OwnGiftDraft): OwnGiftProblems {
+export function ownGiftProblems(draft: OwnGiftDraft, currency: string): OwnGiftProblems {
   const title = draft.title.trim();
   return {
     ...(title === "" ? { title: "nameRequired" as const } : title.length > TITLE_MAX ? { title: "nameTooLong" as const } : {}),
     ...(draft.url.trim() !== "" && !isHttpUrl(withScheme(draft.url)) ? { url: "urlInvalid" as const } : {}),
-    ...(draft.price.trim() !== "" && parseMinor(draft.price) === null ? { price: "priceInvalid" as const } : {}),
+    ...(draft.price.trim() !== "" && parseMinor(draft.price, currency) === null ? { price: isOtherCurrency(draft.price, currency) ? "priceCurrency" as const : "priceInvalid" as const } : {}),
     ...(draft.kind === OTHER_KIND && draft.category.trim().length > CATEGORY_MAX ? { category: "categoryTooLong" as const } : {}),
     ...(draft.note.trim().length > NOTE_MAX ? { note: "noteTooLong" as const } : {})
   };
@@ -29,7 +29,7 @@ const ideaOf = (draft: OwnGiftDraft): string | null => (draft.kind === NO_KIND |
 
 /** The new gift. It is published at once: the host adds it to their own list, so there is nobody to ask. */
 export function ownGiftInput(draft: OwnGiftDraft, currency: string): AddExternalGiftInput {
-  const price = parseMinor(draft.price);
+  const price = parseMinor(draft.price, currency);
   const [url, note, category, idea] = [withScheme(draft.url), draft.note.trim(), categoryOf(draft), ideaOf(draft)];
   return {
     source: "EXTERNAL", title: draft.title.trim(), publish: true,
@@ -38,6 +38,9 @@ export function ownGiftInput(draft: OwnGiftDraft, currency: string): AddExternal
     ...(draft.quantity > 1 ? { quantity: draft.quantity } : {}), ...(draft.group ? { groupGiftEnabled: true } : {})
   };
 }
+
+/** The currency an amount typed for this gift is in: its own while it has a price, otherwise the celebration's. */
+export const priceCurrencyOf = (item: Pick<GiftItem, "price" | "priceKnown">, celebrationCurrency: string): string => (item.priceKnown === false ? celebrationCurrency : item.price.currency);
 
 export function draftOf(item: GiftItem): OwnGiftDraft {
   return {
@@ -60,7 +63,7 @@ export function ownGiftPatch(before: OwnGiftDraft, after: OwnGiftDraft, version:
   const patch: Omit<GiftItemPatch, "version"> = {
     ...(after.title.trim() !== before.title.trim() ? { title: after.title.trim() } : {}),
     ...(withScheme(after.url) !== withScheme(before.url) ? { url: withScheme(after.url) || null } : {}),
-    ...(after.price.trim() !== before.price.trim() ? { price: after.price.trim() === "" ? null : { amountMinor: parseMinor(after.price) ?? 0, currency } } : {}),
+    ...(after.price.trim() !== before.price.trim() ? { price: after.price.trim() === "" ? null : { amountMinor: parseMinor(after.price, currency) ?? 0, currency } } : {}),
     ...(after.photoAssetId !== before.photoAssetId ? { photoAssetId: after.photoAssetId } : {}),
     ...(ideaOf(after) !== ideaOf(before) ? { giftIdeaCode: ideaOf(after) } : {}),
     ...(categoryOf(after) !== categoryOf(before) ? { category: categoryOf(after) } : {}),

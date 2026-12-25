@@ -37,7 +37,7 @@ export function NameFields({ names, onChange, errorFor }: { readonly names: Name
   return (
     <>
       {supportedLocales.map((locale, index) => (
-        <Field key={locale} label={t("admin.common.name", { locale: t(`celebration.language.${locale}`) })} value={names[locale] ?? ""} onChange={(value) => onChange({ ...names, [locale]: value })} testID={`catalog-name-${locale}`} {...(index === 0 && errorFor ? { error: errorFor } : {})} />
+        <Field key={locale} label={t(`admin.common.nameIn.${locale}`)} value={names[locale] ?? ""} onChange={(value) => onChange({ ...names, [locale]: value })} testID={`catalog-name-${locale}`} {...(index === 0 && errorFor ? { error: errorFor } : {})} />
       ))}
     </>
   );

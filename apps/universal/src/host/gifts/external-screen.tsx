@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { useColors } from "@rsvp/ui";
-import { newIdempotencyKey, useAddGift, useGiftCatalog, useGiftList, type Celebration } from "@rsvp/query-hooks";
+import { isGiftRemovedSince, newIdempotencyKey, useAddGift, useGiftCatalog, useGiftList, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { useDebounced } from "../../platform/use-debounced";
@@ -12,8 +12,8 @@ import { useUnsavedChangesGuard } from "../leave-guard";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
 import { ActionButton, Notice, useStyles } from "../ui";
 import { GiftErrorNotice } from "./gift-errors";
-import { CATEGORY_MAX, NOTE_MAX, formatBs } from "./money";
-import { OwnGiftDetails, OwnGiftName } from "./own-gift-fields";
+import { TITLE_MAX, formatBs } from "./money";
+import { OwnGiftDetails, OwnGiftName, useOwnGiftFields, useOwnGiftProblem } from "./own-gift-fields";
 import { EMPTY_OWN_GIFT, ownGiftInput, ownGiftProblems, type OwnGiftDraft } from "./own-gift";
 import { useQuickAdd } from "./use-quick-add";
 
@@ -62,41 +62,51 @@ function Similar({ celebration, name, onOpen }: { readonly celebration: Celebrat
   );
 }
 
-function OwnGift({ celebration, onNavigate }: { readonly celebration: Celebration; readonly onNavigate: (href: string) => void }): ReactNode {
+function OwnGift({ celebration, initialName, onNavigate }: { readonly celebration: Celebration; readonly initialName: string; readonly onNavigate: (href: string) => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
   const add = useAddGift(client, celebration.id);
   const flight = useSingleFlightGate();
-  const [draft, setDraft] = useState<OwnGiftDraft>(EMPTY_OWN_GIFT);
+  /** What the screen opened with: a name brought from the search is not «sin guardar» until the host touches it. */
+  const [blank, setBlank] = useState<OwnGiftDraft>(() => ({ ...EMPTY_OWN_GIFT, title: initialName }));
+  const [draft, setDraft] = useState<OwnGiftDraft>(blank);
+  const { fields, focusFirst } = useOwnGiftFields();
   const [tried, setTried] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   // One key per gift as it was written: a retry of the same one never adds it twice, another gift is another request.
   const key = useRef<{ readonly body: string; readonly key: string } | null>(null);
   const [round, setRound] = useState(0);
-  const problems = tried ? ownGiftProblems(draft) : {};
-  // The optional fields may be folded: what is wrong in one of them is also said here, next to «Guardar».
-  const hidden = problems.url ?? problems.price ?? problems.category ?? problems.note;
+  const problems = tried ? ownGiftProblems(draft, celebration.currency) : {};
+  const wrong = useOwnGiftProblem(problems, celebration.currency);
 
-  useUnsavedChangesGuard(JSON.stringify(draft) !== JSON.stringify(EMPTY_OWN_GIFT));
+  useUnsavedChangesGuard(JSON.stringify(draft) !== JSON.stringify(blank));
 
   const save = (): void => {
     setTried(true);
     setSaved(null);
-    if (photoBusy || Object.keys(ownGiftProblems(draft)).length > 0 || !flight.begin()) return;
+    const found = ownGiftProblems(draft, celebration.currency);
+    if (Object.keys(found).length > 0) { focusFirst(found); return; }
+    if (photoBusy || !flight.begin()) return;
     const input = ownGiftInput(draft, celebration.currency);
     const body = JSON.stringify(input);
     if (key.current?.body !== body) key.current = { body, key: newIdempotencyKey() };
     add.mutate({ input, idempotencyKey: key.current.key }, {
       // A new round remounts the details, so the next gift starts with them folded and without the last photo.
-      onSuccess: () => { key.current = null; setSaved(input.title); setDraft(EMPTY_OWN_GIFT); setTried(false); setRound((n) => n + 1); },
+      onSuccess: () => { key.current = null; setSaved(input.title); setBlank(EMPTY_OWN_GIFT); setDraft(EMPTY_OWN_GIFT); setTried(false); setRound((n) => n + 1); },
+      // It was added by a try whose answer was lost, and removed since: the next «Guardar» is a new request.
+      onError: (error) => { if (isGiftRemovedSince(error)) key.current = null; },
       onSettled: flight.end
     });
   };
   const seeList = (): void => onNavigate(withCelebration(HOST_ROUTES.gifts, celebration.id));
 
-  useScreenHeader({ actions: <ActionButton icon="check" label={t("gifts.host.free.own.save")} busy={add.isPending} disabled={photoBusy} onPress={save} testID="own-save" /> });
+  useScreenHeader({
+    actions: <ActionButton icon="check" label={t("gifts.host.free.own.save")} busy={add.isPending} disabled={photoBusy} onPress={save} testID="own-save" />,
+    // «Guardar» is always in sight, so what came of it is said beside it: the form may be scrolled anywhere.
+    status: wrong ? <Notice kind="error"><Text style={styles.body} testID="own-problem">{wrong}</Text></Notice> : add.error ? <GiftErrorNotice error={add.error} /> : null
+  });
   return (
     <View style={{ gap: spacing[5], maxWidth: 720 }}>
       {saved ? (
@@ -105,11 +115,9 @@ function OwnGift({ celebration, onNavigate }: { readonly celebration: Celebratio
           <ActionButton icon="gifts" variant="secondary" label={t("gifts.host.free.catalog.seeList")} onPress={seeList} testID="see-list" />
         </Notice>
       ) : null}
-      <OwnGiftName draft={draft} problems={problems} onChange={(next) => { setDraft(next); add.reset(); }} onSubmit={save} disabled={add.isPending} />
-      <GiftErrorNotice error={add.error} />
-      {hidden ? <Notice kind="error">{t(`gifts.host.free.own.${hidden}`, { max: hidden === "noteTooLong" ? NOTE_MAX : CATEGORY_MAX })}</Notice> : null}
+      <OwnGiftName draft={draft} problems={problems} onChange={(next) => { setDraft(next); add.reset(); }} onSubmit={save} disabled={add.isPending} fields={fields} />
       <MoreOptions key={round} label={t("gifts.host.free.own.more")} testID="own-more">
-        <OwnGiftDetails celebration={celebration} draft={draft} problems={problems} onChange={setDraft} onPhotoBusy={setPhotoBusy} disabled={add.isPending} />
+        <OwnGiftDetails celebration={celebration} draft={draft} problems={problems} onChange={(next) => { setDraft(next); if (add.isError) add.reset(); }} onPhotoBusy={setPhotoBusy} disabled={add.isPending} fields={fields} />
       </MoreOptions>
       {photoBusy ? <Text style={styles.muted}>{t("gifts.host.free.own.photoWait")}</Text> : null}
       {celebration.settings.partnerPriorityEnabled ? <Similar celebration={celebration} name={draft.title} onOpen={(giftId) => onNavigate(withCelebration(giftDetailPath(giftId), celebration.id))} /> : null}
@@ -118,11 +126,11 @@ function OwnGift({ celebration, onNavigate }: { readonly celebration: Celebratio
 }
 
 /** /regalos/externo · «Agregar algo mío» (D-11): the name and «Guardar»; the link, the price, the photo and the rest are optional and folded. */
-export function ExternalScreen(props: ScreenProps): ReactNode {
+export function ExternalScreen({ initialName = "", ...props }: ScreenProps & { /** What the host was looking for in the catalog (`?nombre=`), so they do not type it twice. */ readonly initialName?: string | undefined }): ReactNode {
   const t = useT();
   return (
     <CelebrationScreen {...props} back={{ label: t("gifts.host.free.own.backLabel"), accessibilityLabel: t("gifts.host.free.own.back"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.giftCatalog, props.celebrationId)) }} current="gifts" editable title={t("gifts.host.free.own.title")}>
-      {({ celebration }) => <OwnGift celebration={celebration} onNavigate={props.onNavigate} />}
+      {({ celebration }) => <OwnGift celebration={celebration} initialName={initialName.trim().slice(0, TITLE_MAX)} onNavigate={props.onNavigate} />}
     </CelebrationScreen>
   );
 }

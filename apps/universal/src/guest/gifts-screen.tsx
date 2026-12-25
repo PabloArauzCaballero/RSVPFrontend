@@ -5,7 +5,7 @@ import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
 import { Checkbox, Chip, EmptyState, Illustration, Skeleton, SuccessNote, useColors } from "@rsvp/ui";
-import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, publicGiftPhotoUrl, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
+import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, giftsRemovedByHost, guestVisible, publicGiftPhotoUrl, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
 import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
@@ -48,7 +48,7 @@ function GiftPhoto({ item, url }: { readonly item: GiftItem; readonly url: strin
   const own = item.photoAssetId ? publicGiftPhotoUrl(publicApiUrl(), item.photoAssetId) : null;
   const shown = own ?? (url && isSafeHttps(url) ? url : null);
   if (!shown || shown === failed) return null;
-  return <Image testID={`gift-photo-${item.id}`} source={{ uri: shown }} accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(shown)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
+  return <Image testID={`gift-photo-${item.id}`} source={{ uri: shown }} accessibilityRole="image" accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(shown)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
 }
 export interface GuestGiftsScreenProps {
   readonly slug: string;
@@ -105,6 +105,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   // D-3 · the guest's own reservations: after a reload the page still says "your reservation" and lets them cancel it.
   const mineQuery = useMyGiftReservations(client, celebrationId, credential);
   const mine = activeReservationsByItem(mineQuery.data?.items);
+  const removedByHost = giftsRemovedByHost(mineQuery.data?.items);
   const cancel = useCancelGiftReservation(client, celebrationId ?? "", credential);
   const [cancelTarget, setCancelTarget] = useState<{ readonly item: GiftItem; readonly reservation: GiftReservation } | null>(null);
   const [cancelled, setCancelled] = useState<{ readonly title: string; readonly left: boolean } | null>(null);
@@ -135,6 +136,16 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   const visibleCount = unfiltered.items.length;
   const alternatives = arrangeGifts(all.filter((item) => item.id !== outcome?.item.id), { source: "all", onlyAvailable: true }).items.slice(0, 3);
   const filtered = maxMinor !== undefined || source !== "all" || onlyAvailable;
+  // The refreshed list may no longer have the row of the gift that was just refused (the host removed it, or a filter hides it): then the answer goes on top, and
+  // the guest is brought to it, instead of vanishing with the row.
+  const takenId = !listClosed && outcome?.kind === "taken" ? outcome.item.id : undefined;
+  const takenOnTop = takenId !== undefined && !items.some((item) => item.id === takenId);
+  const takenGone = takenId !== undefined && !all.some((item) => item.id === takenId);
+  useEffect(() => {
+    if (!takenOnTop) return;
+    scroller.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(t(takenGone ? "gifts.guest.taken.goneTitle" : "gifts.guest.taken.title"));
+  }, [takenOnTop, takenGone, t]);
 
   // One Idempotency-Key per (gift, units, name choice): the same body replays, another body is another request (a key reused with other units is a 422).
   const keyFor = (slot: string): string => { let key = keys.current.get(slot); if (!key) { key = newIdempotencyKey(); keys.current.set(slot, key); } return key; };
@@ -286,6 +297,19 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     </View>
   );
 
+  /** The gift went to somebody else, or left the list altogether: say which, and offer others. */
+  const takenNote = (item: GiftItem): ReactNode => (
+    <View testID="gift-taken" style={{ gap: spacing[2] }}>
+      <Notice kind="error"><Text style={styles.subtitle}>{t(takenGone ? "gifts.guest.taken.goneTitle" : "gifts.guest.taken.title")}</Text><Text style={styles.body}>{t(takenGone ? "gifts.guest.taken.goneBody" : "gifts.guest.taken.body", { title: item.title })}</Text></Notice>
+      {alternatives.length === 0 ? <Text style={styles.muted}>{t("gifts.guest.taken.none")}</Text> : (
+        <View style={{ gap: spacing[1] }}>
+          <Text style={styles.label}>{t("gifts.guest.taken.alternatives")}</Text>
+          {alternatives.map((alt) => <Pressable key={alt.id} accessibilityRole="button" accessibilityLabel={t("gifts.guest.reserveFor", { title: alt.title })} onPress={() => (onlyItemId ? go(`${listPath}/${encodeURIComponent(alt.id)}`) : open(alt))} testID={`alt-${alt.id}`} style={{ minHeight: 44, justifyContent: "center" }}><Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{alt.title}</Text></Pressable>)}
+        </View>
+      )}
+    </View>
+  );
+
   const form = (item: GiftItem): ReactNode => {
     const state = guestGiftState(item, mine.get(item.id), { listClosed });
     return (
@@ -357,17 +381,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
           </View>
         ) : null}
         {outcome?.kind === "reserved" && outcome.item.id === item.id ? reservedNote(outcome) : null}
-        {!listClosed && outcome?.kind === "taken" && outcome.item.id === item.id ? (
-          <View testID="gift-taken" style={{ gap: spacing[2] }}>
-            <Notice kind="error"><Text style={styles.subtitle}>{t("gifts.guest.taken.title")}</Text><Text style={styles.body}>{t("gifts.guest.taken.body", { title: item.title })}</Text></Notice>
-            {alternatives.length === 0 ? <Text style={styles.muted}>{t("gifts.guest.taken.none")}</Text> : (
-              <View style={{ gap: spacing[1] }}>
-                <Text style={styles.label}>{t("gifts.guest.taken.alternatives")}</Text>
-                {alternatives.map((alt) => <Pressable key={alt.id} accessibilityRole="button" accessibilityLabel={t("gifts.guest.reserveFor", { title: alt.title })} onPress={() => open(alt)} testID={`alt-${alt.id}`} style={{ minHeight: 44, justifyContent: "center" }}><Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{alt.title}</Text></Pressable>)}
-              </View>
-            )}
-          </View>
-        ) : null}
+        {!listClosed && outcome?.kind === "taken" && outcome.item.id === item.id ? takenNote(item) : null}
         {asked && !opened && !state.productGone ? <PurchasePromptCard id={item.id} title={item.title} units={asked.units} reminder={asked.phase === "reminder"} closed={listClosed && state.role === null} onAnswer={(answer) => answerPrompt(item, answer)} claimAnnouncement={() => prompt.claimAnnouncement(item.id)} /> : null}
         {note ? <Text accessibilityLiveRegion="polite" role="status" style={styles.muted} testID={`gift-prompt-note-${item.id}`}>{t(note)}</Text> : null}
         {opened ? form(item) : (
@@ -420,6 +434,8 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
         {onlyItemId || listClosed ? null : <Text style={styles.body}>{t("gifts.guest.intro")}</Text>}
         {onlyItemId || listClosed ? null : <Text style={styles.muted}>{t("gifts.guest.rule")}</Text>}
       </View>
+      {removedByHost.length > 0 ? <Notice kind="info"><Text style={styles.body} testID="gift-removed-by-host">{t("gifts.guest.mine.removedByHost", { count: removedByHost.length, titles: removedByHost.map((title) => t("gifts.guest.mine.removedTitle", { title })).join(", ") })}{listClosed ? "" : ` ${t("gifts.guest.mine.removedNext")}`}</Text></Notice> : null}
+      {takenOnTop && outcome ? takenNote(outcome.item) : null}
       {outcome?.kind === "reserved" && !reservedInList ? reservedNote(outcome) : null}
       {cancelled ? <View testID="reservation-cancelled"><SuccessNote message={t(cancelled.left ? "gifts.guest.group.leaveDone" : "gifts.guest.mine.done", { title: cancelled.title })} /></View> : null}
       {cancel.isError && isReservationNotActive(cancel.error) ? <Notice kind="info"><Text style={styles.body}>{t("gifts.guest.mine.notActive")}</Text></Notice> : null}

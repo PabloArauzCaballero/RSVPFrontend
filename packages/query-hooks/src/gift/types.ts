@@ -71,6 +71,8 @@ export interface GiftReservation {
   readonly cancellationReason?: CancellationReason;
   /** 1.17.0/1.18.0: units this reservation holds (SOLE: what the guest asked for; COORDINATOR: the whole quantity; CONTRIBUTOR: 0), its role and whether the guest agreed to show their name. */
   readonly units?: number; readonly role?: ReservationRole; readonly showName?: boolean;
+  /** 1.24.0, only in the guest's own list: the host took this gift off the list and that cancelled the reservation. The list no longer names it. */
+  readonly removedGiftTitle?: string;
 }
 export interface ReservationList { readonly items: readonly GiftReservation[]; /** L4 (1.12.0): next page, null on the last one. */ readonly nextCursor?: string | null }
 /** 1.18.0 (R5) GiftReserveRequest. `units` counts only in a plain gift (the server decides in a coordinated one); `showName` is the guest's consent to show their name to the others of the gift. */

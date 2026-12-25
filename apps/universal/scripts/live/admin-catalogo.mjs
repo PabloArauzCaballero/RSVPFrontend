@@ -63,7 +63,7 @@ const walks = {
     await shot(page, "3-convertida");
     await id(page, "queue-complete").click();
     await id(page, "save-idea").waitFor();
-    await page.getByLabel("Nombre en English").fill("For the pet");
+    await page.getByLabel("Nombre en inglés").fill("For the pet");
     await id(page, "idea-events-WEDDING").click();
     await id(page, "idea-price").fill("120,50");
     await shot(page, "4-completar");
@@ -72,6 +72,19 @@ const walks = {
     await id(page, "dismiss-clases de baile").click();
     await id(page, "queue-undo").click();
     await id(page, "dismiss-clases de baile").waitFor();
+    // An idea with that name exists and is deactivated: it says so, the text stays, and one touch turns it on and uses it.
+    const { asleep, asleepCode } = live.adminCatalogo;
+    await id(page, `convert-${asleep.toLowerCase()}`).click();
+    await id(page, "queue-activate").waitFor();
+    console.log("inactiva:", await id(page, "queue-outcome").textContent());
+    assert.equal(await page.getByTestId(`own-${asleep.toLowerCase()}`).count(), 1);
+    await shot(page, "3b-idea-inactiva");
+    await id(page, "queue-activate").click();
+    await id(page, "queue-complete").waitFor();
+    console.log("activada:", await id(page, "queue-outcome").textContent());
+    await page.getByTestId(`own-${asleep.toLowerCase()}`).waitFor({ state: "detached" });
+    const offered = await (await fetch(`${live.gateway}/providers/gift-ideas`)).json();
+    assert.ok(offered.items.some((idea) => idea.code === asleepCode && idea.active), "hosts are offered it");
     // A category cannot go while products use the idea: the server says how many.
     await id(page, "view-ideas").click();
     await page.getByRole("button", { name: /^Editar Juego de vajilla/ }).click();
@@ -122,6 +135,14 @@ const walks = {
     await id(page, "own-kind").click();
     await page.getByText("Otro…").first().waitFor();
     await shot(page, "8-anfitrion-tipos");
+    await id(page, "own-kind-search").fill("telescopio");
+    await page.getByRole("radio", { name: "Otro…" }).waitFor();
+    await shot(page, "9-anfitrion-sin-resultados");
+    await page.getByRole("radio", { name: "Otro…" }).click();
+    assert.equal(await id(page, "own-category").inputValue(), "telescopio");
+    await id(page, "own-category").scrollIntoViewIfNeeded();
+    await shot(page, "10-anfitrion-otro");
+    console.log("«telescopio» → Otro… →", await id(page, "own-category").inputValue());
   }
 };
 try { await walks[walk](); } finally { await browser.close(); }

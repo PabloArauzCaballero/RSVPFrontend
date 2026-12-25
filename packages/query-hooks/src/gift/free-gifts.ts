@@ -2,7 +2,7 @@ import { ApiError } from "@rsvp/api-client";
 import type { GiftListComponents, ProviderCatalogComponents } from "@rsvp/contracts";
 import { problemCode } from "./api.js";
 import { defaultVariant, type GiftBatchEntry } from "./assistant.js";
-import type { GiftItem } from "./types.js";
+import { isGiftUnavailable, type GiftItem } from "./types.js";
 import { sheetLocale } from "../provider/product-sheet.js";
 
 /**
@@ -65,6 +65,19 @@ export function moveGift(ids: readonly string[], id: string, move: GiftMove): re
   const next = ids.filter((item) => item !== id);
   next.splice(to, 0, id);
   return next;
+}
+
+/**
+ * Moves a gift among the ones the list shows. The «No disponible» ones have their own section and guests never see them, so they neither count as a step
+ * nor move: each keeps its slot, and it is back in its place if its product returns. The same array when nothing changes.
+ */
+export function moveShownGift(items: readonly Pick<GiftItem, "id" | "availability">[], id: string, move: GiftMove): readonly string[] {
+  const all = items.map((item) => item.id);
+  const shown = items.filter((item) => !isGiftUnavailable(item)).map((item) => item.id);
+  const moved = moveGift(shown, id, move);
+  if (moved === shown) return all;
+  const next = moved.values();
+  return items.map((item) => (isGiftUnavailable(item) ? item.id : next.next().value ?? item.id));
 }
 
 /** Units somebody already reserved: the quantity cannot go below them (409 QUANTITY_BELOW_RESERVED). A coordinated gift is one purchase of all its units. */

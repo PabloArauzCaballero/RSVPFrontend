@@ -120,50 +120,72 @@ function QueueRow({ item, last, busy, disabled, onConvert, onDismiss }: { readon
   );
 }
 
-/** What just happened with a text, and the one useful next step: complete the idea, or take the dismissal back. */
-type Outcome = { readonly kind: "converted" | "linked"; readonly name: string; readonly code: string } | { readonly kind: "dismissed"; readonly name: string; readonly key: string } | null;
+/** What just happened with a text, and the one useful next step: complete the idea, turn on the one that was off, or take the dismissal back. */
+type Outcome =
+  | { readonly kind: "converted" | "linked" | "activated"; readonly name: string; readonly code: string }
+  | { readonly kind: "inactive"; readonly name: string; readonly item: Convertible }
+  | { readonly kind: "dismissed"; readonly name: string; readonly key: string };
+type Convertible = Pick<OwnCategory, "key" | "label">;
 
-function Queue({ list, onEdit }: { readonly list: { readonly isPending: boolean; readonly error: unknown; readonly data: OwnCategoryList | undefined; readonly refetch: () => unknown }; readonly onEdit: (code: string) => void }): ReactNode {
-  const t = useT();
-  const styles = useStyles();
-  const palette = useColors();
+/** The writes of the queue and what came of the last one; `onStart` lets the screen take back an older answer («Guardado»), so only the latest is read. It lives above the list because the answer is drawn by the frame, not beside a row that may be gone. */
+function useQueueActions(onStart: () => void) {
   const client = useApiClient();
   const convert = useConvertOwnCategory(client);
   const decide = useDecideOwnCategory(client);
   // One write at a time for the whole queue: a quick second touch, on this row or another, does nothing (and does not lose the first answer).
-  const once = useSingleFlight();
-  const [outcome, setOutcome] = useState<Outcome>(null);
-  const writing = convert.isPending || decide.isPending;
-  const toIdea = (item: OwnCategory): void => once((release) => {
-    setOutcome(null); decide.reset();
-    convert.mutate({ key: item.key, label: item.label }, { onSuccess: (idea) => setOutcome({ kind: idea.existed ? "linked" : "converted", name: item.label, code: idea.code }), onSettled: release });
+  const flight = useSingleFlight();
+  const once = (run: Parameters<typeof flight>[0]): void => flight((release) => { onStart(); run(release); });
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const clear = (): void => { setOutcome(null); convert.reset(); decide.reset(); };
+  const toIdea = (item: Convertible, activate = false): void => once((release) => {
+    // «Activarla y usarla» stays in place, busy, until there is an answer: the row it speaks of may be far away.
+    if (!activate) setOutcome(null);
+    decide.reset();
+    convert.mutate({ key: item.key, label: item.label, activate }, {
+      onSuccess: ({ code, result }) => setOutcome(result === "inactive" ? { kind: "inactive", name: item.label, item } : { kind: result === "created" ? "converted" : activate ? "activated" : "linked", name: item.label, code }),
+      onSettled: release
+    });
   });
   const dismiss = (item: OwnCategory): void => once((release) => {
     setOutcome(null); convert.reset();
     decide.mutate({ key: item.key, decision: "DISMISSED" }, { onSuccess: () => setOutcome({ kind: "dismissed", name: item.label, key: item.key }), onSettled: release });
   });
   const undo = (key: string): void => once((release) => decide.mutate({ key, decision: "REOPENED" }, { onSuccess: () => setOutcome(null), onSettled: release }));
+  const busy = (key: string): "convert" | "dismiss" | null => (convert.isPending && convert.variables?.key === key ? "convert" : decide.isPending && decide.variables?.key === key ? "dismiss" : null);
+  return { outcome, error: convert.error ?? decide.error, writing: convert.isPending || decide.isPending, busy, toIdea, dismiss, undo, clear };
+}
+type QueueActions = ReturnType<typeof useQueueActions>;
+
+/** Always in sight, however far down the queue the touched row was: the frame keeps it above the fixed bar of a phone, or in the header from 960 px. */
+function QueueStatus({ actions, onEdit, onReload }: { readonly actions: QueueActions; readonly onEdit: (code: string) => void; readonly onReload: () => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const { outcome, error, writing } = actions;
+  if (error) return <View testID="queue-error"><AdminErrorNotice error={error} onReload={() => { actions.clear(); onReload(); }} /></View>;
+  if (!outcome) return null;
+  return (
+    <Notice kind={outcome.kind === "inactive" ? "info" : "success"} testID="queue-outcome">
+      <Text style={styles.body}>{t(`admin.giftIdeas.queue.${outcome.kind}`, { name: outcome.name })}</Text>
+      {outcome.kind === "dismissed" ? <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.undo")} busy={writing} onPress={() => actions.undo(outcome.key)} testID="queue-undo" />
+        : outcome.kind === "inactive" ? <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.activate")} busy={writing} onPress={() => actions.toIdea(outcome.item, true)} testID="queue-activate" />
+          : <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.complete")} onPress={() => onEdit(outcome.code)} testID="queue-complete" />}
+    </Notice>
+  );
+}
+
+function Queue({ list, actions }: { readonly list: { readonly isPending: boolean; readonly error: unknown; readonly data: OwnCategoryList | undefined; readonly refetch: () => unknown }; readonly actions: QueueActions }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const palette = useColors();
   const withheld = list.data?.withheld ?? 0;
   const items = list.data?.items ?? [];
   return (
     <View style={{ gap: spacing[4] }}>
       <Text style={styles.body}>{t("admin.giftIdeas.queue.intro")}</Text>
-      {outcome ? (
-        <Notice kind="success" testID="queue-outcome">
-          <Text style={styles.body}>{t(`admin.giftIdeas.queue.${outcome.kind}`, { name: outcome.name })}</Text>
-          {outcome.kind === "dismissed"
-            ? <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.undo")} busy={decide.isPending} onPress={() => undo(outcome.key)} testID="queue-undo" />
-            : <ActionButton variant="secondary" label={t("admin.giftIdeas.queue.complete")} onPress={() => onEdit(outcome.code)} testID="queue-complete" />}
-        </Notice>
-      ) : null}
-      <AdminErrorNotice error={convert.error ?? decide.error} onReload={() => { convert.reset(); decide.reset(); void list.refetch(); }} />
       <QueryBoundary query={list} emptyTitle={t("admin.common.allClearTitle")} empty={t("admin.giftIdeas.queue.empty")} illustration="nothingPending">
         {() => (
           <View role="list" style={{ borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, backgroundColor: palette.surface, overflow: "hidden" }}>
-            {items.map((item, index) => (
-              <QueueRow key={item.key} item={item} last={index === items.length - 1} disabled={writing} busy={convert.isPending && convert.variables?.key === item.key ? "convert" : decide.isPending && decide.variables?.key === item.key ? "dismiss" : null}
-                onConvert={() => toIdea(item)} onDismiss={() => dismiss(item)} />
-            ))}
+            {items.map((item, index) => <QueueRow key={item.key} item={item} last={index === items.length - 1} disabled={actions.writing} busy={actions.busy(item.key)} onConvert={() => actions.toIdea(item)} onDismiss={() => actions.dismiss(item)} />)}
           </View>
         )}
       </QueryBoundary>
@@ -187,9 +209,13 @@ function GiftIdeasScreenContent({ onNavigate }: { readonly onNavigate: (href: st
   const [view, setView] = useState<Showing>("ideas");
   const [editing, setEditing] = useState<{ readonly code: string | null } | null>(null);
   const [saved, setSaved] = useState(false);
+  const actions = useQueueActions(() => setSaved(false));
   const items = ideas.data?.items ?? [];
   const current = editing?.code ? items.find((item) => item.code === editing.code) ?? null : null;
-  const open = (code: string | null): void => { setSaved(false); setEditing({ code }); };
+  const open = (code: string | null): void => { setSaved(false); actions.clear(); setEditing({ code }); };
+  // «Guardado» goes with the rest: the row that was edited may be far down the list too.
+  const status = saved ? <Notice kind="success" testID="idea-saved">{t("admin.saved")}</Notice>
+    : view === "queue" && (actions.outcome || actions.error) ? <QueueStatus actions={actions} onEdit={open} onReload={() => { void queue.refetch(); }} /> : null;
   const waiting = queue.data?.total ?? 0;
   const detail = (idea: AdminGiftIdea): string => [
     t("admin.giftIdeas.products", { count: idea.products }),
@@ -197,14 +223,13 @@ function GiftIdeasScreenContent({ onNavigate }: { readonly onNavigate: (href: st
     ...(idea.names["en-US"] ? [] : [t("admin.giftIdeas.noEnglish")])
   ].join(" · ");
   return (
-    <AdminScreen title={t("admin.giftIdeas.title")} current="giftIdeas" onNavigate={onNavigate}>
+    <AdminScreen title={t("admin.giftIdeas.title")} current="giftIdeas" onNavigate={onNavigate} status={status}>
       <GiftIdeasHeader onNew={() => open(null)} />
       <Stack>
         <PageIntro>{t("admin.giftIdeas.intro")}</PageIntro>
-        <ChoiceGroup label={t("admin.common.filter")} value={view} onChange={(next) => { setSaved(false); setView(next); }}
+        <ChoiceGroup label={t("admin.common.filter")} value={view} onChange={(next) => { setSaved(false); actions.clear(); setView(next); }}
           choices={[{ value: "ideas", label: t("admin.giftIdeas.tabIdeas"), testID: "view-ideas" }, { value: "queue", label: waiting > 0 ? t("admin.giftIdeas.tabQueueCount", { count: waiting }) : t("admin.giftIdeas.tabQueue"), testID: "view-queue" }]} />
-        {saved ? <Notice kind="success">{t("admin.saved")}</Notice> : null}
-        {view === "queue" ? <Queue list={queue} onEdit={open} /> : (
+        {view === "queue" ? <Queue list={queue} actions={actions} /> : (
           <QueryBoundary query={ideas} empty={t("admin.giftIdeas.empty")}>
             {(data) => <CatalogList rows={data.items.map((idea) => ({ key: idea.code, name: display(idea.names, idea.code), detail: detail(idea), active: idea.active }))} countLabel={(count) => t("admin.giftIdeas.count", { count })} onOpen={open} />}
           </QueryBoundary>

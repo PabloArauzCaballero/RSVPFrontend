@@ -46,7 +46,7 @@ describe("carril D · gift ideas", () => {
     expect(await screen.findByText("Escribe el nombre en español.")).toBeTruthy();
     expect(text("idea-check")).toContain("Revisa los campos marcados");
     expect(calls.some((call) => call.method === "POST")).toBe(false);
-    type("Nombre en Español", " Viaje ");
+    type("Nombre en español", " Viaje ");
     expect(await screen.findByTestId("idea-categories-CRAFTS")).toBeTruthy();
     expect(screen.queryByTestId("idea-categories-CATERING")).toBeNull();
     fireEvent.click(screen.getByTestId("idea-events-WEDDING"));
@@ -75,14 +75,14 @@ describe("carril D · gift ideas", () => {
     show({ "PATCH /providers/admin/gift-ideas/CAKE": () => answer });
     fireEvent.click(await screen.findByRole("button", { name: "Editar Torta" }));
     await screen.findByTestId("idea-categories-PASTRY");
-    type("Nombre en Español", "Libro");
+    type("Nombre en español", "Libro");
     fireEvent.click(screen.getByTestId("save-idea"));
     expect((await screen.findByTestId("idea-name-taken")).textContent).toContain("«Libro», pero está inactiva");
     answer = new HttpFailure(409, { code: "GIFT_IDEA_CATEGORY_IN_USE", details: { categories: [{ category: "PASTRY", products: 2, published: 1 }] } });
     fireEvent.click(screen.getByTestId("idea-categories-PASTRY"));
     fireEvent.click(screen.getByTestId("save-idea"));
     expect((await screen.findByTestId("idea-category-in-use")).textContent).toContain("«Pastelería»: 2 productos usan esta idea");
-    expect((screen.getByLabelText("Nombre en Español") as HTMLInputElement).value).toBe("Libro");
+    expect((screen.getByLabelText("Nombre en español") as HTMLInputElement).value).toBe("Libro");
   });
 
   it("somebody else saved first: their change arrives, mine stays, and the next save carries the new version", async () => {
@@ -92,11 +92,11 @@ describe("carril D · gift ideas", () => {
       "PATCH /providers/admin/gift-ideas/CAKE": (call) => { if (call.headers.get("if-match") === '"3"') { stored = idea({ version: 4, sortOrder: 70 }); return new HttpFailure(409, { code: "VERSION_CONFLICT" }); } return stored; }
     });
     fireEvent.click(await screen.findByRole("button", { name: "Editar Torta" }));
-    type("Nombre en English", "Party cake");
+    type("Nombre en inglés", "Party cake");
     fireEvent.click(screen.getByTestId("save-idea"));
     expect((await screen.findByTestId("idea-conflict")).textContent).toContain("conservamos lo que escribiste");
     await waitFor(() => expect((screen.getByTestId("idea-order") as HTMLInputElement).value).toBe("70"));
-    expect((screen.getByLabelText("Nombre en English") as HTMLInputElement).value).toBe("Party cake");
+    expect((screen.getByLabelText("Nombre en inglés") as HTMLInputElement).value).toBe("Party cake");
     fireEvent.click(screen.getByTestId("save-idea"));
     expect(await screen.findByText("Guardado.")).toBeTruthy();
     const last = calls.filter((call) => call.method === "PATCH").at(-1);
@@ -130,7 +130,13 @@ describe("carril D · what hosts write with «Otro»", () => {
     expect((await screen.findByTestId("queue-outcome")).textContent).toContain("«Jardinería» ya es una idea");
     expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ names: { "es-BO": "Jardinería" } }, { key: "jardineria", decision: "CONVERTED", giftIdeaCode: "JARDINERIA" }]);
     fireEvent.click(screen.getByTestId("queue-complete"));
-    expect(((await screen.findByLabelText("Nombre en Español")) as HTMLInputElement).value).toBe("Jardinería");
+    expect(((await screen.findByLabelText("Nombre en español")) as HTMLInputElement).value).toBe("Jardinería");
+    // After saving, the next touch in the queue shows its own answer, not the «Guardado» of before.
+    fireEvent.click(screen.getByTestId("save-idea"));
+    expect(await screen.findByTestId("idea-saved")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("dismiss-mascota"));
+    expect((await screen.findByTestId("queue-outcome")).textContent).toContain("Descartaste «Mascota»");
+    expect(screen.queryByTestId("idea-saved")).toBeNull();
   });
 
   it("if only the second step failed, trying again links the idea that is already there instead of making another", async () => {
@@ -142,6 +148,7 @@ describe("carril D · what hosts write with «Otro»", () => {
     await openQueue();
     fireEvent.click(screen.getByTestId("convert-jardineria"));
     expect(await screen.findByText(/no está disponible por ahora/)).toBeTruthy();
+    inBar("queue-error");
     expect(screen.queryByTestId("queue-outcome")).toBeNull();
     down = false;
     await waitFor(() => expect(screen.getByTestId("convert-jardineria").getAttribute("aria-disabled")).not.toBe("true"));
@@ -150,11 +157,38 @@ describe("carril D · what hosts write with «Otro»", () => {
     expect(calls.filter((call) => call.path.endsWith("/decisions")).at(-1)?.body).toEqual({ key: "jardineria", decision: "CONVERTED", giftIdeaCode: "JARDINERIA" });
   });
 
+  /** The part of the frame that never scrolls away: the fixed bar of a phone (the width of these tests). */
+  const inBar = (testID: string): void => { expect(screen.getByTestId("screen-sticky-actions").contains(screen.getByTestId(testID))).toBe(true); };
+
+  it("an idea with that name that somebody deactivated: nothing is converted behind anybody's back, it says so and one touch turns it on and uses it", async () => {
+    let active = false; let waiting = [own({ key: "bicicletas", label: "Bicicletas" })];
+    const { calls } = show({
+      "GET /providers/admin/gift-ideas": () => ({ items: [idea({ code: "BICICLETAS", names: { "es-BO": "Bicicletas" }, active, version: 7 })] }),
+      "GET /gifts/admin/own-categories": () => ({ items: waiting, total: waiting.length, withheld: 0 }),
+      "POST /providers/admin/gift-ideas": () => new HttpFailure(409, { code: "GIFT_IDEA_NAME_TAKEN", details: { code: "BICICLETAS" } }),
+      "PATCH /providers/admin/gift-ideas/BICICLETAS": () => { active = true; return idea({ code: "BICICLETAS", version: 8 }); },
+      "POST /gifts/admin/own-categories/decisions": () => { if (!active) return new HttpFailure(409, { code: "GIFT_IDEA_INACTIVE" }); waiting = []; return own({ status: "CONVERTED" }); }
+    });
+    fireEvent.click(await screen.findByRole("radio", { name: "Escritas por anfitriones (1)" }));
+    fireEvent.click(await screen.findByTestId("convert-bicicletas"));
+    expect((await screen.findByTestId("queue-outcome")).textContent).toContain("está inactiva y nadie la ve");
+    inBar("queue-outcome");
+    expect(screen.getByTestId("own-bicicletas")).toBeTruthy();
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    await waitFor(() => expect(screen.getByTestId("queue-activate").getAttribute("aria-disabled")).not.toBe("true"));
+    fireEvent.click(screen.getByTestId("queue-activate"));
+    await waitFor(() => expect(text("queue-outcome")).toContain("«Bicicletas» está activa otra vez"));
+    const patch = calls.find((call) => call.method === "PATCH");
+    expect([patch?.body, patch?.headers.get("if-match")]).toEqual([{ active: true }, '"7"']);
+    await waitFor(() => expect(screen.queryByTestId("own-bicicletas")).toBeNull());
+  });
+
   it("dismiss and undo", async () => {
     const { calls } = show({ "POST /gifts/admin/own-categories/decisions": () => own() });
     await openQueue();
     fireEvent.click(screen.getByTestId("dismiss-mascota"));
-    fireEvent.click(await screen.findByTestId("queue-undo"));
+    await screen.findByTestId("queue-undo"); inBar("queue-undo");
+    fireEvent.click(screen.getByTestId("queue-undo"));
     await waitFor(() => expect(screen.queryByTestId("queue-outcome")).toBeNull());
     expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ key: "mascota", decision: "DISMISSED" }, { key: "mascota", decision: "REOPENED" }]);
   });

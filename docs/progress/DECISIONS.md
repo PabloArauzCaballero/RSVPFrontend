@@ -390,10 +390,17 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **«Algo mío» se publica al instante (`publish: true`)** también con «Regalos de tienda» en revisión: el anfitrión no se aprueba a sí mismo. El modo sigue valiendo para lo que propongan otros y para la app 42.
 - **Sin precio no es Bs 0.** `effectivePrice` devuelve `null` cuando `priceKnown` es `false`, y el compilador obliga a cada pantalla a decidir: el anfitrión lee «Sin precio», el invitado no ve monto, el filtro de precio máximo lo deja fuera y «Precios de tu lista» lo cuenta aparte.
 - **El orden es el del servidor, para todos.** Si los aliados siguen primero se conservan los dos títulos del invitado; si el anfitrión los mezcló, es una sola lista. `catalogedFirst` desapareció. Mover: un paso, a un extremo o a un número de lugar (sirve con 200 regalos, con teclado y con lector). Descartado: arrastrar (pide un módulo nativo nuevo o no sirve con lector).
+- **Los «No disponibles» no ocupan lugar al ordenar.** El lugar que se lee es el de la lista visible (la del anfitrión y la del invitado); al mover, cada no disponible conserva su hueco, por si vuelve, y no ofrece «Mover».
+- **Un regalo con precio conserva su moneda al editarlo,** aunque la celebración haya cambiado la suya; el campo dice cuál es. Solo un regalo sin precio toma la de la celebración.
 - **Editar guarda solo lo que cambió y con la versión leída.** Si otra persona guardó antes (409), los campos que el anfitrión no tocó toman el valor nuevo y los que escribía se conservan; vuelve a tocar «Guardar».
 - **Quitar un regalo reservado** lo dice antes, y solo entonces manda `cancelReservations=true`. Si alguien reserva con la pregunta abierta, la misma ventana vuelve a preguntar con el dato nuevo.
 - **La foto propia es un archivo de la celebración** (`purpose: element`), nunca una dirección ajena (PF-1). El invitado la lee de `/media/public/assets/{id}/medium`; el anfitrión, de sus medios firmados, porque la pública no responde antes de publicar.
 - **Listas largas por tramos, sin `FlatList`.** Las listas viven dentro de una página que ya se desplaza, con filtros y formularios alrededor. `WindowedRows` (app) y `GiftSlot` (web) montan solo lo cercano a la pantalla y guardan la altura del resto; la fila con el foco no se desmonta. Hasta 30 filas se dibujan todas.
+- **El diálogo de quitar promete solo lo que siempre pasa:** quien reservó lo verá al abrir su enlace (`removedGiftTitle`, Gift 1.24.0). Que además le llegue un correo depende de lo que haya dejado y no se dice.
+- **El resultado de guardar va junto al botón,** en la barra fija o en el encabezado fijo. Descartado: desplazar el formulario hasta el aviso (hace perder el lugar).
+- **«1.500» es mil quinientos.** Tres cifras tras un signo son miles, en `parseMinor`; vale también para los precios del portal de proveedores, que usa la misma función.
+- **El símbolo de otra moneda se rechaza, no se convierte ni se ignora.** «US$ 100» en un precio en Bs da error junto al campo y no se envía; «Bs 1.500,50» vale. «$» solo nunca es Bs. El portal, que trabaja en bolivianos, sigue la misma regla.
+- **Con menos de 220 px de ventana las cinco pestañas se reparten el ancho** (39 px a 195). Descartado: quitar una pestaña o dejar que la página se desplace de lado.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
 
 ## Catalogar desde el admin (2026-12-25, carril D, D-11)
@@ -403,3 +410,7 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **El tipo de una categoría se frena antes de enviar,** con cuántas ofertas hay y qué hacer. El servidor lo comprueba igual. Con un backend anterior a 3.30.0 el tipo no se muestra ni se envía.
 - **El motivo por el que no se guardó va encima de los botones** (`EditorDialog.notice`), fuera de lo que se desplaza: en un formulario largo quedaba escondido.
 - **«Tipo de regalo» lee todas las ideas, no las recomendaciones.** Las recomendaciones solo traen ideas con productos de aliados, y el anfitrión puede querer una sin ellos. Una idea desactivada solo aparece en el regalo que ya la tiene, con su nombre y nunca con su código.
+- **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
+- **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
+- **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
+

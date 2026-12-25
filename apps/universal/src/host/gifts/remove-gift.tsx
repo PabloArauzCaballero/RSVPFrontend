@@ -6,8 +6,8 @@ import { ConfirmDialog } from "../ui";
 import { GiftErrorNotice } from "./gift-errors";
 
 /**
- * The question before a gift leaves the list. A gift somebody reserved says so, and only then the request confirms that those reservations are cancelled
- * and their guests told. If somebody reserves it while the question is open the server refuses, and the same dialog asks again with the new facts.
+ * The question before a gift leaves the list. A gift somebody reserved says so, and only then the request confirms that those reservations are cancelled.
+ * It promises only what always happens: each guest reads it on their own page; whether an e-mail also goes out depends on what they left. If somebody reserves it while the question is open the server refuses, and the same dialog asks again with the new facts.
  */
 export function RemoveGiftDialog({ celebrationId, target, onClose, onRemoved }: { readonly celebrationId: string; readonly target: GiftItem | null; readonly onClose: () => void; readonly onRemoved: (item: GiftItem) => void }): ReactNode {
   const t = useT();
@@ -32,7 +32,7 @@ export function RemoveGiftDialog({ celebrationId, target, onClose, onRemoved }: 
     <ConfirmDialog visible={target !== null} danger busy={remove.isPending} onCancel={close} onConfirm={confirm} confirmTestID="remove-confirm" cancelTestID="remove-keep" cancelLabel={t("gifts.host.free.item.keep")}
       title={target ? t(active > 0 ? "gifts.host.free.item.confirmReservedTitle" : "gifts.host.free.item.confirmTitle", { title: target.title }) : ""}
       body={active > 0 ? t("gifts.host.free.item.confirmReservedBody", { count: active }) : t("gifts.host.free.item.confirmBody")}
-      confirmLabel={t(active > 0 ? "gifts.host.free.item.confirmReserved" : "gifts.host.free.item.confirm")}>
+      confirmLabel={active > 0 ? t("gifts.host.free.item.confirmReserved", { count: active }) : t("gifts.host.free.item.confirm")}>
       <GiftErrorNotice error={remove.error} />
     </ConfirmDialog>
   );

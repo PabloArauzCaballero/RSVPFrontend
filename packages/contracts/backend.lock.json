@@ -2,8 +2,8 @@
   "$comment": "Backend commit whose OpenAPI specs are vendored in specs/. It must be the backend deployed with this frontend. Change it only with: yarn workspace @rsvp/contracts generate --ref <sha|branch|tag> (see README.md).",
   "repository": "PabloArauzCaballero/RSVPBackend",
   "path": "packages/contracts-openapi/specs",
-  "ref": "ea710c83a1c685f5427437c656b5f95e6c8c5874",
-  "refName": "ea710c83a1c685f5427437c656b5f95e6c8c5874",
+  "ref": "cfa4cbb89c503178b1b04b6172d1167b625280e4",
+  "refName": "cfa4cbb89c503178b1b04b6172d1167b625280e4",
   "specs": {
     "celebration": {
       "version": "1.15.1",
@@ -14,8 +14,8 @@
       "sha256": "1307c08dc3ff407e77cb4a56b7f60a699ea42fcd898232825f213a40205486a5"
     },
     "gift-list": {
-      "version": "1.30.0",
-      "sha256": "a1c4dff1ecefb74a4990101f03065aed643e4df10da4c96996e819c279259186"
+      "version": "1.31.0",
+      "sha256": "c8c1f9476c9405f58919ecc4558a12d16b4526ce8880339de584927cb0fd1836"
     },
     "guest-rsvp": {
       "version": "1.17.1",
@@ -30,8 +30,8 @@
       "sha256": "3fe4eaf219509eaf21b9713dc72ded9f03b8dc74c9fab0c6e4d50219a3069856"
     },
     "provider-catalog": {
-      "version": "3.30.0",
-      "sha256": "c84d44b4e2146637ce9722e8f1841a6db2fd9956b7751e662a77c370c4333437"
+      "version": "3.31.0",
+      "sha256": "a42d08dc813557d299637b71ba6d9ca6f57901336ac9a96f6272ed45528c96b5"
     },
     "template-media": {
       "version": "1.11.0",

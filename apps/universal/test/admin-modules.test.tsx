@@ -190,7 +190,7 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     fireEvent.click(screen.getByTestId("save-category"));
     expect(await screen.findByText(/Usa de 2 a 40 caracteres/)).toBeTruthy();
     expect(screen.getByText("Escribe al menos un nombre.")).toBeTruthy();
-    type("Código", "fotografia"); type("Nombre en Español", "Fotografía"); type("Nombre en English", "Photography");
+    type("Código", "fotografia"); type("Nombre en español", "Fotografía"); type("Nombre en inglés", "Photography");
     fireEvent.click(screen.getByTestId("save-category"));
     expect(await screen.findByText("Guardado.")).toBeTruthy();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true, listingType: null });
@@ -213,7 +213,7 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     expect((await screen.findByRole("button", { name: "Editar Bolivia" })).textContent).toContain("País");
     expect(screen.getByRole("button", { name: "Editar Santa Cruz (departamento)" }).textContent).toContain("Región · en Bolivia");
     fireEvent.click(screen.getByTestId("new-geo"));
-    type("Código", "Santa-Cruz"); type("Nombre en Español", "Santa Cruz");
+    type("Código", "Santa-Cruz"); type("Nombre en español", "Santa Cruz");
     fireEvent.click(screen.getByTestId("save-geo"));
     expect(await screen.findByText("Indica a qué ubicación pertenece.")).toBeTruthy();
     // the parent is chosen among the existing countries and regions, never typed
@@ -243,7 +243,7 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     fireEvent.click(screen.getByTestId("new-geo"));
     for (const id of ["geo-latitude", "geo-longitude"]) expect(screen.getByTestId(id).getAttribute("inputmode")).toBeNull();
     expect(screen.getByText(/punto o coma para los decimales/)).toBeTruthy();
-    type("Nombre en Español", "Santa Cruz");
+    type("Nombre en español", "Santa Cruz");
     type("Código", "santa-cruz");
     fireEvent.change(screen.getByLabelText("Pertenece a"), { target: { value: "SC" } });
     type("Latitud", "-17,7833"); type("Longitud", "\u221263,1821");
