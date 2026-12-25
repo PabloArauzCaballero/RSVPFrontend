@@ -226,6 +226,51 @@ El arreglo está primero en `a52dcbd4`, directamente sobre `40455cf7` y sin B; d
 
 En `a52dcbd4` la corrida completa dio un fallo, en `gift-assistant.test.tsx`: tocaba «Reintentar» con el botón todavía ocupado. Ahora espera a que se libere; ese archivo se repitió solo, 58 de 58.
 
+## Séptima vuelta: hallazgos de la integradora (iOS) y de la revisora Y sobre `a52dcbd4` y `c59f1231`
+
+### «Revisa cómo quedó» con el valor viejo delante (integradora, Y-2)
+
+**Qué fallaba:** con `/health` en 200 y las lecturas cortadas, la app decía «Ya hay conexión. Revisa cómo quedó» con el valor viejo delante.
+
+**Causa:** `invalidateQueries` se resuelve aunque las lecturas fallen, y `settle()` lo tomaba como relectura hecha.
+
+**Corrección (`connection.ts`):** la escritura sigue en duda hasta que terminan bien las lecturas en pantalla, pedidas después de ella. Mientras tanto se reintentan cada 4 a 30 s, solo con la app delante.
+
+- **Siempre cuentan** las lecturas que el teléfono guarda (celebración, invitados, regalos y sus ajustes).
+- **También cuentan** las que muestran ese cambio y no se guardan. Las declara la mutación con `shownBy`: avisos, publicar, despublicar, archivar.
+- **Las demás** no la retienen si el servidor les contesta, aunque sea un 503. Si no contesta nadie, sí.
+- Una primera carga que ya iba en camino puede traer el valor de antes: se pide otra vez.
+- Lo que la app escribe sola en la caché (deshacer un interruptor) no cuenta como lectura.
+
+### «Ya puedes guardarlo» cuando el servidor ya guardó (Y-1, y X sobre `a697f3d3` y `9d1449e4`)
+
+**Causa:** los formularios que crean algo usaban el mismo texto que los que editan. Repetir una edición no duplica nada; repetir una creación, sí.
+
+**Corrección (`host/creation-notice.tsx`):** grupo, CSV, invitado, regalo y celebración dicen que no se sabe si se guardó y dónde mirarlo, antes y después de que vuelva la conexión. Ya no ofrecen «Reintentar». Vale también para 502, 504 y plazo agotado, donde el servidor pudo haber guardado. Los formularios que editan conservan su texto.
+
+La **lista pegada** (solo con la integración) sí deja repetir, porque antes de enviar comprueba quién ya entró; ahora lo dice.
+
+### Pruebas
+
+| | `d37411d6` (sin B, sobre `a52dcbd4`) | `746a1e49` (con la integración) |
+|---|---|---|
+| App | 2235 pasan, 1 omitida (ya lo estaba) | 2303 pasan, 1 omitida (ya lo estaba) |
+| `query-hooks` · `i18n` | 512 · 89 | 521 · 89 |
+| `seo-web` | no se corrió | 497 |
+| `guardar-sin-red.spec.ts` | 29 de 29 | 35 de 35 |
+| Tipos de la app · eslint | 0 · 0 (eslint en los archivos tocados) | 0 · 0 |
+| Exportación iOS y web · gitleaks | no se corrió | 0 · 0 · 0 |
+
+- **Relectura:** 9 pruebas nuevas en `offline-connection.test.ts`, 6 en `lost-answer.test.tsx` y el caso del simulador en Chromium, en 3 ventanas. Con el código anterior fallan 8 de las 9 y las 6; la novena comprueba que un 503 opcional no la retiene, y eso ya era así.
+- **Creación:** `creating-lost-answer.test.tsx`: el servidor guarda y después falla el pedido, en cada formulario. En Chromium, Grupos en 3 ventanas con axe: el grupo aparece una vez y hubo un solo envío.
+- **Aserciones cambiadas:** 2 en `offline-app.test.tsx` y 5 en `paste-list.test.tsx` esperaban el texto antiguo. Lo demás que comprueban sigue igual.
+
+**No repetido:** el simulador de iOS (aquí no hay macOS), un intermediario delante de Celebration o Guest/RSVP reales, ni Kong.
+
+| En duda, 390 | Releída, 390 | Grupo, 390 | Grupo, 360 en-US |
+|---|---|---|---|
+| ![](carril-a-sin-internet/respuesta-perdida-en-duda-390-claro-es.jpg) | ![](carril-a-sin-internet/respuesta-perdida-releida-390-claro-es.jpg) | ![](carril-a-sin-internet/respuesta-perdida-grupo-390-claro-es.jpg) | ![](carril-a-sin-internet/respuesta-perdida-grupo-360-oscuro-en.jpg) |
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.
