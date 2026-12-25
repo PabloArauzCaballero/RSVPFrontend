@@ -80,11 +80,11 @@ axe sin críticos ni serios y sin desborde en Invitados, Inicio y formulario. No
 eslint . --max-warnings 0 · harness:validate                    0 · 0
 tsc: universal, query-hooks, i18n, seo-web                      0
 @rsvp/query-hooks 470 · @rsvp/i18n 89
-@rsvp/universal   1180 + 1030 pasan, 1 omitida (ya lo estaba), 1 falla
+@rsvp/universal   1181 + 1030 pasan, 1 omitida (ya lo estaba)
 expo export --platform web / ios                                0 / 0 (web: 0 archivos con la clave o el cifrado)
 ```
 
-La prueba que falló (`gift-assistant.test.tsx`) avisó de un error de esta vuelta: el asistente sí conserva lo elegido. Corregido; ese archivo pasa con 58 de 58. La suite completa no se repitió después de ese cambio de una línea. Las dos pruebas nuevas del vigilante fallan con el código anterior.
+La suite completa se repitió sobre `5bfbbad1`, el commit del código. Las dos pruebas nuevas del vigilante fallan con el código anterior.
 
 | Formulario, 503 | Oscuro, en-US | Ficha sin red | Inicio, 503 |
 |---|---|---|---|
