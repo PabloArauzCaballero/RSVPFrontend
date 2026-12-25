@@ -382,6 +382,8 @@ const walks = {
     const wide = await narrow.evaluate(() =>
       [...document.querySelectorAll("[role=main] *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 && !e.closest("[style*='overflow-x']")).map((e) => `${e.getAttribute("data-testid") ?? e.textContent?.slice(0, 24)} ${Math.round(e.getBoundingClientRect().right)}`).slice(0, 6));
     console.log("  195 px desborde:", await overflow(narrow), JSON.stringify(wide));
+    assert.equal(await overflow(narrow), 0, "195 px: la página se desborda");
+    assert.deepEqual(wide, [], "195 px: algo del contenido se sale");
     await narrow.screenshot({ path: `${SHOTS}a-195-${scheme}.png` });
     await id(narrow, "gift-delivery").scrollIntoViewIfNeeded();
     await narrow.screenshot({ path: `${SHOTS}a-195-${scheme}-entrega.png` });

@@ -117,7 +117,8 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
   title: { color: palette.text, fontSize: 40, lineHeight: 44, fontWeight: "600", letterSpacing: -1.4, fontFamily: fontDisplay },
   tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
-  tab: { flex: 1, minHeight: TAB_HEIGHT },
+  /* Five tabs of 44 do not fit under 220 px (a phone at 200 % of zoom): there each one takes its fifth, 39 px at 195, instead of pushing Profile out. From 220 px on it changes nothing. */
+  tab: { flex: 1, minWidth: 0, minHeight: TAB_HEIGHT },
   /* Top-aligned (V41): a label on two lines grows downward, so every icon stays on one line across the bar. With one line it sits where it always did. */
   tabInner: { flexGrow: 1, alignItems: "center", justifyContent: "flex-start", gap: TAB_GAP, paddingTop: TAB_TOP, paddingHorizontal: 0 },
   tabDot: { width: 20, height: 2, borderRadius: 1, backgroundColor: "transparent" },

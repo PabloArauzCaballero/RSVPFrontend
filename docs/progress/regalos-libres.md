@@ -15,7 +15,8 @@ Rama `feat/b-regalos-libres` contra `integra/anfitrion-libre`. Contratos: Gift L
 En RSVPBackend: `e2e/gateway/regalos-libres-stack.mjs` (pila local con Kong 3.9.1) y `regalos-libres-live.mjs`. Aquí: `apps/universal/scripts/live/regalos-libres.mjs <live.json> host|matrix|avisos|guest|web`; las instrucciones están al principio de cada archivo.
 
 - Matriz de siete pantallas del anfitrión a 390×844 y 360×780, claro y oscuro, es-BO y en-US: axe 0 (WCAG 2.2 AA), sin desborde lateral, ningún control de menos de 44 px.
-- A 195 px de ancho (equivale a 200 % de zoom): el contenido no desborda. La barra inferior de la app sí: cinco pestañas de 44 px piden 220 px (25 de más) en toda pantalla que la muestra, no solo en Regalos. No se tocó.
+- A 195 px de ancho (equivale a 200 % de zoom): sin desborde en `/regalos`; el recorrido `avisos` lo exige. Las cinco pestañas de abajo miden ahí 39 px de ancho por 69 de alto; desde 220 px de ventana, 44 o más.
+- Un precio pegado con el símbolo de otra moneda («US$ 100» en Bs): el recorrido `avisos` comprueba que el error sale junto al campo y no se guarda.
 - Sin red: el toque falla al momento, lo dice y el reintento no duplica. El borrador se conserva y salir con cambios pregunta antes.
 - Capturas: `docs/progress/evidence/regalos-libres/`. Las fotos de producto son dibujos del guion: la pila local no tiene almacén de imágenes.
 
