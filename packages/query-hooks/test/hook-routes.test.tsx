@@ -446,8 +446,9 @@ describe("guest and notification hooks", () => {
     expect(register.calls[0]).toMatchObject({ method: "POST", path: "/guests/celebrations/c-1/guests" });
 
     const failingSync = harness((call) => (call.path.includes("/recipients") ? { status: 500, body: { title: "x", status: 500 } } : { body: {} }));
-    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), "name\nAna");
+    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), { csv: "name\nAna", idempotencyKey: "import-1" });
     expect(failingSync.calls[0]).toMatchObject({ path: "/guests/celebrations/c-1/guests/import", body: { csv: "name\nAna" } });
+    expect(failingSync.calls[0]?.headers.get("idempotency-key")).toBe("import-1");
   });
 
   it("group, token and companion decisions", async () => {

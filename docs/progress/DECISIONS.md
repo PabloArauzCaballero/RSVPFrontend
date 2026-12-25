@@ -434,3 +434,9 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Los totales son el filtro** y las formas de invitar están en un solo «Invitar», que cuesta un toque más.
 - **Publicar es la segunda pestaña de Invitación,** para que se vea sin deslizar, y ya no está en Perfil.
 - **Una foto de regalo que el catálogo ya no devuelve** se pide aparte, solo si su fila se dibuja.
+## Importar sin repetir a nadie (2026-12-25, carril E, V4-d)
+
+- **Una clave por lista, no por toque.** La lista que se envía decide la clave: igual al reintentar, otra si cambió. Descartado: una clave por pantalla, porque una lista corregida recibiría 409.
+- **Se conserva releer la lista antes de reenviar.** La app no puede saber si el backend conoce la clave, y uno anterior la ignora en silencio. Descartado: reenviar siempre, que en ese backend repetiría a todos.
+- **La clave se olvida solo cuando se sabe cómo terminó el intento** (respuesta recibida o personas ya a la vista). Si no, «Agregar igual» recibiría el reporte viejo sin agregar a nadie: un éxito falso (PF-2).
+- **Las claves no se guardan en el teléfono.** Para reconocer la lista habría que guardar nombres y teléfonos (PF-1).
