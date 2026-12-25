@@ -183,6 +183,36 @@ describe("REQ-F05-02 native store", () => {
     const keychain = memory(); keychain.data.set("rsvp.session", "{not json"); expect(await createNativeSessionStore(keychain).getSession()).toBeNull();
     keychain.data.set("rsvp.session", JSON.stringify({ hello: 1 })); expect(await createNativeSessionStore(keychain).getSession()).toBeNull();
   });
+  it("reads the keychain once: every request after the first gets the token from memory", async () => {
+    const keychain = memory(); await createNativeSessionStore(keychain).setSession(sessionFromTokens(tokens()));
+    const read = vi.spyOn(keychain, "getItemAsync"); const store = createNativeSessionStore(keychain);
+    const all = await Promise.all(Array.from({ length: 5 }, () => store.getAccessToken()));
+    await store.getAccessToken(); await store.getRefreshToken();
+    expect(new Set(all).size).toBe(1); expect(all[0]).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+  it("a rotated token is served at once, and after a sign-out nothing is", async () => {
+    const store = createNativeSessionStore(memory()); await store.setSession(sessionFromTokens(tokens())); await store.getAccessToken();
+    await store.setTokens({ accessToken: "rotated", refreshToken: "r2", expiresIn: 1 });
+    expect(await store.getAccessToken()).toBe("rotated"); expect(await store.getRefreshToken()).toBe("r2");
+    await store.clear(); expect(await store.getAccessToken()).toBeNull();
+  });
+  it("a failed read is asked again, and a refused write never reaches memory", async () => {
+    const keychain = memory(); await createNativeSessionStore(keychain).setSession(sessionFromTokens(tokens()));
+    const store = createNativeSessionStore(keychain);
+    vi.spyOn(keychain, "getItemAsync").mockRejectedValueOnce(new Error("keychain locked"));
+    await expect(store.getAccessToken()).rejects.toThrow("keychain locked");
+    const kept = await store.getAccessToken(); expect(kept).toBeTruthy();
+    vi.spyOn(keychain, "setItemAsync").mockRejectedValueOnce(new Error("keychain busy"));
+    await expect(store.setTokens({ accessToken: "lost", refreshToken: "x", expiresIn: 1 })).rejects.toThrow("keychain busy");
+    expect(await store.getAccessToken()).toBe(kept);
+  });
+  it("signing out stops sending the token even when the keychain refuses the delete", async () => {
+    const keychain = memory(); const store = createNativeSessionStore(keychain); await store.setSession(sessionFromTokens(tokens()));
+    vi.spyOn(keychain, "deleteItemAsync").mockRejectedValueOnce(new Error("keychain busy"));
+    await expect(store.clear()).rejects.toThrow("keychain busy");
+    expect(await store.getAccessToken()).toBeNull();
+  });
   it("setTokens keeps the identity claims of the stored session", async () => {
     const store = createNativeSessionStore(memory()); await store.setSession(sessionFromTokens(tokens({ roles: ["ADMIN"] }))); await store.setTokens({ accessToken: "a", refreshToken: "b", expiresIn: 1 });
     expect(await store.getSession()).toMatchObject({ accessToken: "a", roles: ["ADMIN"] });

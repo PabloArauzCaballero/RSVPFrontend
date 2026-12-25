@@ -69,7 +69,7 @@ const hoverLift = (variant: ButtonVariant, scheme: 'light' | 'dark'): ViewStyle 
 );
 
 /** Full width on a phone (a thumb target), content width from 640 px up, unless `block`. */
-export function Button({ children, onPress, variant = 'primary', state = 'default', accessibilityLabel, className, testID, block = false, icon, buttonRef }: PropsWithChildren<{ /** The pressable itself, for a screen that has to put the focus back on it. */ buttonRef?: React.Ref<View> | undefined; icon?: string; onPress?: () => void; variant?: ButtonVariant; state?: State; accessibilityLabel?: string; className?: string; testID?: string; block?: boolean }>) {
+export function Button({ children, onPress, variant = 'primary', state = 'default', accessibilityLabel, testID, block = false, icon, buttonRef }: PropsWithChildren<{ /** The pressable itself, for a screen that has to put the focus back on it. */ buttonRef?: React.Ref<View> | undefined; icon?: string; onPress?: () => void; variant?: ButtonVariant; state?: State; accessibilityLabel?: string; testID?: string; block?: boolean }>) {
   const { palette, styles, strings, scheme } = useTheme();
   const { width } = useWindowDimensions();
   const align = useContext(ButtonAlignContext);
@@ -94,7 +94,6 @@ export function Button({ children, onPress, variant = 'primary', state = 'defaul
       onPressOut={() => setPressed(false)}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      className={className}
       testID={testID}
       style={place}
     >
@@ -188,9 +187,9 @@ export function SwitchRow({ label, hint, value, onChange, disabled = false, test
   );
 }
 
-export function Card({ children, state = 'default', style, className }: PropsWithChildren<{ state?: State; style?: ViewStyle; className?: string }>) {
+export function Card({ children, state = 'default', style }: PropsWithChildren<{ state?: State; style?: ViewStyle }>) {
   const { styles } = useTheme();
-  return <View accessibilityRole="summary" className={className} style={[styles.card, style]}><StateHint state={state} />{state === 'default' || state === 'disabled' ? children : null}</View>;
+  return <View accessibilityRole="summary" style={[styles.card, style]}><StateHint state={state} />{state === 'default' || state === 'disabled' ? children : null}</View>;
 }
 
 /**
@@ -320,6 +319,8 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
+const catalogRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] };
+
 export function ComponentCatalog() {
   const { styles, palette, strings: t } = useTheme();
   const demoRows = [[t.catalogRowName, t.catalogRowStatus]];
@@ -329,14 +330,14 @@ export function ComponentCatalog() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text accessibilityRole="header" style={styles.title}>{t.catalogTitle}</Text>
-      {/* NativeWind classes carry the shape; the colours come from the active theme so text and surface always flip together (light, dark). */}
-      <View testID="nw-probe" className="rounded-lg border p-4" style={{ backgroundColor: palette.surfaceMuted, borderColor: palette.border }}><Text style={styles.body}>{t.catalogIntro}</Text></View>
-      <View className="flex-row flex-wrap gap-3">
+      {/* The colours come from the active theme so text and surface always flip together (light, dark). */}
+      <View testID="intro-panel" style={{ borderRadius: radius.lg, borderWidth: 1, padding: spacing[4], backgroundColor: palette.surfaceMuted, borderColor: palette.border }}><Text style={styles.body}>{t.catalogIntro}</Text></View>
+      <View style={catalogRow}>
         {(['primary', 'secondary', 'ghost', 'danger'] as const).map((variant) => <Button key={variant} variant={variant} onPress={() => setToast(true)}>{variant}</Button>)}
       </View>
-      <View className="flex-row flex-wrap gap-3"><Button variant="secondary" onPress={() => setModal(true)}>{t.catalogOpenDialog}</Button><Button variant="secondary" onPress={() => setSheet(true)}>{t.catalogOpenPanel}</Button></View>
+      <View style={catalogRow}><Button variant="secondary" onPress={() => setModal(true)}>{t.catalogOpenDialog}</Button><Button variant="secondary" onPress={() => setSheet(true)}>{t.catalogOpenPanel}</Button></View>
       {componentStates.map((state) => (
-        <View key={state} className="gap-3" accessibilityLabel={`${t.catalogState} ${state}`}>
+        <View key={state} style={{ gap: spacing[3] }} accessibilityLabel={`${t.catalogState} ${state}`}>
           <Text accessibilityRole="header" style={styles.title}>{t.catalogState} {state}</Text>
           <Button state={state}>{t.action}</Button>
           <Input label={t.catalogName} placeholder={t.catalogNamePlaceholder} state={state} error={state === 'error' ? t.catalogNameError : undefined} />
