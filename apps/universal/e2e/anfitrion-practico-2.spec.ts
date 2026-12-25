@@ -44,7 +44,7 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
   const words = WORDS[locale];
   test.describe(view, () => {
     test.use({ actionTimeout: 15_000, viewport: { width: size.width, height: size.height }, colorScheme: size.colorScheme, locale, permissions: ["clipboard-read", "clipboard-write"] });
-    const say = (text: string): void => { console.log(`[${view}] ${text}`); };
+    const say = (text: string): void => { console.warn(`[${view}] ${text}`); };
     const shot = async (page: Page, name: string): Promise<void> => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${name}-${view}.jpg`, type: "jpeg", quality: 75 }); } };
     const open = async (page: Page, path: string, ready: string): Promise<void> => {
       await page.emulateMedia({ colorScheme: size.colorScheme, reducedMotion: "reduce" });

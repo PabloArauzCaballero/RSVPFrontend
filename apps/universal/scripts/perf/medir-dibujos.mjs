@@ -46,19 +46,36 @@ async function run(counting) {
   const page = await context.newPage();
   if (counting) await page.addInitScript(COUNTER);
   await page.addInitScript(() => { const now = Date.now.bind(Date); window.__clockShift = 0; Date.now = () => now() + window.__clockShift; });
-  let pending = 0; let asked = 0; let quietSince = Date.now();
+  let pending = 0; let asked = 0; let change = 0; let quietSince = Date.now();
   await page.route("https://done.example/**", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'/>" }));
   await page.route("**/api/**", async (route) => {
     asked += 1; pending += 1;
     if (new URL(route.request().url()).pathname === "/api/identity/auth/refresh") await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: TOKEN, expiresIn: 3600 }) });
-    else { await new Promise((resolve) => setTimeout(resolve, LATENCY)); await route.continue().catch(() => undefined); }
+    else {
+      await new Promise((resolve) => setTimeout(resolve, LATENCY));
+      const list = /\/(items|guest-list)$/.test(new URL(route.request().url()).pathname);
+      // What «llegan datos» brings: one of every ten gifts and guests changed since the last read.
+      if (list && change > 0) { const answer = await route.fetch(); const body = await answer.json(); await route.fulfill({ response: answer, json: { ...body, items: body.items.map((item, index) => (index % 10 === 0 ? { ...item, ...(item.guestId ? { allowedCompanions: change } : { quantity: change + 1 }) } : item)) } }); }
+      else await route.continue().catch(() => undefined);
+    }
     pending -= 1; quietSince = Date.now();
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
   const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value * 1000]));
-  /** Nothing asked and nothing answered for a while: what the action set off has been drawn. */
-  const settle = async () => { quietSince = Date.now(); while (pending > 0 || Date.now() - quietSince < 700) await page.waitForTimeout(50); };
+  /**
+   * Nothing asked, nothing answered and no JavaScript running for a while: what the action set off has been drawn. With the processor held back the
+   * network goes quiet long before React does, and what was left would be counted in the next step.
+   */
+  const settle = async () => {
+    quietSince = Date.now();
+    for (let last = -1, still = 0; still < 2;) {
+      await page.waitForTimeout(350);
+      const { ScriptDuration: now } = await metrics();
+      still = pending === 0 && Date.now() - quietSince > 700 && now - last < 3 ? still + 1 : 0;
+      last = now;
+    }
+  };
   const measure = async (name, action) => {
     if (counting) await page.evaluate(() => window.__resetDrawn());
     const before = await metrics(); asked = 0;
@@ -81,9 +98,11 @@ async function run(counting) {
   await measure("Pestaña: Regalos → Mi invitación", invitation);
   await measure("Pestaña: Mi invitación → Perfil", bar("Perfil"));
   await page.evaluate(() => { window.__clockShift = 20_000; }); // past the 15 s the guest data counts as fresh, without waiting them
+  change += 1;
   await measure("Llegan datos con cuatro pantallas detrás (volver del fondo, en Perfil)", back);
   await measure("Pestaña: Perfil → Regalos (volver)", bar("Regalos"));
   await measure("Pestaña: Regalos → Invitados (volver)", bar("Invitados"));
+  change += 1;
   await measure("Llegan datos en Invitados («Actualizar»)", () => page.getByTestId("freshness-refresh").filter({ visible: true }).first().click());
   await measure("Buscador de Invitados: escribir «mar»", type("guest-search", "mar"));
   await bar("Regalos")(); await settle();
