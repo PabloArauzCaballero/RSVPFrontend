@@ -20,6 +20,13 @@ mock.state.stale = false;
 const seeded = mock.listGuests().length;
 for (let n = seeded; n < GUESTS; n += 1) mock.addGuest({ id: uuid(20_000 + n), name: `${FIRST[(n * 7) % FIRST.length]} ${LAST[(n * 3) % LAST.length]} ${LAST[(n * 5 + 1) % LAST.length]}`, phone: `+5917${String(1_000_000 + n)}`, status: (["PENDING", "CONFIRMED", "DECLINED", "CONFIRMED"] as const)[n % 4] ?? "PENDING" });
 
+// Families whose names only differ at the end: what a narrow picker cuts.
+for (const [index, name] of ["Familia Quispe", "Familia Quiroga Peñaranda", "Familia Quisbert"].entries()) {
+  const id = uuid(30_000 + index);
+  const memberIds = mock.listGuests().slice(80 + index * 3, 83 + index * 3).map((guest) => { guest.groupId = id; return guest.id; });
+  mock.state.groups.set(id, { id, name, memberIds } as never);
+}
+
 const gifts = Array.from({ length: GIFTS }, (_unused, n) => ({
   id: uuid(n + 1), listId: "l-1", celebrationId: MOCK_CELEBRATION_ID, title: `Regalo ${n + 1}: juego de ${["ollas", "sábanas", "copas", "toallas"][n % 4]}`, price: { amountMinor: 10_000 + n * 750, currency: "BOB" },
   source: n % 10 < 6 ? "CATALOGED" : "EXTERNAL", status: n % 7 === 0 ? "COMMITTED" : "AVAILABLE", version: 0, createdAt: "2026-11-04T15:00:00.000Z", ...(n % 10 < 6 ? { productListingId: uuid(5000 + n), providerId: "p-1" } : {})

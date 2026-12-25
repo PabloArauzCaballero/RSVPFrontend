@@ -9,25 +9,26 @@ import { FilterSelect, useStyles } from "../ui";
 export type StatusFilterValue = RsvpStatus | "ALL";
 const NARROW = 480;
 const SEARCH_MAX = 100;
-const ORDER: readonly StatusFilterValue[] = ["ALL", "CONFIRMED", "PENDING", "DECLINED"];
+/** Two and two: all four share a row while their words fit, and with large text the second pair goes under the first. */
+const PAIRS: readonly (readonly StatusFilterValue[])[] = [["ALL", "CONFIRMED"], ["PENDING", "DECLINED"]];
 const DOT = { CONFIRMED: "yes", PENDING: "wait", DECLINED: "no" } as const;
 
 /**
- * AN-1 · the totals ARE the filter: «75 confirmaron» is pressed to see those 75. Four equal boxes, all in view on a 360 px phone, and the words
- * wrap when the text is large. The chosen one has a thicker border and heavier words, never only a colour.
+ * AN-1 · the totals ARE the filter: «75 confirmaron» is pressed to see those 75. Four boxes in one row on a 360 px phone. Each is
+ * at least as wide as its words, so with large text they become two rows of two instead of running over each other. The chosen one has a thicker border and heavier words, never only a colour.
  */
 export function StatusTotals({ counts, value, onChange }: { readonly counts: Readonly<Record<StatusFilterValue, number>>; readonly value: StatusFilterValue; readonly onChange: (value: StatusFilterValue) => void }): ReactNode {
   const t = useT();
   const palette = useColors();
   const { scheme } = useTheme();
   return (
-    <View role="radiogroup" accessibilityLabel={t("guests.list.filterLabel")} testID="guest-totals" style={{ flexDirection: "row", gap: 6 }}>
-      {ORDER.map((status) => {
+    <View role="radiogroup" accessibilityLabel={t("guests.list.filterLabel")} testID="guest-totals" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      {PAIRS.map((pair) => <View key={pair[0]} style={{ flexGrow: 1, flexBasis: "auto", maxWidth: "100%", flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pair.map((status) => {
         const on = status === value;
         const words = t(`guests.list.tally.${status}`, { count: counts[status] });
         return (
           <Pressable key={status} role="radio" aria-checked={on} accessibilityLabel={`${counts[status]} ${words}`} onPress={() => onChange(status)} testID={`status-${status}`}
-            style={{ flex: 1, minWidth: 0, minHeight: 52, alignItems: "center", justifyContent: "center", paddingVertical: spacing[1], paddingHorizontal: 0, borderRadius: radius.md, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? palette.primary : palette.border, backgroundColor: on ? palette.primaryMuted : palette.surface }}>
+            style={{ flexGrow: 1, flexBasis: "auto", maxWidth: "100%", minHeight: 52, alignItems: "center", justifyContent: "center", paddingVertical: spacing[1], paddingHorizontal: 3, borderRadius: radius.md, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? palette.primary : palette.border, backgroundColor: on ? palette.primaryMuted : palette.surface }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               {status === "ALL" ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: chips[scheme][DOT[status]].dot }} />}
               <Text style={{ color: palette.text, fontSize: 18, lineHeight: 22, fontWeight: "600", fontFamily: fonts.sans, fontVariant: ["tabular-nums"] }}>{counts[status]}</Text>
@@ -35,7 +36,7 @@ export function StatusTotals({ counts, value, onChange }: { readonly counts: Rea
             <Text style={{ color: on ? palette.text : palette.textMuted, fontSize: 12, lineHeight: 16, fontWeight: on ? "600" : "500", fontFamily: fonts.sans, textAlign: "center" }}>{words}</Text>
           </Pressable>
         );
-      })}
+      })}</View>)}
     </View>
   );
 }

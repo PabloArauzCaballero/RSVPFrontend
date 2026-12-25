@@ -71,9 +71,24 @@ El último es el costo de juntar todo en «Invitar»: invitar a 50 pasa de 51 a 
 ![1280](evidence/anfitrion-c2b/hoja-1280-claro-es.jpg)
 
 ## Lo no probado
-- iPhone y Android: velocidad, gesto de volver, hojas que se abren una tras otra, VoiceOver y TalkBack. Tampoco letra grande.
+- iPhone y Android: velocidad, gesto de volver, hojas que se abren una tras otra, VoiceOver y TalkBack. La letra grande solo se simuló en navegador, en los totales de Invitados.
 - Regalos, Inicio, correo y WhatsApp contra servicios reales: solo contra el simulador de contratos. Sin Kong ni RabbitMQ.
 - La copia cifrada del teléfono con la lista completa: probada en unitarias, no en un dispositivo. En navegador, buscar sin red usó los datos ya cargados.
 - Las imágenes de referencia no se regeneraron, porque piden macOS. Cambian al menos Invitados, Respuestas, Inicio, Publicar y toda pantalla con la barra de abajo.
 - `gitleaks` no estaba disponible aquí.
 - Los guiones contra backend completo (`guests-buttons.mjs`, `e2e-guests.mjs`, `e2e-email-invites.mjs`) y `c2a-recorrido.mjs` se adaptaron, pero no se ejecutaron.
+
+## Segunda vuelta: Revisora Y sobre `69430484`
+
+| Hallazgo | Cambio | Comprobación |
+|---|---|---|
+| 1 · Letra grande | Cada total es al menos tan ancho como sus palabras; si no caben los cuatro, son dos filas de dos | Letra ×1, ×1,15, ×1,3, ×1,5 y ×2 en tres ventanas y dos idiomas: mínimo 3 px libres y ninguno se pisa. Con letra normal, una sola fila |
+| 2 · Grupo elegido | La línea del resultado lo nombra: «3 personas de Familia Quiroga Peñaranda» | Entero y a la vista en las tres ventanas y los dos idiomas. El selector sigue cortando el nombre |
+| 3 · Respuesta perdida | Integración `1e553892` incorporada, con el texto nuevo de #322 | Sus pruebas unitarias y `playwright.sin-red.config.ts`, sobre esta rama |
+| 4 · Total en cero | Sin nada escrito dice «Nadie ha dado esa respuesta todavía», o nombra el grupo | `guests.test.tsx` |
+| 5 · «Compartir enlace» cortado | Va antes de la fecha del evento | Entero a la vista al abrir Inicio, con solicitudes por revisar, en las tres ventanas |
+| 6 · Foto del simulador | La prueba sirve una imagen que carga | Regalos: 6 de 6, en dos corridas |
+
+![Revisión](evidence/anfitrion-c2b/hoja-revision-y.jpg)
+
+La letra grande es una simulación en navegador, no la de un teléfono.

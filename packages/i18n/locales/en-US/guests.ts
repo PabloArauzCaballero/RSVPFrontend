@@ -69,6 +69,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
   },
   list: {
     title: "Who is coming", tally: { ALL_one: "guest", ALL_other: "guests", CONFIRMED_one: "coming", CONFIRMED_other: "coming", PENDING_one: "no reply yet", PENDING_other: "no reply yet", DECLINED_one: "not coming", DECLINED_other: "not coming" },
+    foundIn_one: "{{count}} person in {{group}}", foundIn_other: "{{count}} people in {{group}}", emptyGroup: "Nobody in {{group}} matches this filter.",
     searchShort: "Name or email", groupShort: "Group", found_one: "{{count}} person of {{total}}", found_other: "{{count}} people of {{total}}", clear: "Show everyone", search: "Search by name or email", filterLabel: "Filter by reply", all: "All",
     emptyTitle: "Here you will see who is coming", empty: "Add the first people and send them their link. Their replies show up here.", appearing: "Appearing…", emptyFilteredTitle: "No matches", emptyFiltered: "We could not find anyone with that search. Try another name or email.",
     add: "Add guest", import: "Paste a list", groups: "Groups", page: "Showing {{from}}–{{to}} of {{total}}", prev: "Previous", next: "Next",

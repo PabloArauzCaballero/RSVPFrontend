@@ -47,6 +47,8 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
     const say = (text: string): void => { console.warn(`[${view}] ${text}`); };
     const shot = async (page: Page, name: string): Promise<void> => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${name}-${view}.jpg`, type: "jpeg", quality: 75 }); } };
     const open = async (page: Page, path: string, ready: string): Promise<void> => {
+      // The gifts' pictures: without one that loads, the row rightly falls back to the initial.
+      await page.route("https://done.example/photo.png", (route) => route.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='#99aabb'/></svg>" }));
       await page.emulateMedia({ colorScheme: size.colorScheme, reducedMotion: "reduce" });
       await page.goto(path, { waitUntil: "domcontentloaded", timeout: 120_000 });
       await expect(visible(page, ready)).toBeVisible({ timeout: 90_000 });
@@ -76,6 +78,45 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
       expect(await inSight(visible(page, "found-count"))).toBe(true);
       await healthy(page);
       await context.setOffline(false);
+    });
+
+    test("Invitados: con letra grande ningún total sale de su caja ni pisa a otro", async ({ page }) => {
+      await open(page, `/invitados${C}`, "guest-totals");
+      for (const scale of [1, 1.15, 1.3, 1.5, 2]) {
+        const room = await visible(page, "guest-totals").evaluate((group, factor) => {
+          for (const text of group.querySelectorAll<HTMLElement>("[dir=auto]")) {
+            const style = getComputedStyle(text);
+            text.dataset["size"] ??= style.fontSize; text.dataset["line"] ??= style.lineHeight;
+            text.style.fontSize = `${parseFloat(text.dataset["size"]) * factor}px`; text.style.lineHeight = `${parseFloat(text.dataset["line"]) * factor}px`;
+          }
+          const boxes = [...group.querySelectorAll("[role=radio]")].map((node) => node.getBoundingClientRect());
+          const insides = [...group.querySelectorAll("[role=radio]")].flatMap((box) => [...box.querySelectorAll("[dir=auto]")].map((text) => {
+            const range = document.createRange(); range.selectNodeContents(text);
+            const [inner, outer] = [range.getBoundingClientRect(), box.getBoundingClientRect()];
+            return Math.min(inner.left - outer.left, outer.right - inner.right, inner.top - outer.top, outer.bottom - inner.bottom);
+          }));
+          const overlap = boxes.some((a, i) => boxes.some((b, j) => i < j && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5));
+          return { least: Math.min(...insides), overlap, right: Math.max(...boxes.map((box) => box.right)), rows: new Set(boxes.map((box) => Math.round(box.top / 10))).size };
+        }, scale);
+        say(`letra ×${scale}: ${room.least.toFixed(1)} px libres, ${room.rows} fila(s)`);
+        expect(room.least, `×${scale}`).toBeGreaterThanOrEqual(1);
+        expect(room.overlap, `×${scale}`).toBe(false);
+        expect(room.right).toBeLessThanOrEqual(size.width);
+        if (scale === 1) expect(room.rows).toBe(1);
+      }
+      await shot(page, "totales-letra-doble");
+    });
+
+    test("Invitados: el grupo elegido se lee entero en la línea del resultado", async ({ page }) => {
+      await open(page, `/invitados${C}`, "group-filter");
+      const wanted = visible(page, "group-filter").locator("option").filter({ hasText: "Familia Quiroga Peñaranda" });
+      await visible(page, "group-filter").selectOption((await wanted.getAttribute("value")) ?? "");
+      const line = visible(page, "found-count");
+      await expect(line).toContainText("Familia Quiroga Peñaranda");
+      expect(await inSight(line)).toBe(true);
+      expect(await line.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+      await healthy(page);
+      await shot(page, "grupo");
     });
 
     test("Invitados: «Invitar» reúne las formas de invitar, y elegir uno por uno deja la cuenta y sus botones a la vista al bajar", async ({ page }) => {
@@ -122,6 +163,8 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
 
     test("Inicio: «Compartir enlace» con un toque, y lo que pasó queda a la vista aunque se haya bajado", async ({ page }) => {
       await open(page, `/inicio${C}`, "share-link");
+      await expect(page.getByTestId("next-step").filter({ visible: true })).toBeVisible();
+      await expect.poll(() => inSight(visible(page, "share-link"))).toBe(true);
       await visible(page, "share-link").click();
       const result = visible(page, "share-link-result");
       await expect(result).toHaveText(words.copied);

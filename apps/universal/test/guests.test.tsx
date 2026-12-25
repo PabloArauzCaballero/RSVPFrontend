@@ -814,6 +814,23 @@ describe("REQ-F19-01 (code path only) · push permission and device registration
   });
 });
 
+describe("Lista filtrada · lo que dice", () => {
+  it("sin nada escrito, un total en cero no habla de una búsqueda; con un grupo, lo nombra", async () => {
+    const { client, id } = world((m) => {
+      const ana = m.addGuest({ name: "Ana Pérez", groupId: "g-1" }); m.addGuest({ name: "Beto Ramos" });
+      m.state.groups.set("g-1", { id: "g-1", name: "Familia Quispe", memberIds: [ana.id] } as never);
+    });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("status-DECLINED"));
+    expect(await screen.findByText("Nadie ha dado esa respuesta todavía.")).toBeTruthy();
+    expect(screen.queryByText(/esa búsqueda/)).toBeNull();
+    fireEvent.change(await screen.findByTestId("group-filter"), { target: { value: "g-1" } });
+    expect(await screen.findByText("En Familia Quispe no hay nadie con este filtro.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("status-ALL"));
+    await waitFor(() => expect(screen.getByTestId("found-count").textContent).toBe("1 persona de Familia Quispe"));
+  });
+});
+
 describe("AN-9 · compartir el enlace desde Inicio", () => {
   const published = () => { const { mock, celebration } = world((m) => { m.addGuest({ name: "Ana Pérez" }); }); return { celebration, client: contractClient(mock, { ...celebration, status: "PUBLISHED" }).client, draft: contractClient(mock, { ...celebration, status: "DRAFT" }).client }; };
   const clipboardOf = (writeText: (text: string) => Promise<void>) => { Object.defineProperty(globalThis.navigator, "clipboard", { configurable: true, value: { writeText } }); };

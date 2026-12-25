@@ -66,6 +66,7 @@ export const guestsEsBO = {
   },
   list: {
     title: "Quién viene", tally: { ALL_one: "invitado", ALL_other: "invitados", CONFIRMED_one: "confirmó", CONFIRMED_other: "confirmaron", PENDING_one: "sin responder", PENDING_other: "sin responder", DECLINED_one: "no viene", DECLINED_other: "no vienen" },
+    foundIn_one: "{{count}} persona de {{group}}", foundIn_other: "{{count}} personas de {{group}}", emptyGroup: "En {{group}} no hay nadie con este filtro.",
     searchShort: "Nombre o correo", groupShort: "Grupo", found_one: "{{count}} persona de {{total}}", found_other: "{{count}} personas de {{total}}", clear: "Ver a todos", search: "Buscar por nombre o correo", filterLabel: "Filtrar por respuesta", all: "Todos",
     emptyTitle: "Aquí verás quién viene", empty: "Agrega a las primeras personas y mándales su enlace. Sus respuestas aparecen aquí.", appearing: "Apareciendo…", emptyFilteredTitle: "No hay coincidencias", emptyFiltered: "No encontramos a nadie con esa búsqueda. Prueba con otro nombre o correo.",
     add: "Agregar invitado", import: "Pegar una lista", groups: "Grupos", page: "Mostrando {{from}}–{{to}} de {{total}}", prev: "Anterior", next: "Siguiente",
