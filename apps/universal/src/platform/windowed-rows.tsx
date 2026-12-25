@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Dimensions, Platform, View } from "react-native";
+import { useScreenActive } from "@rsvp/query-hooks";
 import { Stagger } from "@rsvp/ui";
 import { onScrollTick } from "./scroll-ticks";
 
@@ -10,10 +11,15 @@ const CHUNK = 10;
 const AHEAD = 1.5;
 
 interface Box { readonly top: number; readonly height: number }
+/**
+ * AN-3 · a screen the stack put away has no box: everything measures 0 at 0, which reads as «at the top of the screen», and a long list drew
+ * itself whole (and asked for every picture) the moment the person left it.
+ */
+const isPutAway = (node: HTMLElement): boolean => typeof node.checkVisibility === "function" && !node.checkVisibility();
 /** Where the element is on the screen now, whatever scrolls it. */
 function measure(node: View | null, done: (box: Box) => void): void {
   if (!node) return;
-  if (Platform.OS === "web") { const rect = (node as unknown as HTMLElement).getBoundingClientRect(); done({ top: rect.top, height: rect.height }); return; }
+  if (Platform.OS === "web") { if (isPutAway(node as unknown as HTMLElement)) return; const rect = (node as unknown as HTMLElement).getBoundingClientRect(); done({ top: rect.top, height: rect.height }); return; }
   node.measureInWindow((_x, y, _width, height) => done({ top: y, height: height ?? 0 }));
 }
 const isNear = ({ top, height }: Box, ahead: number): boolean => { const screen = Dimensions.get("window").height; return top + height >= -screen * ahead && top <= screen * (1 + ahead); };
@@ -24,7 +30,11 @@ function useOnScreen(onBox: (box: Box, node: View | null) => void): { readonly r
   const ref = useRef<View>(null);
   const latest = useRef(onBox);
   latest.current = onBox;
-  const check = useCallback(() => measure(ref.current, (box) => latest.current(box, ref.current)), []);
+  const active = useScreenActive();
+  const inFront = useRef(active);
+  inFront.current = active;
+  // Asked again when the answer arrives: on a phone the measure takes a turn, and the screen may have been left meanwhile.
+  const check = useCallback(() => { if (inFront.current) measure(ref.current, (box) => { if (inFront.current) latest.current(box, ref.current); }); }, []);
   useEffect(() => onScrollTick(check), [check]);
   // Every render too: a form that opens or a page that arrives above moves this one without any scroll.
   useEffect(check);
