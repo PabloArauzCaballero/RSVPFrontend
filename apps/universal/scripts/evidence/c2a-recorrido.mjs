@@ -1,5 +1,5 @@
 // C2a · recorrido en Chromium de AN-5, 7, 8, 10, 11, 14, 15 y 16 contra el simulador de contratos, en los cuatro modos que pide el encargo
-// (390×844 claro y 360×780 oscuro, es-BO y en-US). Comprueba, cuenta toques y saca capturas. Necesita encendidos:
+// (390×844 claro y 360×780 oscuro, es-BO y en-US) y a 768 y 1280 px. Comprueba, cuenta toques y saca capturas. Necesita encendidos:
 //   npx vite-node scripts/evidence/c2a-mock.ts                         (un puerto por modo y escenario, desde 28410)
 //   EXPO_PUBLIC_API_URL=http://localhost:28410 EXPO_PUBLIC_DEV_ACCESS_TOKEN=<token de anfitrión> npx expo start --web --port 8410
 //   EXPO_PUBLIC_API_URL=http://localhost:28410 npx expo start --web --port 8420      (sin sesión, para la bienvenida)
@@ -20,10 +20,8 @@ const out = process.argv[2] ?? "/tmp/c2a";
 const MODES = {
   "390-claro-es": { width: 390, height: 844, colorScheme: "light", locale: "es-BO" }, "390-claro-en": { width: 390, height: 844, colorScheme: "light", locale: "en-US" },
   "360-oscuro-es": { width: 360, height: 780, colorScheme: "dark", locale: "es-BO" }, "360-oscuro-en": { width: 360, height: 780, colorScheme: "dark", locale: "en-US" },
-  "768-claro-es": { width: 768, height: 1024, colorScheme: "light", locale: "es-BO" }, "1280-oscuro-en": { width: 1280, height: 800, colorScheme: "dark", locale: "en-US" }
+  "768-oscuro-es": { width: 768, height: 1024, colorScheme: "dark", locale: "es-BO" }, "1280-claro-en": { width: 1280, height: 900, colorScheme: "light", locale: "en-US" }
 };
-/** From here the action lives in the header and the form and its preview share the row: the phone-only checks do not apply. */
-const WIDE = 960;
 /** SOLO=AN-8,AN-10 repeats only those. */
 const only = process.env["SOLO"]?.split(",").filter(Boolean) ?? [];
 mkdirSync(out, { recursive: true });
@@ -32,6 +30,8 @@ const report = [];
 
 async function run(mode) {
   const { width, height, ...rest } = MODES[mode];
+  /** From 1024 px the action is at the top and the preview has its own column, so AN-8 and AN-10 are checked for that layout. */
+  const wide = width >= 1024;
   /** The app only knows one API address; each mode and scenario has its own mock behind it. */
   const portOf = (scenario) => 28410 + Object.keys(MODES).indexOf(mode) * 10 + SCENARIOS.indexOf(scenario);
   const log = (id, detail) => { report.push({ mode, id, ...detail }); console.log(mode, id, JSON.stringify(detail)); };
@@ -39,7 +39,7 @@ async function run(mode) {
   /** One scenario: its page, the taps given in DOne and the checks every screen gets. */
   const scene = async (id, scenario, path, body, { patch } = {}) => {
     if (only.length > 0 && !only.includes(id)) return;
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "America/La_Paz", hasTouch: width < 768, isMobile: width < 768, ...rest });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "America/La_Paz", hasTouch: true, isMobile: true, ...rest });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date("2026-11-04T15:00:00.000Z"));
     const errors = []; const chats = []; let taps = 0;
@@ -116,7 +116,7 @@ async function run(mode) {
         await page.getByTestId(id).waitFor();
         await page.waitForFunction(() => document.querySelector('[data-testid="save-list"]')?.getAttribute("aria-busy") !== "true");
         const box = await page.getByTestId(id).boundingBox(); const button = await page.getByTestId("save-list").boundingBox();
-        if (width < WIDE) assert.ok(box && button && box.y >= 0 && box.y + box.height <= button.y, `${id}: ${JSON.stringify(box)} button ${button?.y}`);
+        if (!wide) assert.ok(box && button && box.y >= 0 && box.y + box.height <= button.y, `${id}: ${JSON.stringify(box)} button ${button?.y}`);
         await look(`an5-falla-${id}`);
         return [Math.round(box.y), Math.round(box.y + box.height)];
       };
@@ -163,8 +163,8 @@ async function run(mode) {
       const [bride, groom] = [page.getByRole("textbox").nth(0), page.getByRole("textbox").nth(1)];
       await look("an8-paso-2");
       const y = await top(bride); const dock = await top("onboarding-next");
-      assert.ok(width >= WIDE || y + 50 < dock, `first field at ${y}, button at ${dock}`);
-      if (width < WIDE) assert.equal(await page.getByTestId("preview-mobile").count(), 0);
+      assert.ok(y + 50 < (wide ? height : dock), `first field at ${y}, button at ${dock}`);
+      assert.equal(await page.getByTestId("preview-mobile").count(), wide ? 1 : 0);
       assert.match(await page.getByTestId("onboarding-time").innerText(), /^7:00 (p\.\s?m\.|PM)/u);
       await bride.fill("Ana"); await groom.fill("Luis"); await page.getByTestId("onboarding-venue-name").fill("Salón Las Palmas");
       await tap("onboarding-date"); await tap("calendar-next-month"); await tap("calendar-day-2026-12-19");
@@ -203,7 +203,12 @@ async function run(mode) {
       }
     })),
     scene("AN-10", "demo", `/templates${c}`, async ({ page, tap, top, look }) => {
-      if (width >= WIDE) { await page.getByRole("radiogroup").first().waitFor(); await look("an10-estilos"); return { list: "beside the preview" }; }
+      if (wide) {
+        const second = page.getByRole("radio", { name: "Minimalista" }); await second.waitFor();
+        const y = await top(second); assert.ok(y > 0 && y + 44 < height, "the styles are in sight");
+        await look("an10-estilos"); await tap(second); await page.getByTestId("apply-template").waitFor();
+        return { stylesTop: y };
+      }
       await page.getByTestId("template-strip").waitFor();
       const y = await top("template-strip"); const preview = await top("preview-mobile");
       await look("an10-estilos");
