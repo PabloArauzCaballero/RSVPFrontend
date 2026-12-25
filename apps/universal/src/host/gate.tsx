@@ -110,7 +110,7 @@ export function CelebrationScreen({ celebrationId, onNavigate, onChooseCelebrati
   const client = useApiClient();
   const locale = useLocale();
   const claims = useClaims();
-  const query = useCelebration(client, celebrationId ?? "");
+  const query = useCelebration(client, celebrationId ?? "", { fromList: savedCopy });
   const types = useEventTypes(client, locale);
   // `dataUpdatedAt` is read so the screen is drawn again when the answer replaces the copy, even if they are equal.
   const queryClient = useQueryClient();

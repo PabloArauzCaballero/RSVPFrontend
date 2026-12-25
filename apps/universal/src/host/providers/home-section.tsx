@@ -118,7 +118,7 @@ function SlideRow({ label, testID, bleed, gap, hint, children }: { readonly labe
   );
 }
 
-export function HostProvidersSection({ celebration, onNavigate }: { readonly celebration: Celebration; readonly onNavigate: (href: string) => void }): ReactNode {
+export function HostProvidersSection({ celebration, wait = false, onNavigate }: { readonly celebration: Celebration; /** Something above is still being read: the row keeps its placeholder and asks for nothing yet. */ readonly wait?: boolean; readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -132,17 +132,18 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
   const home = celebrationCity(celebration);
 
   // V21 · the celebration's city first; the whole country only when the city has nobody yet (or the celebration names no city).
-  const local = useHostProviderCategories(client, { eventType, ...(home ? { city: home } : {}), locale });
+  const local = useHostProviderCategories(client, { eventType, ...(home ? { city: home } : {}), locale }, !wait);
   const cityIsEmpty = Boolean(home) && local.isSuccess && !local.isPlaceholderData && local.data.length === 0;
   const scope = cityIsEmpty ? undefined : home;
   const cityItems = useMemo(() => (local.data ?? []).filter((category) => category.count > 0), [local.data]);
 
-  // «Destacados»: in the same scope as the categories; the hook itself widens to the country when the city has no paid provider with a photo.
-  const featured = useHostFeaturedProviders(client, { eventType, ...(scope ? { city: scope } : {}), locale }, cityIsEmpty || cityItems.length > 0);
+  // «Destacados»: at the same time as the categories (AN-13), in the same scope; the hook itself widens to the country when the city has no paid provider with a photo.
+  const featured = useHostFeaturedProviders(client, { eventType, ...(scope ? { city: scope } : {}), locale }, !wait);
+  // An empty catalogue has its own sentence: no «Destacados» over it.
   const highlighted = featured.data ?? [];
 
   // The country's categories: the row when the city is empty, and the names of «Destacados» that came from the whole country (a category the city lacks).
-  const country = useHostProviderCategories(client, { eventType, locale }, cityIsEmpty || featured.widened);
+  const country = useHostProviderCategories(client, { eventType, locale }, !wait && (cityIsEmpty || featured.widened));
   const items = useMemo(() => (cityIsEmpty ? (country.data ?? []).filter((category) => category.count > 0) : cityItems), [cityIsEmpty, country.data, cityItems]);
   const active = cityIsEmpty ? country : local;
   const names = useMemo(() => Object.fromEntries([...(country.data ?? []), ...items].map((category) => [category.code, category.name])), [country.data, items]);

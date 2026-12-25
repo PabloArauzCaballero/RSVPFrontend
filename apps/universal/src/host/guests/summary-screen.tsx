@@ -177,7 +177,8 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
   return (
     <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
       <GuestsPanel celebration={celebration} state={state} onNavigate={onNavigate} />
-      <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
+      {/* AN-13 · the answers first: the providers are asked once the panel above has its own, or cannot have it. */}
+      <HostProvidersSection celebration={celebration} wait={state.summary.isPending} onNavigate={onNavigate} />
     </View>
   );
 }
@@ -256,7 +257,7 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
 export function SummaryScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const client = useApiClient();
-  const celebration = useCelebration(client, props.celebrationId ?? "").data;
+  const celebration = useCelebration(client, props.celebrationId ?? "", { fromList: true }).data;
   const state = useSummary(props.celebrationId, celebration?.status);
   const { step } = state;
   const action = step && step.kind !== "done"

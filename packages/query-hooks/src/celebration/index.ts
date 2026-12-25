@@ -17,8 +17,18 @@ function useInvalidate(): (keys: readonly QueryKey[]) => Promise<void> {
   return async (keys) => { await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))); };
 }
 
-export function useCelebration<T = Celebration>(client: ApiClient, id: string) {
-  return useQuery({ queryKey: queryKeys.celebration.detail(id), queryFn: () => client.request<T>(`/celebrations/${id}`), ...cachePolicy.celebration, enabled: Boolean(id) });
+/**
+ * `fromList` (AN-13): while its own answer comes, the celebration as «Mis celebraciones» already has it (the contract gives the same shape), so what
+ * depends on it is asked at once instead of one answer later. Only for a screen that shows: a form waits for the answer, which has the latest version.
+ */
+export function useCelebration<T = Celebration>(client: ApiClient, id: string, { fromList = false }: { readonly fromList?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  const listed = (): Celebration | undefined => queryClient.getQueryData<{ readonly items?: readonly Celebration[] }>(queryKeys.celebration.all)?.items?.find((item) => item.id === id);
+  return useQuery<T>({
+    queryKey: queryKeys.celebration.detail(id), queryFn: () => client.request<T>(`/celebrations/${id}`), ...cachePolicy.celebration, enabled: Boolean(id),
+    // `T` is the celebration as the caller names it; React Query cannot know that it is never a function.
+    ...(fromList ? { placeholderData: listed as () => undefined } : {})
+  });
 }
 export function usePublicCelebration<T>(client: ApiClient, slug: string) {
   return useQuery({ queryKey: queryKeys.celebration.public(slug), queryFn: () => client.request<T>(`/celebrations/public/${slug}`, { auth: false }), ...cachePolicy.celebration, enabled: Boolean(slug) });

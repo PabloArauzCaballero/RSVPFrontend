@@ -3,7 +3,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { limitText, whatsappLink } from "@rsvp/forms/whatsapp";
 import { Avatar, Chip, depth, useColors, useTheme } from "@rsvp/ui";
-import { arrangeGuests, emailStatusByGuest, findGuests, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useWholeGuestList, loadFailed, type Celebration, type EmailInvitationStatus, type EmailInvitationTarget, type GuestListItem } from "@rsvp/query-hooks";
+import { arrangeGuests, emailStatusByGuest, findGuests, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useWholeGuestList, loadFailed, type Celebration, type EmailInvitationStatus, type EmailInvitationTarget, type GuestListItem } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { useUnreachable } from "../../offline/offline-context";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
@@ -98,6 +98,8 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
   // The letter shows at once; the list follows when the phone has a moment.
   const term = useDeferredValue(search.trim());
   const list = useWholeGuestList(client, celebrationId);
+  // Asked with the list, not after it (AN-13).
+  const groups = useGuestGroups(client, celebrationId);
   const data = list.data;
   const failed = loadFailed(list);
   const arranged = useMemo(() => arrangeGuests(data?.items ?? []), [data?.items]);
@@ -198,7 +200,7 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
     <View style={{ gap: spacing[3] }}>
       {empty || !data ? null : (
         <>
-          <GuestSearch celebrationId={celebrationId} search={search} onSearch={(value) => { setStill(true); setSearch(value); }} group={group} onGroup={(value) => { setStill(true); setGroup(value); }} />
+          <GuestSearch groups={groups.data?.items ?? []} search={search} onSearch={(value) => { setStill(true); setSearch(value); }} group={group} onGroup={(value) => { setStill(true); setGroup(value); }} />
           <StatusTotals counts={counts} value={status} onChange={(value) => { setStill(true); setStatus(value); }} />
         </>
       )}

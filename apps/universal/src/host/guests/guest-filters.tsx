@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { fonts, useColors, useTheme } from "@rsvp/ui";
-import { useGuestGroups, type RsvpStatus } from "@rsvp/query-hooks";
-import { useApiClient, useT } from "../../platform/providers";
+import type { GuestGroupSummary, RsvpStatus } from "@rsvp/query-hooks";
+import { useT } from "../../platform/providers";
 import { FilterSelect, useStyles } from "../ui";
 
 export type StatusFilterValue = RsvpStatus | "ALL";
@@ -41,12 +41,11 @@ export function StatusTotals({ counts, value, onChange }: { readonly counts: Rea
 }
 
 /** The search and, when the host has groups, the group filter beside it: one row, so the list starts higher. */
-export function GuestSearch({ celebrationId, search, onSearch, group, onGroup }: { readonly celebrationId: string; readonly search: string; readonly onSearch: (value: string) => void; readonly group: string; readonly onGroup: (value: string) => void }): ReactNode {
+export function GuestSearch({ groups, search, onSearch, group, onGroup }: { readonly groups: readonly GuestGroupSummary[]; readonly search: string; readonly onSearch: (value: string) => void; readonly group: string; readonly onGroup: (value: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
   const narrow = useWindowDimensions().width < NARROW;
-  const groups = useGuestGroups(useApiClient(), celebrationId).data?.items ?? [];
   return (
     <View accessibilityRole="search" testID="guest-filters" style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}>
       <View style={{ flex: 1, minWidth: 0 }}>

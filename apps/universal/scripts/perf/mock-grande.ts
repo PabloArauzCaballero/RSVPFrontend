@@ -13,6 +13,9 @@ const LAST = ["Quispe", "Mamani", "Peñaranda", "Núñez", "Arce", "Zárate", "I
 const uuid = (n: number): string => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
 const mock = withVisualFixtures(createContractMock());
 seedDemo(mock);
+// Nothing on its way: with pending changes the app reads again every 2 s and that would be counted too.
+mock.state.pendingEvents = 0;
+mock.state.stale = false;
 const seeded = mock.listGuests().length;
 for (let n = seeded; n < GUESTS; n += 1) mock.addGuest({ id: uuid(20_000 + n), name: `${FIRST[(n * 7) % FIRST.length]} ${LAST[(n * 3) % LAST.length]} ${LAST[(n * 5 + 1) % LAST.length]}`, phone: `+5917${String(1_000_000 + n)}`, status: (["PENDING", "CONFIRMED", "DECLINED", "CONFIRMED"] as const)[n % 4] ?? "PENDING" });
 
