@@ -6,7 +6,7 @@ import type { AdminRoute } from "./routes";
  * own empty state («nada pendiente», «sin resultados»). The account screens keep the shared design and carry none.
  */
 export const ADMIN_ART: Partial<Record<AdminRoute, IllustrationName>> = {
-  dashboard: "adminPanel", templates: "cardFan", eventTypes: "shapesGrid", categories: "tagPair", geography: "globePin",
+  dashboard: "adminPanel", templates: "cardFan", eventTypes: "shapesGrid", categories: "tagPair", giftIdeas: "hostGifts", geography: "globePin",
   verification: "verifying", moderation: "shieldCheck", reports: "flagReport", products: "productBox", users: "peopleGroup",
   organizations: "orgBuilding", partners: "provider", metrics: "growthChart", operations: "gaugeDial"
 };

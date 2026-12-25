@@ -11,10 +11,10 @@ export type { paths as TemplateMediaPaths, components as TemplateMediaComponents
 export const contractVersions = {
   "celebration": "8b3dc83c48d2be08",
   "gateway": "1307c08dc3ff407e",
-  "gift-list": "d56495870ff2b17b",
+  "gift-list": "a1c4dff1ecefb74a",
   "guest-rsvp": "16859fa3fc046ad0",
   "identity": "8587e79d42b32a52",
   "notification": "3fe4eaf219509eaf",
-  "provider-catalog": "ac0a97cd794dbb54",
+  "provider-catalog": "c84d44b4e2146637",
   "template-media": "9af3032f538b537c"
 } as const;

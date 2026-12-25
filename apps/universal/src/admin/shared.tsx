@@ -17,7 +17,9 @@ export function Stack({ children }: { readonly children: ReactNode }): ReactNode
 const CODED: readonly string[] = [
   "INVALID_PARENT", "INVALID_TRANSITION", "OUTSIDE_AVAILABILITY", "CODE_TAKEN",
   // R8b: product moderation (provider-catalog 3.11.0)
-  "LISTING_HIDDEN", "LISTING_ALREADY_HIDDEN", "MODERATION_PRODUCT_ONLY", "FEATURED_PRODUCT_ONLY", "REASON_REQUIRED", "REASON_TOO_LONG", "INVALID_REASON", "INVALID_CURSOR", "INVALID_QUERY"
+  "LISTING_HIDDEN", "LISTING_ALREADY_HIDDEN", "MODERATION_PRODUCT_ONLY", "FEATURED_PRODUCT_ONLY", "REASON_REQUIRED", "REASON_TOO_LONG", "INVALID_REASON", "INVALID_CURSOR", "INVALID_QUERY",
+  // Carril D: gift ideas and the type of a category (provider-catalog 3.30.0), the «Otro» queue (gift-list 1.30.0)
+  "CATEGORY_TYPE_IN_USE", "GIFT_IDEA_CATEGORY_INVALID", "OWN_CATEGORY_NOT_FOUND"
 ];
 const MESSAGE_BY_STATUS: Readonly<Record<number, string>> = { 401: "unauthorized", 403: "forbidden", 404: "notFound", 409: "conflict", 400: "invalid", 422: "invalid" };
 

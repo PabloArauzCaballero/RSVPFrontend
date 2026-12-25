@@ -46,6 +46,7 @@ export const AUTHED_SCREENS: readonly VisualScreen[] = [
   { name: "admin-templates", path: "/admin/templates" },
   { name: "admin-tipos-evento", path: "/admin/tipos-evento" },
   { name: "admin-categorias", path: "/admin/categorias" },
+  { name: "admin-ideas-regalo", path: "/admin/ideas-regalo" },
   { name: "admin-geografia", path: "/admin/geografia" },
   { name: "admin-verificacion", path: "/admin/verificacion" },
   { name: "admin-moderacion", path: "/admin/moderacion" },

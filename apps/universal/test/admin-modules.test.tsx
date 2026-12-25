@@ -193,7 +193,7 @@ describe("REQ-F14-01 · categories, geography, users, organizations", () => {
     type("Código", "fotografia"); type("Nombre en Español", "Fotografía"); type("Nombre en English", "Photography");
     fireEvent.click(screen.getByTestId("save-category"));
     expect(await screen.findByText("Guardado.")).toBeTruthy();
-    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true });
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true, listingType: null });
     // saving closes the form and leaves the list
     await waitFor(() => expect(screen.queryByTestId("save-category")).toBeNull());
     // an existing category opens with its code fixed

@@ -152,7 +152,15 @@ const routes: readonly (readonly [RegExp, (request: Request) => Reply])[] = [
   [/^\/providers\/admin\/moderation\/listings(\?.*)?$/, (request) => ok(moderationInbox(request.path))],
   [/^\/providers\/admin\/moderation/, () => ok({ items: [{ id: "m-1", kind: "MICROSITE", title: "Sitio de Foto Altiplano", url: "https://example.com/foto", submittedBy: "foto@example.com", submittedAt: NOW, status: "PENDING" }, { id: "g-1", kind: "EXTERNAL_GIFT", title: "Licuadora en tienda externa", submittedBy: "ana@example.com", submittedAt: NOW, status: "PENDING" }] })],
   [/^\/providers\/admin\/metrics\/leads/, () => ok({ groupBy: "partner", from: "2026-10-07", to: "2026-11-06", total: 12, items: [{ key: "p-1", label: "Foto Altiplano", leads: 8, quotes: 5, bookings: 2 }, { key: "p-2", label: "Catering Sol", leads: 4, quotes: 1, bookings: 0 }] })],
-  [/^\/providers\/admin\/categories/, () => ok({ items: [{ code: "CATERING", names: { "es-BO": "Catering", "en-US": "Catering" }, active: true }, { code: "FOTOGRAFIA", names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true }] })],
+  [/^\/providers\/admin\/categories/, () => ok({ items: [
+    { code: "CATERING", names: { "es-BO": "Catering", "en-US": "Catering" }, active: true, listingType: "SERVICE", use: { products: 0, services: 4, publishedProducts: 0, publishedServices: 3 } },
+    { code: "FOTOGRAFIA", names: { "es-BO": "Fotografía", "en-US": "Photography" }, active: true, listingType: null, use: { products: 1, services: 2, publishedProducts: 1, publishedServices: 2 } },
+    { code: "BOOKS_STATIONERY", names: { "es-BO": "Libros y papelería", "en-US": "Books and stationery" }, active: true, listingType: "PRODUCT", use: { products: 3, services: 0, publishedProducts: 2, publishedServices: 0 } }] })],
+  // Carril D: the gift ideas and what hosts write with «Otro».
+  [/^\/providers\/admin\/gift-ideas/, () => ok({ items: [
+    ...giftIdeas.map(({ name: _name, ...idea }, index) => ({ ...idea, sortOrder: (index + 1) * 10, active: true, version: 1, products: 3 - index, updatedAt: NOW, updatedBy: null })),
+    { code: "JARDINERIA", names: { "es-BO": "Jardinería" }, categories: [], eventTypes: [], priceHintMinor: null, sortOrder: 30, active: false, version: 2, products: 0, updatedAt: NOW, updatedBy: null }] })],
+  [/^\/gifts\/admin\/own-categories/, () => ok({ items: [{ key: "mascota", label: "Para la mascota", celebrations: 4, gifts: 5, status: "PENDING", giftIdeaCode: null, decidedAt: null }, { key: "clases de baile", label: "Clases de baile", celebrations: 2, gifts: 2, status: "PENDING", giftIdeaCode: null, decidedAt: null }], total: 2, withheld: 3 })],
   [/^\/providers\/admin\/geography/, () => ok({ items: [{ code: "BO", kind: "COUNTRY", parentCode: null, names: { "es-BO": "Bolivia" }, active: true }, { code: "LAPAZ", kind: "CITY", parentCode: "BO", names: { "es-BO": "La Paz" }, active: true }] })],
   [/^\/providers\/admin\/summary/, () => ok({ providersByStatus: { DRAFT: 2, PENDING_VERIFICATION: 1, VERIFIED: 4, SUSPENDED: 0, REJECTED: 1 }, listingsPublished: 9, leads: { valid: 30, invalid: 3, last30Days: 12 }, quotes: 7, bookingsConfirmed: 5 })],
   [/^\/identity\/admin\/summary/, () => ok({ users: { total: 25, byRole: { ADMIN: 1, HOST: 20, PROVIDER: 4 } }, organizations: { total: 3 } })],

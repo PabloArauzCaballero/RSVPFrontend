@@ -542,6 +542,10 @@ export function createContractMock(options: MockOptions = {}) {
 
     // provider-catalog 3.6.0 (R3, §5.5): what the host assistant of «Agregar regalo» reads. No photo (null) so a visual run never leaves the machine.
     if (method === "GET" && path === "/providers/geo") return json(200, { country: "BO", items: [{ slug: "santa-cruz", name: "Santa Cruz de la Sierra", department: "Santa Cruz", departmentCode: "SC", capital: true }, { slug: "la-paz", name: "La Paz", department: "La Paz", departmentCode: "LP", capital: true }] });
+    if (method === "GET" && path === "/providers/gift-ideas") {
+      const idea = (code: string, es: string, en: string) => ({ code, name: es, names: { "es-BO": es, "en-US": en }, categories: [], eventTypes: [], priceHintMinor: null, active: true });
+      return json(200, { items: [idea("DINNERWARE_SET", "Juego de vajilla", "Dinnerware set"), idea("CAKE", "Torta o repostería", "Cake or pastries")] }, { "cache-control": "public, max-age=300" });
+    }
     if (method === "GET" && path === "/providers/gift-ideas/recommendations") {
       const card = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
       const idea = (code: string, name: string, products: ReturnType<typeof card>[]) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });

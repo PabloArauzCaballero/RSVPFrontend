@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image, Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { useGiftRecommendations, useUploadMedia, type Celebration } from "@rsvp/query-hooks";
+import { useAllGiftIdeas, useUploadMedia, type Celebration } from "@rsvp/query-hooks";
 import { MediaPermissionError } from "../../platform/media-file";
 import { pickMedia } from "../../platform/pick-media";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
@@ -71,9 +71,10 @@ export function OwnGiftDetails({ celebration, draft, problems, photoUrl, minQuan
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
-  // The catalog's ideas give the gift a type in one tap; whatever is not there is written in the host's words.
-  const ideas = useGiftRecommendations(client, { locale });
-  const kinds = (ideas.data?.items ?? []).map((entry) => ({ value: entry.idea.code, label: entry.idea.name }));
+  // The ideas give the gift a type in one tap, whether or not a partner sells it; whatever is not there is written in the host's words.
+  // One that the administrator deactivated is only listed for the gift that already has it, with its name.
+  const ideas = useAllGiftIdeas(client, locale);
+  const kinds = (ideas.data ?? []).filter((idea) => idea.active !== false || idea.code === draft.kind).map((idea) => ({ value: idea.code, label: idea.name }));
   const known = draft.kind === NO_KIND || draft.kind === OTHER_KIND || kinds.some((kind) => kind.value === draft.kind);
   const set = <K extends keyof OwnGiftDraft>(key: K) => (value: OwnGiftDraft[K]): void => onChange((current) => ({ ...current, [key]: value }));
   return (
