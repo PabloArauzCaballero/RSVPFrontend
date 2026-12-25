@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from "react";
-import { useMyCelebrations, type Celebration } from "@rsvp/query-hooks";
+import { loadFailed, useMyCelebrations, type Celebration } from "@rsvp/query-hooks";
 import { readLocal, writeLocal } from "../platform/local-store";
 import { useApiClient, useClaims } from "../platform/providers";
 import { useScreenFocused } from "../platform/screen-arrival";
@@ -100,7 +100,8 @@ export function useActiveCelebration({ whenAlone = false }: { readonly whenAlone
   const state = useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.snapshot ?? noSnapshot, store?.snapshot ?? noSnapshot);
   const mine = useMyCelebrations(client, { enabled: store !== null || whenAlone });
   const items = mine.data?.items;
-  const { isPending, isError, refetch } = mine;
+  const { isPending, refetch } = mine;
+  const failed = loadFailed(mine);
   return useMemo<ActiveCelebration>(() => {
     const choices = (items ?? []).filter((celebration) => celebration.status !== "ARCHIVED");
     const listed = (id: string | undefined): id is string => id !== undefined && (items ?? []).some((celebration) => celebration.id === id);
@@ -109,13 +110,13 @@ export function useActiveCelebration({ whenAlone = false }: { readonly whenAlone
       celebrationId,
       resolving: !state.loaded || isPending,
       choices,
-      failed: isError,
+      failed,
       retry: () => { void refetch(); },
       owns: listed,
       remember: (id) => { if (listed(id)) store?.remember(id); },
       scoped: store !== null
     };
-  }, [items, state, isPending, isError, refetch, store]);
+  }, [items, state, isPending, failed, refetch, store]);
 }
 
 /**

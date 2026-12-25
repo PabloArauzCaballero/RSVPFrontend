@@ -6,6 +6,7 @@ import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
 import { useThemePreference } from "../platform/theme";
+import { ConnectionNotice } from "../offline/connection-notice";
 import { requestTabFocus, useScreenArrival, useScreenFocused } from "../platform/screen-arrival";
 
 /**
@@ -450,7 +451,7 @@ function ShellChrome({ nav, current, onNavigate, drill, testID, children }: Prop
   return (
     <View style={[s.root, hasNav && wide && s.rootWide]} testID={testID}>
       {chrome}
-      <View style={s.scroll}>{children}</View>
+      <View style={s.scroll}><ConnectionNotice />{children}</View>
       {hasNav && !wide && !(short && drill) ? <MobileNav nav={nav} current={current} onNavigate={onNavigate} /> : null}
     </View>
   );

@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from "vitest";
+import { toApiError, type TokenPair } from "@rsvp/api-client";
+import { SessionManager, createMemorySessionStore, sessionFromTokens, type IdentityApi } from "../src/index.js";
+import { tokens } from "./helpers.js";
+
+/** An Identity whose renewal the test answers when it wants. */
+function world(exp = 1) {
+  let answer!: (tokens: TokenPair) => void;
+  let refuse!: (error: unknown) => void;
+  const identity = {
+    transport: "body", login: vi.fn(), register: vi.fn(), verifyLoginDeviceCode: vi.fn(), logout: vi.fn(async () => undefined),
+    refresh: vi.fn(() => new Promise<TokenPair>((resolve, reject) => { answer = resolve; refuse = reject; }))
+  } as unknown as IdentityApi;
+  const store = createMemorySessionStore(sessionFromTokens(tokens({ exp })));
+  const manager = new SessionManager(store, identity);
+  return { manager, store, identity, answer: (pair: TokenPair) => answer(pair), refuse: (error: unknown) => refuse(error) };
+}
+
+describe("carril A · the stored session opens the app without waiting for its renewal", () => {
+  it("is signed in while the renewal is still on its way", async () => {
+    const { manager, identity } = world();
+    void manager.restore();
+    await vi.waitFor(() => expect(identity.refresh).toHaveBeenCalledOnce());
+    expect(manager.getState().status).toBe("authenticated");
+  });
+
+  it("a renewal that fails without an answer keeps the session; one refused with 401 ends it", async () => {
+    const lost = world();
+    const restored = lost.manager.restore();
+    await vi.waitFor(() => expect(lost.identity.refresh).toHaveBeenCalled());
+    lost.refuse(new TypeError("Network request failed"));
+    expect((await restored).status).toBe("authenticated");
+    expect(await lost.store.getSession()).not.toBeNull();
+
+    const refused = world();
+    const ended = refused.manager.restore();
+    await vi.waitFor(() => expect(refused.identity.refresh).toHaveBeenCalled());
+    refused.refuse(toApiError(401, "c"));
+    expect((await ended).status).toBe("anonymous");
+    expect(await refused.store.getSession()).toBeNull();
+  });
+
+  it("signing out while the renewal is on its way is final: the late answer does not bring the session back", async () => {
+    const { manager, store, identity, answer } = world();
+    const restored = manager.restore();
+    await vi.waitFor(() => expect(identity.refresh).toHaveBeenCalled());
+    await manager.logout();
+    answer(tokens({ exp: Math.floor(Date.now() / 1000) + 900 }));
+    await restored;
+    expect(manager.getState().status).toBe("anonymous");
+    expect(await store.getSession()).toBeNull();
+  });
+});

@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@rsvp/api-client";
 import type { DraftGateway, VersionsGateway } from "@rsvp/design-editor/core";
 import type { EditableDesign, InvitationIdentity, MediaSource, TemplateSource } from "@rsvp/design-editor/ui";
 import { formatDate, readContent } from "@rsvp/celebration-theme/model";
-import { designApi, templateApi, useCelebration, useCelebrationDesign, useCreateDesign, useEventTypes, type Celebration, type DesignRecord, type TranslatedEventType } from "@rsvp/query-hooks";
+import { designApi, isSavedCopy, loadFailed, queryKeys, templateApi, useCelebration, useCelebrationDesign, useCreateDesign, useEventTypes, type Celebration, type DesignRecord, type TranslatedEventType } from "@rsvp/query-hooks";
 import { spacing } from "@rsvp/design-tokens";
 import { LoadingContent } from "../platform/loading-content";
 import { useApiClient, useLocale, useT } from "../platform/providers";
@@ -43,6 +44,7 @@ export function DesignEditorData({ celebrationId, children, frame = (content) =>
   const locale = useLocale();
   const client = useApiClient();
   const celebration = useCelebration(client, celebrationId);
+  const queryClient = useQueryClient();
   const eventTypes = useEventTypes(client, locale);
   const found = useCelebrationDesign(client, celebrationId);
   const create = useCreateDesign(client);
@@ -92,8 +94,11 @@ export function DesignEditorData({ celebrationId, children, frame = (content) =>
     return result.status === "success" && result.data ? toEditable(result.data) : null;
   }, [refetch]);
 
-  if (celebration.isPending || found.isPending) return frame(<LoadingContent kind="form" />);
-  if (celebration.isError || found.isError) {
+  // The editor writes over what it opened: it waits for the server's answer, never for the phone's copy. Once open, a passing failure of a
+  // re-read is told by the frame and does not close it with the person's changes inside.
+  const onCopy = celebration.dataUpdatedAt > 0 && isSavedCopy(queryClient, queryKeys.celebration.detail(celebrationId));
+  if (celebration.isPending || found.isPending || (onCopy && celebration.isFetching)) return frame(<LoadingContent kind="form" />);
+  if (loadFailed(celebration) || loadFailed(found) || onCopy || !celebration.data) {
     const forbidden = [celebration.error, found.error].some((error) => error instanceof ApiError && error.status === 403);
     return frame(<View style={{ padding: spacing[6] }}>{forbidden ? <Notice kind="error">{t("designEditor.forbidden")}</Notice> : <ErrorNotice error={celebration.error ?? found.error} onReload={() => { void celebration.refetch(); void found.refetch(); }} />}</View>);
   }

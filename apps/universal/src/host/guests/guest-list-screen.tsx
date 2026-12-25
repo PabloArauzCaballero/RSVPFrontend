@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Text, TextInput, View, useWindowDimensions } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { Avatar, Chip, Stagger, depth, useColors, useTheme } from "@rsvp/ui";
-import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, type EmailInvitationTarget, type GuestListFilters, type GuestListItem, type RsvpStatus } from "@rsvp/query-hooks";
+import { emailStatusByGuest, isEmailInvitationOff, useEmailInvitationStatus, useEmailResendCooldown, useGuestGroups, useGuestList, useGuestSummary, loadFailed, type EmailInvitationTarget, type GuestListFilters, type GuestListItem, type RsvpStatus } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { guestDetailPath, HOST_ROUTES, withCelebration } from "../routes";
@@ -143,6 +143,7 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   const toPublish = (): void => onNavigate(withCelebration(HOST_ROUTES.publish, celebrationId));
 
   const data = list.data;
+  const failed = loadFailed(list);
   // A page that no longer exists (guests erased from the last page) steps back to the last one instead of showing an empty list with no way out.
   useEffect(() => {
     if (list.data && !list.isFetching && list.data.items.length === 0 && offset > 0) setOffset(lastPageOffset(list.data.total, PAGE_SIZE));
@@ -153,13 +154,13 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
   // A guest created a moment ago shows up "appearing" until the read model lists it (a few seconds): nothing seems lost.
   const [tick, setTick] = useState(0);
   const refetch = list.refetch;
-  const appearing = data && !list.isError && offset === 0 && !filtered ? notYetListed(celebrationId, data.items, Date.now()) : [];
+  const appearing = data && !failed && offset === 0 && !filtered ? notYetListed(celebrationId, data.items, Date.now()) : [];
   useEffect(() => {
     if (appearing.length === 0) return undefined;
     const timer = setTimeout(() => { void refetch(); setTick((n) => n + 1); }, 4000);
     return () => clearTimeout(timer);
   }, [appearing.length, tick, refetch]);
-  const empty = Boolean(data) && !list.isError && data?.total === 0 && !filtered && appearing.length === 0;
+  const empty = Boolean(data) && !failed && data?.total === 0 && !filtered && appearing.length === 0;
   return (
     <View style={{ gap: spacing[4] }}>
       {empty || !summary || summary.total === 0 ? null : <TotalsStrip total={summary.total} confirmed={summary.confirmed} pending={summary.pending} declined={summary.declined} />}
@@ -206,8 +207,10 @@ function ListBody({ celebrationId, timeZone, onNavigate }: { readonly celebratio
         </View>
       )}
       {list.isPending ? <GuestListSkeleton /> : null}
-      {list.isError ? <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} /> : null}
-      {data && !list.isError ? (
+      {failed ? <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} /> : null}
+      {/* A page that was never read has no way out without its pager: the previous one was. */}
+      {failed && offset > 0 ? <View style={styles.row}><ActionButton icon="back" variant="secondary" label={t("guests.list.prev")} onPress={() => setOffset(Math.max(0, offset - PAGE_SIZE))} testID="failed-page-back" /></View> : null}
+      {data && !failed ? (
         <View style={{ gap: spacing[3] }} accessibilityLiveRegion="polite">
           {empty ? <EmptyState illustration="guestsEmpty" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<ActionButton icon="plus" variant="secondary" label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} testID="empty-import" />} />
             : data.items.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
@@ -263,7 +266,7 @@ export function GuestListScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const go = (path: string, celebrationId: string) => () => props.onNavigate(withCelebration(path, celebrationId));
   return (
-    <CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
+    <CelebrationScreen {...props} savedCopy current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}
       actions={({ celebration }) => <ActionButton icon="plus" label={t("guests.list.add")} onPress={go(HOST_ROUTES.guestNew, celebration.id)} testID="add-guest" />}
       menu={({ celebration }) => (
         <OverflowMenu label={t("guests.more")} testID="guests-more" items={[

@@ -14,3 +14,4 @@ export * from "./session-scope.js";
 export * from "./media/queue.js";
 export * from "./moderation/index.js";
 export * from "./screen-activity.js";
+export * from "./offline/index.js";

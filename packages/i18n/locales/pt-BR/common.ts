@@ -62,6 +62,10 @@ export const ptBR: DeepStrings<typeof esBO> = {
     failure: { invalidCredentials: "Esse e-mail e essa senha não coincidem. Confira ou recupere sua senha.", emailTaken: "Não conseguimos criar a conta com esses dados. Tente outro e-mail, ou entre se já tiver conta.", validation: "Alguns dados não são válidos. Confira os campos marcados.", offline: "Sem conexão no momento. Verifique sua internet e tente de novo.", unavailable: "As contas não estão respondendo agora. Tente de novo em alguns minutos.", unknown: "Algo não saiu como esperado. Tente de novo.", forbidden: "Esta conta não pode fazer isso. Se achar que é um erro, fale com a gente.", rateLimited: "Foram muitas tentativas. Você poderá tentar de novo em {{seconds}} s.", rateLimitedNoWait: "Foram muitas tentativas. Aguarde um momento e tente de novo." },
     guard: { checking: "Abrindo seu espaço…", forbiddenTitle: "Esta seção é de outra conta", forbiddenBody: "Não é possível abrir com esta conta. Entre com a conta certa ou volte ao seu espaço.", goHome: "Ir para meu espaço", noRole: "Sua conta ainda não tem uma função atribuída. Quem administra o DOne pode atribuir uma.", partnerRequest: "Tem um negócio de eventos? Peça para ser parceiro" }
   },
+  connection: {
+    offline: "Sem conexão", server: "O DOne não responde", slow: "Atualizando", withTime: "{{state}} · dados das {{time}}", withDate: "{{state}} · dados de {{time}}", back: "Conexão recuperada. Seus dados estão em dia.",
+    needed: { title: "Você precisa de conexão para isto", body: "Sem internet você pode ver suas celebrações, convidados e presentes. As mudanças podem ser feitas quando a conexão voltar." }
+  },
   errorBoundary: { title: "Esta parte não pôde ser exibida", body: "Algo falhou ao abrir esta tela. Seus dados estão seguros. Tente de novo ou volte ao início.", retry: "Tentar de novo", home: "Ir para o início" },
   notFound: { title: "Esta página não existe", intro: "O link pode estar incompleto. Volte ao início e seguimos de lá.", home: "Ir para o início" },
   language: { label: "Idioma", "es-BO": "Español", "en-US": "English", "pt-BR": "Português" },

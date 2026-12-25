@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image, Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { catalogedFirst, createBodyKeys, isGiftListMissing, isGiftUnavailable, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, problemCode, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, usePublicListing, useRejectExternalGift, useRemoveGiftItem, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { loadFailed, catalogedFirst, createBodyKeys, isGiftListMissing, isGiftUnavailable, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, problemCode, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, usePublicListing, useRejectExternalGift, useRemoveGiftItem, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
@@ -166,7 +166,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
   const client = useApiClient();
   const update = useUpdateGiftSettings(client, celebrationId);
   if (settings.isPending) return <Loading kind="field" />;
-  if (settings.isError) return <RetryNotice error={settings.error} onRetry={() => { void settings.refetch(); }} />;
+  if (loadFailed(settings) || !settings.data) return <RetryNotice error={settings.error} onRetry={() => { void settings.refetch(); }} />;
   const current = settings.data;
   const rows = [
     { key: "showRequesterToHost" as const, label: t("gifts.host.visibility.host"), help: t("gifts.host.visibility.hostHelp") },
@@ -222,7 +222,7 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
   if (list.isPending) return <Loading kind="gifts" />;
   // A celebration that never had a gift gets 404 GIFT_LIST_NOT_FOUND: that is the empty list, not a failure.
   const noListYet = isGiftListMissing(list.error);
-  if (list.isError && !noListYet) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
+  if (loadFailed(list) && !noListYet) return <RetryNotice error={list.error} onRetry={() => { void list.refetch(); }} />;
   const all = list.data ? catalogedFirst(list.data.items) : [];
   const items = all.filter((item) => !isGiftUnavailable(item));
   const unavailable = all.filter(isGiftUnavailable);
@@ -350,5 +350,5 @@ function GiftsBody({ celebrationId, eventType, content, onNavigate }: { readonly
 
 export function GiftsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="gifts" art="hostGifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} savedCopy current="gifts" art="hostGifts" title={t("gifts.host.title")} intro={t("gifts.host.intro")}>{({ celebration }) => <GiftsBody celebrationId={celebration.id} eventType={celebration.eventTypeCode} content={celebration.content} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

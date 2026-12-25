@@ -1,0 +1,133 @@
+import { focusManager, QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RequestTimeoutError, toApiError } from "@rsvp/api-client";
+import { connectionFailure, ConnectionMonitor, OfflineSnapshot, queryKeys } from "../src/index";
+
+const lost = () => new TypeError("Network request failed");
+const FRESH = { updatedAt: null, lastEventAt: null, pendingEvents: 0, oldestPendingAt: null, stale: false, consistencyWindowSeconds: 5 };
+const SUMMARY = { celebrationId: "c-1", total: 3, confirmed: 0, declined: 0, pending: 3, companions: 0, openCompanionRequests: 0, freshness: FRESH };
+const KEY = queryKeys.guest.summary("c-1");
+
+function world() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const server = { answer: (): Promise<unknown> => Promise.resolve(SUMMARY), probe: (): Promise<unknown> => Promise.resolve({}) };
+  const probe = vi.fn(() => server.probe());
+  const monitor = new ConnectionMonitor({ client, probe });
+  const stops = [monitor.start()];
+  const read = vi.fn(() => server.answer());
+  const watch = (key: readonly unknown[] = KEY, queryFn: () => Promise<unknown> = read): void => { stops.push(new QueryObserver(client, { queryKey: key, queryFn }).subscribe(() => undefined)); };
+  return { client, monitor, server, probe, read, watch, stop: () => stops.forEach((stop) => stop()) };
+}
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-25T14:28:00Z") }); });
+afterEach(() => { focusManager.setFocused(undefined); vi.useRealTimers(); });
+
+describe("carril A · the connection, deduced from the requests", () => {
+  it("tells no network from a server that does not attend, and an answer is never a connection problem", () => {
+    expect(connectionFailure(lost())).toBe("offline");
+    expect(connectionFailure(lost(), true)).toBe("server");
+    expect(connectionFailure(new RequestTimeoutError("/x", 15_000))).toBe("server");
+    expect(connectionFailure(toApiError(503, "c"))).toBe("server");
+    for (const status of [400, 401, 403, 404, 409, 422, 429]) expect(connectionFailure(toApiError(status, "c"))).toBeNull();
+    expect(connectionFailure(Object.assign(new Error("cancelled"), { name: "AbortError" }))).toBeNull();
+  });
+
+  it("offline: says the hour of what is on screen, asks the gateway now and then, and re-reads by itself when it is back", async () => {
+    const { monitor, server, probe, read, watch, client, stop } = world();
+    watch();
+    await settle();
+    const readAt = Date.now();
+    expect(monitor.snapshot()).toEqual({ problem: null, dataAt: null });
+
+    server.answer = () => Promise.reject(lost());
+    server.probe = () => Promise.reject(lost());
+    await vi.advanceTimersByTimeAsync(60_000);
+    await client.refetchQueries({ queryKey: KEY });
+    await settle();
+    expect(monitor.snapshot()).toEqual({ problem: "offline", dataAt: readAt });
+    expect(client.getQueryData(KEY)).toEqual(SUMMARY);
+
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(probe).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(probe).toHaveBeenCalledTimes(1);
+    const asked = read.mock.calls.length;
+    server.answer = () => Promise.resolve({ ...SUMMARY, total: 4 });
+    server.probe = () => Promise.resolve({});
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(read.mock.calls.length).toBe(asked + 1);
+    expect(monitor.snapshot().problem).toBeNull();
+    expect((client.getQueryData(KEY) as { total: number }).total).toBe(4);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(probe).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("503 is the server; an optional feature switched off (503 of a read the phone does not keep) is not", async () => {
+    const { monitor, server, watch, stop } = world();
+    watch(queryKeys.guest.emailStatus("c-1"), () => Promise.reject(toApiError(503, "c")));
+    await settle();
+    expect(monitor.snapshot().problem).toBeNull();
+    server.answer = () => Promise.reject(toApiError(503, "c"));
+    watch();
+    await settle();
+    expect(monitor.snapshot()).toEqual({ problem: "server", dataAt: null });
+    stop();
+  });
+
+  it("does not ask with the app in the background; on return it asks at once", async () => {
+    const { server, probe, watch, stop } = world();
+    server.answer = () => Promise.reject(lost());
+    server.probe = () => Promise.reject(lost());
+    watch();
+    await settle();
+    focusManager.setFocused(false);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(probe).not.toHaveBeenCalled();
+    focusManager.setFocused(true);
+    await settle();
+    expect(probe).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("one read that keeps failing while the others work does not start a loop of requests", async () => {
+    const { server, read, watch, stop } = world();
+    server.answer = () => Promise.reject(lost());
+    watch();
+    watch(queryKeys.celebration.all, () => Promise.resolve({ items: [] }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read.mock.calls.length).toBeLessThan(20);
+    stop();
+  });
+
+  it("a write that did not arrive is told too, and the next answer clears it", async () => {
+    const { client, monitor, stop } = world();
+    await client.getMutationCache().build(client, { mutationFn: () => Promise.reject(lost()), networkMode: "always" }).execute(undefined).catch(() => undefined);
+    await settle();
+    expect(monitor.snapshot().problem).toBe("offline");
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(monitor.snapshot().problem).toBeNull();
+    stop();
+  });
+
+  it("a copy still on screen after 4 s says it is being updated and from when it is", async () => {
+    const { client, monitor, server, watch, stop } = world();
+    const snapshot = new OfflineSnapshot({ client });
+    snapshot.reset(true);
+    snapshot.start();
+    const t = Date.now() - 3_600_000;
+    snapshot.load([{ k: KEY, t, d: SUMMARY }]);
+    let answer!: (value: unknown) => void;
+    server.answer = () => new Promise((resolve) => { answer = resolve; });
+    watch();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(monitor.snapshot().problem).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(monitor.snapshot()).toEqual({ problem: "slow", dataAt: t });
+    answer(SUMMARY);
+    await settle();
+    expect(monitor.snapshot().problem).toBeNull();
+    stop();
+  });
+});

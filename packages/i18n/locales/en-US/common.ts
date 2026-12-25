@@ -56,6 +56,10 @@ export const enUS = {
     failure: { invalidCredentials: "That email and password do not match. Check them or reset your password.", emailTaken: "We could not create the account with those details. Try another email, or sign in if you already have an account.", validation: "Some details are not valid. Check the marked fields.", offline: "No connection right now. Check your internet and try again.", unavailable: "Accounts are not responding right now. Try again in a few minutes.", unknown: "Something did not go as expected. Try again.", forbidden: "This account cannot do that. If you think this is a mistake, write to us.", rateLimited: "There were a lot of attempts. You can try again in {{seconds}} s.", rateLimitedNoWait: "There were a lot of attempts. Wait a moment and try again." },
     guard: { checking: "Opening your space…", forbiddenTitle: "This section belongs to another account", forbiddenBody: "This account cannot open it. Sign in with the right one or go back to your space.", goHome: "Go to my space", noRole: "Your account has no role yet. Whoever manages DOne can assign one.", partnerRequest: "Do you run an events business? Apply to become a partner" }
   },
+  connection: {
+    offline: "No connection", server: "DOne is not responding", slow: "Updating", withTime: "{{state}} · data from {{time}}", withDate: "{{state}} · data from {{time}}", back: "Connection restored. Your data is up to date.",
+    needed: { title: "You need a connection for this", body: "Without internet you can see your celebrations, guests and gifts. Changes can be made once the connection is back." }
+  },
   errorBoundary: { title: "This part could not be shown", body: "Something failed while opening this screen. Your data is safe. Try again or go back to the start.", retry: "Try again", home: "Go to the start" },
   notFound: { title: "This page does not exist", intro: "The link may be incomplete. Go back to the start and we will pick up from there.", home: "Go to the start" },
   language: { label: "Language", "es-BO": "Español", "en-US": "English", "pt-BR": "Português" },

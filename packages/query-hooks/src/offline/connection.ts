@@ -1,0 +1,183 @@
+import { focusManager, onlineManager, type Query, type QueryClient } from "@tanstack/react-query";
+import { ApiError, RequestTimeoutError } from "@rsvp/api-client";
+import { retryTransient } from "../policy.js";
+import { offlineRule } from "./allow-list.js";
+import { isSavedCopy } from "./snapshot.js";
+
+/**
+ * `offline`: requests do not leave or do not arrive. `server`: something answered for DOne that it cannot attend (502, 503, 504) or nothing
+ * came back in time. `slow`: the phone's copy has been on screen for a while and its answer is still on the way.
+ */
+export type ConnectionProblem = "offline" | "server" | "slow";
+export interface ConnectionState { readonly problem: ConnectionProblem | null; /** When the oldest data on screen was read (ms), or null when there is none. */ readonly dataAt: number | null }
+
+const GATEWAY_DOWN: readonly number[] = [502, 503, 504];
+/** What a failed request says about the connection; `null` when the server did answer (or the request was cancelled). */
+export function connectionFailure(error: unknown, browserOnline?: boolean): "offline" | "server" | null {
+  if (error instanceof ApiError) return GATEWAY_DOWN.includes(error.status) ? "server" : null;
+  if (error instanceof RequestTimeoutError) return "server";
+  // `fetch` only says «it failed». A browser knows whether it has a network; a phone without NetInfo does not, so there it is «no connection».
+  if (error instanceof TypeError) return browserOnline === true ? "server" : "offline";
+  return null;
+}
+
+/** A read that failed and has nothing to show, or whose failure is final (access lost, gone). With data on screen, a passing failure is told once, by the frame. */
+export function loadFailed(query: { readonly isError: boolean; readonly data: unknown; readonly error: unknown }): boolean {
+  return query.isError && (query.data === undefined || !retryTransient(0, query.error));
+}
+
+/** Two re-reads this close would chase a request that fails while the others work: the second one waits for the next probe. */
+const REREAD_GAP_MS = 10_000;
+const RETRY_DELAYS_MS = [4_000, 8_000, 15_000, 30_000] as const;
+export const SLOW_AFTER_MS = 4_000;
+const NOTHING: ConnectionState = { problem: null, dataAt: null };
+
+export interface ConnectionMonitorOptions {
+  readonly client: QueryClient;
+  /** A cheap request to the gateway. Any answer means it is there. */
+  readonly probe: () => Promise<unknown>;
+  /** Only a browser knows (`navigator.onLine`). */
+  readonly browserOnline?: () => boolean | undefined;
+}
+
+/**
+ * Whether DOne can be reached, deduced from the app's own requests (there is no NetInfo in the binary). While it cannot, it asks the gateway now
+ * and then, only with the app in front, and when it answers it re-reads what is on screen.
+ */
+export class ConnectionMonitor {
+  private state: ConnectionState = NOTHING;
+  private readonly failures = new Map<string, "offline" | "server">();
+  private readonly listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private slowTimer: ReturnType<typeof setTimeout> | undefined;
+  private slow = false;
+  private attempt = 0;
+  private rereadAt = 0;
+  private probing = false;
+  private queued = false;
+  private stopped = true;
+  private readonly client: QueryClient;
+  private readonly probe: () => Promise<unknown>;
+  private readonly browserOnline: () => boolean | undefined;
+
+  constructor(options: ConnectionMonitorOptions) {
+    this.client = options.client;
+    this.probe = options.probe;
+    this.browserOnline = options.browserOnline ?? (() => undefined);
+  }
+
+  readonly subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  readonly snapshot = (): ConnectionState => this.state;
+
+  start(): () => void {
+    this.stopped = false;
+    const stops = [
+      this.client.getQueryCache().subscribe((event) => {
+        const hash = event.query.queryHash;
+        if (event.type === "removed") { if (this.failures.delete(hash)) this.update(); return; }
+        if (event.type === "observerAdded" || event.type === "observerRemoved") { if (this.state.problem || this.savedOnScreen()) this.update(); return; }
+        if (event.type !== "updated") return;
+        const { action } = event;
+        if (action.type === "success" && !action.manual) this.reached(hash);
+        else if (action.type === "error") this.failed(hash, action.error, offlineRule(event.query.queryKey) !== null);
+        // A second try after a deadline takes as long again: the person learns it after the first.
+        else if (action.type === "failed" && action.error instanceof RequestTimeoutError) this.failed(hash, action.error, offlineRule(event.query.queryKey) !== null);
+        else if (action.type === "setState") this.update();
+      }),
+      this.client.getMutationCache().subscribe((event) => {
+        if (event.type !== "updated") return;
+        if (event.action.type === "success") this.reached("mutation");
+        // A write that did not arrive is only told as «no connection»: a 503 of one feature is that feature's own message.
+        else if (event.action.type === "error") this.failed("mutation", event.action.error, false);
+      }),
+      onlineManager.subscribe((online) => { if (online) this.check(); this.update(); }),
+      focusManager.subscribe((focused) => { if (focused && this.unreachable()) this.check(); else this.schedule(); })
+    ];
+    return () => { this.stopped = true; stops.forEach((stop) => stop()); clearTimeout(this.timer); clearTimeout(this.slowTimer); this.timer = undefined; this.slowTimer = undefined; };
+  }
+
+  /** Another person: what failed for the previous one says nothing about this one's data. */
+  reset(): void { this.failures.clear(); this.attempt = 0; this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; this.update(); }
+
+  private failed(hash: string, error: unknown, essential: boolean): void {
+    const kind = connectionFailure(error, this.browserOnline());
+    if (kind === null) this.reached(hash);
+    // One optional feature that is switched off answers 503 too: only the reads the phone keeps speak for the server. For those any passing
+    // failure counts (500, 429): the screen goes on showing the data it had, so the frame has to say it is not today's.
+    if (kind === "offline" || (essential && (kind !== null || retryTransient(0, error)))) { this.failures.set(hash, kind ?? "server"); this.update(); }
+  }
+
+  private reached(hash: string): void {
+    this.failures.delete(hash);
+    // The network is back by the hand of another request: what failed while it was gone is read again now, not at the next probe.
+    const lost = [...this.failures].filter(([, kind]) => kind === "offline");
+    if (lost.length && Date.now() - this.rereadAt >= REREAD_GAP_MS) { for (const [other] of lost) this.failures.delete(other); this.reread(false); }
+    this.update();
+  }
+
+  private unreachable(): boolean { return this.state.problem === "offline" || this.state.problem === "server"; }
+  private onScreen(): readonly Query[] { return this.client.getQueryCache().getAll().filter((query) => query.isActive()); }
+  private savedOnScreen(): boolean { return this.onScreen().some((query) => isSavedCopy(this.client, query.queryKey)); }
+
+  private next(): ConnectionState {
+    const kinds = [...this.failures.values()];
+    const waiting = this.savedOnScreen();
+    if (!waiting) { this.slow = false; clearTimeout(this.slowTimer); this.slowTimer = undefined; }
+    else if (!this.slow && this.slowTimer === undefined && !this.stopped) this.slowTimer = setTimeout(() => { this.slow = true; this.update(); }, SLOW_AFTER_MS);
+    const problem: ConnectionProblem | null = !onlineManager.isOnline() || kinds.includes("offline") ? "offline" : kinds.length ? "server" : waiting && this.slow ? "slow" : null;
+    if (problem === null) return NOTHING;
+    const times = this.onScreen().filter((query) => query.state.data !== undefined && query.state.dataUpdatedAt > 0 && (problem !== "slow" || isSavedCopy(this.client, query.queryKey))).flatMap((query) => {
+      const rule = offlineRule(query.queryKey);
+      return rule && rule.name !== "eventTypes" ? [query.state.dataUpdatedAt] : [];
+    });
+    return { problem, dataAt: times.length ? Math.min(...times) : null };
+  }
+
+  /** Coalesced to the end of the task: a cache event can arrive while a component renders, and one failure brings several. */
+  private update(): void {
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(() => {
+      this.queued = false;
+      if (this.stopped) return;
+      const next = this.next();
+      if (next.problem !== this.state.problem || next.dataAt !== this.state.dataAt) { this.state = next; this.listeners.forEach((listener) => listener()); }
+      this.schedule();
+    });
+  }
+
+  private schedule(): void {
+    if (this.stopped || !this.unreachable() || !focusManager.isFocused()) { clearTimeout(this.timer); this.timer = undefined; if (!this.unreachable()) this.attempt = 0; return; }
+    if (this.timer !== undefined || this.probing) return;
+    const delay = RETRY_DELAYS_MS[Math.min(this.attempt, RETRY_DELAYS_MS.length - 1)];
+    this.timer = setTimeout(() => { this.timer = undefined; this.check(); }, delay);
+  }
+
+  /** Asks the gateway now. */
+  private check(): void {
+    if (this.probing || this.stopped) return;
+    this.probing = true;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const last = this.attempt >= RETRY_DELAYS_MS.length - 1;
+    const wasOffline = this.state.problem === "offline";
+    this.attempt += 1;
+    void this.probe().then(() => null, (error: unknown) => connectionFailure(error, this.browserOnline())).then((failure) => {
+      this.probing = false;
+      if (this.stopped) return;
+      if (failure === null) {
+        // What failed on a screen that is gone cannot succeed again: it no longer counts.
+        const active = new Set(this.onScreen().map((query) => query.queryHash));
+        for (const hash of this.failures.keys()) if (!active.has(hash)) this.failures.delete(hash);
+        // A read with nothing to show goes back to its skeleton when it is asked again: with the gateway up, not on every turn.
+        this.reread(!wasOffline && !last);
+      } else for (const [hash, kind] of this.failures) if (kind !== failure) this.failures.set(hash, failure);
+      this.update();
+    });
+  }
+
+  private reread(onlyWithData: boolean): void {
+    this.rereadAt = Date.now();
+    void this.client.refetchQueries({ type: "active", predicate: (query) => (query.state.status === "error" || query.isStale()) && (!onlyWithData || (query.state.data !== undefined && this.failures.has(query.queryHash))) }, { cancelRefetch: false });
+  }
+}
