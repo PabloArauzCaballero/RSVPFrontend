@@ -69,7 +69,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     userId: "Enter a valid user identifier (UUID format)."
   },
   nav: { label: "Dashboard sections" },
-  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "My invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
+  dest: { home: "Home", guests: "Guests", gifts: "Gifts", invitation: "Invitation", alerts: "Notices", settings: "Settings", profile: "Profile" },
   tabs: { summary: "Summary", guests: "Who is coming", report: "Replies", requests: "Companions", gifts: "My list", giftInbox: "Reservations", editor: "Content", gallery: "Gallery", translations: "Languages", templates: "Style", design: "Customize", preview: "Preview", notifications: "Inbox", preferences: "Preferences", publish: "Publish", settings: "Configuration", modes: "Control modes", celebrations: "My celebrations", organizations: "Team", profile: "Profile", providers: "Providers", providerQuotes: "Quotes", label: "Section tabs" },
   providers: {
     home: {

@@ -66,7 +66,7 @@ export const hostEsBO = {
     userId: "Escribe un identificador de usuario válido (formato UUID)."
   },
   nav: { label: "Secciones del panel" },
-  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
+  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", providers: "Proveedores", providerQuotes: "Cotizaciones", label: "Pestañas de la sección" },
   providers: {
     home: {
