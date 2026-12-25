@@ -12,6 +12,9 @@ const MAX_COLUMN = 560;
 const COMPACT_HEIGHT = 720;
 const LAST = WELCOME_SLIDES.length - 1;
 
+/** Web: a scrolling area is a tab stop with a name (WCAG 2.1.1; axe `scrollable-region-focusable`). A phone scrolls it with the finger or the screen reader. */
+const PAGER_FOCUS = Platform.OS === "web" ? { tabIndex: 0 as const, role: "region" as const } : {};
+
 export type WelcomeExit = "register" | "login";
 
 export interface WelcomeScreenProps {
@@ -43,6 +46,15 @@ export function WelcomeScreen({ onFinish }: WelcomeScreenProps): ReactNode {
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
   const announced = useRef(false);
+  // A page taller than its room (very large text) scrolls by itself, so on the web it must be reachable with the keyboard too (AN-15).
+  const sizes = useRef<Record<number, { readonly room?: number; readonly content?: number }>>({});
+  const [tall, setTall] = useState<Readonly<Record<number, boolean>>>({});
+  const measure = (index: number, part: { readonly room?: number; readonly content?: number }): void => {
+    const size = { ...sizes.current[index], ...part };
+    sizes.current[index] = size;
+    const over = (size.content ?? 0) > (size.room ?? Infinity) + 1;
+    setTall((current) => (Boolean(current[index]) === over ? current : { ...current, [index]: over }));
+  };
 
   useEffect(() => { void markWelcomeSeen(); }, []);
 
@@ -72,8 +84,11 @@ export function WelcomeScreen({ onFinish }: WelcomeScreenProps): ReactNode {
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return undefined;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === "ArrowRight") goTo(page + 1);
-      else if (event.key === "ArrowLeft") goTo(page - 1);
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (step === 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+      // With the focus on the pages, the browser would also scroll them a few px on its own and leave one between two.
+      event.preventDefault();
+      goTo(page + step);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -101,6 +116,8 @@ export function WelcomeScreen({ onFinish }: WelcomeScreenProps): ReactNode {
           scrollEventThrottle={16}
           style={styles.pager}
           testID="welcome-pager"
+          {...PAGER_FOCUS}
+          accessibilityLabel={t("welcome.label")}
         >
           {WELCOME_SLIDES.map((slide, index) => {
             const hidden = index !== page;
@@ -114,7 +131,7 @@ export function WelcomeScreen({ onFinish }: WelcomeScreenProps): ReactNode {
                 aria-hidden={hidden || undefined}
               >
                 {/* A page scrolls on its own only when it must (very large text): nothing is ever cut off. */}
-                <ScrollView style={styles.pageScroll} contentContainerStyle={[styles.page, compact ? styles.pageCompact : null]} showsVerticalScrollIndicator={false}>
+                <ScrollView {...(tall[index] && !hidden ? PAGER_FOCUS : {})} {...(tall[index] && !hidden ? { accessibilityLabel: t(`welcome.slides.${slide.id}.title`) } : {})} onLayout={(event) => measure(index, { room: event.nativeEvent.layout.height })} onContentSizeChange={(_width, content) => measure(index, { content })} style={styles.pageScroll} contentContainerStyle={[styles.page, compact ? styles.pageCompact : null]} showsVerticalScrollIndicator={false}>
                   <PageArt index={index} name={slide.illustration} size={art} pageWidth={pageWidth} scrollX={scrollX} still={reduced} />
                   <View style={styles.copy}>
                     <Text role="heading" aria-level={1} accessibilityRole="header" style={[styles.title, compact ? styles.titleCompact : null]}>{t(`welcome.slides.${slide.id}.title`)}</Text>

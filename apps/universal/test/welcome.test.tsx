@@ -113,6 +113,30 @@ describe("Bienvenida · Saltar y terminar llevan a entrar o a crear la cuenta", 
   });
 });
 
+describe("AN-15 · la bienvenida se recorre con teclado", () => {
+  it("las páginas son una zona con nombre a la que se llega con Tab, y solo una", () => {
+    renderApp(<WelcomeScreen onFinish={() => undefined} />, fakeClient({}).client, ANONYMOUS);
+    const pager = screen.getByTestId("welcome-pager");
+    expect(pager.getAttribute("tabindex")).toBe("0");
+    expect(pager.getAttribute("role")).toBe("region");
+    expect(pager.getAttribute("aria-label")).toBe(es("welcome.label"));
+    // Nothing inside a page that is not on screen may take the focus.
+    for (const slide of WELCOME_SLIDES.slice(1)) expect(screen.getByTestId(`welcome-page-${slide.id}`).querySelector("[tabindex='0']")).toBeNull();
+  });
+
+  it("las flechas pasan de página sin que el navegador desplace por su cuenta; con Alt siguen siendo del navegador", () => {
+    renderApp(<WelcomeScreen onFinish={() => undefined} />, fakeClient({}).client, ANONYMOUS);
+    const pager = screen.getByTestId("welcome-pager");
+    expect(fireEvent.keyDown(pager, { key: "ArrowRight" })).toBe(false); // prevented
+    expect(screen.getByLabelText(es("welcome.pageOf", { current: 2, total: 5 }))).toBeTruthy();
+    expect(fireEvent.keyDown(pager, { key: "ArrowLeft" })).toBe(false);
+    expect(screen.getByLabelText(es("welcome.pageOf", { current: 1, total: 5 }))).toBeTruthy();
+    expect(fireEvent.keyDown(pager, { key: "ArrowRight", altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(pager, { key: "Tab" })).toBe(true);
+    expect(screen.getByLabelText(es("welcome.pageOf", { current: 1, total: 5 }))).toBeTruthy();
+  });
+});
+
 describe("Reducir movimiento", () => {
   it("with motion on, each drawing follows the swipe; with Reduce Motion it is a still view", () => {
     const moving = renderApp(<WelcomeScreen onFinish={() => undefined} />, fakeClient({}).client, ANONYMOUS);
