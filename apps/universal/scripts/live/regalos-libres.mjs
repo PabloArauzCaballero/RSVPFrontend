@@ -3,8 +3,10 @@
 // are drawn here (that stack has no object storage). It never talks to a shared server.
 //   EXPO_PUBLIC_API_URL=http://localhost:18000 EXPO_PUBLIC_DEV_ACCESS_TOKEN=<tokens.host of live.json> npx expo start --web --port 8200
 //   NEXT_PUBLIC_API_URL=http://localhost:18000 RSVP_API_URL=http://localhost:18000 npx next dev -p 3000        (apps/seo-web, only for the walk "web")
-//   EVIDENCE_DIR=<folder> CHROMIUM_PATH=<chromium> node scripts/live/regalos-libres.mjs <live.json> host|matrix|guest|web [width height light|dark es-BO|en-US]
-// host: from an empty list, counting taps (the celebration "empty"). matrix: every screen with axe, sideways overflow and touch targets. guest: the app. web: seo-web.
+//   EVIDENCE_DIR=<folder> CHROMIUM_PATH=<chromium> node scripts/live/regalos-libres.mjs <live.json> host|matrix|avisos|guest|web [width height light|dark es-BO|en-US]
+// host: from an empty list, counting taps (the celebration "empty"). matrix: every screen with axe, sideways overflow and touch targets. avisos: what came of every
+// save is inside the window without scrolling, the network comes and goes, and a guest without an e-mail reads that the host removed their gift (app, and seo-web with
+// WEB_URL). guest: the app. web: seo-web.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync, mkdirSync } from "node:fs";
@@ -210,6 +212,181 @@ const walks = {
     if (real.length) console.log("ERRORES", real.slice(0, 5));
     await b.close();
   },
+  async avisos() {
+    const b = await launch();
+    const m = live.main;
+    const G = `/gifts/celebrations/${m.id}`;
+    const call = async (method, path, body, token = live.tokens.host) => {
+      const r = await fetch(live.gateway + path, {
+        method,
+        headers: { authorization: `Bearer ${token}`, "idempotency-key": crypto.randomUUID(), ...(body ? { "content-type": "application/json" } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await r.text();
+      return { status: r.status, body: text ? JSON.parse(text) : undefined };
+    };
+    const made = async (method, path, body, token) => {
+      const r = await call(method, path, body, token);
+      assert.ok(r.status < 300, `${method} ${path} ${r.status} ${JSON.stringify(r.body)}`);
+      return r.body;
+    };
+    const own = (title, extra = {}) => made("POST", `${G}/items`, { source: "EXTERNAL", publish: true, title, ...extra });
+    const tag = `${w}-${scheme}-${locale}`;
+    const page = await open(b, { width: +w, height: +h, scheme, locale });
+    const inView = async (t, name) => {
+      const el = id(page, t);
+      await el.waitFor();
+      await page.waitForTimeout(350);
+      const box = await el.boundingBox();
+      // Whole inside the window, and the thing painted at its middle is the notice itself (not the bar over it).
+      const seen = await el.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return Boolean(top && (node.contains(top) || top.contains(node)));
+      });
+      console.log(`  ${tag} ${name}: y=${Math.round(box.y)} a ${Math.round(box.y + box.height)} de ${h}`);
+      assert.ok(box.y >= 0 && box.y + box.height <= +h && seen, `${name} fuera de la ventana`);
+      await page.screenshot({ path: `${SHOTS}a-${tag}-${name}.png` });
+    };
+    /** The field that is wrong has the focus and is inside the window with its own words. */
+    const wordsInView = async (field, words) => {
+      await page.waitForTimeout(350);
+      assert.ok(await id(page, field).evaluate((n) => n === document.activeElement), `${field} sin el foco`);
+      const at = await id(page, field).boundingBox();
+      assert.ok(at.y >= 0 && at.y + at.height <= +h, `${field} fuera de la ventana`);
+      const ys = await page.getByText(words).filter({ visible: true }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+      assert.ok(ys.some(([top, bottom]) => top >= at.y && top < at.y + at.height + 60 && bottom <= +h), `las palabras de ${field} no se ven: ${JSON.stringify(ys)}`);
+      console.log(`  ${tag} ${field}: con el foco en y=${Math.round(at.y)} y su error a la vista`);
+    };
+    const go = async (path, t) => {
+      await page.goto(APP + path);
+      await id(page, t).waitFor();
+      await page.waitForTimeout(400);
+    };
+    const c = `?c=${m.id}`;
+    const gift = await own("Hamaca");
+    const pathOf = (g) => `**${G}/items/${g}`;
+    const failing = (route) => (route.request().method() === "PATCH" ? route.fulfill({ status: 503, contentType: "application/problem+json", body: "{}" }) : route.fallback());
+    // 1. The gift of their own: saved, 503, somebody else saved first, and a wrong field.
+    await go(`/regalos/${gift.id}${c}`, "own-name");
+    await id(page, "own-name").fill("Hamaca grande");
+    await id(page, "gift-save").click();
+    await inView("gift-saved", "propio-guardado");
+    await page.route(pathOf(gift.id), failing);
+    await id(page, "own-name").fill("Hamaca azul");
+    await id(page, "gift-save").click();
+    await page.getByRole("alert").filter({ visible: true }).last().waitFor();
+    const alert = page.getByRole("alert").filter({ visible: true }).last();
+    const at = await alert.boundingBox();
+    console.log(`  ${tag} propio-503: y=${Math.round(at.y)} a ${Math.round(at.y + at.height)} de ${h}`);
+    assert.ok(at.y >= 0 && at.y + at.height <= +h, "503 fuera de la ventana");
+    await page.screenshot({ path: `${SHOTS}a-${tag}-propio-503.png` });
+    await page.unroute(pathOf(gift.id), failing);
+    const now = (await made("GET", `${G}/items?limit=200`)).items.find((x) => x.id === gift.id);
+    await made("PATCH", `${G}/items/${gift.id}`, { version: now.version, description: "La cambió Luis" });
+    await id(page, "gift-save").click();
+    await inView("gift-conflict", "propio-conflicto");
+    await id(page, "own-price").fill("mucho");
+    await id(page, "own-note").scrollIntoViewIfNeeded();
+    await id(page, "gift-save").click();
+    await inView("gift-problem", "propio-campo-mal");
+    await wordsInView("own-price", locale === "es-BO" ? /Escribe un monto/ : /Enter an amount/);
+    await axe(page, `${tag} propio-campo-mal`);
+    await id(page, "own-price").fill("1.500");
+    await id(page, "gift-save").click();
+    await inView("gift-saved", "propio-1500");
+    console.log("  precio «1.500»:", await id(page, "gift-price").textContent());
+    assert.match(await id(page, "gift-price").textContent(), /1[.,]500/);
+    // 2. A partner product.
+    await go(`/regalos/${live.gifts.partner}${c}`, "quantity-more");
+    await id(page, "quantity-more").click();
+    await id(page, "gift-save").click();
+    await inView("gift-saved", "aliado-guardado");
+    // 3. «Algo mío» without a name, from the bottom of the form.
+    await go(`/regalos/externo${c}`, "own-more");
+    await id(page, "own-more").click();
+    await id(page, "own-note").fill("Color rojo");
+    await id(page, "own-save").click();
+    await inView("own-problem", "sin-nombre");
+    await wordsInView("own-name", locale === "es-BO" ? "Escribe el nombre del regalo." : /name of the gift/i);
+    await id(page, "own-name").fill("Algo rojo");
+    await id(page, "own-save").click();
+    await inView("own-saved", "mio-guardado-desde-abajo");
+    // 4. The network goes and comes back by itself; the text of the search becomes the name.
+    await go(`/regalos/catalogo${c}`, "catalog-search");
+    const add = page.locator('[data-testid^="add-"]:not([data-testid="add-own"]):visible:not([data-testid="added-count"]):not([data-testid^="add-error"])');
+    await add.first().waitFor();
+    await page.context().setOffline(true);
+    await add.first().click();
+    console.log("  agregar sin red:", await page.locator('[data-testid^="add-error-"]').first().textContent());
+    await id(page, "catalog-search").fill("olla");
+    await id(page, "catalog-error").waitFor();
+    await page.context().setOffline(false);
+    await id(page, "catalog-error").waitFor({ state: "detached" });
+    await add.first().waitFor();
+    console.log("  la búsqueda volvió sola:", await id(page, "catalog-count").textContent());
+    await id(page, "catalog-search").fill("zzzz");
+    await id(page, "empty-own").click();
+    await id(page, "own-name").waitFor();
+    assert.equal(await id(page, "own-name").inputValue(), "zzzz");
+    // 5. A guest with only a phone reserves; the host removes the gift; the guest reads it in the app and on the web.
+    const guest = await made("POST", `/guests/celebrations/${m.id}/guests`, { name: "Rosa", phone: `+5917${String(Date.now()).slice(-7)}`, allowedCompanions: 0 });
+    const { token } = await made("POST", `/guests/celebrations/${m.id}/guests/${guest.id}/access-token`, {});
+    await made("POST", `/rsvp/celebrations/${m.id}/rsvp`, { status: "CONFIRMED", requestedCompanions: 0 }, token);
+    const doomed = await own("Juego de copas", { quantity: 2, groupGiftEnabled: true });
+    let reserved;
+    for (let i = 0; i < 12 && reserved?.status !== 201; i += 1) {
+      reserved = await call("POST", `${G}/items/${doomed.id}/reservations`, {}, token);
+      if (reserved.status !== 201) await new Promise((r) => setTimeout(r, 1500));
+    }
+    assert.equal(reserved.status, 201, JSON.stringify(reserved.body));
+    const theirs = await open(b, { width: +w, height: +h, scheme, locale });
+    await theirs.goto(`${APP}/c/${m.slug}/regalos/${token}`);
+    const second = await own("Mantel", { quantity: 2, groupGiftEnabled: true });
+    // First on the list, so its row is drawn whatever the length of the list by now.
+    await made("PUT", `${G}/gift-list/order`, { itemIds: [second.id], orderVersion: (await made("GET", `${G}/items?limit=1`)).orderVersion });
+    await theirs.reload();
+    await id(theirs, `reserve-${second.id}`).waitFor();
+    await id(theirs, `reserve-${second.id}`).click();
+    await id(theirs, "reserve-confirm").waitFor();
+    // Removed with the form already open: «ya no está», never «inténtalo de nuevo».
+    await made("DELETE", `${G}/items/${second.id}`);
+    await id(theirs, "reserve-confirm").click();
+    await id(theirs, "gift-taken").waitFor();
+    console.log("  reservar un «entre varios» ya quitado:", (await id(theirs, "gift-taken").textContent()).slice(0, 90));
+    await go(`/regalos/${doomed.id}${c}`, "gift-remove");
+    await id(page, "gift-remove").click();
+    await id(page, "remove-confirm").waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}a-${tag}-quitar.png` });
+    await id(page, "remove-confirm").click();
+    await id(page, "gift-removed").waitFor();
+    await theirs.reload();
+    await id(theirs, "gift-removed-by-host").waitFor();
+    console.log("  la invitada lee (app):", await id(theirs, "gift-removed-by-host").textContent());
+    await axe(theirs, `${tag} invitada app`);
+    await theirs.screenshot({ path: `${SHOTS}a-${tag}-invitada-app.png` });
+    if (process.env.WEB_URL) {
+      theirs.setDefaultTimeout(40000);
+      await theirs.goto(`${process.env.WEB_URL}/c/${m.slug}/regalos?lang=${locale}#t=${token}`);
+      await id(theirs, "gift-removed-by-host").waitFor();
+      console.log("  la invitada lee (web):", await id(theirs, "gift-removed-by-host").textContent());
+      await axe(theirs, `${tag} invitada web`);
+      await theirs.screenshot({ path: `${SHOTS}a-${tag}-invitada-web.png` });
+    }
+    // 6. A very narrow window (200 % of zoom).
+    const narrow = await open(b, { width: 195, height: 422, scheme, locale });
+    await narrow.goto(`${APP}/regalos${c}`);
+    await id(narrow, "gift-delivery").waitFor();
+    await narrow.waitForTimeout(500);
+    const wide = await narrow.evaluate(() =>
+      [...document.querySelectorAll("[role=main] *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 && !e.closest("[style*='overflow-x']")).map((e) => `${e.getAttribute("data-testid") ?? e.textContent?.slice(0, 24)} ${Math.round(e.getBoundingClientRect().right)}`).slice(0, 6));
+    console.log("  195 px desborde:", await overflow(narrow), JSON.stringify(wide));
+    await narrow.screenshot({ path: `${SHOTS}a-195-${scheme}.png` });
+    await id(narrow, "gift-delivery").scrollIntoViewIfNeeded();
+    await narrow.screenshot({ path: `${SHOTS}a-195-${scheme}-entrega.png` });
+    await b.close();
+  },
   async guest() {
     const b = await launch();
     const m = live.main;
@@ -227,7 +404,7 @@ const walks = {
     console.log("desborde", await overflow(page));
     await page.screenshot({ path: `${SHOTS}g-app-${tag}.png` });
     const seen = await page.locator('[data-testid^="open-"]').allTextContents();
-    console.log("mismo orden que el anfitrión:", JSON.stringify(seen) === JSON.stringify(order), seen.length);
+    console.log("mismo orden que el anfitrión:", JSON.stringify(seen) === JSON.stringify(order.slice(0, seen.length)), seen.length);
     const body = await page.locator("main,[role=main]").first().textContent();
     console.log("Bs 0 en pantalla:", /Bs\s?0(\D|$)/.test(body));
     await id(page, `gift-${live.gifts.own}`).scrollIntoViewIfNeeded();

@@ -62,7 +62,8 @@ function Catalog({ celebration, initialPrice, onNavigate }: { readonly celebrati
   const filtered = q !== "" || idea !== ANY || category !== ANY || price !== ANY;
   const clear = (): void => { setSearch(""); setIdea(ANY); setCategory(ANY); setPrice(ANY); };
   const seeList = (): void => onNavigate(withCelebration(HOST_ROUTES.gifts, celebration.id));
-  const own = (): void => onNavigate(withCelebration(HOST_ROUTES.giftExternal, celebration.id));
+  // What they looked for and is not here is most likely the name of what they are about to write.
+  const own = (): void => onNavigate(`${withCelebration(HOST_ROUTES.giftExternal, celebration.id)}${search.trim() ? `&nombre=${encodeURIComponent(search.trim())}` : ""}`);
   const open = (giftId: string): void => onNavigate(withCelebration(giftDetailPath(giftId), celebration.id));
   const columns = columnsFor(width, fontScale);
   const rows = Array.from({ length: Math.ceil(products.length / columns) }, (_unused, index) => products.slice(index * columns, (index + 1) * columns));

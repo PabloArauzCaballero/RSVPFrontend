@@ -143,6 +143,16 @@ export function activeReservationsByItem(reservations: readonly GiftReservation[
   return active;
 }
 
+/**
+ * The gifts the guest had reserved and the host took off the list, by name (the newest last, each once). It is how a guest without an e-mail learns it: nobody can
+ * write to them, so their own page says it. Empty on an older server.
+ */
+export function giftsRemovedByHost(reservations: readonly GiftReservation[] | undefined): readonly string[] {
+  const titles = new Map<string, string>();
+  for (const reservation of reservations ?? []) if (reservation.status === "CANCELLED" && reservation.removedGiftTitle) titles.set(reservation.itemId, reservation.removedGiftTitle);
+  return [...titles.values()];
+}
+
 /** The guest's own reservations, so a reload still shows "your reservation" and lets them cancel it. Needs the link credential. */
 export function useMyGiftReservations(client: ApiClient, celebrationId: string | undefined, credential: string | null | undefined) {
   return useQuery({

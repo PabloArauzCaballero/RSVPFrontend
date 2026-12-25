@@ -19,7 +19,8 @@ export function useGiftCatalog(client: ApiClient, query: GiftCatalogQuery, enabl
     queryKey: catalogKey(query),
     queryFn: ({ pageParam, signal }) => client.request<GiftCatalogPage>(giftCatalogPath(query, pageParam), { auth: false, signal }),
     initialPageParam: null as string | null, getNextPageParam: (page) => page.nextCursor,
-    ...answerNow, placeholderData: keepPreviousData, staleTime: 30_000, gcTime: 5 * 60_000, retry: retryTransient, enabled
+    // `answerNow` turns the reconnection read off, and a search that failed without network has to come back by itself.
+    ...answerNow, refetchOnReconnect: true, placeholderData: keepPreviousData, staleTime: 30_000, gcTime: 5 * 60_000, retry: retryTransient, enabled
   });
 }
 

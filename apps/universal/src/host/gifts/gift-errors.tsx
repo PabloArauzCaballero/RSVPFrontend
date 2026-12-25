@@ -13,6 +13,8 @@ const CODE_KEY: Readonly<Record<string, string>> = {
   INVALID_CURRENCY: "invalidCurrency", GIFT_NOT_FOUND: "giftGone", GIFT_LIST_NOT_FOUND: "listMissing", RESERVATION_NOT_FOUND: "reservationGone", RESERVATION_NOT_ACTIVE: "reservationNotActive", HOST_REQUIRED: "forbidden",
   // 1.14.0 (R1): a CATALOGED listing that is a SERVICE cannot be a gift.
   GIFT_LISTING_NOT_PRODUCT: "notProduct",
+  // 1.24.0: a retry of something that was added and removed since; the next try is a new request.
+  GIFT_REMOVED: "removedSince",
   // 1.23.0 (D-11): edit, remove and order any gift.
   GIFT_HAS_RESERVATIONS: "hasReservations", GIFT_VERSION_CONFLICT: "versionConflict", GIFT_ORDER_CONFLICT: "orderConflict", QUANTITY_BELOW_RESERVED: "belowReserved", GROUP_GIFT_IN_USE: "groupInUse",
   GIFT_NOT_EDITABLE: "notEditable", GIFT_FIELD_NOT_EDITABLE: "notEditable", CONTACT_IN_TEXT: "contactInText", INVALID_PHOTO: "invalidPhoto", INVALID_CATEGORY: "invalidCategory",

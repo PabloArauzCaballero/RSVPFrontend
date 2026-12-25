@@ -11,7 +11,7 @@ export type { paths as TemplateMediaPaths, components as TemplateMediaComponents
 export const contractVersions = {
   "celebration": "8b3dc83c48d2be08",
   "gateway": "1307c08dc3ff407e",
-  "gift-list": "d56495870ff2b17b",
+  "gift-list": "2e58480abb9f3022",
   "guest-rsvp": "16859fa3fc046ad0",
   "identity": "8587e79d42b32a52",
   "notification": "3fe4eaf219509eaf",

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { createBodyKeys, mayHaveBeenApplied, newIdempotencyKey, problemCode, quickAddEntry, useAddGiftBatch, type GiftCatalogProduct, type GiftItem } from "@rsvp/query-hooks";
+import { createBodyKeys, isNoConnection, mayHaveBeenApplied, newIdempotencyKey, problemCode, quickAddEntry, useAddGiftBatch, type GiftCatalogProduct, type GiftItem } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { giftErrorKey } from "./gift-errors";
 import type { TileState } from "./product-tile";
@@ -36,7 +36,7 @@ export function useQuickAdd({ celebrationId, listed, listReadAt }: { readonly ce
       setLast(product.title);
     }, (error: unknown) => {
       const known = giftErrorKey(problemCode(error));
-      setFailed((current) => ({ ...current, [id]: mayHaveBeenApplied(error) ? t("gifts.host.free.catalog.maybeAdded") : known ? t(known) : t("gifts.host.free.catalog.addFailed") }));
+      setFailed((current) => ({ ...current, [id]: mayHaveBeenApplied(error) ? t(isNoConnection(error) ? "gifts.host.free.catalog.maybeAddedOffline" : "gifts.host.free.catalog.maybeAdded") : known ? t(known) : t("gifts.host.free.catalog.addFailed") }));
     }).finally(() => { flying.current.delete(id); setBusy(new Set(flying.current)); });
   }, [send, t]);
 

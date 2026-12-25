@@ -555,7 +555,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * `art` is the screen's one drawing, at the right of the title (C2, docs/design/identidad-visual.md §8); it gives way to any other
  * illustration on the page (an empty state, an error), so a screen never shows two.
  */
-export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Always beside the action: above the sticky bar on a phone, at the top of the content when the header scrolls with it, and in the fixed header on a wide window. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -575,7 +575,7 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   const [formActions, setFormActions] = useState<ReactNode>(null);
   const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: setFormActions }), [actionsInHeader]);
   // The transition wraps the children in its own box, so the column's gap would stop at it: the stack re-applies it, and a screen's blocks (a notice, then a card) never touch.
-  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{status && actionsInHeader ? status : null}{children}</View>;
+  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{status && actionsInHeader && !wide ? status : null}{children}</View>;
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
   const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
@@ -602,7 +602,7 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // when no bar is published, as from 768 px), so crossing the breakpoint keeps the same nodes and never remounts the content.
   const main = (
     <View style={s.scroll}>
-      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}</View>{sectionTabBar}</View> : null}
+      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}{/* The band stays while the page scrolls, and so does what came of its button. */}{status ? <View testID="screen-status">{status}</View> : null}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         {/* iOS: the content insets follow the keyboard, so the focused field (a form at the end of a screen, «Pedir cotización») scrolls above it instead of under it. */}
         <ScrollView role="main" tabIndex={0} onScroll={scrollTick} scrollEventThrottle={64} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">

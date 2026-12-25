@@ -364,6 +364,20 @@ describe("REQ-F22-06 · 409 GIFT_NOT_AVAILABLE leaves the guest with something t
   });
 });
 
+describe("D-11 · the host removes the gift while the guest is reserving it", () => {
+  it("the row is gone from the refreshed list, and the answer stays: it is not there any more, with other gifts to choose", async () => {
+    let gone = false;
+    stubFetch(() => { gone = true; return json(409, { type: "x", title: "taken", status: 409, code: "GIFT_NOT_AVAILABLE" }); }, () => json(200, { items: ITEMS.filter((entry) => !gone || entry.id !== "cat-1"), partnerPriorityEnabled: true }));
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: /Reservar Torta/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+    expect(await screen.findByRole("heading", { name: "Ese regalo ya no está en la lista" })).toBeTruthy();
+    expect(screen.getByText("«Torta» salió de la lista mientras lo mirabas. No quedó reservado.")).toBeTruthy();
+    expect(within(screen.getByTestId("alternatives")).getAllByRole("button").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Inténtalo de nuevo/)).toBeNull();
+  });
+});
+
 describe("states · 401, 403 and failure", () => {
   it.each([[401, "Tu enlace ya no funciona"], [403, "Con este enlace no se pueden reservar regalos"], [500, "No pudimos cargar los regalos"]] as const)("list answering %i shows a clear message", async (status, heading) => {
     stubFetch(() => json(201, {}), () => json(status, { type: "x", title: "t", status }));
@@ -434,6 +448,21 @@ describe("REQ-F23-06 · reservedByName only when the backend sends it", () => {
     await screen.findByText("Torta");
     expect(screen.getAllByTestId("reserved-by").map((node) => node.textContent)).toEqual(["Reservado por Marta"]);
     expect(screen.getAllByText("Reservado").length).toBe(2);
+  });
+});
+
+describe("D-11 · the host took a reserved gift off the list", () => {
+  it("the page names it to every guest, without taking the focus, and offers another", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/listings/")) return json(404, {});
+      if (url.endsWith("/my-reservations")) return json(200, { items: [{ id: "r-1", itemId: "gone", celebrationId: CELEBRATION, status: "CANCELLED", requestedAt: "2026-12-01T00:00:00Z", cancelledAt: "2026-12-02T00:00:00Z", cancelledFromStatus: "COMMITTED", cancellationReason: "HOST_CANCELLED", removedGiftTitle: "Hamaca" }] });
+      return json(200, { items: ITEMS, partnerPriorityEnabled: true });
+    }));
+    renderList();
+    const note = await screen.findByTestId("gift-removed-by-host");
+    expect(note.textContent).toBe("Quien organiza quitó «Hamaca» de la lista y tu reserva quedó cancelada. Si quieres, elige otro regalo.");
+    expect(document.activeElement).not.toBe(note);
   });
 });
 

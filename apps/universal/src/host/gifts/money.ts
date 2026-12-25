@@ -1,11 +1,20 @@
 import { BALANCE_BANDS, type BalanceBandId } from "@rsvp/query-hooks";
 import type { AppLocale, Translate } from "@rsvp/i18n";
 
-/** "150.50" or "150,50" (Bs.) to integer minor units (15050); null when it is not a non-negative amount with at most two decimals. */
+const PLAIN = /^(\d+)(?:[.,](\d{1,2}))?$/;
+/** «1.500», «1.500,50», «1,500.50»: groups of three after the first, always with the same mark, and the other mark for the decimals. */
+const GROUPED = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/;
+/**
+ * An amount as people write it, to integer minor units: "150.50", "150,50", "1.500" and "Bs 1.500,50" (the way the app itself shows it) are all read; null when it
+ * is not a non-negative amount with at most two decimals. Three digits after a mark are thousands, never decimals: no currency here has three.
+ */
 export function parseMinor(input: string): number | null {
-  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim());
-  if (!match) return null;
-  const minor = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  const text = input.trim().replace(/^(?:Bs\.?|BOB|US\$|USD|\$)\s*/i, "");
+  const plain = PLAIN.exec(text);
+  const grouped = plain ? null : GROUPED.exec(text);
+  if (!plain && !grouped) return null;
+  const [whole, cents] = plain ? [plain[1], plain[2]] : [grouped?.[1]?.replace(/[.,]/g, ""), grouped?.[3]];
+  const minor = Number(whole) * 100 + Number((cents ?? "").padEnd(2, "0"));
   return minor > MAX_MINOR ? null : minor;
 }
 /** The contract only requires a non-negative integer; the list stays readable and safe below 100 million Bs. */

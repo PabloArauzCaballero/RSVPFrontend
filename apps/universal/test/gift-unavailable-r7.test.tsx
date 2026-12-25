@@ -296,12 +296,12 @@ describe("R7 · host list: take the unavailable gift off the list (Gift 1.20.0, 
     expect(screen.getByTestId("gift-dead")).toBeTruthy();
   });
 
-  it("409 GIFT_HAS_RESERVATIONS: the same dialog says a reservation will be cancelled and its guest told, and only then confirms it (D-11)", async () => {
+  it("409 GIFT_HAS_RESERVATIONS: the same dialog says a reservation will be cancelled and that its guest will see it, and only then confirms it (D-11)", async () => {
     const { client, calls } = fakeClient(handlers({ [REMOVE]: (call) => (call.url.endsWith("?cancelReservations=true") ? undefined : new HttpFailure(409, { code: "GIFT_HAS_RESERVATIONS", activeReservations: 1 })) }));
     renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("remove-gift-dead"));
     fireEvent.click(await screen.findByTestId("remove-confirm"));
-    expect(await screen.findByText(/cancelamos 1 reserva y le avisamos/)).toBeTruthy();
+    expect(await screen.findByText(/cancelamos 1 reserva\. Quien lo reservó lo verá al abrir su enlace/)).toBeTruthy();
     expect(screen.getByTestId("gift-dead")).toBeTruthy();
     fireEvent.click(screen.getByTestId("remove-confirm"));
     await screen.findByTestId("gift-removed");

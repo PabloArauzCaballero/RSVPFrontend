@@ -9,7 +9,9 @@ describe("host money and external gift limits", () => {
   it("parses decimals and rejects negatives, floats with 3 decimals and text", () => {
     expect(parseMinor("0,01")).toBe(1);
     expect(parseMinor("150.5")).toBe(15050);
-    for (const bad of ["", "-5", "1.234", "abc", "1e3"]) expect(parseMinor(bad)).toBeNull();
+    // The way the app itself writes an amount, in either language: three digits after a mark are thousands.
+    for (const [text, minor] of [["1.500", 150_000], ["1,500", 150_000], ["1.500,50", 150_050], ["1,500.5", 150_050], ["Bs 1.215", 121_500], ["Bs150", 15_000], ["Bs. 12.345.678,90", 1_234_567_890], ["$ 20", 2_000]] as const) expect(parseMinor(text), text).toBe(minor);
+    for (const bad of ["", "-5", "abc", "1e3", "0.123", "1.2345", "12.34.56", "1.500,500", "1,5,0", "1500 Bs x"]) expect(parseMinor(bad)).toBeNull();
   });
   it("accepts the maximum and rejects one unit above it", () => {
     expect(parseMinor("99999999.99")).toBe(MAX_MINOR);

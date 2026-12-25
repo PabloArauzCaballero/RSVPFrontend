@@ -134,7 +134,7 @@ export interface paths {
         post?: never;
         /**
          * Take a gift off the list (host or organizer)
-         * @description Since 1.20.0 (R7); any gift since 1.23.0 (D-11). MANAGE only (PF-3). A gift with active reservations needs cancelReservations=true: 409 GIFT_HAS_RESERVATIONS (with activeReservations, how many) otherwise, so the host confirms knowing it. Then its reservations are cancelled in the same transaction (cancellationReason HOST_CANCELLED) and each guest is told (gift.reservation.cancelled.v2, itemStatus REMOVED). The gift stops appearing in listGiftItems and in the counts; its reservations keep their history. Repeating the call answers 204 again (PF-4). A gift of another celebration answers 404 (PF-3). No request body and no other query parameter (422).
+         * @description Since 1.20.0 (R7); any gift since 1.23.0 (D-11). MANAGE only (PF-3). A gift with active reservations needs cancelReservations=true: 409 GIFT_HAS_RESERVATIONS (with activeReservations, how many) otherwise, so the host confirms knowing it. Then its reservations are cancelled in the same transaction (cancellationReason HOST_CANCELLED) and each one publishes gift.reservation.cancelled.v2 (itemStatus REMOVED). Notification writes only to the guests who left a contact for a channel in use; since 1.24.0 every guest, with or without one, reads it in listMyReservations (removedGiftTitle). A 204 does not mean that a message was delivered. The gift stops appearing in listGiftItems and in the counts; its reservations keep their history. Repeating the call answers 204 again (PF-4). A gift of another celebration answers 404 (PF-3). No request body and no other query parameter (422).
          */
         delete: operations["removeGiftItem"];
         options?: never;
@@ -211,7 +211,7 @@ export interface paths {
         put?: never;
         /**
          * Reserve a gift (guest with a link credential, or a member JWT)
-         * @description Concurrency-safe: the gift row is locked for the whole transaction and the database also checks that the units never pass the quantity and that a gift has one coordinator. With N simultaneous requests for a gift of quantity 1 exactly one receives 201 and the others 409 GIFT_NOT_AVAILABLE (since 1.18.0, for a quantity of Q units, as many requests as fit in Q). Since 1.18.0 (R5) a 409 is GIFT_NOT_AVAILABLE (nothing left to reserve, or the gift is proposed, rejected or unavailable), INSUFFICIENT_UNITS (fewer units left than asked; carries unitsLeft) or ALREADY_RESERVED (the guest already holds a reservation for this gift), and a 422 is also INVALID_UNITS (units is not an integer between 1 and 200), a showName that is not a boolean (VALIDATION_FAILED) or an Idempotency-Key reused with another number of units (IDEMPOTENCY_KEY_REUSED). The guest is identified by the server: with a link credential, guestId is the one Guest returned for that credential; with a member JWT it is the JWT sub. The body never carries identity.
+         * @description Concurrency-safe: the gift row is locked for the whole transaction and the database also checks that the units never pass the quantity and that a gift has one coordinator. With N simultaneous requests for a gift of quantity 1 exactly one receives 201 and the others 409 GIFT_NOT_AVAILABLE (since 1.18.0, for a quantity of Q units, as many requests as fit in Q). Since 1.18.0 (R5) a 409 is GIFT_NOT_AVAILABLE (nothing left to reserve, or the gift is proposed, rejected, unavailable or removed), INSUFFICIENT_UNITS (fewer units left than asked; carries unitsLeft) or ALREADY_RESERVED (the guest already holds a reservation for this gift), and a 422 is also INVALID_UNITS (units is not an integer between 1 and 200), a showName that is not a boolean (VALIDATION_FAILED) or an Idempotency-Key reused with another number of units (IDEMPOTENCY_KEY_REUSED). The guest is identified by the server: with a link credential, guestId is the one Guest returned for that credential; with a member JWT it is the JWT sub. The body never carries identity.
          */
         post: operations["reserveGift"];
         delete?: never;
@@ -231,7 +231,7 @@ export interface paths {
         put?: never;
         /**
          * Add several partner products in one call (host or organizer)
-         * @description Since 1.17.0 (R4). MANAGE only (PF-3): a READ account or a guest link answers 403 HOST_REQUIRED before the body is read. Idempotency-Key is required (428 IDEMPOTENCY_KEY_REQUIRED); a replay answers the original items with Idempotency-Replayed: true. All or nothing: any entry that is not an eligible product answers 422 with the stable code of the first failing entry (CATALOG_PRODUCT_UNAVAILABLE, GIFT_LISTING_NOT_PRODUCT, GIFT_LISTING_NOT_ELIGIBLE, INVALID_QUANTITY, INVALID_GIFT_IDEA, INVALID_VARIANT), itemIndex and, for catalog failures, failures [{itemIndex, code, productListingId}]. Emits gift.item.added.v1 per gift. 404 GIFT_LIST_NOT_FOUND without a list. Provider Catalog unavailable: 503. Since 1.23.0 (D-11) there is no limit of products per gift idea (DUPLICATE_GIFT_IDEA is never answered) and an entry needs no idea; at most 25 entries per call, with no limit on the list.
+         * @description Since 1.17.0 (R4). MANAGE only (PF-3): a READ account or a guest link answers 403 HOST_REQUIRED before the body is read. Idempotency-Key is required (428 IDEMPOTENCY_KEY_REQUIRED); a replay answers the original items that are still on the list with Idempotency-Replayed: true, and 409 GIFT_REMOVED when all of them were removed since (1.24.0). All or nothing: any entry that is not an eligible product answers 422 with the stable code of the first failing entry (CATALOG_PRODUCT_UNAVAILABLE, GIFT_LISTING_NOT_PRODUCT, GIFT_LISTING_NOT_ELIGIBLE, INVALID_QUANTITY, INVALID_GIFT_IDEA, INVALID_VARIANT), itemIndex and, for catalog failures, failures [{itemIndex, code, productListingId}]. Emits gift.item.added.v1 per gift. 404 GIFT_LIST_NOT_FOUND without a list. Provider Catalog unavailable: 503. Since 1.23.0 (D-11) there is no limit of products per gift idea (DUPLICATE_GIFT_IDEA is never answered) and an entry needs no idea; at most 25 entries per call, with no limit on the list.
          */
         post: operations["addGiftItemsBatch"];
         delete?: never;
@@ -559,7 +559,7 @@ export interface paths {
         };
         /**
          * The calling guest's own reservations in this celebration (any status), oldest first
-         * @description Guest link credential only: guestId comes from Guest's validation of the credential, never from the request. Lets the guest page show a reservation and offer to cancel it after a reload. Hosts and member JWTs answer 403 GUEST_IDENTITY_REQUIRED.
+         * @description Guest link credential only: guestId comes from Guest's validation of the credential, never from the request. Lets the guest page show a reservation and offer to cancel it after a reload. Hosts and member JWTs answer 403 GUEST_IDENTITY_REQUIRED. Since 1.24.0 a reservation the host cancelled by removing the gift carries removedGiftTitle: the gift is no longer in listGiftItems, and the guest may have no contact to receive a message.
          */
         get: operations["listMyReservations"];
         put?: never;
@@ -1061,7 +1061,7 @@ export interface components {
             partnerSuggestionsAcknowledged?: boolean;
             /**
              * Format: uuid
-             * @description Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party.
+             * @description Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party. Not checked against Template/Media: an id that is not a readable photo is stored and shows no picture.
              */
             photoAssetId?: string | null;
             /** @description Absent or null: the host gives no price, which is not a price of 0 (priceKnown false). */
@@ -1342,7 +1342,7 @@ export interface components {
             groupGiftEnabled?: boolean;
             /**
              * Format: uuid
-             * @description EXTERNAL only. Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party.
+             * @description EXTERNAL only. Id of a photo of this celebration uploaded to Template/Media (createPresignedUpload); read it at GET /public/assets/{assetId}/{variant}. Never an address of a third party. Not checked against Template/Media: an id that is not a readable photo is stored and shows no picture.
              */
             photoAssetId?: string | null;
             /** @description EXTERNAL only. null takes the price off (priceKnown false). */
@@ -1449,6 +1449,15 @@ export interface components {
             partnerPriorityEnabled: boolean;
             suggestions: components["schemas"]["GiftCatalogSuggestion"][];
         } & unknown;
+        /** @description Since 1.24.0: GiftReservationView as its own guest reads it in listMyReservations. */
+        GiftOwnReservation: components["schemas"]["GiftReservationView"] & {
+            /** @description Name of the gift, only when the host cancelled this reservation (HOST_CANCELLED) and the gift is no longer on the list; absent otherwise. */
+            removedGiftTitle?: string;
+        };
+        /** @description Since 1.24.0: GiftReservationViewList with GiftOwnReservation items. */
+        GiftOwnReservationList: {
+            items: components["schemas"]["GiftOwnReservation"][];
+        };
         GiftPrivateMixedPage: {
             /** Format: uuid */
             celebrationId: string;
@@ -2422,7 +2431,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Since 1.23.0. A retry with the same key and body answers the gift the first request created (Idempotency-Replayed: true); the same key with another body is 422 IDEMPOTENCY_KEY_REUSED. */
+                /** @description Since 1.23.0. A retry with the same key and body answers the gift the first request created (Idempotency-Replayed: true); the same key with another body is 422 IDEMPOTENCY_KEY_REUSED. Since 1.24.0, if that gift was removed from the list the answer is 409 GIFT_REMOVED. */
                 "Idempotency-Key"?: string;
                 /** @description Echoed in the response header and in problem.correlationId; generated when absent. */
                 "X-Correlation-Id"?: components["parameters"]["DevCompatCorrelationId"];
@@ -2451,7 +2460,7 @@ export interface operations {
             401: components["responses"]["DevCompatUnauthorized"];
             403: components["responses"]["DevCompatForbidden"];
             404: components["responses"]["DevCompatNotFound"];
-            /** @description Until 1.22.1: PARTNER_CATALOG_FIRST. Since 1.23.0 it is never answered; it stays declared for the clients that handle it. */
+            /** @description GIFT_REMOVED (since 1.24.0): the gift this Idempotency-Key added was removed from the list; send a new key to add it again. Until 1.22.1 also PARTNER_CATALOG_FIRST; since 1.23.0 it is never answered and stays named for the clients that handle it. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2710,6 +2719,15 @@ export interface operations {
             401: components["responses"]["DevCompatUnauthorized"];
             403: components["responses"]["DevCompatForbidden"];
             404: components["responses"]["DevCompatNotFound"];
+            /** @description GIFT_REMOVED (since 1.24.0): every gift this Idempotency-Key added was removed from the list; send a new key to add them again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DevCompatProblem"];
+                };
+            };
             422: components["responses"]["DevCompatValidation"];
             /** @description Idempotency-Key missing (IDEMPOTENCY_KEY_REQUIRED) */
             428: {
@@ -7057,7 +7075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GiftReservationViewList"];
+                    "application/json": components["schemas"]["GiftOwnReservationList"];
                 };
             };
             401: components["responses"]["DevCompatUnauthorized"];

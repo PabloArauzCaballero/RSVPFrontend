@@ -61,6 +61,10 @@ export const defaultVariant = (product: Pick<RecommendedProductCard, "variants">
 
 /** No answer at all (offline, DNS, aborted): the write may or may not have arrived, so the retry keeps the same key. */
 export const isNoAnswer = (error: unknown): boolean => !(error instanceof ApiError);
+/** The request never got an answer because there was no way out (the phone has no connection), not because the server took too long. */
+export const isNoConnection = (error: unknown): boolean => isNoAnswer(error) && !(error instanceof Error && error.name === "RequestTimeoutError");
+/** 409 GIFT_REMOVED (gift-list 1.24.0): the first request with this key did add the gift, and somebody removed it since. The key is spent: adding it again needs a new one. */
+export const isGiftRemovedSince = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && problemCode(error) === "GIFT_REMOVED";
 /**
  * The write MAY have been applied although the caller saw a failure: no answer at all, or a 5xx (a 504 from the gateway after the service committed).
  * Until a retry answers, the request must be repeated byte for byte with the same key; a definitive 4xx means nothing was written.
