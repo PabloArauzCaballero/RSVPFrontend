@@ -26,5 +26,7 @@ export const hostCelebrationEsBO = {
     label: "Celebración",
     change: "Cambiar"
   },
+  /** AN-16: lo que sigue después de crear la celebración. */
+  created: { style: "Elegir el estilo" },
   untitled: "Celebración sin nombre"
 };

@@ -1,4 +1,3 @@
-import { CustomizeAction } from "./customize";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { MAIN_LOCATION, themeFromTemplate, type CelebrationLocation } from "@rsvp/celebration-theme/model";
@@ -22,6 +21,7 @@ import { LocationField } from "./location-field";
 import { MoreOptions } from "./more-options";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { StepProgress } from "./step-progress";
+import { TextAction } from "./guests/parts";
 import { ActionButton, Celebrate, ChoiceGroup, DateInput, Field, FilterSelect, Illustration, Notice, Screen, TimeInput, useStyles } from "./ui";
 import { timeZoneName } from "@rsvp/i18n";
 
@@ -198,11 +198,11 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
             <View style={{ width: "100%", maxWidth: READY_WIDTH, alignSelf: "center", borderRadius: radius.lg, paddingVertical: spacing[10], paddingHorizontal: spacing[6], backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}>
               <Celebrate title={t("host.onboarding.readyTitle")} body={t("host.onboarding.readyBody")}>
                 <CenteredActions>
-                  <ActionButton icon="check" label={t("host.onboarding.finish")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebrationId))} testID="onboarding-finish" />
-                  <CustomizeAction celebration={existing.data} tags={type?.compatibleTemplateTags ?? []} onNavigate={onNavigate} testID="onboarding-customize" />
-                  <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.chooseStyle")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} testID="onboarding-style" />
-                  <ActionButton icon="plus" variant="secondary" label={t("host.onboarding.another")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="onboarding-another" />
+                  {/* AN-16 · one next step: the style. «Personalizar» waits in Mi invitación; another celebration is a quiet link. */}
+                  <ActionButton icon="arrow" label={t("hostCelebration.created.style")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.templates, celebrationId))} testID="onboarding-style" />
+                  <ActionButton icon="edit" variant="secondary" label={t("host.onboarding.finish")} onPress={() => onNavigate(withCelebration(editorPath("general"), celebrationId))} testID="onboarding-finish" />
                 </CenteredActions>
+                <View style={{ alignSelf: "center" }}><TextAction label={t("host.onboarding.another")} onPress={() => onNavigate(`${HOST_ROUTES.onboarding}/1`)} testID="onboarding-another" /></View>
               </Celebrate>
             </View>
             <Enter from="down" delay={120}>

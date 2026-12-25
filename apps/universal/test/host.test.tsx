@@ -283,6 +283,10 @@ describe("C2–C5 · picker and onboarding", () => {
     // The milestone is a quiet status region with the drawn check: the decorative backdrop of the old identity is gone.
     expect(screen.getByText("Tu invitación está lista").closest('[role="status"]')).not.toBeNull();
     expect(document.querySelector('[data-illustration^="moment-"]')).toBeNull();
+    // AN-16 · one main action (the style); completing the details is secondary and another celebration is a link.
+    expect(screen.queryByTestId("onboarding-customize")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Elegir el estilo" }));
+    expect(navigate).toHaveBeenCalledWith("/templates?c=c-1");
     fireEvent.click(screen.getByTestId("onboarding-finish"));
     expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
     // Varias celebraciones: desde aquí se puede crear otra, sin pasar por Ajustes.

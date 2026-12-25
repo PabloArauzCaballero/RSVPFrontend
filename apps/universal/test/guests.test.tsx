@@ -158,6 +158,49 @@ describe("REQ-F16-02 · C20 add one guest", () => {
   });
 });
 
+describe("AN-16 · el primer invitado lleva al paso que sirve ahora", () => {
+  const first = async (status: "DRAFT" | "PUBLISHED", contact: { readonly phone?: string; readonly email?: string }) => {
+    const mock = createContractMock({ now: () => NOW });
+    const base = contractClient(mock).celebration;
+    const { client } = contractClient(mock, { ...base, status });
+    renderApp(<GuestFormScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    await screen.findByTestId("guest-name");
+    type("Nombre", "Luz Mamani");
+    if (contact.phone) type("Teléfono (WhatsApp)", contact.phone);
+    if (contact.email) type("Correo electrónico", contact.email);
+    fireEvent.click(screen.getByTestId("save-guest"));
+    await screen.findByTestId("first-guest");
+    expect(screen.queryByTestId("save-guest")).toBeNull(); // the milestone is the only thing to act on
+    return mock;
+  };
+
+  it("borrador: publicar, porque su enlace todavía no se abriría", async () => {
+    const mock = await first("DRAFT", { phone: "71234567" });
+    expect(screen.queryByTestId("first-guest-whatsapp")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Publicar mi invitación" }));
+    expect(navigate).toHaveBeenCalledWith(`/publicar?c=${mock.celebrationId}`);
+  });
+
+  it("publicada y con teléfono: su WhatsApp, sin salir de la pantalla", async () => {
+    await first("PUBLISHED", { phone: "71234567" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar por WhatsApp a Luz Mamani" }));
+    expect(await screen.findByTestId("guest-whatsapp-picker")).toBeTruthy();
+  });
+
+  it("publicada y solo con correo: su ficha, donde está el enlace; y se puede seguir agregando sin repetir la bienvenida", async () => {
+    const mock = await first("PUBLISHED", { email: "luz@example.com" });
+    fireEvent.click(screen.getByTestId("first-guest-detail"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/${mock.listGuests()[0]!.id}?c=${mock.celebrationId}`);
+    fireEvent.click(screen.getByTestId("first-guest-another"));
+    type("Nombre", "Beto Ramos");
+    type("Correo electrónico", "beto@example.com");
+    fireEvent.click(screen.getByTestId("save-guest"));
+    expect(await screen.findByText("Beto Ramos ya está en tu lista.")).toBeTruthy();
+    expect(screen.queryByTestId("first-guest")).toBeNull();
+    expect(screen.getByTestId("save-guest")).toBeTruthy();
+  });
+});
+
 describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("imports the valid rows and lists each failed row with its line number and reason", async () => {
     const { mock, client, id } = world();

@@ -25,5 +25,6 @@ export const hostCelebrationEnUS: DeepStrings<typeof hostCelebrationEsBO> = {
     label: "Celebration",
     change: "Change"
   },
+  created: { style: "Choose the style" },
   untitled: "Untitled celebration"
 };
