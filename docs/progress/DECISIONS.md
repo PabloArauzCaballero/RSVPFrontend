@@ -426,3 +426,10 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
 - **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
 - **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
+
+## Importar sin repetir a nadie (2026-12-25, carril E, V4-d)
+
+- **Una clave por lista, no por toque.** La lista que se envía decide la clave: igual al reintentar, otra si cambió. Descartado: una clave por pantalla, porque una lista corregida recibiría 409.
+- **Se conserva releer la lista antes de reenviar.** La app no puede saber si el backend conoce la clave, y uno anterior la ignora en silencio. Descartado: reenviar siempre, que en ese backend repetiría a todos.
+- **La clave se olvida solo cuando se sabe cómo terminó el intento** (respuesta recibida o personas ya a la vista). Si no, «Agregar igual» recibiría el reporte viejo sin agregar a nadie: un éxito falso (PF-2).
+- **Las claves no se guardan en el teléfono.** Para reconocer la lista habría que guardar nombres y teléfonos (PF-1).

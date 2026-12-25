@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
 import { createTranslator } from "@rsvp/i18n";
@@ -327,5 +328,214 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     fireEvent.click(screen.getByTestId("review-list"));
     expect(await screen.findByTestId("paste-unchecked")).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true"));
+  });
+
+  describe("V4-d · una clave por intento", () => {
+    const REFUSED = { "content-type": "application/problem+json" };
+    /**
+     * The first import reaches the server, which is STILL SAVING when the connection is cut: nobody is in the list yet and nothing is pending.
+     * `finish` is the server ending that work. A server that knows the key makes the retry wait for it; one from before 1.18.0 ignores it.
+     */
+    const openWhileSaving = async (server: "conClave" | "sinClave" = "conClave") => {
+      const mock = createContractMock({ now: () => NOW });
+      const calls: { key: string | null; csv: string }[] = [];
+      let finish: (() => Promise<unknown>) | null = null;
+      const fetchFn: typeof mock.fetch = async (input, init) => {
+        if (!String(input).endsWith("/guests/import")) return mock.fetch(input, init);
+        const headers = new Headers(init?.headers); const key = headers.get("idempotency-key");
+        calls.push({ key, csv: (JSON.parse(String(init?.body)) as { csv: string }).csv });
+        if (server === "sinClave") headers.delete("idempotency-key");
+        const arrive = () => mock.fetch(input, { ...init, headers });
+        if (calls.length === 1) { finish = arrive; return Promise.reject(new TypeError("Failed to fetch")); }
+        if (server === "conClave" && finish && key === calls[0]?.key) { await finish(); finish = null; }
+        return arrive();
+      };
+      const { client } = contractClient({ ...mock, fetch: fetchFn });
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      /** Opens the screen; again after `cleanup()`, it is the same app session coming back to it. */
+      const enter = () => renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client, undefined, undefined, queryClient);
+      enter();
+      return { mock, calls, enter, finish: async () => { await finish?.(); finish = null; } };
+    };
+    const paste = async (text: string) => { fireEvent.change(await screen.findByTestId("paste-input"), { target: { value: text } }); fireEvent.click(screen.getByTestId("review-list")); await screen.findByTestId("paste-counts"); };
+    const failed = () => screen.findByTestId("paste-failed");
+
+    it("si el servidor sigue guardando, el reintento repite la clave y nadie queda dos veces", async () => {
+      const { mock, calls } = await openWhileSaving();
+      await paste("Ana 71234567\nBeto 72345678");
+      await save(); await failed();
+      await save();
+      expect((await screen.findByTestId("paste-saved")).textContent).toContain("2 invitados más en tu lista");
+      expect(calls).toHaveLength(2);
+      expect(calls[0]?.key).toMatch(/^[!-~]{1,128}$/);
+      expect(calls[1]).toEqual(calls[0]);
+      expect(people(mock)).toEqual(["Ana +59171234567", "Beto +59172345678"]);
+    });
+
+    it("volver a editar sin cambiar nada conserva la clave", async () => {
+      const { mock, calls } = await openWhileSaving();
+      await paste("Ana 71234567");
+      await save(); await failed();
+      fireEvent.click(screen.getByTestId("edit-list"));
+      await paste("Ana 71234567");
+      await save(); await screen.findByTestId("paste-saved");
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toEqual(calls[0]);
+      expect(people(mock)).toEqual(["Ana +59171234567"]);
+    });
+
+    it("si la persona cambia la lista, usa otra clave", async () => {
+      const { mock, calls } = await openWhileSaving(); // the first one never gets to finish: it was lost on the way
+      await paste("Ana 71234567");
+      await save(); await failed();
+      fireEvent.click(screen.getByTestId("edit-list"));
+      await paste("Ana 71234567\nCarla 73456789");
+      await save(); await screen.findByTestId("paste-saved");
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.csv).toContain("Carla");
+      expect(calls[1]?.key).not.toBe(calls[0]?.key);
+      expect(people(mock)).toEqual(["Ana +59171234567", "Carla +59173456789"]);
+    });
+
+    it("si cambió la lista y el primer envío ya terminó, solo sale quien falta", async () => {
+      const { mock, calls, finish } = await openWhileSaving();
+      await paste("Ana 71234567");
+      await save(); await failed();
+      fireEvent.click(screen.getByTestId("edit-list"));
+      await paste("Ana 71234567\nCarla 73456789"); // read while the server is still saving: Ana is not in sight yet
+      await finish();
+      await save();
+      await screen.findByTestId("paste-saved");
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.csv).not.toContain("Ana");
+      expect(people(mock)).toEqual(["Ana +59171234567", "Carla +59173456789"]);
+    });
+
+    it("agregar de nuevo a propósito, ya con todos guardados, es otra importación y no una repetida", async () => {
+      const { mock, calls, finish } = await openWhileSaving();
+      await paste("Ana 71234567");
+      await save(); await failed();
+      await finish();
+      fireEvent.click(screen.getByTestId("edit-list"));
+      await paste("Ana 71234567");
+      fireEvent.click(await screen.findByTestId("keep-1"));
+      await save();
+      await screen.findByTestId("paste-saved");
+      expect(calls[1]?.csv).toBe(calls[0]?.csv);
+      expect(calls[1]?.key).not.toBe(calls[0]?.key);
+      expect(people(mock)).toHaveLength(2);
+    });
+
+    it("un servidor anterior, que no conoce la clave, conserva la protección: relee y no reenvía a quien ya entró", async () => {
+      const { mock, calls, finish } = await openWhileSaving("sinClave");
+      await paste("Ana 71234567\nBeto 72345678");
+      await save(); await failed();
+      await finish();
+      await save();
+      expect((await screen.findByTestId("paste-saved")).textContent).toContain("2 invitados más en tu lista");
+      expect(calls).toHaveLength(1);
+      expect(people(mock)).toHaveLength(2);
+    });
+
+    const csvWay = async (csv: string) => { fireEvent.click(await screen.findByTestId("use-csv")); fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: csv } }); };
+    const send = async () => { await waitFor(() => expect(screen.getByTestId("run-import").getAttribute("aria-disabled")).not.toBe("true")); fireEvent.click(screen.getByTestId("run-import")); };
+    const CSV = "name,phone,locale,allowedCompanions\nAna,71234567,,\nBeto,72345678,,";
+
+    it("el CSV reintentado repite la clave, también después de mirar «Pega tu lista»; cambiado, usa otra", async () => {
+      const { mock, calls } = await openWhileSaving();
+      await csvWay(CSV);
+      await send(); await waitFor(() => expect(calls).toHaveLength(1));
+      await waitFor(() => expect(screen.getByTestId("run-import").getAttribute("aria-disabled")).not.toBe("true"));
+      fireEvent.click(screen.getByTestId("use-paste"));
+      fireEvent.click(await screen.findByTestId("use-csv"));
+      mock.state.failNext.push({ status: 503, body: DOWN, headers: REFUSED });
+      await csvChanged(`${CSV}\nCarla,73456789,,`);
+      await send(); await waitFor(() => expect(calls).toHaveLength(2));
+      expect(calls[1]?.key).not.toBe(calls[0]?.key);
+      await csvChanged(CSV);
+      await send();
+      await screen.findByTestId("import-summary");
+      expect(calls[2]).toEqual(calls[0]);
+      expect(people(mock)).toEqual(["Ana +59171234567", "Beto +59172345678"]);
+    });
+    const csvChanged = async (value: string) => { fireEvent.change(await screen.findByTestId("csv-input"), { target: { value } }); };
+
+    const FAMILY = CSV;
+    const FRIENDS = "name,phone,locale,allowedCompanions\nCarla,73456789,,";
+    const again = () => fireEvent.click(screen.getByText(es("guests.import.again")));
+
+    it("mirar «Pega tu lista» mientras el CSV se importa no pierde cómo terminó ni deja enviarlo otra vez", async () => {
+      const mock = createContractMock({ now: () => NOW });
+      const calls: (string | null)[] = [];
+      let release = (): void => undefined;
+      const held = new Promise<void>((done) => { release = done; });
+      const fetchFn: typeof mock.fetch = async (input, init) => {
+        if (String(input).endsWith("/guests/import")) { calls.push(new Headers(init?.headers).get("idempotency-key")); await held; }
+        return mock.fetch(input, init);
+      };
+      renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, contractClient({ ...mock, fetch: fetchFn }).client);
+      await csvWay(CSV);
+      await send(); await waitFor(() => expect(calls).toHaveLength(1));
+      fireEvent.click(screen.getByTestId("use-paste"));
+      await screen.findByTestId("paste-input");
+      // Back before it ends: it is still running, and the button says so.
+      fireEvent.click(screen.getByTestId("use-csv"));
+      expect((await screen.findByTestId("run-import")).getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(screen.getByTestId("run-import"));
+      fireEvent.click(screen.getByTestId("use-paste"));
+      await screen.findByTestId("paste-input");
+      release();
+      await waitFor(() => expect(mock.listGuests()).toHaveLength(2));
+      fireEvent.click(screen.getByTestId("use-csv"));
+      expect((await screen.findByTestId("import-summary")).textContent).toContain("2 importados");
+      expect(screen.queryByTestId("run-import")).toBeNull();
+      expect(calls).toHaveLength(1);
+      again(); // «Importar otro» still starts from nothing, and the same file on purpose is a new import
+      expect((await screen.findByTestId("csv-input") as HTMLTextAreaElement).value).toBe("");
+      await csvChanged(CSV);
+      await send(); await screen.findByTestId("import-summary");
+      expect(new Set(calls).size).toBe(2);
+      expect(mock.listGuests()).toHaveLength(4);
+    });
+
+    it("importar otro archivo entre medio no olvida la clave del que quedó sin respuesta", async () => {
+      const { mock, calls, finish } = await openWhileSaving();
+      await csvWay(FAMILY);
+      await send(); await waitFor(() => expect(calls).toHaveLength(1));
+      await finish(); // saved, and the host was never told
+      await csvChanged(FRIENDS);
+      await send(); await screen.findByTestId("import-summary");
+      again();
+      await csvChanged(FAMILY);
+      await send(); await screen.findByTestId("import-summary");
+      expect(calls).toHaveLength(3);
+      expect(calls[2]).toEqual(calls[0]);
+      expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Ana", "Beto", "Carla"]);
+    });
+
+    it("salir de Importar y volver con el mismo CSV repite la clave", async () => {
+      const { mock, calls, finish, enter } = await openWhileSaving();
+      await csvWay(CSV);
+      await send(); await waitFor(() => expect(calls).toHaveLength(1));
+      await finish();
+      cleanup();
+      enter();
+      await csvWay(CSV);
+      await send(); await screen.findByTestId("import-summary");
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toEqual(calls[0]);
+      expect(mock.listGuests()).toHaveLength(2);
+    });
+
+    it("un CSV importado con éxito y vuelto a enviar a propósito es otra importación", async () => {
+      const mock = createContractMock({ now: () => NOW });
+      renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, contractClient(mock).client);
+      await csvWay(CSV);
+      await send(); await screen.findByTestId("import-summary");
+      fireEvent.click(screen.getByText(es("guests.import.again")));
+      await csvChanged(CSV);
+      await send(); await screen.findByTestId("import-summary");
+      expect(mock.listGuests()).toHaveLength(4);
+    });
   });
 });

@@ -17,7 +17,7 @@ PR FE #325, base `integra/anfitrion-libre`. Hallazgos de [C1](anfitrion-inventar
 - **Sin contacto no se guarda.** El contrato exige teléfono o correo: «Marta Quispe» sola queda «por corregir», con su línea editable.
 - **Repetidos fuera por defecto**, comparados con la lista guardada y entre sí, con «Agregar igual».
 - **Sin respuesta no se reenvía a ciegas (PF-4).** Tras un envío fallido, nada sale hasta volver a leer la lista y que el servicio diga que está al día (`freshness`). Quien entró se reconoce comparando cuántas veces estaba antes y ahora; «Agregar igual» no vale para esa persona. Si la lectura falla, la pantalla lo dice y conserva todo.
-- **Límite de esa protección:** si el servidor sigue guardando cuando la app ya releyó la lista, un repetido es posible. Solo lo cierra una `Idempotency-Key` en la importación, que el contrato no tiene (catálogo V4-d). El CSV tampoco la tiene.
+- **Límite de esa protección:** si el servidor sigue guardando cuando la app ya releyó la lista, un repetido era posible, y el CSV reenviaba sin comprobar. Lo cierra el carril E con una `Idempotency-Key` (V4-d, [evidencia](importar-sin-repetir-2026-12-25.md)).
 - Una sola regla para el número (`guest-phone.ts`), pegado o en CSV.
 - Un número sin código de país debe parecer boliviano (empieza con 2, 3, 4, 6 o 7). Una fecha o un carnet se pregunta, no se guarda.
 - Las miniaturas se dibujan con los colores del estilo y no cargan una página por tarjeta.

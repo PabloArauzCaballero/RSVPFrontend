@@ -5,6 +5,9 @@
 //   BACKEND_DIR=<RSVPBackend clone, built> PG_ADMIN_URL=postgresql://<admin>@127.0.0.1:<port>/postgres WORLD=<file to write, 0600> \
 //   [PORT=18300] [ALLOW_ORIGIN=http://localhost:8430] node scripts/live/pegar-lista-backend-local.mjs
 //
+// V4-d: `POST /__cut` makes the proxy cut the browser's connection 100 ms into the NEXT import WITHOUT cancelling it, so Guest keeps saving;
+// `GET /__imports` says how many are still being saved and how many arrived. IGNORE_KEY=1 drops the Idempotency-Key on the way: a backend from before 1.18.0.
+//
 // Prints "READY <api origin>" and writes to WORLD the host's token (signed with a key generated for this run) and one celebration per run of the
 // browser script. Stops on SIGINT/SIGTERM and drops the databases it created. Never the shared server.
 import { createServer, request } from "node:http";
@@ -50,15 +53,31 @@ await runMigration({ GUEST_RSVP_DATABASE_URL: guestUrl });
 const guest = await startGuestService({ GUEST_RSVP_DATABASE_URL: guestUrl, GUEST_RSVP_PORT: "0", IDENTITY_JWKS_URL: `http://127.0.0.1:${jwksPort}`, CELEBRATION_API_URL: `http://127.0.0.1:${celebrationPort}` }, { write: () => undefined });
 const guestPort = guest.server.address().port;
 
-const corsFor = (req) => ({ "access-control-allow-origin": req.headers.origin === allowedOrigin ? allowedOrigin : "null", "access-control-allow-credentials": "true", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "etag,retry-after,x-correlation-id", vary: "origin" });
+// Chromium sends a POST again BY ITSELF when a reused connection drops before any answer, and the app never knows. Closing each connection
+// makes the app see the cut; REUSE_CONNECTIONS=1 leaves the browser do it.
+const reuse = process.env.REUSE_CONNECTIONS === "1";
+const corsFor = (req) => ({ ...(reuse ? {} : { connection: "close" }), "access-control-allow-origin": req.headers.origin === allowedOrigin ? allowedOrigin : "null", "access-control-allow-credentials": "true", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "etag,retry-after,x-correlation-id", vary: "origin" });
+let cutNext = false; let saving = 0; let arrived = 0;
 const gateway = createServer((req, res) => {
   const cors = corsFor(req); const path = req.url ?? "/";
   if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
+  if (path === "/__cut") { cutNext = true; res.writeHead(204, cors); res.end(); return; }
+  if (path === "/__imports") { res.writeHead(200, { ...cors, "content-type": "application/json" }); res.end(JSON.stringify({ saving, arrived })); return; }
+  const importing = req.method === "POST" && path.endsWith("/guests/import");
+  const cut = importing && cutNext; if (cut) cutNext = false;
   const to = path.startsWith("/guests/") ? [guestPort, path.slice("/guests".length)] : path.startsWith("/celebrations") ? [celebrationPort, path] : null;
   if (!to) { res.writeHead(503, { ...cors, "content-type": "application/problem+json" }); res.end(JSON.stringify({ type: "about:blank", title: "Not in this local stack", status: 503 })); return; }
-  const upstream = request({ hostname: "127.0.0.1", port: to[0], path: to[1], method: req.method, headers: { ...req.headers, host: `127.0.0.1:${to[0]}` } }, (answer) => { res.writeHead(answer.statusCode ?? 502, { ...answer.headers, ...cors }); answer.pipe(res); });
-  upstream.on("error", () => { res.writeHead(502, cors); res.end(); });
+  const headers = { ...req.headers, host: `127.0.0.1:${to[0]}` };
+  if (process.env.IGNORE_KEY === "1") delete headers["idempotency-key"];
+  if (importing) { saving += 1; arrived += 1; }
+  const upstream = request({ hostname: "127.0.0.1", port: to[0], path: to[1], method: req.method, headers }, (answer) => {
+    if (importing) answer.once("end", () => { saving -= 1; });
+    if (cut) { answer.resume(); return; }
+    res.writeHead(answer.statusCode ?? 502, { ...answer.headers, ...cors }); answer.pipe(res);
+  });
+  upstream.on("error", () => { if (importing) saving -= 1; if (cut) return; res.writeHead(502, cors); res.end(); });
   req.pipe(upstream);
+  if (cut) setTimeout(() => req.socket.destroy(), 100);
 });
 await listen(gateway, port);
 const api = `http://localhost:${port}`;
