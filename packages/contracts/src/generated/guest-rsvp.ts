@@ -1491,6 +1491,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description WhatsApp invitations cannot answer. `code: WHATSAPP_INVITATIONS_DISABLED` (1.17.1): this server is not configured for them (no personal-link key `GUEST_INVITATION_LINK_KEY` or no `PUBLIC_WEB_ORIGIN`); retrying does not change it, and the app says so instead of blaming the connection. Any other code (`DependencyUnavailable`): a passing failure of a dependency, worth retrying later. */
+        WhatsappDependency: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
     };
     parameters: {
         CelebrationId: string;
@@ -2399,7 +2408,7 @@ export interface operations {
                 };
             };
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     previewWhatsappInvitation: {
@@ -2432,7 +2441,7 @@ export interface operations {
             415: components["responses"]["UnsupportedType"];
             422: components["responses"]["Validation"];
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     markWhatsappInvitationOpened: {
@@ -2458,7 +2467,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     getGuestRetention: {

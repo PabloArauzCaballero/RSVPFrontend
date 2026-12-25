@@ -17,9 +17,10 @@ const TORTA = "11111111-2222-4333-8444-555555555555";
 const MESA = "22222222-3333-4444-8555-666666666666";
 const VELAS = "33333333-4444-4555-8666-777777777777";
 const gift = (id: string, title: string, over: Record<string, unknown> = {}) => ({ id, listId: "l", celebrationId: "c-1", title, price: { amountMinor: 10000, currency: "BOB" }, source: "CATALOGED", status: "AVAILABLE", version: 0, createdAt: "2026-11-01T00:00:00Z", productListingId: LISTING, ...over });
+/** In the order of the server: a list nobody ordered has the partner gifts first. */
 const ITEMS = [
-  gift(MESA, "Mesa", { source: "EXTERNAL", productListingId: null, externalUrl: "https://tienda.example/mesa", price: { amountMinor: 50000, currency: "BOB" } }),
   gift(TORTA, "Torta"),
+  gift(MESA, "Mesa", { source: "EXTERNAL", productListingId: null, externalUrl: "https://tienda.example/mesa", price: { amountMinor: 50000, currency: "BOB" } }),
   gift(VELAS, "Velas", { source: "EXTERNAL", productListingId: null, status: "COMMITTED", price: { amountMinor: 3000, currency: "BOB" } }),
   gift("44444444-5555-4666-8777-888888888888", "Propuesta", { source: "EXTERNAL", productListingId: null, status: "PROPOSED" })
 ];

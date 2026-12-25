@@ -1,16 +1,12 @@
 import { ApiError, type ApiClient } from "@rsvp/api-client";
-import type { AddGiftInput, GiftItem, GiftItemList, GiftReservation, ReservationList, ReservationStatus, ReserveGiftInput, PartnerSuggestion, GiftSettings, UpdateGiftSettingsInput } from "./types.js";
+import type { AddGiftInput, GiftItem, GiftItemList, GiftReservation, ReservationList, ReservationStatus, ReserveGiftInput, GiftSettings, UpdateGiftSettingsInput } from "./types.js";
+
+import type { GiftItemPatch, GiftOrder, GiftOrderInput } from "./free-gifts.js";
 
 /** Gateway: Gift List is served under `/gifts` (Kong strips the prefix). */
 const BASE = "/gifts/celebrations";
 const bearer = (token: string | undefined): HeadersInit => (token ? { authorization: `Bearer ${token}` } : {});
 
-/** Reads the `suggestions` of a 409 PARTNER_CATALOG_FIRST (the client's ApiError keeps the problem in `problem`/`details` depending on version). */
-export function suggestionsOf(error: unknown): readonly PartnerSuggestion[] {
-  const source = error as { problem?: { suggestions?: unknown }; details?: { suggestions?: unknown }; suggestions?: unknown } | null;
-  const raw = source?.problem?.suggestions ?? source?.details?.suggestions ?? source?.suggestions;
-  return Array.isArray(raw) ? (raw as PartnerSuggestion[]) : [];
-}
 export const problemCode = (error: unknown): string | undefined => (error instanceof ApiError ? error.problem?.code : undefined);
 export const isGiftListMissing = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && problemCode(error) === "GIFT_LIST_NOT_FOUND";
@@ -46,7 +42,7 @@ export function giftApi(client: ApiClient) {
     list: (celebrationId: string, credential?: string | null, signal?: AbortSignal) =>
       allPages((cursor) => client.request<GiftItemList>(`${BASE}/${celebrationId}/items${pageQuery(cursor)}`, { signal, ...withCredential(credential) })),
     createList: (celebrationId: string) => client.request<unknown>(`${BASE}/${celebrationId}/gift-list`, { method: "POST" }),
-    add: (celebrationId: string, body: AddGiftInput) => client.request<GiftItem, AddGiftInput>(`${BASE}/${celebrationId}/items`, { method: "POST", body }),
+    add: (celebrationId: string, body: AddGiftInput, idempotencyKey: string) => client.request<GiftItem, AddGiftInput>(`${BASE}/${celebrationId}/items`, { method: "POST", body, headers: { "idempotency-key": idempotencyKey } }),
     reserve: (celebrationId: string, giftItemId: string, body: ReserveGiftInput, credential: string | null | undefined, idempotencyKey: string) =>
       client.request<GiftReservation, ReserveGiftInput>(`${BASE}/${celebrationId}/items/${giftItemId}/reservations`, { method: "POST", body, ...withCredential(credential), headers: { ...bearer(credential ?? undefined), "idempotency-key": idempotencyKey } }),
     reservations: (celebrationId: string, status?: ReservationStatus) =>
@@ -62,16 +58,20 @@ export function giftApi(client: ApiClient) {
     updateSettings: (celebrationId: string, body: UpdateGiftSettingsInput) => client.request<GiftSettings, UpdateGiftSettingsInput>(`${BASE}/${celebrationId}/gift-settings`, { method: "PUT", body }),
     approveExternal: (celebrationId: string, giftItemId: string) => client.request<GiftItem>(`${BASE}/${celebrationId}/items/${giftItemId}/approve`, { method: "POST" }),
     rejectExternal: (celebrationId: string, giftItemId: string) => client.request<GiftItem>(`${BASE}/${celebrationId}/items/${giftItemId}/reject`, { method: "POST" }),
-    /** Gift List 1.20.0 · removeGiftItem: the host takes an UNAVAILABLE gift off the list. 204 (also when it already was not there). */
-    remove: (celebrationId: string, giftItemId: string) => client.request<void>(`${BASE}/${celebrationId}/items/${giftItemId}`, { method: "DELETE" })
+    /** Gift List 1.23.0 · removeGiftItem: any gift. 204 (also when it already was not there); 409 GIFT_HAS_RESERVATIONS until the host confirms. */
+    remove: (celebrationId: string, giftItemId: string, cancelReservations: boolean) => client.request<void>(`${BASE}/${celebrationId}/items/${giftItemId}${cancelReservations ? "?cancelReservations=true" : ""}`, { method: "DELETE" }),
+    /** Gift List 1.23.0 · updateGiftItem: only the fields that change, with the `version` that was read. 409 GIFT_VERSION_CONFLICT when somebody saved first. */
+    update: (celebrationId: string, giftItemId: string, body: GiftItemPatch) => client.request<GiftItem, GiftItemPatch>(`${BASE}/${celebrationId}/items/${giftItemId}`, { method: "PATCH", body }),
+    /** Gift List 1.23.0 · orderGiftList: the whole list in its new order. 409 GIFT_ORDER_CONFLICT when somebody ordered it first. */
+    putOrder: (celebrationId: string, body: GiftOrderInput) => client.request<GiftOrder, GiftOrderInput>(`${BASE}/${celebrationId}/gift-list/order`, { method: "PUT", body })
   } as const;
 }
 
 /** Retry only after Gift confirmed that the first POST wrote no item because the list was missing. */
-export async function addGiftWithList(client: ApiClient, celebrationId: string, body: AddGiftInput): Promise<GiftItem> {
+export async function addGiftWithList(client: ApiClient, celebrationId: string, body: AddGiftInput, idempotencyKey: string): Promise<GiftItem> {
   const api = giftApi(client);
   try {
-    return await api.add(celebrationId, body);
+    return await api.add(celebrationId, body, idempotencyKey);
   } catch (error) {
     if (!isGiftListMissing(error)) throw error;
   }
@@ -83,5 +83,5 @@ export async function addGiftWithList(client: ApiClient, celebrationId: string, 
     if (!(error instanceof ApiError && error.status === 409 && problemCode(error) === "GIFT_LIST_EXISTS")) throw error;
   }
 
-  return api.add(celebrationId, body);
+  return api.add(celebrationId, body, idempotencyKey);
 }

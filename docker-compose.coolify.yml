@@ -17,8 +17,6 @@ services:
         EXPO_PUBLIC_RSVP_ORIGIN: ${EXPO_PUBLIC_RSVP_ORIGIN}
         # Opcional (OSM): plantilla https con {z}/{x}/{y}; vacia = tile.openstreetmap.org.
         EXPO_PUBLIC_MAP_TILE_URL: ${EXPO_PUBLIC_MAP_TILE_URL:-}
-        # Regalos R4 (PF-5): "true" o "1" enciende cantidad y «entre varios» en el asistente; vacia los deja apagados hasta desplegar R5.
-        EXPO_PUBLIC_GIFT_QUANTITY: ${EXPO_PUBLIC_GIFT_QUANTITY:-}
         EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: ${EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-}
         # Solo lo lee la entrada del anfitrion «Ver proveedores como mis invitados» (src/host/guest-providers-entry.tsx). El invitado ya no tiene
         # marketplace (P3) y seo-web ya no lee GUEST_MARKETPLACE. Se quita cuando «Proveedores para tu evento» (P2) reemplace esa entrada.

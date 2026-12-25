@@ -9,7 +9,8 @@ import { onlineManager } from "@tanstack/react-query";
 
 const CELEBRATION = "4f0f2d3d-0000-4000-8000-000000000001";
 const item = (over: Partial<GiftItem> & { id: string }): GiftItem => ({ listId: "l", celebrationId: CELEBRATION, title: over.id, price: { amountMinor: 10000, currency: "BOB" }, source: "CATALOGED", status: "AVAILABLE", availability: "AVAILABLE", version: 0, createdAt: "2026-11-01T00:00:00Z", productListingId: `7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b${over.id.length}0`, ...over });
-const ITEMS = [item({ id: "ext-1", source: "EXTERNAL", productListingId: null, externalUrl: "https://tienda.example/x", title: "Cafetera" }), item({ id: "cat-1", title: "Torta" }), item({ id: "cat-2", title: "Mesa", price: { amountMinor: 900000, currency: "BOB" } }), item({ id: "prop", status: "PROPOSED", source: "EXTERNAL", title: "Propuesta" })];
+/** A list its hosts never ordered: the server sends the partner gifts first (Gift List 1.23.0). */
+const ITEMS = [item({ id: "cat-1", title: "Torta" }), item({ id: "cat-2", title: "Mesa", price: { amountMinor: 900000, currency: "BOB" } }), item({ id: "ext-1", source: "EXTERNAL", productListingId: null, externalUrl: "https://tienda.example/x", title: "Cafetera" }), item({ id: "prop", status: "PROPOSED", source: "EXTERNAL", title: "Propuesta" })];
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
 
 let posts: { url: string; key: string | null }[] = [];
@@ -255,8 +256,8 @@ describe('Guest gift photos', () => {
   });
 });
 
-describe("REQ-F22-02 · partner gifts come before external ones, in the rendered order", () => {
-  it("arrange() puts CATALOGED first whatever the arrival order and hides what a guest must not see", () => {
+describe("REQ-F22-02 · the order of the server is the rendered order: partner gifts first until the hosts order their list (D-11)", () => {
+  it("arrange() keeps the order, splits it by origin and hides what a guest must not see", () => {
     const { partner, other } = arrange(ITEMS, { source: "all", onlyAvailable: false });
     expect(partner.map((entry) => entry.id)).toEqual(["cat-1", "cat-2"]);
     expect(other.map((entry) => entry.id)).toEqual(["ext-1"]);
@@ -267,6 +268,14 @@ describe("REQ-F22-02 · partner gifts come before external ones, in the rendered
     await screen.findByText("Torta");
     const order = [...document.querySelectorAll("[data-gift-id]")].map((card) => card.getAttribute("data-source"));
     expect(order).toEqual(["CATALOGED", "CATALOGED", "EXTERNAL"]);
+  });
+  it("a list its hosts mixed is one list in their order, without the two headings", async () => {
+    const mixed = [item({ id: "a", title: "Torta" }), item({ id: "b", source: "EXTERNAL", productListingId: null, title: "Cafetera" }), item({ id: "c", title: "Mesa" })];
+    stubFetch(() => json(201, {}), () => json(200, { items: mixed, partnerPriorityEnabled: true, orderVersion: 3 }));
+    renderList();
+    await screen.findByText("Torta");
+    expect([...document.querySelectorAll("[data-gift-id]")].map((card) => card.getAttribute("data-gift-id"))).toEqual(["a", "b", "c"]);
+    expect(screen.queryByRole("heading", { level: 2, name: "De nuestros aliados" })).toBeNull();
   });
 });
 
@@ -355,6 +364,20 @@ describe("REQ-F22-06 · 409 GIFT_NOT_AVAILABLE leaves the guest with something t
   });
 });
 
+describe("D-11 · the host removes the gift while the guest is reserving it", () => {
+  it("the row is gone from the refreshed list, and the answer stays: it is not there any more, with other gifts to choose", async () => {
+    let gone = false;
+    stubFetch(() => { gone = true; return json(409, { type: "x", title: "taken", status: 409, code: "GIFT_NOT_AVAILABLE" }); }, () => json(200, { items: ITEMS.filter((entry) => !gone || entry.id !== "cat-1"), partnerPriorityEnabled: true }));
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: /Reservar Torta/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+    expect(await screen.findByRole("heading", { name: "Ese regalo ya no está en la lista" })).toBeTruthy();
+    expect(screen.getByText("«Torta» salió de la lista mientras lo mirabas. No quedó reservado.")).toBeTruthy();
+    expect(within(screen.getByTestId("alternatives")).getAllByRole("button").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Inténtalo de nuevo/)).toBeNull();
+  });
+});
+
 describe("states · 401, 403 and failure", () => {
   it.each([[401, "Tu enlace ya no funciona"], [403, "Con este enlace no se pueden reservar regalos"], [500, "No pudimos cargar los regalos"]] as const)("list answering %i shows a clear message", async (status, heading) => {
     stubFetch(() => json(201, {}), () => json(status, { type: "x", title: "t", status }));
@@ -425,6 +448,21 @@ describe("REQ-F23-06 · reservedByName only when the backend sends it", () => {
     await screen.findByText("Torta");
     expect(screen.getAllByTestId("reserved-by").map((node) => node.textContent)).toEqual(["Reservado por Marta"]);
     expect(screen.getAllByText("Reservado").length).toBe(2);
+  });
+});
+
+describe("D-11 · the host took a reserved gift off the list", () => {
+  it("the page names it to every guest, without taking the focus, and offers another", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/listings/")) return json(404, {});
+      if (url.endsWith("/my-reservations")) return json(200, { items: [{ id: "r-1", itemId: "gone", celebrationId: CELEBRATION, status: "CANCELLED", requestedAt: "2026-12-01T00:00:00Z", cancelledAt: "2026-12-02T00:00:00Z", cancelledFromStatus: "COMMITTED", cancellationReason: "HOST_CANCELLED", removedGiftTitle: "Hamaca" }] });
+      return json(200, { items: ITEMS, partnerPriorityEnabled: true });
+    }));
+    renderList();
+    const note = await screen.findByTestId("gift-removed-by-host");
+    expect(note.textContent).toBe("Quien organiza quitó «Hamaca» de la lista y tu reserva quedó cancelada. Si quieres, elige otro regalo.");
+    expect(document.activeElement).not.toBe(note);
   });
 });
 
@@ -528,5 +566,49 @@ describe("R6a · ctx del miembro en los enlaces /r/ de la lista", () => {
     renderList();
     await screen.findAllByRole("link", { name: "Abrir WhatsApp" });
     for (const href of partnerHrefs()) expect(href).not.toContain("ctx");
+  });
+});
+
+describe("D-11 · free gifts on the public list", () => {
+  it("a gift with only a name shows neither «Bs 0», nor a store button, nor a photo, and can be reserved; several products of one idea are all there", async () => {
+    const free = [item({ id: "p1", title: "Olla grande", giftIdeaCode: "COOKWARE" }), item({ id: "p2", title: "Olla chica", giftIdeaCode: "COOKWARE" }), item({ id: "own", source: "EXTERNAL", productListingId: null, title: "Una cena en casa", price: { amountMinor: 0, currency: "BOB" }, priceKnown: false })];
+    stubFetch(() => json(201, {}), () => json(200, { items: free, partnerPriorityEnabled: true, orderVersion: 0 }));
+    renderList();
+    const card = (await screen.findByText("Una cena en casa")).closest("[data-gift-id]") as HTMLElement;
+    expect(screen.getByText("Olla grande")).toBeTruthy();
+    expect(screen.getByText("Olla chica")).toBeTruthy();
+    expect(screen.queryByTestId("gift-price-own")).toBeNull();
+    expect(card.textContent).not.toMatch(/Bs/);
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.querySelector("a[target]")).toBeNull();
+    expect(screen.getByTestId("reserve-own")).toBeTruthy();
+  });
+  it("the hosts' own photo is the public file of the celebration", async () => {
+    stubFetch(() => json(201, {}), () => json(200, { items: [item({ id: "own", source: "EXTERNAL", productListingId: null, title: "Cuadro", photoAssetId: "0c0c0c0c-0000-4000-8000-000000000001" })], partnerPriorityEnabled: true }));
+    renderList();
+    const card = (await screen.findByText("Cuadro")).closest("[data-gift-id]") as HTMLElement;
+    expect(card.querySelector("img")?.getAttribute("src")).toMatch(/\/media\/public\/assets\/0c0c0c0c-0000-4000-8000-000000000001\/medium$/);
+  });
+  it("200 gifts: only the rows near the screen are mounted, and the others wait in a box that a reader skips", async () => {
+    // jsdom has no layout: each row is 200 px tall, one under the other.
+    let scrolled = 0;
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = [...document.querySelectorAll(".gift-slot")].indexOf(this) * 200 - scrolled;
+      return { top, bottom: top + 200, height: 200 } as DOMRect;
+    });
+    vi.stubGlobal("innerHeight", 800);
+    const many = Array.from({ length: 200 }, (_unused, n) => item({ id: `g-${n}`, title: `Regalo ${n}` }));
+    stubFetch(() => json(201, {}), () => json(200, { items: many, partnerPriorityEnabled: true }));
+    renderList();
+    await screen.findByText("Regalo 0");
+    const drawn = () => [...document.querySelectorAll("[data-gift-id]")].map((card) => Number(card.getAttribute("data-gift-id")?.slice(2)));
+    // 800 px of screen and 1 200 more on each side: the first ten rows and one touching the edge.
+    expect(drawn()).toEqual(Array.from({ length: 11 }, (_unused, n) => n));
+    expect(document.querySelectorAll('.gift-slot[aria-hidden="true"]')).toHaveLength(189);
+    scrolled = 20_000;
+    fireEvent.scroll(document);
+    await waitFor(() => expect(drawn()[0]).toBe(93));
+    expect(drawn().at(-1)).toBe(110);
+    rect.mockRestore();
   });
 });
