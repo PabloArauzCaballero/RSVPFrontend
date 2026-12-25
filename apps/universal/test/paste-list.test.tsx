@@ -176,6 +176,8 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
   });
 
   const DOWN = { type: "x", title: "down", status: 504 };
+  /** Nobody knows whether they are in, so it is not said that they are still to be saved. */
+  const IN_DOUBT = `${es("host.creating.server")} ${es("host.creating.check.pasted")}`;
   /** The real accident: the server saves and the answer never arrives. `reads` decides what happens to each later reading of the list. */
   const openWithLostAnswer = async (text: string, setup?: (mock: ContractMock) => void) => {
     const mock = createContractMock({ now: () => NOW });
@@ -202,7 +204,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
   it("PF-4 · sin respuesta y sin poder leer la lista: no reenvía, lo dice, y al volver la red nadie está dos veces", async () => {
     const { mock, line } = await openWithLostAnswer("Ana 71234567\nBeto 72345678");
     await save();
-    expect(await screen.findByText(es("guests.errors.unavailable"))).toBeTruthy();
+    expect(await screen.findByText(IN_DOUBT)).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(2); // they are in, but the host was not told
     line.readsFail = true;
     await save();
@@ -221,7 +223,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
   it("PF-4 · una lista que todavía no refleja lo último tampoco sirve para reenviar", async () => {
     const { mock } = await openWithLostAnswer("Ana 71234567");
     await save();
-    await screen.findByText(es("guests.errors.unavailable"));
+    await screen.findByText(IN_DOUBT);
     mock.state.pendingEvents = 1;
     await save();
     expect(await screen.findByTestId("paste-unverified")).toBeTruthy();
@@ -235,7 +237,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
   it("PF-4 · tampoco reenvía a ciegas después de volver a editar la lista o de mirar el CSV", async () => {
     const { mock, line } = await openWithLostAnswer("Ana 71234567");
     await save();
-    await screen.findByText(es("guests.errors.unavailable"));
+    await screen.findByText(IN_DOUBT);
     line.readsFail = true;
     fireEvent.click(screen.getByTestId("edit-list"));
     fireEvent.click(await screen.findByTestId("use-csv"));
@@ -257,7 +259,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     const { mock } = await openWithLostAnswer("Ana 71234567\nLuis 71234567");
     fireEvent.click(screen.getByTestId("keep-2"));
     await save();
-    await screen.findByText(es("guests.errors.unavailable"));
+    await screen.findByText(IN_DOUBT);
     await save();
     expect((await screen.findByTestId("paste-saved")).textContent).toContain("2 invitados más en tu lista");
     expect(people(mock)).toEqual(["Ana +59171234567", "Luis +59171234567"]);
@@ -274,7 +276,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     await save();
     // The answer of this second one is the lost one: he is in, and the third press only finds that out.
     await waitFor(() => expect(people(mock)).toHaveLength(2));
-    await screen.findByText(es("guests.errors.unavailable"));
+    await screen.findByText(IN_DOUBT);
     await save();
     expect((await screen.findByTestId("paste-saved")).textContent).toContain("1 invitado más en tu lista");
     expect(people(mock)).toEqual(["Ana +59171234567", "Luis +59171234567"]);

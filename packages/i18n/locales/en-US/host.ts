@@ -17,6 +17,12 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     chooseCelebration: "Choose a celebration",
     archivedTitle: "This celebration is archived", archivedBody: "It is read-only. To keep editing, create a new celebration."
   },
+  creating: {
+    offline: "There is no connection to the server and we do not know if it was saved. What you typed is still here.",
+    server: "The server did not answer and we do not know if it was saved. What you typed is still here.",
+    back: "You are connected again. It may already be saved.",
+    check: { guests: "Check your guest list before repeating.", groups: "Check your groups before repeating.", gifts: "Check your gift list before repeating.", celebrations: "Check your celebrations before repeating.", pasted: "When you save again we check who already made it, so nobody is repeated." }
+  },
   errors: {
     slugTaken: "Another celebration already uses that link. Try a different one.",
     slugImmutable: "The link can no longer be changed because the invitation was published or archived.",

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ApiError } from "@rsvp/api-client";
 import { useBackOnline } from "../offline/offline-context";
 import { useT } from "../platform/providers";
+import { CreationInDoubt, creationInDoubt, type CreatedIn } from "./creation-notice";
 import { ErrorNotice, Notice } from "./ui";
 
 /**
@@ -47,11 +48,13 @@ export function scheduleStartError(error: unknown): { readonly index: number | n
   return { index: match ? Number(match[1]) : null };
 }
 
-export function CelebrationErrorNotice({ error, onReload, typed = true }: { /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function CelebrationErrorNotice({ error, onReload, typed = true, createdIn }: { /** The form creates something: after a lost answer it may exist already. */ readonly createdIn?: CreatedIn; /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const back = useBackOnline(error);
   const kind = errorKind(error);
   if (!error) return null;
+  const doubt = createdIn ? creationInDoubt(error) : null;
+  if (createdIn && doubt) return <CreationInDoubt error={error} state={doubt} createdIn={createdIn} />;
   if (back) return <Notice>{t(typed ? "host.errors.backTyped" : "host.errors.backUnconfirmed")}</Notice>;
   const dateError = eventDateErrorKey(error);
   if (dateError) return <Notice kind="error">{t(dateError)}</Notice>;

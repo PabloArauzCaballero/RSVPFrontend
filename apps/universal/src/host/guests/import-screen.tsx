@@ -125,7 +125,7 @@ function CsvBody({ celebrationId, csv, onCsvText: setCsv, onNavigate, onPaste }:
         </>
       )}
       {run.data ? null : (
-        <ScreenActions label={t("common.actions")} status={run.error ? <FailureNotice error={run.error} /> : null}>
+        <ScreenActions label={t("common.actions")} status={run.error ? <FailureNotice createdIn="guests" error={run.error} /> : null}>
           <ActionButton label={run.isPending ? t("guests.import.running") : t("guests.import.run")} busy={run.isPending} onPress={submit} testID="run-import" />
         </ScreenActions>
       )}

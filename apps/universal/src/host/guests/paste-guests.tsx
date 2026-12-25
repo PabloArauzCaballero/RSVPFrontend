@@ -192,7 +192,7 @@ function PasteReview({ review, kept, busy, error, unverified, onKeep, onFix, onE
   // That button is the way to try again; only when it has nobody to save does the notice bring its own.
   const failure = unverified
     ? <Notice kind="error" testID="paste-unverified"><Text style={styles.body}>{t("guests.paste.unverified")}</Text>{count === 0 ? <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} busy={busy} onPress={onSave} testID="paste-verify" /> : null}</Notice>
-    : error ? <View testID="paste-failed"><FailureNotice error={error} {...(count === 0 ? { onRetry: onSave } : {})} /></View> : null;
+    : error ? <View testID="paste-failed"><FailureNotice createdIn="pasted" error={error} {...(count === 0 ? { onRetry: onSave } : {})} /></View> : null;
   useScreenHeader({ status: failure, actions: <ActionButton icon="check" label={busy ? t("guests.paste.saving") : count ? t("guests.paste.save", { count }) : t("guests.paste.saveNone")} busy={busy} disabled={count === 0} onPress={onSave} testID="save-list" /> });
   return (
     <View style={{ gap: spacing[4], maxWidth: 720 }} testID="paste-review">
