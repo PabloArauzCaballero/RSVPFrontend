@@ -67,7 +67,7 @@ describe("AN-2 · the whole guest list", () => {
   it("finds by phone number, with or without the country code, however it is typed; a short number is only a name", () => {
     const arranged = arrangeGuests([guest("1", "Marta Quispe", { phone: "+59170012345" }), guest("2", "Mesa 700"), guest("3", "Sin número")]);
     const ids = (search: string) => findGuests(arranged, { search }).map((item) => item.guestId);
-    for (const typed of ["+59170012345", "70012345", "700 12 345", "(700) 12-345", "0012"]) expect([typed, ids(typed)]).toEqual([typed, ["1"]]);
+    for (const typed of ["+59170012345", "70012345", "700 12 345", "(700) 12-345", "0123", "0059170012345", "\u202A+591 70012345\u202C", "700\u201112345", "700\u201312345", "+591\u00A070012345"]) expect([typed, ids(typed)]).toEqual([typed, ["1"]]);
     expect(ids("700")).toEqual(["2"]);
     expect(ids("70099999")).toEqual([]);
     expect(ids("marta 70012345")).toEqual([]);

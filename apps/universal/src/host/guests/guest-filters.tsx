@@ -48,7 +48,7 @@ export function StatusTotals({ counts, value, onChange }: { readonly counts: Rea
 }
 
 /** The search and, when the host has groups, the group filter beside it: one row, so the list starts higher. */
-export function GuestSearch({ groups, search, onSearch, onTyping, group, onGroup }: { readonly groups: readonly GuestGroupSummary[]; readonly search: string; readonly onSearch: (value: string) => void; /** The keyboard of the search opened or closed. */ readonly onTyping: (typing: boolean) => void; readonly group: string; readonly onGroup: (value: string) => void }): ReactNode {
+export function GuestSearch({ groups, search, onSearch, onFocusChange, group, onGroup }: { readonly groups: readonly GuestGroupSummary[]; readonly search: string; readonly onSearch: (value: string) => void; readonly onFocusChange: (focused: boolean) => void; readonly group: string; readonly onGroup: (value: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -56,7 +56,7 @@ export function GuestSearch({ groups, search, onSearch, onTyping, group, onGroup
   return (
     <View accessibilityRole="search" testID="guest-filters" style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <TextInput accessibilityLabel={t("guests.list.search")} placeholder={t(narrow ? "guests.list.searchShort" : "guests.list.search")} placeholderTextColor={palette.textMuted} value={search} onChangeText={onSearch} onFocus={() => onTyping(true)} onBlur={() => onTyping(false)} autoCapitalize="none" autoCorrect={false} returnKeyType="search" maxLength={SEARCH_MAX} style={styles.input} testID="guest-search" />
+        <TextInput accessibilityLabel={t("guests.list.search")} placeholder={t(narrow ? "guests.list.searchShort" : "guests.list.search")} placeholderTextColor={palette.textMuted} value={search} onChangeText={onSearch} onFocus={() => onFocusChange(true)} onBlur={() => onFocusChange(false)} autoCapitalize="none" autoCorrect={false} returnKeyType="search" maxLength={SEARCH_MAX} style={styles.input} testID="guest-search" />
       </View>
       {groups.length === 0 && group === "" ? null : (
         <View style={{ maxWidth: narrow ? "34%" : 240, flexShrink: 0, minWidth: 0 }}>
