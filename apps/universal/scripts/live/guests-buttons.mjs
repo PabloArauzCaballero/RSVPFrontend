@@ -454,11 +454,11 @@ async function notifications() {
     await tid(page, `read-${unread.id}`).waitFor(); assert.ok(!(await inbox()).find((n) => n.id === unread.id).readAt);
   });
   await seedUnread(2);
-  await matrix.check(S, "mark-all", "VALIDO doble clic: marca todo una vez; despues deshabilitado", async () => {
+  await matrix.check(S, "mark-all", "VALIDO doble clic: marca todo una vez; despues desaparece", async () => {
     await open(); const before = (await inbox()).filter((n) => !n.readAt).length; const posts = track(page, isCall("POST", READ));
     if (before === 0) throw new Error("nothing unread to mark"); await tid(page, "mark-all").dblclick(); await page.waitForFunction(() => /^0 sin leer/.test(document.querySelector('[data-testid="unread-count"]')?.textContent ?? ""), null, { timeout: 15000 });
     for (let waited = 0; (await inbox()).some((n) => !n.readAt) && waited < 40; waited += 1) await sleep(500); // the cache flips at once; the server answers one by one
-    posts.stop(); assert.equal(posts.count(), before, `POSTs ${posts.count()} vs unread ${before}`); await sleep(800); assert.equal((await inbox()).filter((n) => !n.readAt).length, 0); assert.equal(await tid(page, "mark-all").isDisabled(), true); return `${before} avisos, ${posts.count()} POST, GET: 0 sin leer`;
+    posts.stop(); assert.equal(posts.count(), before, `POSTs ${posts.count()} vs unread ${before}`); await sleep(800); assert.equal((await inbox()).filter((n) => !n.readAt).length, 0); assert.equal(await tid(page, "mark-all").count(), 0); return `${before} avisos, ${posts.count()} POST, GET: 0 sin leer`;
   });
   await matrix.check(S, "mark-all", "ERROR 429 / 503: revierte y avisa", async () => {
     await host("POST", `${G}/guests`, { name: `Aviso ${stamp}`, email: `aviso.${stamp}@example.com`, allowedCompanions: 0 }); await sleep(500);

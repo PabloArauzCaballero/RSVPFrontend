@@ -590,10 +590,54 @@ describe("REQ-F17-02/05 · C24 report and safe CSV export", () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "A" }); });
     renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
     await screen.findByRole("button", { name: guestRowName("A") });
+    fireEvent.click(await screen.findByTestId("report-more")); // nobody answered yet: the file waits in the menu (AN-14)
+    await screen.findByTestId("export-csv");
     mock.state.failNext.push({ status: 500, body: { type: "x", title: "boom", status: 500 }, headers: { "content-type": "application/problem+json" } });
     fireEvent.click(screen.getByTestId("export-csv"));
     expect(await screen.findByText("No pudimos preparar el archivo. Inténtalo de nuevo.")).toBeTruthy();
     expect(saved.files).toHaveLength(0);
+  });
+});
+
+describe("AN-14 · el botón fijo solo ofrece lo que sirve ahora", () => {
+  it("Respuestas sin invitados: agregar, y ningún archivo vacío que exportar", async () => {
+    const { client, id } = world();
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-add-guest"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados/nuevo?c=${id}`);
+    expect(screen.queryByTestId("export-csv")).toBeNull();
+    expect(screen.queryByTestId("report-more")).toBeNull();
+  });
+
+  it("Respuestas con invitados y nadie que respondió: invitar; el archivo sigue en el menú", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana" }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("report-invite"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados?c=${id}`);
+    fireEvent.click(screen.getByTestId("report-more"));
+    fireEvent.click(await screen.findByTestId("export-csv"));
+    await waitFor(() => expect(saved.files).toHaveLength(1));
+  });
+
+  it("un filtro sin nadie no ofrece exportar una hoja vacía", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana", status: "CONFIRMED", version: 1 }); });
+    renderApp(<ReportScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByTestId("export-csv")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "DECLINED" } });
+    await waitFor(() => expect(screen.queryByTestId("export-csv")).toBeNull());
+  });
+
+  it("Bandeja sin nada por leer: no hay «Marcar todos como leídos»", async () => {
+    const { client, id } = world();
+    renderApp(<NotificationsScreen celebrationId={id} onNavigate={navigate} />, client);
+    expect(await screen.findByText("Tu bandeja está tranquila")).toBeTruthy();
+    expect(screen.queryByTestId("mark-all")).toBeNull();
+  });
+
+  it("plurales: uno no se cuenta como varios", () => {
+    expect(es("guests.groups.members", { count: 1 })).toBe("1 integrante");
+    expect(es("guests.groups.members", { count: 2 })).toBe("2 integrantes");
+    expect(es("guests.settings.retentionCurrent", { count: 1 })).toBe("Los datos se conservan 1 día desde el registro.");
   });
 });
 
