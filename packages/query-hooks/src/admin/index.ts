@@ -31,14 +31,18 @@ const FRESH = { staleTime: 5_000, gcTime: 60_000 } as const;
 export interface Items<T> { readonly items: readonly T[] }
 
 // ---- Categories · EXPECTED GET /providers/admin/categories, PUT /providers/admin/categories/{code}
-export interface ProviderCategory { readonly code: string; readonly names: Readonly<Record<string, string>>; readonly active: boolean }
+/** What a category accepts; null accepts both. */
+export type CategoryListingType = "PRODUCT" | "SERVICE" | null;
+export interface CategoryUse { readonly products: number; readonly services: number; readonly publishedProducts: number; readonly publishedServices: number }
+/** `listingType` and `use` since provider-catalog 3.30.0; without them (an older backend) the type is neither shown nor sent. */
+export interface ProviderCategory { readonly code: string; readonly names: Readonly<Record<string, string>>; readonly active: boolean; readonly listingType?: CategoryListingType; readonly use?: CategoryUse }
 export function useAdminCategories(client: ApiClient) {
   return useQuery({ queryKey: adminKeys.categories, queryFn: () => client.request<Items<ProviderCategory>>("/providers/admin/categories"), ...FRESH });
 }
 export function useUpsertCategory(client: ApiClient) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ code, ...body }: ProviderCategory) => client.request<ProviderCategory, Omit<ProviderCategory, "code">>(`/providers/admin/categories/${encodeURIComponent(code)}`, { method: "PUT", body }),
+    mutationFn: ({ code, ...body }: Omit<ProviderCategory, "use">) => client.request<ProviderCategory, Omit<ProviderCategory, "code" | "use">>(`/providers/admin/categories/${encodeURIComponent(code)}`, { method: "PUT", body }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.categories })
   });
 }
@@ -155,3 +159,4 @@ export function useIdentitySummary(client: ApiClient) {
 export * from "./partners.js";
 export * from "./partner-requests.js";
 export * from "./product-moderation.js";
+export * from "./gift-ideas.js";

@@ -169,6 +169,22 @@ describe('FilterSelect with search (more than 8 options)', () => {
     expect(screen.getByText('No results')).toBeTruthy();
   });
 
+  it('hands over what was written with a pinned option only when there is something written and somebody asks for it', () => {
+    const [onChange, onPickPinned] = [vi.fn(), vi.fn()];
+    render(<UiProvider strings={stringsFor('es-BO')}><FilterSelect label="Ciudad" options={withOther} value="La Paz" onChange={onChange} onPickPinned={onPickPinned} /></UiProvider>);
+    const search = (value: string) => { fireEvent.click(screen.getByRole('combobox')); fireEvent.change(screen.getByRole('textbox'), { target: { value } }); };
+    search('  Uyuni ');
+    fireEvent.click(screen.getByRole('radio', { name: 'Otra ciudad' }));
+    expect(onPickPinned.mock.calls).toEqual([['other', 'Uyuni']]);
+    expect(onChange).not.toHaveBeenCalled();
+    search('potosi');
+    fireEvent.click(screen.getByRole('radio', { name: 'Potosí' }));
+    search(' ');
+    fireEvent.click(screen.getByRole('radio', { name: 'Otra ciudad' }));
+    expect(onChange.mock.calls.map(([value]) => value)).toEqual(['Potosí', 'other']);
+    expect(onPickPinned).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the plain select with 8 options and searches from 9', () => {
     const { unmount } = render(<UiProvider><FilterSelect label="Ciudad" options={cities.slice(0, 8)} value="La Paz" onChange={() => undefined} /></UiProvider>);
     expect(screen.getByRole('combobox').tagName).toBe('SELECT');

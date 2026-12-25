@@ -3,7 +3,7 @@ import { Platform, Text, View, type KeyboardTypeOptions } from "react-native";
 import { supportedLocales } from "@rsvp/i18n";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { Chip, PressFeedback, useColors } from "@rsvp/ui";
-import { useAdminCategories, useAdminGeography, useUpsertCategory, useUpsertGeoEntry, type GeoEntry, type GeoKind, type ProviderCategory } from "@rsvp/query-hooks/admin";
+import { useAdminCategories, useAdminGeography, useUpsertCategory, useUpsertGeoEntry, type CategoryListingType, type CategoryUse, type GeoEntry, type GeoKind, type ProviderCategory } from "@rsvp/query-hooks/admin";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { ActionButton, ChoiceGroup, Field, FilterSelect, Notice, PageIntro, useStyles } from "../host/ui";
 import { MapPicker } from "../host/map-picker";
@@ -22,7 +22,7 @@ const CODE = /^[A-Z][A-Z0-9_]{1,39}$/;
 /** Cities are lowercase slugs ("santa-cruz"); regions keep upper-case codes. The country entry is read-only on the server. */
 const CITY_CODE = /^[a-z][a-z0-9-]{1,39}$/;
 type Nav = { readonly onNavigate: (href: string) => void };
-type Names = Readonly<Record<string, string>>;
+export type Names = Readonly<Record<string, string>>;
 /** A list longer than this gets a search box. */
 const SEARCH_FROM = 7;
 const ROW_MIN = 64;
@@ -30,25 +30,25 @@ const CHEVRON = 8;
 const MAX_LAT = 90;
 const MAX_LNG = 180;
 
-const namesOf = (form: Names): Record<string, string> => Object.fromEntries(supportedLocales.flatMap((locale) => (form[locale]?.trim() ? [[locale, form[locale]?.trim() ?? ""]] : [])));
+export const namesOf = (form: Names): Record<string, string> => Object.fromEntries(supportedLocales.flatMap((locale) => (form[locale]?.trim() ? [[locale, form[locale]?.trim() ?? ""]] : [])));
 
-function NameFields({ names, onChange, errorFor }: { readonly names: Names; readonly onChange: (names: Names) => void; readonly errorFor?: string }): ReactNode {
+export function NameFields({ names, onChange, errorFor }: { readonly names: Names; readonly onChange: (names: Names) => void; readonly errorFor?: string }): ReactNode {
   const t = useT();
   return (
     <>
       {supportedLocales.map((locale, index) => (
-        <Field key={locale} label={t("admin.common.name", { locale: t(`celebration.language.${locale}`) })} value={names[locale] ?? ""} onChange={(value) => onChange({ ...names, [locale]: value })} testID={`catalog-name-${locale}`} {...(index === 0 && errorFor ? { error: errorFor } : {})} />
+        <Field key={locale} label={t(`admin.common.nameIn.${locale}`)} value={names[locale] ?? ""} onChange={(value) => onChange({ ...names, [locale]: value })} testID={`catalog-name-${locale}`} {...(index === 0 && errorFor ? { error: errorFor } : {})} />
       ))}
     </>
   );
 }
 
-function ActiveChoice({ value, onChange }: { readonly value: boolean; readonly onChange: (value: boolean) => void }): ReactNode {
+export function ActiveChoice({ value, onChange }: { readonly value: boolean; readonly onChange: (value: boolean) => void }): ReactNode {
   const t = useT();
   return <ChoiceGroup label={t("admin.common.state")} value={value ? "on" : "off"} onChange={(next) => onChange(next === "on")} choices={[{ value: "on", label: t("admin.common.active") }, { value: "off", label: t("admin.common.inactive") }]} />;
 }
 
-function useDisplayName(): (names: Names, fallback: string) => string {
+export function useDisplayName(): (names: Names, fallback: string) => string {
   const locale = useLocale();
   return (names, fallback) => names[locale] ?? Object.values(names)[0] ?? fallback;
 }
@@ -63,7 +63,7 @@ function CatalogRow({ name, detail, active, last, onOpen }: { readonly name: str
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[3] }}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={1} style={styles.itemTitle}>{name}</Text>
-          <Text numberOfLines={1} style={styles.muted}>{detail}</Text>
+          <Text numberOfLines={2} style={styles.muted}>{detail}</Text>
         </View>
         <Chip tone={active ? "yes" : "wait"}>{t(active ? "admin.common.active" : "admin.common.inactive")}</Chip>
         <View aria-hidden style={{ width: CHEVRON, height: CHEVRON, borderTopWidth: 2, borderRightWidth: 2, borderColor: palette.textMuted, transform: [{ rotate: "45deg" }], marginRight: spacing[1] }} />
@@ -75,7 +75,7 @@ function CatalogRow({ name, detail, active, last, onOpen }: { readonly name: str
 interface Row { readonly key: string; readonly name: string; readonly detail: string; readonly active: boolean }
 
 /** The catalog as one bordered list with its count; a search box appears once the list is long enough to need one. */
-function CatalogList({ rows, countLabel, onOpen }: { readonly rows: readonly Row[]; readonly countLabel: (count: number) => string; readonly onOpen: (key: string) => void }): ReactNode {
+export function CatalogList({ rows, countLabel, onOpen }: { readonly rows: readonly Row[]; readonly countLabel: (count: number) => string; readonly onOpen: (key: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
@@ -95,6 +95,29 @@ function CatalogList({ rows, countLabel, onOpen }: { readonly rows: readonly Row
   );
 }
 
+const TYPES = ["PRODUCT", "SERVICE", "BOTH"] as const;
+type TypeChoice = (typeof TYPES)[number];
+const choiceOf = (type: CategoryListingType): TypeChoice => type ?? "BOTH";
+
+/** The offers that would be left in a category that no longer takes them; 0 when the change is fine. The server refuses them too (CATEGORY_TYPE_IN_USE). */
+export function strandedOffers(next: CategoryListingType, use: CategoryUse | undefined): { readonly kind: "products" | "services"; readonly count: number; readonly published: number } | null {
+  if (!use || next === null) return null;
+  const [kind, count, published] = next === "PRODUCT" ? ["services", use.services, use.publishedServices] as const : ["products", use.products, use.publishedProducts] as const;
+  return count > 0 ? { kind, count, published } : null;
+}
+
+/** What the category takes. A choice that would leave offers stranded says how many and what to do, before anything is sent. */
+function TypeField({ value, initial, use, onChange }: { readonly value: CategoryListingType; readonly initial: CategoryListingType; readonly use: CategoryUse | undefined; readonly onChange: (value: CategoryListingType) => void }): ReactNode {
+  const t = useT();
+  const stranded = value === initial ? null : strandedOffers(value, use);
+  return (
+    <View style={{ gap: spacing[3] }}>
+      <ChoiceGroup label={t("admin.categories.type")} value={choiceOf(value)} onChange={(next) => onChange(next === "BOTH" ? null : next)} choices={TYPES.map((type) => ({ value: type, label: t(`admin.categories.types.${type}`), testID: `category-type-${type}` }))} />
+      {stranded ? <Notice kind="error" testID="category-type-blocked">{`${t(`admin.categories.stranded.${stranded.kind}`, { count: stranded.count })} ${stranded.published === 0 ? t("admin.categories.strandedNone") : t("admin.categories.strandedPublished", { count: stranded.published })}`}</Notice> : null}
+    </View>
+  );
+}
+
 function CategoryEditor({ initial, onClose, onSaved }: { readonly initial: ProviderCategory | null; readonly onClose: () => void; readonly onSaved: () => void }): ReactNode {
   const t = useT();
   const display = useDisplayName();
@@ -103,19 +126,24 @@ function CategoryEditor({ initial, onClose, onSaved }: { readonly initial: Provi
   const [code, setCode] = useState(initial?.code ?? "");
   const [names, setNames] = useState<Names>(initial?.names ?? {});
   const [active, setActive] = useState(initial?.active ?? true);
+  // An older backend does not say the type of a category: then it is neither asked nor sent.
+  const typed = initial === null || initial.listingType !== undefined;
+  const [type, setType] = useState<CategoryListingType>(initial?.listingType ?? null);
+  const blocked = type !== (initial?.listingType ?? null) && strandedOffers(type, initial?.use) !== null;
   const [invalid, setInvalid] = useState(false);
   const submit = (): void => {
     const cleanCode = code.trim().toUpperCase();
     const cleanNames = namesOf(names);
     if (!CODE.test(cleanCode) || Object.keys(cleanNames).length === 0) { setInvalid(true); return; }
     setInvalid(false);
-    saveOnce({ code: cleanCode, names: cleanNames, active }, { onSuccess: onSaved });
+    saveOnce({ code: cleanCode, names: cleanNames, active, ...(typed ? { listingType: type } : {}) }, { onSuccess: onSaved });
   };
   return (
-    <EditorDialog title={initial ? t("admin.common.editItem", { name: display(initial.names, initial.code) }) : t("admin.categories.new")} saveLabel={t("admin.common.save")} saveTestID="save-category" busy={save.isPending} onSave={submit} onClose={onClose}>
+    <EditorDialog title={initial ? t("admin.common.editItem", { name: display(initial.names, initial.code) }) : t("admin.categories.new")} saveLabel={t("admin.common.save")} saveTestID="save-category" busy={save.isPending} canSave={!blocked} onSave={submit} onClose={onClose}>
       <NameFields names={names} onChange={setNames} {...(invalid && Object.keys(namesOf(names)).length === 0 ? { errorFor: t("admin.common.nameRequired") } : {})} />
       {/* The code identifies the entry: it is chosen once, when creating. */}
       <Field label={t("admin.common.code")} help={t(initial ? "admin.common.codeFixed" : "admin.common.codeHelp")} value={code} onChange={setCode} editable={!initial} mono testID="category-code" {...(invalid && !CODE.test(code.trim().toUpperCase()) ? { error: t("admin.common.codeInvalid") } : {})} />
+      {typed ? <TypeField value={type} initial={initial?.listingType ?? null} use={initial?.use} onChange={setType} /> : null}
       <ActiveChoice value={active} onChange={setActive} />
       <AdminErrorNotice error={save.error} onRetry={submit} />
     </EditorDialog>
@@ -139,7 +167,7 @@ function CategoriesScreenContent({ onNavigate }: Nav): ReactNode {
       <PageIntro>{t("admin.categories.intro")}</PageIntro>
       {saved ? <Notice kind="success">{t("admin.saved")}</Notice> : null}
       <QueryBoundary query={list} empty={t("admin.categories.empty")}>
-        {(data) => <CatalogList rows={data.items.map((item) => ({ key: item.code, name: display(item.names, item.code), detail: item.code, active: item.active }))} countLabel={(count) => t("admin.categories.count", { count })} onOpen={(code) => { setSaved(false); setEditing({ code }); }} />}
+        {(data) => <CatalogList rows={data.items.map((item) => ({ key: item.code, name: display(item.names, item.code), detail: [item.listingType === undefined ? "" : t(`admin.categories.types.${choiceOf(item.listingType)}`), item.code].filter(Boolean).join(" · "), active: item.active }))} countLabel={(count) => t("admin.categories.count", { count })} onOpen={(code) => { setSaved(false); setEditing({ code }); }} />}
       </QueryBoundary>
       {editing ? <CategoryEditor key={editing.code ?? "new"} initial={current} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setSaved(true); }} /> : null}
       </Stack>

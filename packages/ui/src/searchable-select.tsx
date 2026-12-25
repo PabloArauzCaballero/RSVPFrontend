@@ -36,7 +36,7 @@ const drawn = (option: FilterOption, body: string): string => (option.leading ? 
  * Filtering ignores case and accents; "pinned" options stay; an empty result says so. The sheet lifts above the keyboard
  * and the list scrolls inside the room that is left, so the keyboard never covers an option.
  */
-export function SearchableSelect<T extends string = string>({ label, options, value, onChange, testID, compactOnDesktop = false, sheetTitle = false, triggerText, triggerStyle, invalid = false, disabled = false }: SearchableSelectProps<T>) {
+export function SearchableSelect<T extends string = string>({ label, options, value, onChange, onPickPinned, testID, compactOnDesktop = false, sheetTitle = false, triggerText, triggerStyle, invalid = false, disabled = false }: SearchableSelectProps<T>) {
   const { palette, strings, styles } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -56,6 +56,11 @@ export function SearchableSelect<T extends string = string>({ label, options, va
   // guarantees focus lands on the trigger after react-native-web's ModalFocusTrap unmounts on Escape.
   const focusTrigger = () => { if (Platform.OS === 'web') setTimeout(() => (trigger.current as unknown as HTMLElement | null)?.focus?.(), 0); };
   const closeAndFocus = () => { close(); focusTrigger(); };
+  const pick = (option: FilterOption<T>) => {
+    const written = query.trim();
+    closeAndFocus();
+    if (option.pinned && written && onPickPinned) onPickPinned(option.value, written); else onChange(option.value);
+  };
   const box = { minHeight: TOUCH, borderRadius: radius.button, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surface };
 
   return (
@@ -102,7 +107,7 @@ export function SearchableSelect<T extends string = string>({ label, options, va
                   {shown.map((option) => {
                     const on = option.value === value;
                     return (
-                      <Pressable key={option.value} role="radio" aria-checked={on} accessibilityLabel={text(option)} testID={testID ? `${testID}-option-${option.value}` : undefined} onPress={() => { closeAndFocus(); onChange(option.value); }} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: on ? palette.primaryMuted : 'transparent' }}>
+                      <Pressable key={option.value} role="radio" aria-checked={on} accessibilityLabel={text(option)} testID={testID ? `${testID}-option-${option.value}` : undefined} onPress={() => pick(option)} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: on ? palette.primaryMuted : 'transparent' }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
                           <Text style={{ flexShrink: 1, color: palette.text, fontSize: typography.fontSize.base, fontFamily: fonts.sans, fontWeight: on ? '600' : '400' }}>{drawn(option, text(option))}</Text>
                           {on ? <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ color: palette.primary, fontSize: typography.fontSize.base, fontWeight: '700' }}>✓</Text> : null}

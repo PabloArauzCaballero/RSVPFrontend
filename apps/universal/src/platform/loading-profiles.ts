@@ -55,6 +55,7 @@ const ADMIN_LOADING = {
   templates: { kind: "gallery", title: "admin.templates.title" },
   eventTypes: { kind: "list", title: "admin.eventTypes.title" },
   categories: { kind: "list", title: "admin.categories.title" },
+  giftIdeas: { kind: "list", title: "admin.giftIdeas.title" },
   geography: { kind: "form", title: "admin.geography.title" },
   verification: { kind: "list", title: "admin.verification.title" },
   moderation: { kind: "list", title: "admin.moderation.title" },
