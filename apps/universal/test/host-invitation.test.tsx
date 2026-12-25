@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { legacyLink } from "@rsvp/celebration-theme/model";
 import { ContentEditorScreen } from "../src/host/content-editor";
@@ -253,6 +253,34 @@ describe("photos, languages and styles: empty and failed states", () => {
     const withFaq = { ...CELEBRATION, content: { ...CELEBRATION.content, subtitle: "Los esperamos", faq: [{ question: "¿Niños?", answer: "Sí" }] } };
     expect(translationProgress(withFaq, {})).toEqual({ done: 0, total: 5 });
     expect(translationProgress(withFaq, { title: "Ana & Luis", faq: [{ question: "Kids?", answer: "" }] })).toEqual({ done: 2, total: 5 });
+  });
+});
+
+describe("AN-10 · los estilos a la vista en el teléfono", () => {
+  const more = [...TEMPLATES, ...["Jardín", "Noche", "Fiesta"].map((name, n) => ({ ...TEMPLATES[0]!, id: `t-extra-${n}`, name }))];
+
+  it("la fila de miniaturas va antes que la vista previa, dice cuál está en uso y un toque cambia la vista previa", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: more }), "PUT /celebrations/c-1/template": () => CELEBRATION });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    const strip = await screen.findByTestId("template-strip");
+    expect(strip.getAttribute("role")).toBe("radiogroup");
+    expect(strip.compareDocumentPosition(screen.getByTestId("preview-mobile")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(strip).getAllByRole("radio").map((card) => card.getAttribute("aria-label"))).toEqual(["Clásico marfil · En uso", "Minimalista", "Jardín", "Noche", "Fiesta"]);
+    expect(within(strip).getByRole("radio", { checked: true }).getAttribute("aria-label")).toBe("Clásico marfil · En uso");
+    fireEvent.click(within(strip).getByRole("radio", { name: "Noche" }));
+    expect(screen.getByRole("region", { name: "Vista previa de Noche" })).toBeTruthy();
+    expect(within(strip).getByRole("radio", { checked: true }).getAttribute("aria-label")).toBe("Noche");
+    expect(screen.getByTestId("apply-template")).toBeTruthy();
+    // One preview only: the miniatures are drawings, they load no page of the site.
+    expect(screen.getAllByTestId("preview-frame-mobile")).toHaveLength(1);
+  });
+
+  it("negativo: si no se puede usar el estilo, el error se dice una sola vez", async () => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/templates": () => ({ items: more }), "PUT /celebrations/c-1/template": () => new HttpFailure(502, { title: "Bad gateway" }) });
+    renderApp(<TemplatesScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByRole("radio", { name: "Noche" }));
+    fireEvent.click(screen.getByTestId("apply-template"));
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
   });
 });
 
