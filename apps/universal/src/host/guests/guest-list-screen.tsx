@@ -113,6 +113,10 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
   }, [arranged]);
   const go = (path: string) => () => onNavigate(withCelebration(path, celebrationId));
   const filtered = status !== "ALL" || term !== "" || group !== "";
+  // The box of the group filter is narrow on a phone and most groups start with «Familia…»: the line under the totals says the whole name.
+  const groupName = group === "" ? undefined : groups.data?.items.find((item) => item.id === group)?.name;
+  // Nobody found: a search is only blamed when something was typed.
+  const nobody = term !== "" ? t("guests.list.emptyFiltered") : groupName === undefined ? t("guests.report.emptyFiltered") : t(status === "ALL" ? "guests.list.emptyGroup" : "guests.list.emptyGroupReply", { group: groupName });
   const clear = (): void => { setSearch(""); setStatus("ALL"); setGroup(""); };
 
   // Invitation by e-mail: the sheet (null = closed; target null = choosing who), the one-by-one selection, and the state of every send.
@@ -217,11 +221,11 @@ function ListBody({ celebration, onNavigate }: { readonly celebration: Celebrati
         <View style={{ gap: spacing[3] }}>
           {/* Always in the tree, so a screen reader hears how many were found; out of the flow while there is nothing to say, so it takes no room. */}
           <View role="status" accessibilityLiveRegion="polite" style={filtered ? { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[4] } : { position: "absolute" }}>
-            {filtered ? <Text style={styles.muted} testID="found-count">{t("guests.list.found", { count: shown.length, total: counts.ALL })}</Text> : null}
+            {filtered ? <Text style={[styles.muted, { flexShrink: 1 }]} testID="found-count">{groupName === undefined ? t("guests.list.found", { count: shown.length, total: counts.ALL }) : t("guests.list.foundInGroup", { count: shown.length, group: groupName })}</Text> : null}
             {filtered ? <TextAction label={t("guests.list.clear")} onPress={clear} testID="clear-filters" /> : null}
           </View>
           {empty ? <EmptyState illustration="guestsEmpty" title={t("guests.list.emptyTitle")} body={t("guests.list.empty")} action={<ActionButton icon="plus" variant="secondary" label={t("guests.list.import")} onPress={go(HOST_ROUTES.guestImport)} testID="empty-import" />} />
-            : shown.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={t("guests.list.emptyFiltered")} /> : (
+            : shown.length === 0 && appearing.length === 0 ? <EmptyState illustration="emptySearch" title={t("guests.list.emptyFilteredTitle")} body={nobody} /> : (
             <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden", ...depth(scheme) }}>
               {appearing.map((guest) => (
                 <View key={`new-${guest.at}-${guest.name}`} role="listitem" testID="appearing-guest" style={{ flexDirection: "row", alignItems: "center", gap: narrow ? spacing[3] : spacing[4], minHeight: GUEST_ROW_HEIGHT, paddingVertical: spacing[4], paddingHorizontal: narrow ? spacing[4] : spacing[6], borderBottomWidth: 1, borderBottomColor: palette.border }}>

@@ -76,6 +76,25 @@ describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, stat
     }
   });
 
+  it("the chosen group is named in full in the line of the result, and an empty one is not blamed on a search", async () => {
+    const { client, id } = world((m) => {
+      m.state.groups.set("g-1", { id: "g-1", name: "Familia Quispe", memberIds: [] }); m.state.groups.set("g-2", { id: "g-2", name: "Familia Quiroga", memberIds: [] });
+      m.addGuest({ name: "Ana Quispe", groupId: "g-1", status: "CONFIRMED" }); m.addGuest({ name: "Beto Quispe", groupId: "g-1" }); m.addGuest({ name: "Zoe Arce" });
+    });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    const group = await screen.findByRole("combobox", { name: "Filtrar por grupo" });
+    fireEvent.change(group, { target: { value: "g-1" } });
+    await waitFor(() => expect(screen.getByTestId("found-count").textContent).toBe("2 personas de Familia Quispe"));
+    fireEvent.click(screen.getByTestId("status-CONFIRMED"));
+    await waitFor(() => expect(screen.getByTestId("found-count").textContent).toBe("1 persona de Familia Quispe"));
+    fireEvent.click(screen.getByTestId("status-DECLINED"));
+    expect(await screen.findByText("Nadie de Familia Quispe ha dado esa respuesta todavía.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("status-ALL"));
+    fireEvent.change(group, { target: { value: "g-2" } });
+    expect(await screen.findByText("Todavía no hay nadie en Familia Quiroga.")).toBeTruthy();
+    expect(screen.queryByText(/con esa búsqueda/)).toBeNull();
+  });
+
   it("500 guests stay usable: the whole list in pages of 100, and only the rows near the screen in the DOM", async () => {
     layOutRows();
     const { mock, client, id } = world((m) => { for (let n = 1; n <= 500; n += 1) m.addGuest({ name: `Invitado ${String(n).padStart(3, "0")}` }); });
@@ -124,6 +143,11 @@ describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, stat
     const filtered = renderApp(<GuestListScreen celebrationId={some.id} onNavigate={navigate} />, some.client);
     fireEvent.change(await screen.findByTestId("guest-search"), { target: { value: "zzz" } });
     expect(await screen.findByText(/No encontramos a nadie con esa búsqueda/)).toBeTruthy();
+    // A reply nobody gave is not a search that failed.
+    fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("status-DECLINED"));
+    expect(await screen.findByText("Nadie ha dado esa respuesta todavía.")).toBeTruthy();
+    expect(screen.queryByText(/con esa búsqueda/)).toBeNull();
     filtered.unmount();
 
     const broken = world((m) => { m.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } }); });
