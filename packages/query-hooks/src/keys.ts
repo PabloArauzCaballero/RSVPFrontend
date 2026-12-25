@@ -32,6 +32,8 @@ export const queryKeys = {
     companionRequests: (celebrationId: string) => ["guests", celebrationId, "companion-requests"] as const,
     rsvps: (celebrationId: string) => ["guests", celebrationId, "rsvps"] as const,
     emailStatus: (celebrationId: string) => ["guests", celebrationId, "email-status"] as const,
+    /** Not server data: `sessionImportKeys`. Outside `["guests", …]` so invalidating the guests never touches it. */
+    importKeys: (celebrationId: string) => ["guest-import-keys", celebrationId] as const,
     rsvp: (celebrationId: string, fingerprint: string) => ["guests", "rsvp", celebrationId, fingerprint] as const
   },
   identity: { organizations: ["identity", "organizations"] as const, organization: (id: string) => ["identity", "organizations", id] as const, invitations: (id: string) => ["identity", "organizations", id, "invitations"] as const, myInvitations: ["identity", "invitations"] as const, me: ["identity", "me"] as const, devices: ["identity", "devices"] as const },
