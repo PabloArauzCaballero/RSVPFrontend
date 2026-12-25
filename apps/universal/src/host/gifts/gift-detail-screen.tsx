@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, type TextInput } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { fonts, useColors } from "@rsvp/ui";
-import { effectivePrice, isGiftListMissing, isGiftVersionConflict, quantityFloor, reservedUnits, useGiftCatalogProduct, useGiftList, useUpdateGiftItem, type Celebration, type GiftItem, type GiftItemPatch } from "@rsvp/query-hooks";
+import { effectivePrice, isGiftListMissing, isGiftUnavailable, isGiftVersionConflict, quantityFloor, reservedUnits, useGiftCatalogProduct, useGiftList, useUpdateGiftItem, type Celebration, type GiftItem, type GiftItemPatch } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
@@ -17,7 +17,7 @@ import { GroupSwitch, QuantityStepper, VersionChoice } from "./gift-options";
 import { GiftThumbnail, useOwnGiftPhotos } from "./gift-photo";
 import { NOTE_MAX, formatBs } from "./money";
 import { OwnGiftDetails, OwnGiftName, useOwnGiftFields, useOwnGiftProblem } from "./own-gift-fields";
-import { draftOf, ownGiftPatch, ownGiftProblems, rebase } from "./own-gift";
+import { draftOf, priceCurrencyOf, ownGiftPatch, ownGiftProblems, rebase } from "./own-gift";
 import { RemoveGiftDialog } from "./remove-gift";
 
 /** What the host may change of a partner product: the title and the price are the catalog's. */
@@ -91,7 +91,9 @@ function OwnGiftEditor({ celebration, item, photoUrl }: { readonly celebration: 
   const { save, update, saved, clear } = useSaveGift(celebration.id, item);
   const { before, draft, setDraft, reset } = useDraft(item, draftOf);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const patch = ownGiftPatch(before, draft, item.version, celebration.currency);
+  // A priced gift keeps its own currency, also after the celebration changed to another one.
+  const currency = priceCurrencyOf(item, celebration.currency);
+  const patch = ownGiftPatch(before, draft, item.version, currency);
   const problems = ownGiftProblems(draft);
   const { fields, focusFirst } = useOwnGiftFields();
   const [tried, setTried] = useState(false);
@@ -106,7 +108,7 @@ function OwnGiftEditor({ celebration, item, photoUrl }: { readonly celebration: 
   return (
     <View style={{ gap: spacing[5] }}>
       <OwnGiftName draft={draft} problems={problems} onChange={(next) => change(() => next)} onSubmit={submit} disabled={update.isPending} editing fields={fields} />
-      <OwnGiftDetails celebration={celebration} draft={draft} problems={problems} photoUrl={photoUrl} minQuantity={Math.max(1, reservedUnits(item))} groupInUse={isHeld(item)} onChange={change} onPhotoBusy={setPhotoBusy} disabled={update.isPending} fields={fields} />
+      <OwnGiftDetails celebration={celebration} currency={currency} draft={draft} problems={problems} photoUrl={photoUrl} minQuantity={Math.max(1, reservedUnits(item))} groupInUse={isHeld(item)} onChange={change} onPhotoBusy={setPhotoBusy} disabled={update.isPending} fields={fields} />
     </View>
   );
 }
@@ -177,7 +179,7 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
       </View>
       {/* Moving and removing come before the form: the host finds them without scrolling through it. */}
       <View style={styles.row}>
-        {list.data.items.length > 1 ? <ActionButton icon={moving ? "close" : "rows"} variant="secondary" label={t(moving ? "gifts.host.free.item.moveDone" : "gifts.host.free.item.move")} onPress={() => setMoving((open) => !open)} testID="gift-move" /> : null}
+        {!isGiftUnavailable(item) && list.data.items.filter((entry) => !isGiftUnavailable(entry)).length > 1 ? <ActionButton icon={moving ? "close" : "rows"} variant="secondary" label={t(moving ? "gifts.host.free.item.moveDone" : "gifts.host.free.item.move")} onPress={() => setMoving((open) => !open)} testID="gift-move" /> : null}
         <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.removeShort")} accessibilityLabel={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
       </View>
       {moving ? <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} /> : null}

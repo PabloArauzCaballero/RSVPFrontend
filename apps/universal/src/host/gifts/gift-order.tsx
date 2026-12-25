@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
-import { isGiftVersionConflict, moveGift, useOrderGifts, type GiftItemList, type GiftMove } from "@rsvp/query-hooks";
+import { isGiftUnavailable, isGiftVersionConflict, moveGift, moveShownGift, useOrderGifts, type GiftItemList, type GiftMove } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { ActionButton, Field, Notice, useStyles } from "../ui";
@@ -16,13 +16,14 @@ export function GiftOrder({ celebrationId, list, giftId }: { readonly celebratio
   const flight = useSingleFlightGate();
   const [place, setPlace] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const ids = list.items.map((item) => item.id);
+  // The places the host and the guest see: a «No disponible» gift is in another section.
+  const ids = list.items.filter((item) => !isGiftUnavailable(item)).map((item) => item.id);
   const position = ids.indexOf(giftId) + 1;
   const total = ids.length;
   if (position === 0 || total < 2) return null;
   const move = (to: GiftMove): void => {
-    const itemIds = moveGift(ids, giftId, to);
-    if (itemIds === ids || !flight.begin()) return;
+    if (moveGift(ids, giftId, to) === ids || !flight.begin()) return;
+    const itemIds = moveShownGift(list.items, giftId, to);
     order.mutate({ itemIds, orderVersion: list.orderVersion ?? 0 }, { onSettled: flight.end });
   };
   const jump = (): void => {

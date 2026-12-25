@@ -83,8 +83,8 @@ function PhotoField({ celebrationId, assetId, url, onChange, onBusy, disabled }:
 }
 
 /** Everything else about a gift of the host's own, all optional. */
-export function OwnGiftDetails({ celebration, draft, problems, photoUrl, minQuantity = 1, groupInUse = false, onChange, onPhotoBusy, disabled = false, fields }: {
-  readonly celebration: Celebration; readonly draft: OwnGiftDraft; readonly problems: OwnGiftProblems; readonly photoUrl?: string | undefined; readonly minQuantity?: number; readonly groupInUse?: boolean;
+export function OwnGiftDetails({ celebration, currency = celebration.currency, draft, problems, photoUrl, minQuantity = 1, groupInUse = false, onChange, onPhotoBusy, disabled = false, fields }: {
+  readonly celebration: Celebration; /** Of the price: the gift's own when it already has one. */ readonly currency?: string; readonly draft: OwnGiftDraft; readonly problems: OwnGiftProblems; readonly photoUrl?: string | undefined; readonly minQuantity?: number; readonly groupInUse?: boolean;
   readonly onChange: (update: (current: OwnGiftDraft) => OwnGiftDraft) => void; readonly onPhotoBusy: (busy: boolean) => void; readonly disabled?: boolean; readonly fields: OwnGiftFields;
 }): ReactNode {
   const styles = useStyles();
@@ -99,7 +99,7 @@ export function OwnGiftDetails({ celebration, draft, problems, photoUrl, minQuan
   return (
     <View style={{ gap: spacing[5] }} testID="own-details">
       <Field inputRef={fields.url} label={t("gifts.host.free.own.url")} value={draft.url} onChange={set("url")} keyboardType="url" editable={!disabled} {...(problems.url ? { error: t(`gifts.host.free.own.${problems.url}`) } : {})} testID="own-url" />
-      <Field inputRef={fields.price} label={t("gifts.host.free.own.price", { currency: celebration.currency === "BOB" ? "Bs" : celebration.currency })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`) } : {})} testID="own-price" />
+      <Field inputRef={fields.price} label={t("gifts.host.free.own.price", { currency: currency === "BOB" ? "Bs" : currency })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`) } : {})} testID="own-price" />
       <PhotoField celebrationId={celebration.id} assetId={draft.photoAssetId} url={photoUrl} onChange={set("photoAssetId")} onBusy={onPhotoBusy} disabled={disabled} />
       <QuantityStepper value={draft.quantity} min={minQuantity} onChange={set("quantity")} disabled={disabled} />
       <GroupSwitch value={draft.group} inUse={groupInUse} onChange={set("group")} disabled={disabled} />

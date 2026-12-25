@@ -408,6 +408,31 @@ describe("B10 · a gift of the list: edit, remove and order", () => {
     expect(calls.filter((call) => call.method === "DELETE").map((call) => call.url)).toEqual([`${ITEMS}/Torta`, `${ITEMS}/Torta?cancelReservations=true`]);
   });
 
+  it("a «No disponible» gift in the middle is neither counted nor a step: «Subir» moves what the host and the guest see", async () => {
+    let items = [gift("Primero"), gift("Medio"), gift("Ido", { availability: "UNAVAILABLE", unavailableReason: "OUT_OF_STOCK" }), gift("Último")];
+    const { client, calls } = fakeClient(handlers({ [`GET ${ITEMS}`]: () => listOf(items), "PUT /gifts/celebrations/c-1/gift-list/order": (call) => { const ids = (call.body as { itemIds: string[] }).itemIds; items = ids.map((id) => items.find((item) => item.id === id)!); return { itemIds: ids, orderVersion: 6 }; } }));
+    detail("Último", client);
+    fireEvent.click(await screen.findByTestId("gift-move"));
+    expect(screen.getByTestId("gift-position").textContent).toMatch(/Lugar 3 de 3/);
+    fireEvent.click(screen.getByTestId("move-up"));
+    await waitFor(() => expect(screen.getByTestId("gift-position").textContent).toMatch(/Lugar 2 de 3/));
+    expect(bodies(calls, "PUT", "/gifts/celebrations/c-1/gift-list/order")).toEqual([{ itemIds: ["Primero", "Último", "Ido", "Medio"], orderVersion: 5 }]);
+    cleanup();
+    detail("Ido", client);
+    await screen.findByTestId("gift-remove");
+    expect(screen.queryByTestId("gift-move")).toBeNull();
+  });
+
+  it("a gift priced in another currency shows it and keeps it when the price is edited", async () => {
+    const item = own("g", { title: "Cafetera", price: { amountMinor: 45_050, currency: "USD" }, priceKnown: true, version: 3 });
+    const { client, calls } = fakeClient(handlers({ [`GET ${ITEMS}`]: () => listOf([item]), [`PATCH ${ITEMS}/g`]: () => ({ ...item, version: 4 }) }));
+    detail("g", client);
+    await screen.findByLabelText("Precio en USD (opcional)");
+    type("own-price", "460");
+    fireEvent.click(screen.getByTestId("gift-save"));
+    await waitFor(() => expect(bodies(calls, "PATCH", `${ITEMS}/g`)).toEqual([{ version: 3, price: { amountMinor: 46_000, currency: "USD" } }]));
+  });
+
   it("orders with one tap and with a typed place; somebody else ordering first is said and nothing is lost", async () => {
     let items = ["a", "b", "c", "d", "e", "f"].map((id) => gift(id));
     let conflict = false;

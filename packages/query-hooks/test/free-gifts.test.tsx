@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "@rsvp/api-client";
 import {
-  arrangeGifts, effectivePrice, giftCatalogPath, isGiftVersionConflict, moveGift, publicGiftPhotoUrl, quantityFloor, quickAddEntry, removalNeedsConfirmation, reservedUnits,
+  arrangeGifts, effectivePrice, giftCatalogPath, isGiftVersionConflict, moveGift, moveShownGift, publicGiftPhotoUrl, quantityFloor, quickAddEntry, removalNeedsConfirmation, reservedUnits,
   useAddGift, useGiftCatalog, useGiftList, useOrderGifts, useRemoveGiftItem, useUpdateGiftItem, type GiftItem
 } from "../src/index.js";
 
@@ -60,6 +60,16 @@ describe("D-11 · the hosts' order reaches the guest", () => {
     expect(moveGift(ids, "a", 3)).toEqual(["b", "c", "a", "d"]);
     expect(moveGift(ids, "a", 99)).toEqual(["b", "c", "d", "a"]);
     for (const [id, move] of [["a", "up"], ["d", "down"], ["b", 2], ["gone", "first"]] as const) expect(moveGift(ids, id, move)).toBe(ids);
+  });
+});
+
+describe("D-11 · a «No disponible» gift in the middle", () => {
+  it("is not a step: one tap moves past it, and it keeps its slot", () => {
+    const items = [gift("primero"), gift("medio"), gift("ido", { availability: "UNAVAILABLE" }), gift("último")];
+    expect(moveShownGift(items, "último", "up")).toEqual(["primero", "último", "ido", "medio"]);
+    expect(moveShownGift(items, "último", "first")).toEqual(["último", "primero", "ido", "medio"]);
+    expect(moveShownGift(items, "último", "last")).toEqual(["primero", "medio", "ido", "último"]);
+    expect(moveShownGift(items, "ido", "up")).toEqual(["primero", "medio", "ido", "último"]);
   });
 });
 

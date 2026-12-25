@@ -39,6 +39,9 @@ export function ownGiftInput(draft: OwnGiftDraft, currency: string): AddExternal
   };
 }
 
+/** The currency an amount typed for this gift is in: its own while it has a price, otherwise the celebration's. */
+export const priceCurrencyOf = (item: Pick<GiftItem, "price" | "priceKnown">, celebrationCurrency: string): string => (item.priceKnown === false ? celebrationCurrency : item.price.currency);
+
 export function draftOf(item: GiftItem): OwnGiftDraft {
   return {
     title: item.title, url: item.externalUrl ?? "", price: item.priceKnown === false ? "" : typedAmount(item.price.amountMinor), photoAssetId: item.photoAssetId ?? null,

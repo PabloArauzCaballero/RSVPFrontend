@@ -43,6 +43,8 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
   const t = useT();
   const { width } = useWindowDimensions();
   const narrow = width < 520;
+  // At 200 % of zoom the words need the width more than the picture does (0 is a window not measured yet).
+  const tight = width !== 0 && width < 240;
   const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : item.externalUrl ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
   const amount = effectivePrice(item);
   const price = amount ? formatBs(amount.amountMinor, currencyLocale, amount.currency) : t("gifts.host.free.item.noPrice");
@@ -61,8 +63,7 @@ function GiftRow({ item, first, currencyLocale, reservedBy, onApprove, onReject,
     <Row first={first} testID={`gift-${item.id}`}>
       <PressFeedback accessibilityRole="link" onPress={onOpen} hoverTint testID={`open-gift-${item.id}`} style={{ borderRadius: radius.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
-        {/* At 200 % of zoom the words need the width more than the picture does (0 is a window not measured yet). */}
-        {width > 0 && width < 240 ? null : <GiftThumbnail item={item} own={photos} />}
+        {tight ? null : <GiftThumbnail item={item} own={photos} />}
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.muted} numberOfLines={1}>{origin}{narrow ? ` · ${price}` : ""}</Text>
