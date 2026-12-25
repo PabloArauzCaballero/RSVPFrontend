@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY, caseVariables, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
-import { contractClient, renderApp } from "./support";
+import { contractClient, renderApp, pickInvite } from "./support";
 
 /**
  * W6-2 with `Platform.OS = "ios"` and "android": the queue reacts to AppState (background → active), not to the web's `pageshow`. The
@@ -32,13 +32,13 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
   afterEach(() => { Platform.OS = original; openURL.mockRestore(); addListener.mockRestore(); windowOpen.mockRestore(); });
   const appState = (state: string) => act(() => { for (const listener of [...listeners]) listener(state); });
 
-  it("«inactive» (the system's «open in WhatsApp?» sheet) is not leaving; background → active reports opened once and offers «Siguiente»", async () => {
+  it("«inactive» (the system's «open in WhatsApp?» sheet) is not leaving; background → active reports opened once and offers the next person's chat, one tap away", async () => {
     const mock: ContractMock = createContractMock({ whatsapp: ENGINE, webOrigin: "https://done.example" });
     mock.addGuest({ name: "Ana", phone: "+59170000001" });
     mock.addGuest({ name: "Carla", phone: "+59170000003" });
     const { client } = contractClient(mock);
     renderApp(<GuestListScreen celebrationId={mock.celebrationId} onNavigate={() => undefined} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
@@ -55,6 +55,9 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
     appState("background");
     appState("active");
     expect(opened()).toHaveLength(1);
-    expect((await screen.findByTestId("whatsapp-queue-next")).textContent).toBe("Siguiente: Carla");
+    expect((await screen.findByTestId("whatsapp-queue-next")).textContent).toBe("Abrir WhatsApp para Carla");
+    fireEvent.click(screen.getByTestId("whatsapp-queue-next"));
+    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(2));
+    expect(String(openURL.mock.calls[1]?.[0])).toMatch(/^https:\/\/wa\.me\/59170000003\?text=/u);
   });
 });

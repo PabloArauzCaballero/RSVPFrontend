@@ -60,6 +60,8 @@ const heading = (page: Page) => page.getByRole("heading", { level: 1 }).first();
 const MENU = /^(Dashboard sections|Secciones del panel)$/;
 // The menu by name: the editor has a navigation of its own (its section list), with its own current item.
 const currentLink = (page: Page) => page.getByRole("navigation", { name: MENU }).locator("[aria-current=page]");
+// A guest's row is named by its own text (W6-10): the first one of the list, whoever it is.
+const firstGuest = (page: Page) => page.getByRole("listitem").filter({ visible: true }).first().getByRole("button").first();
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 /** What has focus, as a person would name it: "h1: Who is coming", "tab: Gallery", "body". */
 const focus = (page: Page): Promise<string> => page.evaluate(() => {
@@ -319,7 +321,7 @@ test.describe("deep links and history", () => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     // The address of a real detail, taken from the list, then opened cold as a shared link would be.
     await open(page, `/invitados${C}`, 1280);
-    await page.getByRole("button", { name: /^Open / }).first().click();
+    await firstGuest(page).click();
     await expect(page).toHaveURL(/\/invitados\/[0-9a-f-]{36}/);
     const detail = new URL(page.url());
     await open(page, `${detail.pathname}${detail.search}`, 1280);
@@ -351,7 +353,7 @@ test.describe("deep links and history", () => {
     await open(page, `/inicio${C}`, 1280);
     await go(page, "Guests");
     const list = await expectArrival(page);
-    await page.getByRole("button", { name: /^Open / }).first().click();
+    await firstGuest(page).click();
     await expect(page).toHaveURL(/\/invitados\/[0-9a-f-]{36}/);
     await expect(currentLink(page)).toHaveText("Guests");
     expect(await expectArrival(page)).not.toBe(list);
@@ -365,7 +367,7 @@ test.describe("deep links and history", () => {
   for (const route of ["/invitados/nuevo", "/editor/general", "/templates", "/preview", "/rsvp/reporte"]) {
     test(`deep link ${route} highlights its destination`, async ({ page }) => {
       await open(page, `${route}${C}`, 1280);
-      await expect(currentLink(page)).toHaveText(route.startsWith("/invitados") || route.startsWith("/rsvp") ? "Guests" : "My invitation");
+      await expect(currentLink(page)).toHaveText(route.startsWith("/invitados") || route.startsWith("/rsvp") ? "Guests" : "Invitation");
     });
   }
 });

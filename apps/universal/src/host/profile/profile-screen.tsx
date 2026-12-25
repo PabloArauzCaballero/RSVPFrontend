@@ -46,7 +46,6 @@ export function ProfileScreen({ celebrationId: chosen, onNavigate }: { readonly 
           <SettingsRow icon="agenda" label={t("host.profile.rows.celebrations")} onPress={() => onNavigate(CELEBRATION_LIST)} testID="row-celebrations" />
           {celebrationId ? <SettingsRow icon="settings" label={t("host.profile.rows.settings")} hint={t("host.profile.rows.settingsHint")} onPress={() => onNavigate(scoped(HOST_ROUTES.settings))} testID="row-settings" /> : null}
           {celebrationId ? <SettingsRow icon="check" label={t("host.profile.rows.modes")} onPress={() => onNavigate(scoped(HOST_ROUTES.modes))} testID="row-modes" /> : null}
-          {celebrationId ? <SettingsRow icon="upload" label={t("host.profile.rows.publish")} onPress={() => onNavigate(scoped(HOST_ROUTES.publish))} testID="row-publish" /> : null}
           {celebrationId ? null : <SettingsRow label={t("host.profile.rows.noCelebration")} testID="row-no-celebration" />}
         </SettingsGroup>
       )

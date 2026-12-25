@@ -28,7 +28,8 @@ const CASES: readonly Case[] = [
     act: (page) => visible(page, "save-guest").click(),
     kept: (page) => expect(visible(page, "guest-name")).toHaveValue("Luz")
   },
-  { name: "importar", path: `/invitados/importar${C}`, prepare: (page) => visible(page, "csv-input").fill("name,email,phone\nLuz,luz@example.test,"), act: (page) => visible(page, "run-import").click() },
+  { name: "importar", path: `/invitados/importar${C}`, prepare: async (page) => { await visible(page, "use-csv").click(); await visible(page, "csv-input").fill("name,email,phone\nLuz,luz@example.test,"); }, act: (page) => visible(page, "run-import").click() },
+  { name: "pegar-lista", path: `/invitados/importar${C}`, prepare: async (page) => { await visible(page, "paste-input").fill("Luz, luz@example.test\nRosa, rosa@example.test"); await visible(page, "review-list").click(); await loaded(page, "save-list"); }, act: (page) => visible(page, "save-list").click() },
   { name: "configuracion", path: `/configuracion${C}`, prepare: (page) => page.getByText("English").filter({ visible: true }).first().click(), act: (page) => visible(page, "save-settings").click() },
   { name: "modos", path: `/modos${C}`, prepare: (page) => loaded(page, "switch-giftReservationMode"), act: async (page) => { await visible(page, "switch-giftReservationMode").click(); await confirm(page); } },
   { name: "avisos", path: `/preferencias${C}`, prepare: (page) => loaded(page, "pref-EMAIL"), act: (page) => visible(page, "pref-EMAIL").click() },

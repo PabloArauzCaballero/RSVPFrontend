@@ -107,10 +107,11 @@ try {
     await context.close(); }
   { const { page, context } = await open(1280, `/invitados${c}`);
     await page.getByRole("button", { name: /^Marta Quispe(\s|$)/ }).waitFor();
-    await page.getByRole("button", { name: "Siguiente" }).click();
-    await page.getByTestId("page-range").filter({ hasText: "51–" }).waitFor().catch(() => undefined);
+    await page.mouse.move(640, 500);
+    await page.mouse.wheel(0, 20_000);
+    await page.locator('[role="listitem"][aria-posinset="60"]').waitFor();
     await context.close(); }
-  record("F16", "REQ-F16-01", "60 guests: 50 per page with server paging, search, empty-filtered state; no horizontal scroll at 360/768/1280");
+  record("F16", "REQ-F16-01", "60 guests: the whole list in alphabetical order, only the rows near the screen drawn, search by part of a name, empty-filtered state; no horizontal scroll at 360/768/1280");
 
   await capture("F16", "C20-alta", `/invitados/nuevo${c}`, (page) => page.getByTestId("guest-name").waitFor(), { axeOn: 360 });
   { const { page, context } = await open(360, `/invitados/nuevo${c}`);
@@ -128,16 +129,18 @@ try {
   record("F16", "REQ-F16-02", "validation on save, phone-only guest accepted (E.164), saved and visible to the mock");
 
   { const { page, context } = await open(1280, `/invitados/importar${c}`);
+    await page.getByTestId("use-csv").click();
     await page.getByTestId("csv-input").waitFor();
     await shot("F16", "C21-importar-vacio", 1280, page);
     await page.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", "Ana Nueva,ana.nueva@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto Nuevo,beto-sin-arroba,,es-BO,0", "Carla Nueva,carla.nueva@example.com,,es-BO,x"].join("\n"));
     await page.getByTestId("run-import").click();
     await page.getByTestId("import-summary").waitFor();
-    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importados, 3 con error, de 4 filas.");
+    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importado, 3 con error, de 4 filas.");
     await page.getByTestId("import-error-3").waitFor();
     await shot("F16", "C21-informe-por-fila", 1280, page);
     await context.close(); }
   { const { page, context } = await open(360, `/invitados/importar${c}`);
+    await page.getByTestId("use-csv").click();
     await page.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", "Otra,otra@example.com,,es-BO,1", "Mala,mala,,es-BO,1"].join("\n"));
     await page.getByTestId("run-import").click();
     await page.getByTestId("import-error-3").waitFor();

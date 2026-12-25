@@ -24,6 +24,8 @@ export const queryKeys = {
   guest: {
     all: ["guests"] as const,
     list: (celebrationId: string, filters?: unknown) => ["guests", celebrationId, "list", filters ?? null] as const,
+    /** AN-2 · all the pages in one answer. Under `lists`, so whatever refreshes the list refreshes it too. */
+    whole: (celebrationId: string) => ["guests", celebrationId, "list", "whole"] as const,
     lists: (celebrationId: string) => ["guests", celebrationId, "list"] as const,
     detail: (celebrationId: string, guestId: string) => ["guests", celebrationId, "detail", guestId] as const,
     linkStatus: (celebrationId: string, guestId: string) => ["guests", celebrationId, "detail", guestId, "link"] as const,

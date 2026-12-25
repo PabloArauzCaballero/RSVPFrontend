@@ -89,16 +89,19 @@ describe("M2 · Regalos: las cifras no parten palabras", () => {
 });
 
 describe("M2 · Invitados: filtros que no se cortan", () => {
-  it("por debajo de 480 px los dos selectores van uno debajo del otro; en escritorio, en fila", async () => {
+  it("AN-1 · el buscador y el grupo comparten una fila en todos los tamaños, y el grupo no pasa de un tercio en el teléfono", async () => {
     const mock = createContractMock({ now: () => new Date("2026-12-04T12:00:00Z") });
     mock.addGuest({ name: "Ana Pérez", status: "CONFIRMED" });
+    mock.state.groups.set("g-1", { id: "g-1", name: "Familia Pérez de la Fuente y Aramayo", memberIds: [] } as never);
     const { client } = contractClient(mock);
     renderApp(<GuestListScreen celebrationId={mock.celebrationId} onNavigate={vi.fn()} />, client);
     await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
-    expect(css("guest-filters").flexDirection).toBe("column");
-    expect(css("guest-filters").flexBasis).toBe("100%");
+    expect(css("guest-filters").flexDirection).toBe("row");
+    const group = await screen.findByTestId("group-filter");
+    expect(getComputedStyle(group.parentElement as HTMLElement).maxWidth).toBe("34%");
     setWidth(1280);
     expect(css("guest-filters").flexDirection).toBe("row");
+    expect(getComputedStyle(group.parentElement as HTMLElement).maxWidth).toBe("240px");
   });
 });
 

@@ -8,6 +8,7 @@ import { CelebrationScreen, type ScreenProps } from "../gate";
 import { asText } from "../content-draft";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, OverflowMenu, useCompact, useStyles } from "../ui";
+import { ShareLink } from "../share-link";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
 import { HostProvidersSection } from "../providers/home-section";
 
@@ -177,7 +178,8 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
   return (
     <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
       <GuestsPanel celebration={celebration} state={state} onNavigate={onNavigate} />
-      <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
+      {/* AN-13 · the answers first: the providers are asked once the panel above has its own, or cannot have it. */}
+      <HostProvidersSection celebration={celebration} wait={state.summary.isPending} onNavigate={onNavigate} />
     </View>
   );
 }
@@ -210,6 +212,8 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
       {step && step.kind !== "addGuests" && step.kind !== "done" ? <NextCard step={step} t={t} /> : null}
       {step?.kind === "addGuests" ? null : (
         <>
+          {/* AN-9 · once published, the link is one tap away; before, it opened for nobody. Above the celebration's card, so it opens whole on a 360×780 phone. */}
+          {celebration.status === "PUBLISHED" ? <ShareLink celebration={celebration} /> : null}
           <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
           {data.total > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing[3] : spacing[4] }}>
@@ -256,7 +260,7 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
 export function SummaryScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const client = useApiClient();
-  const celebration = useCelebration(client, props.celebrationId ?? "").data;
+  const celebration = useCelebration(client, props.celebrationId ?? "", { fromList: true }).data;
   const state = useSummary(props.celebrationId, celebration?.status);
   const { step } = state;
   const action = step && step.kind !== "done"

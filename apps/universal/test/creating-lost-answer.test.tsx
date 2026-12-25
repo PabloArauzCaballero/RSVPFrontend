@@ -42,12 +42,13 @@ const press = async (testID: string): Promise<void> => { fireEvent.click(await s
 interface Case { readonly name: string; readonly ui: React.ReactNode; readonly fill: () => Promise<void>; readonly check: string; /** What was saved, already in sight. */ readonly seen?: string }
 const CASES: readonly Case[] = [
   { name: "grupo", ui: <GroupsScreen celebrationId="c-1" onNavigate={navigate} />, check: "Revisa tus grupos antes de repetir.", seen: "Familia Rojas", fill: async () => { await type("group-name", "Familia Rojas"); await press("create-group"); } },
-  { name: "CSV", ui: <ImportGuestsScreen celebrationId="c-1" onNavigate={navigate} />, check: "Revisa tu lista de invitados antes de repetir.", fill: async () => { await type("csv-input", "name,email,phone\nLuz,luz@example.invalid,"); await press("run-import"); } },
+  { name: "CSV", ui: <ImportGuestsScreen celebrationId="c-1" onNavigate={navigate} />, check: "Revisa tu lista de invitados antes de repetir.", fill: async () => { await press("use-csv"); await type("csv-input", "name,email,phone\nLuz,luz@example.invalid,"); await press("run-import"); } },
   { name: "invitado", ui: <GuestFormScreen celebrationId="c-1" onNavigate={navigate} />, check: "Revisa tu lista de invitados antes de repetir.", fill: async () => { await type("guest-name", "Luz"); await type("guest-email", "luz@example.invalid"); await press("save-guest"); } },
   {
     name: "regalo", ui: <ExternalScreen celebrationId="c-1" onNavigate={navigate} />, check: "Revisa tu lista de regalos antes de repetir.",
     fill: async () => { await type("external-title", "Olla"); await type("external-url", "https://tienda.example/o"); await type("external-price", "150"); await press("external-submit"); }
   },
+  { name: "lista pegada", ui: <ImportGuestsScreen celebrationId="c-1" onNavigate={navigate} />, check: "Al guardar otra vez comprobamos quién ya entró, para no repetir a nadie.", fill: async () => { await type("paste-input", "Luz luz@example.invalid"); await press("review-list"); await press("save-list"); } },
   {
     name: "celebración", ui: <OnboardingScreen step={1} onNavigate={navigate} />, check: "Revisa tus celebraciones antes de repetir.",
     fill: async () => {
