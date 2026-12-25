@@ -396,4 +396,7 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **Quitar un regalo reservado** lo dice antes, y solo entonces manda `cancelReservations=true`. Si alguien reserva con la pregunta abierta, la misma ventana vuelve a preguntar con el dato nuevo.
 - **La foto propia es un archivo de la celebración** (`purpose: element`), nunca una dirección ajena (PF-1). El invitado la lee de `/media/public/assets/{id}/medium`; el anfitrión, de sus medios firmados, porque la pública no responde antes de publicar.
 - **Listas largas por tramos, sin `FlatList`.** Las listas viven dentro de una página que ya se desplaza, con filtros y formularios alrededor. `WindowedRows` (app) y `GiftSlot` (web) montan solo lo cercano a la pantalla y guardan la altura del resto; la fila con el foco no se desmonta. Hasta 30 filas se dibujan todas.
+- **El diálogo de quitar promete solo lo que siempre pasa:** quien reservó lo verá al abrir su enlace (`removedGiftTitle`, Gift 1.24.0). Que además le llegue un correo depende de lo que haya dejado y no se dice.
+- **El resultado de guardar va junto al botón,** en la barra fija o en el encabezado fijo. Descartado: desplazar el formulario hasta el aviso (hace perder el lugar).
+- **«1.500» es mil quinientos.** Tres cifras tras un signo son miles, en `parseMinor`; vale también para los precios del portal de proveedores, que usa la misma función.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
