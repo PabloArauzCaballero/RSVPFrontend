@@ -80,6 +80,9 @@ export function hostProvidersListPath(celebrationId: string | undefined, filters
   return query ? `${HOST_ROUTES.providers}?${query}` : HOST_ROUTES.providers;
 }
 
+/** D-11 · one gift of the host's list: edit, remove and order it. */
+export const giftDetailPath = (giftId: string): string => `${HOST_ROUTES.gifts}/${encodeURIComponent(giftId)}`;
+
 export const guestDetailPath = (guestId: string): string => `${HOST_ROUTES.guests}/${encodeURIComponent(guestId)}`;
 
 /**

@@ -143,7 +143,7 @@ describe("targeted resource refresh", () => {
     });
     const view = renderHook(() => ({ list: useGiftList(h.client, "c-1"), other: useGiftList(h.client, "other"), add: useAddGift(h.client, "c-1") }), { wrapper: h.wrapper });
     await waitFor(() => expect(view.result.current.list.isSuccess && view.result.current.other.isSuccess).toBe(true));
-    await act(async () => { await view.result.current.add.mutateAsync({ source: "EXTERNAL", title: "Vajilla", url: "https://shop.example/gift", price: { amountMinor: 5000, currency: "BOB" } }); });
+    await act(async () => { await view.result.current.add.mutateAsync({ input: { source: "EXTERNAL", title: "Vajilla" }, idempotencyKey: "k-1" }); });
     await waitFor(() => expect(view.result.current.list.data?.items[0]?.id).toBe("g-1"));
     expect(h.calls.filter((call) => call.includes("other"))).toHaveLength(1);
   });

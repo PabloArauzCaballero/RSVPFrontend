@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { celebrationCityHint } from "../src/host/gifts/assistant/city";
+import { celebrationCityHint } from "../src/host/gifts/city";
 
 const cities = [
   { slug: "santa-cruz", name: "Santa Cruz de la Sierra", department: "Santa Cruz", departmentCode: "SC" },

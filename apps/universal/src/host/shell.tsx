@@ -6,6 +6,7 @@ import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
 import { useThemePreference } from "../platform/theme";
+import { scrollTick } from "../platform/scroll-ticks";
 import { requestTabFocus, useScreenArrival, useScreenFocused } from "../platform/screen-arrival";
 
 /**
@@ -604,7 +605,7 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
       {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         {/* iOS: the content insets follow the keyboard, so the focused field (a form at the end of a screen, «Pedir cotización») scrolls above it instead of under it. */}
-        <ScrollView role="main" tabIndex={0} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+        <ScrollView role="main" tabIndex={0} onScroll={scrollTick} scrollEventThrottle={64} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
           {wide ? null : <View style={[s.mHeader, back && s.mHeaderSub]}>{headRow}{sectionTabBar}</View>}
           <View style={wide ? undefined : s.mSheet}>{content}{stickyActions}</View>
         </ScrollView>

@@ -4,8 +4,8 @@ import { ApiError } from "@rsvp/api-client";
 import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { Checkbox, Chip, EmptyState, Illustration, Skeleton, Stagger, SuccessNote, useColors } from "@rsvp/ui";
-import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
+import { Checkbox, Chip, EmptyState, Illustration, Skeleton, SuccessNote, useColors } from "@rsvp/ui";
+import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, publicGiftPhotoUrl, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
 import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
@@ -15,7 +15,8 @@ import { ProviderWhatsappPicker, type ProviderWhatsappTarget } from "../messages
 import { isSafeHttps } from "../platform/safe-https";
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from "./gift-card-parts";
 import { useGuestPurchasePrompt } from "./purchase-prompt";
-import { useApiClient, useT } from "../platform/providers";
+import { publicApiUrl, useApiClient, useT } from "../platform/providers";
+import { WindowedRows } from "../platform/windowed-rows";
 import { useGuestLocale } from "./guest-language";
 
 /**
@@ -36,12 +37,18 @@ function GiftWithListing({ item, render }: {
   return render(item, listing.isError ? undefined : listing.data);
 }
 
-/** Photos are optional public catalog data (a partner product's picture): their failure never prevents viewing or reserving. */
+/** The usual height of a gift, for the stretches of a long list that are not drawn yet. */
+const ROW_HEIGHT = 260;
+
+/** Photos are optional public data (a partner product's picture or the host's own): their failure never prevents viewing or reserving. */
 function GiftPhoto({ item, url }: { readonly item: GiftItem; readonly url: string | undefined }): ReactNode {
   const t = useT();
   const [failed, setFailed] = useState<string | null>(null);
-  if (!url || url === failed || !isSafeHttps(url)) return null;
-  return <Image testID={`gift-photo-${item.id}`} source={{ uri: url }} accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(url)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
+  // A host's own photo is a file of the celebration under this app's API; any other picture has to be a safe https address.
+  const own = item.photoAssetId ? publicGiftPhotoUrl(publicApiUrl(), item.photoAssetId) : null;
+  const shown = own ?? (url && isSafeHttps(url) ? url : null);
+  if (!shown || shown === failed) return null;
+  return <Image testID={`gift-photo-${item.id}`} source={{ uri: shown }} accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(shown)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
 }
 export interface GuestGiftsScreenProps {
   readonly slug: string;
@@ -123,12 +130,10 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   const all = useMemo(() => guestVisible(list.data?.items ?? []), [list.data]);
   const scoped = onlyItemId ? all.filter((item) => item.id === onlyItemId) : all;
   const maxMinor = maxPriceMinor(maxPrice);
-  const { partner, other } = arrangeGifts(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
-  const items = [...partner, ...other];
+  const { items, partner, other, grouped } = arrangeGifts(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
   const unfiltered = arrangeGifts(scoped, { source: "all", onlyAvailable: false });
-  const visibleCount = unfiltered.partner.length + unfiltered.other.length;
-  const { partner: altPartner, other: altOther } = arrangeGifts(all.filter((item) => item.id !== outcome?.item.id), { source: "all", onlyAvailable: true });
-  const alternatives = [...altPartner, ...altOther].slice(0, 3);
+  const visibleCount = unfiltered.items.length;
+  const alternatives = arrangeGifts(all.filter((item) => item.id !== outcome?.item.id), { source: "all", onlyAvailable: true }).items.slice(0, 3);
   const filtered = maxMinor !== undefined || source !== "all" || onlyAvailable;
 
   // One Idempotency-Key per (gift, units, name choice): the same body replays, another body is another request (a key reused with other units is a 422).
@@ -189,7 +194,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     return {
       provider: { providerId: listing?.providerId ?? item.providerId ?? "" }, providerName: "", listingId,
       preview: {
-        offer: { title: listing?.title ?? item.title, priceMinor: price.amountMinor, currency: price.currency }, quantity,
+        offer: { title: listing?.title ?? item.title, ...(price ? { priceMinor: price.amountMinor, currency: price.currency } : {}) }, quantity,
         celebration: { title: textOf(page?.content?.["title"]), eventDate: textOf(page?.content?.["eventDate"]), timeZone: page?.timeZone, deliveryNotes: list.data?.deliveryNotes }
       },
       link: (template) => partnerLink(item, listingId, "WHATSAPP", quantity, template),
@@ -330,7 +335,8 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
               <Text accessibilityRole="header" aria-level={3} style={[styles.subtitle, { textDecorationLine: "underline" }]}>{item.title}</Text>
             </Pressable>
           )}
-          <Text testID={`gift-price-${item.id}`} style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>{formatMinor(price.amountMinor, price.currency, locale)}</Text>
+          {/* D-11: a gift without a price shows none; «Bs 0» would say it is free. */}
+          {price ? <Text testID={`gift-price-${item.id}`} style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>{formatMinor(price.amountMinor, price.currency, locale)}</Text> : null}
         </View>
         {item.description ? <Text style={styles.muted}>{item.description}</Text> : null}
         <UnitsAndGroup id={item.id} state={state} />
@@ -386,6 +392,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     );
   };
   const renderGift = (item: GiftItem) => <GiftWithListing key={item.id} item={item} render={row} />;
+  const rowsOf = (gifts: readonly GiftItem[]): ReactNode => <WindowedRows items={gifts} renderRow={renderGift} keyOf={(item) => item.id} rowHeight={ROW_HEIGHT} />;
 
   const link = (label: string, path: string, testID: string): ReactNode => (
     <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => go(path)} testID={testID} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
@@ -428,8 +435,10 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
       {list.data && onlyItemId && scoped.length === 0 ? <EmptyState illustration="noGifts" title={t("gifts.detail.notFound")} body={t(listClosed ? "gifts.detail.notFoundBodyClosed" : "gifts.detail.notFoundBody")} /> : null}
       {list.data && !onlyItemId && !listClosed && visibleCount === 0 ? <EmptyState illustration="noGifts" title={t("gifts.guest.empty.title")} body={t("gifts.guest.empty.body")} /> : null}
       {list.data && visibleCount > 0 && items.length === 0 ? <EmptyState illustration="emptySearch" title={t("gifts.empty.filtered")} body={t("gifts.empty.filteredBody")} /> : null}
-      {partner.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupPartner")}</Text><Stagger>{partner.map(renderGift)}</Stagger></View> : null}
-      {other.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupOther")}</Text><Stagger>{other.map(renderGift)}</Stagger></View> : null}
+      {/* The hosts' own order (D-11). While it keeps the partner gifts first the two headings are true; once they mixed them, it is one list. */}
+      {grouped && partner.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupPartner")}</Text>{rowsOf(partner)}</View> : null}
+      {grouped && other.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupOther")}</Text>{rowsOf(other)}</View> : null}
+      {grouped ? null : <View testID="gifts-in-order"><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.title")}</Text>{rowsOf(items)}</View>}
       {/* The way back is the control under the logo; the places it does not cover stay as quiet links at the end of the list. */}
       {onlyItemId || credential ? <View style={{ gap: spacing[1] }}>
         {onlyItemId && credential ? link(t("gifts.guest.backToRsvp"), rsvpPath, "gifts-back") : null}

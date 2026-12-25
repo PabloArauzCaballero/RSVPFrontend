@@ -7,7 +7,7 @@ import { replacementsFailure, replacementsRetryable, swapEntry, mayHaveBeenAppli
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { ActionButton, Notice, useStyles } from "../ui";
-import { celebrationCityHint } from "./assistant/city";
+import { celebrationCityHint } from "./city";
 import { GiftErrorNotice } from "./gift-errors";
 
 /**
