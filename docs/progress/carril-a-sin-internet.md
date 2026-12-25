@@ -201,6 +201,31 @@ gitleaks 8.24.3 sobre los commits de la rama           0
 
 Las pruebas nuevas de A con B están en `offline-app.test.tsx`: lista y detalle con `/gifts` caído y su vuelta. **No probado:** el recorrido con Kong y servicios reales sobre esta fusión.
 
+## Sexta vuelta: NO LISTO de la revisora X sobre `40455cf7` y `51f8259c`
+
+| Hallazgo | Causa | Corrección |
+|---|---|---|
+| X-1. Con la respuesta perdida la app afirmaba «No se cambió nada» y el cambio sí se hizo | `fetch` da el mismo `TypeError` si el pedido no salió o si se cortó después de guardar | Modos, publicar, despublicar, archivar, buscadores, avisos y «quién reservó» dicen «No pudimos confirmar el cambio». Cuando DOne vuelve a responder se relee lo que está en pantalla, aunque sea reciente (`ConnectionMonitor.settle`), y el mensaje pasa a «Ya hay conexión. Revisa cómo quedó antes de repetir el cambio» |
+| X-2. Sin red, «De una tienda» pasaba a «Agregado por ti» (solo con B) | La copia no guarda el enlace, y el origen se leía de él | Se guarda solo si había enlace, nunca cuál |
+| Y-1. Avisos daba dos mensajes que se contradecían | El general y el de la tarjeta | Uno solo, junto a la barra |
+| Y-2. «No hay conexión» seguía escrito con la red de vuelta | El mensaje era fijo | Pasa a «Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo» en invitado nuevo, importar y los formularios de la celebración. Los de la cuenta y los de regalos conservan el anterior |
+| Y-3. Con la letra al doble el mensaje no cabía | La barra crecía sin tope | El mensaje ocupa como mucho el 40 % de la ventana y se desplaza dentro de la barra. En la web hay que bajar la página para llegar a la barra. **No probado en un teléfono** |
+
+El arreglo está primero en `a52dcbd4`, directamente sobre `40455cf7` y sin B; después se unió a esta rama junto con #325 y #324.
+
+**Prueba del hallazgo:** `lost-answer.test.tsx`: un servidor de prueba aplica el cambio y después falla con `TypeError`, en 6 pantallas. Las 6 fallan con el código anterior. **No repetido** contra Celebration real con un intermediario, como hizo la revisora.
+
+| | `a52dcbd4` (sin B) | Con la integración |
+|---|---|---|
+| App | 2222 pasan, 1 omitida | 2289 pasan, 1 omitida |
+| `query-hooks` · `i18n` | 503 · 89 | 512 · 89 |
+| `api-client` · `auth` · `seo-web` | no se tocaron | 32 · 144 (3 omitidas) · 497 |
+| `guardar-sin-red.spec.ts` | 23 de 23 | 29 de 29 (con «Algo mío» y pegar una lista) |
+| eslint · tipos de la app | 0 · 0 | 0 · 0 |
+| Exportación iOS y web | no se corrió | 0 · 0 |
+
+En `a52dcbd4` la corrida completa dio un fallo, en `gift-assistant.test.tsx`: tocaba «Reintentar» con el botón todavía ocupado. Ahora espera a que se libere; ese archivo se repitió solo, 58 de 58.
+
 ## Lo no probado
 
 - **iPhone y Android reales:** llavero, archivo, tiempos, VoiceOver y TalkBack. Las pruebas usan sustitutos del llavero y del disco.

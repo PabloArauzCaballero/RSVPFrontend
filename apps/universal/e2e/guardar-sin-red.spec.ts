@@ -12,7 +12,7 @@ const VIEWS = [
   { name: "360-oscuro-en", width: 360, height: 780, colorScheme: "dark", locale: "en-US" },
   { name: "1280-claro-es", width: 1280, height: 800, colorScheme: "light", locale: "es-BO" }
 ] as const;
-const FAILED = /No hay conexión con el servidor|no hay conexión con el servidor|(can't|cannot|couldn't) reach the server|no connection to the server/i;
+const FAILED = /No hay conexión con el servidor|No pudimos confirmar el cambio|could not confirm the change|(can't|cannot|couldn't) reach the server|no connection to the server/i;
 
 const visible = (page: Page, testID: string): Locator => page.getByTestId(testID).filter({ visible: true }).first();
 /** The network is cut only once the screen has its data: before that there is nothing to press. */
@@ -29,6 +29,7 @@ const CASES: readonly Case[] = [
     kept: (page) => expect(visible(page, "guest-name")).toHaveValue("Luz")
   },
   { name: "importar", path: `/invitados/importar${C}`, prepare: async (page) => { await visible(page, "use-csv").click(); await visible(page, "csv-input").fill("name,email,phone\nLuz,luz@example.test,"); }, act: (page) => visible(page, "run-import").click() },
+  { name: "pegar-lista", path: `/invitados/importar${C}`, prepare: async (page) => { await visible(page, "paste-input").fill("Luz, luz@example.test\nRosa, rosa@example.test"); await visible(page, "review-list").click(); await loaded(page, "save-list"); }, act: (page) => visible(page, "save-list").click() },
   { name: "configuracion", path: `/configuracion${C}`, prepare: (page) => page.getByText("English").filter({ visible: true }).first().click(), act: (page) => visible(page, "save-settings").click() },
   { name: "modos", path: `/modos${C}`, prepare: (page) => loaded(page, "switch-giftReservationMode"), act: async (page) => { await visible(page, "switch-giftReservationMode").click(); await confirm(page); } },
   { name: "avisos", path: `/preferencias${C}`, prepare: (page) => loaded(page, "pref-EMAIL"), act: (page) => visible(page, "pref-EMAIL").click() },
@@ -47,6 +48,71 @@ const inSight = (notice: Locator): Promise<boolean> => notice.evaluate((node) =>
 for (const view of VIEWS) {
   test.describe(view.name, () => {
     test.use({ actionTimeout: 15_000, viewport: { width: view.width, height: view.height }, colorScheme: view.colorScheme, locale: view.locale });
+    if (view.width < 960) {
+      test("invitado-nuevo con la letra al doble: se alcanzan el botón y el final del mensaje", async ({ page, context }) => {
+        const [guest] = CASES as readonly [Case];
+        await page.goto(guest.path, { waitUntil: "domcontentloaded", timeout: 120_000 });
+        await guest.prepare(page);
+        await context.setOffline(true);
+        await guest.act(page);
+        const notice = page.getByText(FAILED).filter({ visible: true });
+        await expect(notice).toHaveCount(1);
+        await page.evaluate(() => {
+          const sizes = [...document.querySelectorAll<HTMLElement>("body *")].map((node) => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight)] as const);
+          for (const [node, size, line] of sizes) { node.style.fontSize = `${size * 2}px`; if (line) node.style.lineHeight = `${line * 2}px`; }
+        });
+        // On the web the bar sticks inside the page, so a header this tall is scrolled away first; on a phone the bar is outside the scroll.
+        await page.getByRole("main").filter({ visible: true }).evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        await expect.poll(() => inSight(visible(page, "save-guest"))).toBe(true);
+        const bar = visible(page, "bar-status");
+        await bar.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        const [box, text] = [await bar.boundingBox(), await notice.boundingBox()];
+        if (!box || !text) throw new Error("La barra o el mensaje no se dibujaron");
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(text.y + text.height).toBeLessThanOrEqual(box.y + box.height + 1);
+        if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/guardar-sin-red-letra-doble-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
+      });
+    }
+    // The case of the simulator: the change is saved, its answer is cut, and from then on `/health` answers and every read is cut.
+    test("modos: con la respuesta perdida no se invita a revisar hasta que la lectura vuelve de verdad", async ({ page }) => {
+      let cut = false;
+      let saved = false;
+      let probes = 0;
+      const detail = new RegExp(`/celebrations/${MOCK_CELEBRATION_ID}$`);
+      await page.route((url) => url.port === String(process.env["MOCK_PORT"] ?? 28301), async (route) => {
+        const request = route.request();
+        const { pathname } = new URL(request.url());
+        if (pathname === "/health") { probes += 1; await route.continue(); return; }
+        if (request.method() === "PUT" && pathname.endsWith("/settings")) { cut = true; saved = true; await route.abort("connectionreset"); return; }
+        if (cut && request.method() !== "OPTIONS") { await route.abort("connectionreset"); return; }
+        if (saved && request.method() === "GET" && detail.test(pathname)) {
+          const response = await route.fetch();
+          const body = await response.json() as { settings: Record<string, unknown> };
+          await route.fulfill({ response, json: { ...body, settings: { ...body.settings, giftReservationMode: body.settings["giftReservationMode"] === "AUTO_ACCEPT" ? "RESTRICTED" : "AUTO_ACCEPT" } } });
+          return;
+        }
+        await route.continue();
+      });
+      const back = /^(Ya hay conexión|You are connected again)/;
+      await page.goto(`/modos${C}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+      await loaded(page, "switch-giftReservationMode");
+      const before = await visible(page, "switch-giftReservationMode").textContent();
+      await visible(page, "switch-giftReservationMode").click();
+      await confirm(page);
+      const doubt = page.getByText(FAILED).filter({ visible: true });
+      await expect(doubt).toHaveCount(1);
+      await expect.poll(() => probes, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+      await expect(doubt).toHaveCount(1);
+      await expect(page.getByText(back)).toHaveCount(0);
+      expect(await visible(page, "switch-giftReservationMode").textContent()).toBe(before);
+      await expect.poll(() => inSight(doubt)).toBe(true);
+      if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/respuesta-perdida-en-duda-${view.name}.jpg`, type: "jpeg", quality: 70 }); }
+      cut = false;
+      await expect(page.getByText(back).filter({ visible: true })).toHaveCount(1, { timeout: 40_000 });
+      await expect(doubt).toHaveCount(0);
+      expect(await visible(page, "switch-giftReservationMode").textContent()).not.toBe(before);
+      if (OUT) await page.screenshot({ path: `${OUT}/respuesta-perdida-releida-${view.name}.jpg`, type: "jpeg", quality: 70 });
+    });
     for (const { name, path, prepare, act, kept } of CASES) {
       test(`${name}: sin red, el resultado queda a la vista`, async ({ page, context }) => {
         await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: "reduce" });

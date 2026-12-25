@@ -3,6 +3,7 @@ import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
+import { shownBy } from "../offline/connection.js";
 import { celebrationApi, mediaApi, templateApi, type Versioned } from "./api.js";
 import { uploadToPresignedUrl } from "../media/upload.js";
 import { isProcessingStuck, processingAge } from "./processing-age.js";
@@ -94,6 +95,7 @@ export function useDuplicateCelebration(client: ApiClient) {
 export function useSetArchived(client: ApiClient) {
   const invalidate = useInvalidate();
   return useMutation({
+    ...shownBy(queryKeys.celebration.archived),
     mutationFn: ({ target, archived }: { readonly target: Versioned; readonly archived: boolean }) => (archived ? celebrationApi(client).archive(target) : celebrationApi(client).unarchive(target)),
     onSuccess: (_celebration, { target }) => invalidate(invalidation.celebrationChanged(target.id))
   });

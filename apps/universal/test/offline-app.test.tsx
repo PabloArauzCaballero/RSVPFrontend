@@ -241,6 +241,9 @@ describe("carril A · the app opens without internet with the last thing it saw"
     network.failure = null;
     await waitFor(() => expect(screen.queryByTestId("connection-offline")).toBeNull(), { timeout: 8_000 });
     expect(name.value).toBe("Tía Rosa");
+    // «No hay conexión» is not left written once there is one.
+    expect(await screen.findByText("Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo.")).toBeTruthy();
+    expect(screen.queryByText(/No hay conexión con el servidor/)).toBeNull();
     expect(mock.state.log.filter((request) => request.method === "POST").length).toBe(before);
   });
 });
@@ -257,6 +260,8 @@ describe("carril A + B · the gifts over the phone's copy", () => {
     await title();
     await screen.findByTestId("connection-server", {}, { timeout: 5_000 });
     expect(document.body.textContent).toContain("Sin precio");
+    expect(document.body.textContent).toContain("De una tienda");
+    expect(document.body.textContent).not.toContain("Agregado por ti");
     expect(document.body.textContent).not.toMatch(/Bs\s?0/);
     expect(screen.queryByTestId("delivery-notes")).toBeNull();
     network.failure = null;

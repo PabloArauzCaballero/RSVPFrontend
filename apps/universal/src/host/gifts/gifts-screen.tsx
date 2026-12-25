@@ -3,15 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftPhotos, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
+import { createBodyKeys, effectivePrice, isGiftListMissing, isGiftUnavailable, hasStoreLink, isSavedCopy, giftListKey, loadFailed, isProductGone, unavailableReasonOf, isReservationNotActive, newIdempotencyKey, useApproveExternalGift, useCancelGiftReservation, useAddGiftBatch, useGiftList, useHostReservations, useRejectExternalGift, useGiftPhotos, useGiftSettings, useUpdateGiftSettings, type GiftItem, type GiftReservation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
 import { GiftErrorNotice } from "./gift-errors";
 import { ClosurePanel } from "./closure-panel";
 import { ReplacementsPanel, ReplacementsToggle, type SwapMutation } from "./replacements-panel";
-import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useCompact, useStyles } from "../ui";
+import { ActionButton, ConfirmDialog, EmptyState, Loading, Notice, useCompact, useStyles } from "../ui";
 import { Row, RowList } from "./offer-row";
+import { CelebrationErrorNotice } from "../celebration-errors";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { useStableActions } from "../../platform/use-stable-actions";
@@ -59,7 +60,7 @@ const GiftRow = memo(function GiftRow({ item, first, currencyLocale, reservedBy,
   const narrow = width < 520;
   // At 200 % of zoom the words need the width more than the picture does (0 is a window not measured yet).
   const tight = width !== 0 && width < 240;
-  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : item.externalUrl ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
+  const origin = item.source === "CATALOGED" ? t("gifts.host.list.fromPartner") : hasStoreLink(item) ? t("gifts.host.list.external") : t("gifts.host.free.item.own");
   const amount = effectivePrice(item);
   const price = amount ? formatBs(amount.amountMinor, currencyLocale, amount.currency) : t("gifts.host.free.item.noPrice");
   const unavailable = isGiftUnavailable(item);
@@ -185,7 +186,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
           onChange={() => update.mutate({ showRequesterToHost: current.showRequesterToHost, showRequesterToGuests: current.showRequesterToGuests, [row.key]: !current[row.key] }, { onSuccess: () => { void settings.refetch(); } })} />
       ))}
       {update.isSuccess ? <Notice kind="success">{t("gifts.host.visibility.saved")}</Notice> : null}
-      {update.isError ? update.error instanceof TypeError ? <Notice kind="error">{t("host.errors.networkUnchanged")}</Notice> : <ErrorNotice typed={false} error={update.error} /> : null}
+      {update.isError ? <CelebrationErrorNotice typed={false} error={update.error} /> : null}
     </View>
   );
 }

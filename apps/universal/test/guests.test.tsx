@@ -754,13 +754,14 @@ describe("REQ-F18 · notifications center and preferences", () => {
     await waitFor(() => expect((screen.getByRole("switch", { name: "Notificaciones push" })).getAttribute("aria-checked")).toBe("false"));
   });
 
-  it("REQ-F18-05 · a failed save reverts the switch and says so", async () => {
+  it("REQ-F18-05 · a failed save keeps the switch as the server has it and says so, once and without promising to keep anything typed", async () => {
     const { mock, client, id } = world();
     renderApp(<PreferencesScreen celebrationId={id} onNavigate={navigate} />, client);
     const email = await screen.findByRole("switch", { name: "Correo electrónico" });
     mock.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } });
     fireEvent.click(email);
-    expect(await screen.findByText("No se pudo guardar; volvimos al valor anterior.")).toBeTruthy();
+    expect(await screen.findByText(/^El servidor no respondió como esperábamos/)).toBeTruthy();
+    expect(screen.queryByText(/Lo que escribiste sigue aquí|volvimos al valor anterior/)).toBeNull();
     await waitFor(() => expect((screen.getByRole("switch", { name: "Correo electrónico" })).getAttribute("aria-checked")).toBe("true"));
     expect(mock.state.preferences["EMAIL"]).toBe(true);
   });
