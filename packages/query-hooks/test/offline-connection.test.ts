@@ -8,11 +8,11 @@ const FRESH = { updatedAt: null, lastEventAt: null, pendingEvents: 0, oldestPend
 const SUMMARY = { celebrationId: "c-1", total: 3, confirmed: 0, declined: 0, pending: 3, companions: 0, openCompanionRequests: 0, freshness: FRESH };
 const KEY = queryKeys.guest.summary("c-1");
 
-function world() {
+function world(online?: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const server = { answer: (): Promise<unknown> => Promise.resolve(SUMMARY), probe: (): Promise<unknown> => Promise.resolve({}) };
   const probe = vi.fn(() => server.probe());
-  const monitor = new ConnectionMonitor({ client, probe });
+  const monitor = new ConnectionMonitor({ client, probe, browserOnline: () => online });
   const stops = [monitor.start()];
   const read = vi.fn(() => server.answer());
   const watch = (key: readonly unknown[] = KEY, queryFn: () => Promise<unknown> = read): void => { stops.push(new QueryObserver(client, { queryKey: key, queryFn }).subscribe(() => undefined)); };
@@ -147,6 +147,43 @@ describe("carril A · the connection, deduced from the requests", () => {
     await settle();
     expect(monitor.snapshot().problem).toBe("offline");
     await vi.advanceTimersByTimeAsync(4_000);
+    expect(monitor.snapshot().problem).toBeNull();
+    stop();
+  });
+
+  it.each([["no answer", lost(), undefined], ["no answer, in a browser with network", lost(), true], ["no answer in time", new RequestTimeoutError("/x", 30_000), undefined]] as const)("a write with %s may have been applied: what is on screen is read again, fresh or not, and the screen can know it", async (_name, error, online) => {
+    const { client, monitor, read, watch, stop } = world(online);
+    client.setQueryDefaults(KEY, { staleTime: 600_000 });
+    watch();
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+    await client.getMutationCache().build(client, { mutationFn: () => Promise.reject(error), networkMode: "always" }).execute(undefined).catch(() => undefined);
+    expect(monitor.wasReadAgain(error)).toBe(false);
+    await vi.advanceTimersByTimeAsync(4_500);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(monitor.wasReadAgain(error)).toBe(true);
+    expect(monitor.snapshot().problem).toBeNull();
+    stop();
+  });
+
+  it("while nothing answers it is not said to be read again; a 503 to a write also reads again, without speaking for the server", async () => {
+    const { client, monitor, server, read, watch, stop } = world();
+    watch();
+    await settle();
+    const write = (error: unknown) => client.getMutationCache().build(client, { mutationFn: () => Promise.reject(error), networkMode: "always" }).execute(undefined).catch(() => undefined);
+    const error = lost();
+    server.probe = () => Promise.reject(lost());
+    await write(error);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(monitor.wasReadAgain(error)).toBe(false);
+    expect(read).toHaveBeenCalledTimes(1);
+    server.probe = () => Promise.resolve({});
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(monitor.wasReadAgain(error)).toBe(true);
+    expect(read).toHaveBeenCalledTimes(2);
+    await write(toApiError(503, "c", { title: "Unavailable", status: 503 }));
+    await settle();
+    expect(read).toHaveBeenCalledTimes(3);
     expect(monitor.snapshot().problem).toBeNull();
     stop();
   });

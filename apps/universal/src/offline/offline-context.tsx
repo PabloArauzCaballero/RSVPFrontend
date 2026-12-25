@@ -58,4 +58,11 @@ export function useConnection(): ConnectionState {
 /** DOne cannot be reached and the frame is saying it: a screen does not say it again. */
 export const useUnreachable = (): boolean => isUnreachable(useConnection());
 
+/** The write that failed with this error lost its answer, DOne answers again, and what is on screen was read since: «no hay conexión» is no longer true. */
+export function useBackOnline(error: unknown): boolean {
+  const monitor = useContext(OfflineContext)?.monitor;
+  const read = (): boolean => monitor?.wasReadAgain(error) ?? false;
+  return useSyncExternalStore(monitor?.subscribe ?? noSubscribe, read, read);
+}
+
 export function useOfflineRuntime(create: () => OfflineRuntime): OfflineRuntime { return useState(create)[0]; }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ApiError } from "@rsvp/api-client";
+import { useBackOnline } from "../offline/offline-context";
 import { useT } from "../platform/providers";
 import { ErrorNotice, Notice } from "./ui";
 
@@ -48,14 +49,16 @@ export function scheduleStartError(error: unknown): { readonly index: number | n
 
 export function CelebrationErrorNotice({ error, onReload, typed = true }: { /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const t = useT();
+  const back = useBackOnline(error);
   const kind = errorKind(error);
   if (!error) return null;
+  if (back) return <Notice>{t(typed ? "host.errors.backTyped" : "host.errors.backUnconfirmed")}</Notice>;
   const dateError = eventDateErrorKey(error);
   if (dateError) return <Notice kind="error">{t(dateError)}</Notice>;
   if (kind === "other" || kind === "versionConflict") return <ErrorNotice typed={typed} error={error} {...(onReload ? { onReload } : {})} />;
   const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
-  // A request without an answer in time may have arrived: only one that never left can say that nothing changed.
-  if (!typed && (kind === "network" || kind === "server")) return <Notice kind="error">{t(kind === "server" ? "host.errors.serverLoad" : error instanceof TypeError ? "host.errors.networkUnchanged" : "host.errors.networkLoad")}</Notice>;
+  // `fetch` fails the same way when the request never left and when the answer was lost after the server saved: nobody can say that nothing changed.
+  if (!typed && (kind === "network" || kind === "server")) return <Notice kind="error">{t(kind === "server" ? "host.errors.serverLoad" : "host.errors.networkUnconfirmed")}</Notice>;
   const message = kind === "rateLimited" ? (seconds ? t("host.errors.rateLimited", { seconds }) : t("host.errors.rateLimitedNoWait")) : t(`host.errors.${kind}`);
   return <Notice kind="error">{message}</Notice>;
 }

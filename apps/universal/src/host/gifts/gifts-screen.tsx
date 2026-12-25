@@ -10,8 +10,9 @@ import { HOST_ROUTES, withCelebration } from "../routes";
 import { GiftErrorNotice } from "./gift-errors";
 import { ClosurePanel } from "./closure-panel";
 import { ReplacementsPanel, ReplacementsToggle, type SwapMutation } from "./replacements-panel";
-import { ActionButton, ConfirmDialog, EmptyState, ErrorNotice, Loading, Notice, useCompact, useStyles } from "../ui";
+import { ActionButton, ConfirmDialog, EmptyState, Loading, Notice, useCompact, useStyles } from "../ui";
 import { Row, RowList } from "./offer-row";
+import { CelebrationErrorNotice } from "../celebration-errors";
 import { RetryNotice } from "../guests/parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { isSafeHttps } from "../../platform/safe-https";
@@ -181,7 +182,7 @@ function RequesterVisibility({ celebrationId, settings }: { readonly celebration
           onChange={() => update.mutate({ showRequesterToHost: current.showRequesterToHost, showRequesterToGuests: current.showRequesterToGuests, [row.key]: !current[row.key] }, { onSuccess: () => { void settings.refetch(); } })} />
       ))}
       {update.isSuccess ? <Notice kind="success">{t("gifts.host.visibility.saved")}</Notice> : null}
-      {update.isError ? update.error instanceof TypeError ? <Notice kind="error">{t("host.errors.networkUnchanged")}</Notice> : <ErrorNotice typed={false} error={update.error} /> : null}
+      {update.isError ? <CelebrationErrorNotice typed={false} error={update.error} /> : null}
     </View>
   );
 }

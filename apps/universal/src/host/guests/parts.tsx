@@ -1,3 +1,4 @@
+import { useBackOnline } from "../../offline/offline-context";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { ApiError } from "@rsvp/api-client";
@@ -68,7 +69,10 @@ const VALIDATION_FIELDS: readonly string[] = ["name", "email", "phone", "contact
 export function FailureNotice({ error, onRetry, onReload, texts }: { readonly error: unknown; readonly onRetry?: () => void; readonly onReload?: () => void; /** Replaces the wording of the two network failures where «lo que escribiste» does not fit (a send has nothing typed). */ readonly texts?: { readonly offline?: string; readonly unavailable?: string } }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const back = useBackOnline(error);
   if (!error) return null;
+  // Not where the caller words the failure itself: a read, or a send with nothing typed.
+  if (back && !texts) return <Notice><Text style={styles.body}>{t("host.errors.backTyped")}</Text></Notice>;
   const failure = classifyFailure(error);
   if (failure.kind === "api" && error instanceof ApiError && (error.status === 400 || error.status === 422)) return <Notice kind="error"><Text style={styles.body}>{validationMessage(error, t)}</Text></Notice>;
   if (failure.kind === "api") return <ErrorNotice error={error} onReload={onReload ?? onRetry} />;

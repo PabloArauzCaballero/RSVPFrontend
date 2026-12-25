@@ -30,7 +30,9 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     network: "Cannot reach the server. Check your internet and try again; your changes are still here.",
     serverLoad: "The server did not respond as expected. Try again in a few minutes.",
     networkLoad: "Cannot reach the server. Check your internet and try again.",
-    networkUnchanged: "Nothing changed: we cannot reach the server. Check your internet and try again.",
+    networkUnconfirmed: "We could not confirm the change: the connection to the server dropped. When it is back, we will show you how it ended up.",
+    backUnconfirmed: "You are connected again. Check how it ended up before repeating the change.",
+    backTyped: "You are connected again. What you typed is still here: you can save it now.",
     save: {
       INVALID: "A value is not valid. Check what you wrote and try again.",
       BAD_REQUEST: "A value is not in the expected format. Check what you wrote and try again.",
