@@ -1,5 +1,6 @@
 import type React from "react";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GiftsScreen } from "../src/host/gifts/gifts-screen";
 import { PreferencesScreen } from "../src/host/guests/preferences-screen";
@@ -49,7 +50,7 @@ const CASES: readonly Case[] = [
   { name: "quién reservó", ui: <GiftsScreen celebrationId="c-1" onNavigate={navigate} />, act: async () => { fireEvent.click(await screen.findByTestId("visibility-showRequesterToHost")); }, truth: () => expect(checked("visibility-showRequesterToHost")).toBe("false") }
 ];
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 describe("the server saved and its answer was lost", () => {
   it.each(CASES)("$name: it is not said that nothing changed, and the screen ends up showing what was saved", async ({ ui, act, truth }) => {
     const { client, calls } = server();
@@ -63,4 +64,32 @@ describe("the server saved and its answer was lost", () => {
     expect(document.body.textContent).not.toMatch(/No se cambió nada|volvimos al valor anterior|siguen? aquí/);
     expect(calls.filter((call) => call.method !== "GET")).toHaveLength(1);
   }, 20_000);
+
+  /** `/health` answers and the services behind do not: the case seen on a simulator, with the old value still on screen. */
+  it.each(CASES)("$name: while its read keeps failing it is not said to be ready to check, whatever else answers", async ({ ui, act: change, truth }) => {
+    let cut = false;
+    const { client, calls } = server();
+    const request = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation(((path: string, options?: { readonly method?: string }) => {
+      const reading = (options?.method ?? "GET") === "GET";
+      if (cut && reading && path !== "/health") return Promise.reject(new TypeError("Network request failed"));
+      if (!reading) cut = true;
+      return request(path, options as never);
+    }) as typeof client.request);
+    renderApp(ui, client);
+    await change();
+    await screen.findByText(/^No pudimos confirmar el cambio/);
+    // Coming back to the app asks at once, without waiting for the next turn.
+    const comeBack = (): void => { act(() => { focusManager.setFocused(false); focusManager.setFocused(true); }); };
+    comeBack();
+    await waitFor(() => expect(calls.some((call) => call.path === "/health")).toBe(true));
+    // Long enough for the reads to fail their second try too.
+    await new Promise((resolve) => { setTimeout(resolve, 1_500); });
+    expect(screen.getByText(/^No pudimos confirmar el cambio/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Ya hay conexión/);
+    cut = false;
+    comeBack();
+    await screen.findByText(/^Ya hay conexión\. Revisa cómo quedó/, undefined, { timeout: 4_000 });
+    truth();
+  }, 30_000);
 });
