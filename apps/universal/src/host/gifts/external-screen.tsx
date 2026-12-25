@@ -8,6 +8,7 @@ import { useSingleFlightGate } from "../../platform/single-flight";
 import { useDebounced } from "../../platform/use-debounced";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
 import { MoreOptions } from "../guests/parts";
+import { useUnsavedChangesGuard } from "../leave-guard";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
 import { ActionButton, Notice, useStyles } from "../ui";
 import { GiftErrorNotice } from "./gift-errors";
@@ -77,6 +78,8 @@ function OwnGift({ celebration, onNavigate }: { readonly celebration: Celebratio
   const problems = tried ? ownGiftProblems(draft) : {};
   // The optional fields may be folded: what is wrong in one of them is also said here, next to «Guardar».
   const hidden = problems.url ?? problems.price ?? problems.category ?? problems.note;
+
+  useUnsavedChangesGuard(JSON.stringify(draft) !== JSON.stringify(EMPTY_OWN_GIFT));
 
   const save = (): void => {
     setTried(true);

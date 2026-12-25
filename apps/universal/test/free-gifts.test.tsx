@@ -26,6 +26,20 @@ const handlers = (extra: Record<string, Handler>, celebration = CELEBRATION): Re
   ...baseHandlers(celebration), "GET /providers/geo": () => GEO, "GET /providers/gift-ideas/recommendations": () => IDEAS, "GET /providers/categories": () => ({ items: [{ code: "HOME", name: "Hogar", listingType: "PRODUCT" }] }),
   [`GET ${ITEMS}`]: () => listOf([]), "GET /listings/gift-catalog": () => pageOf([product(1), product(2)]), "GET /gifts/celebrations/c-1/reservations": () => ({ items: [], nextCursor: null }), ...extra
 });
+/** A list that keeps what the batch adds; the first `lost` answers never arrive. */
+function storedBatch(lost = 0): Record<string, Handler> {
+  const items: unknown[] = [];
+  let calls = 0;
+  return {
+    [`GET ${ITEMS}`]: () => listOf(items),
+    [`POST ${ITEMS}/batch`]: (call) => {
+      if (calls++ < lost) return new HttpFailure(504, {});
+      const added = gift(`new-${items.length + 1}`, { productListingId: (call.body as { items: { productListingId: string }[] }).items[0]?.productListingId });
+      items.push(added);
+      return { items: [added], deliveryNotes: null };
+    }
+  };
+}
 const bodies = (calls: readonly { readonly method: string; readonly path: string; readonly body?: unknown }[], method: string, path: string) => calls.filter((call) => call.method === method && call.path === path).map((call) => call.body);
 const type = (testId: string, value: string): void => { fireEvent.change(screen.getByTestId(testId), { target: { value } }); };
 
@@ -34,8 +48,7 @@ afterEach(() => { cleanup(); });
 
 describe("B8 · «Agregar regalo» is a catalog, not an assistant", () => {
   it("search, filters, ideas and products are there from the start; one tap adds each product, several without leaving", async () => {
-    let n = 0;
-    const { client, calls } = fakeClient(handlers({ [`POST ${ITEMS}/batch`]: (call) => ({ items: [gift(`new-${++n}`, { productListingId: (call.body as { items: { productListingId: string }[] }).items[0]?.productListingId })], deliveryNotes: null }) }));
+    const { client, calls } = fakeClient(handlers(storedBatch()));
     renderApp(<CatalogScreen celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByTestId("add-p-1");
     for (const id of ["catalog-search", "filter-category", "filter-price", "filter-city", "filter-sort", "add-own"]) expect(screen.getByTestId(id)).toBeTruthy();
@@ -56,8 +69,7 @@ describe("B8 · «Agregar regalo» is a catalog, not an assistant", () => {
   });
 
   it("a double tap adds once; a lost answer says so and the retry repeats the same key", async () => {
-    let first = true;
-    const { client, calls } = fakeClient(handlers({ [`POST ${ITEMS}/batch`]: () => { if (first) { first = false; return new HttpFailure(504, {}); } return { items: [gift("new")], deliveryNotes: null }; } }));
+    const { client, calls } = fakeClient(handlers(storedBatch(1)));
     renderApp(<CatalogScreen celebrationId="c-1" onNavigate={navigate} />, client);
     const add = await screen.findByTestId("add-p-1");
     fireEvent.click(add);

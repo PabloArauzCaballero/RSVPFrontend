@@ -118,22 +118,20 @@ async function f23() {
     record("F23", "REQ-F23-02", "buscar en el catalogo (GET /listings?type=PRODUCT) y agregar un producto CATALOGED real (201)");
     await context.close();
   }
-  // External with friction
+  // A gift of the host's own (D-11: no friction)
   await setSettings(hostToken, { partnerPriorityEnabled: true, externalGiftMode: "RESTRICTED" });
-  await shots("F23", world.host.email, `/regalos/externo${c}`, "C28-externo", (page) => page.getByTestId("external-title").waitFor());
+  await shots("F23", world.host.email, `/regalos/externo${c}`, "C28-externo", (page) => page.getByTestId("own-name").waitFor());
   {
     const { page, context } = await session(world.host.email);
     await go(page, `/regalos/externo${c}`);
-    await page.getByTestId("external-title").fill("Licuadora Oster");
-    await page.getByTestId("external-url").fill("https://tienda.example/oster");
-    await page.getByTestId("external-price").fill("320");
-    await page.getByTestId("external-submit").click();
-    await page.getByText(/Antes de (continuar|seguir)/).waitFor();
-    await snap("F23", page, "C28-fricción-409-partner-first", 1280);
-    await page.getByRole("button", { name: "Agregar de todos modos" }).click();
-    await page.getByText(/queda (pendiente de tu aprobación|por revisar)/).waitFor();
-    await snap("F23", page, "C28-propuesto", 1280);
-    record("F23", "REQ-F23-03", "regalo externo: 409 PARTNER_CATALOG_FIRST muestra la fricción; 'agregar de todos modos' reenvia con acknowledged y queda PROPOSED");
+    await page.getByTestId("own-name").fill("Licuadora Oster");
+    await page.getByTestId("own-more").click();
+    await page.getByTestId("own-url").fill("https://tienda.example/oster");
+    await page.getByTestId("own-price").fill("320");
+    await page.getByTestId("own-save").click();
+    await page.getByTestId("own-saved").waitFor();
+    await snap("F23", page, "C28-algo-mio", 1280);
+    record("F23", "REQ-F23-03", "regalo propio (D-11): con los aliados primero y el modo restringido se agrega de una vez y queda en la lista");
     // The two settings that govern external gifts now live only in "Modos de control" (one place per datum).
     await go(page, `/modos${c}`);
     const current = (await http("GET", `/celebrations/${world.celebration.id}`, { token: hostToken })).json.settings.externalGiftMode;

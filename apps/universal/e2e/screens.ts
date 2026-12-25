@@ -33,6 +33,7 @@ export const AUTHED_SCREENS: readonly VisualScreen[] = [
   { name: "host-regalos-catalogo", path: `/regalos/catalogo${C}` },
   { name: "host-regalos-externo", path: `/regalos/externo${C}` },
   { name: "host-regalos-proveedores", path: `/regalos/proveedores${C}` },
+  { name: "host-regalos-detalle", path: `/regalos/g-2${C}` },
   { name: "host-editor-general", path: `/editor/general${C}` },
   { name: "host-editor-galeria", path: `/editor/galeria${C}` },
   { name: "host-editor-traducciones", path: `/editor/traducciones${C}` },
