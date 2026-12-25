@@ -14,7 +14,7 @@ export const guestsEsBO = {
     action: "Enviar por correo", actionMore: "Enviar la invitación por correo", chooseTitle: "¿A quién le envías la invitación?", chooseIntro: "Le llega por correo con el diseño de tu invitación y su enlace personal. Antes de enviar verás un resumen.",
     all: "A todos", allHint: "A cada invitado que tenga correo.", pending: "A los que faltan por responder", pendingHint: "Solo a quienes aún no responden.", oneByOne: "Uno por uno", oneByOneHint: "Marca en tu lista a quién se la envías.", close: "Cerrar",
     select: { start: "Elige a quién enviar", row: "Elegir a {{name}}", rowHint: "Marca o desmarca a esta persona para el envío", rowNoEmailHint: "No tiene correo, así que no se puede elegir para el envío", noEmail: "{{name}} no tiene correo", count_one: "{{count}} elegido", count_other: "{{count}} elegidos", none: "Marca a quién le envías la invitación.", review: "Revisar y enviar", cancel: "Cancelar selección", region: "Selección para enviar por correo" },
-    row: { send: "Enviar", resend: "Reenviar", retry: "Reintentar", sendTo: "Enviar invitación a {{name}}", resendTo: "Reenviar invitación a {{name}}", retryTo: "Reintentar el envío a {{name}}", noEmail: "Sin correo", unknown: "Estado del envío no disponible por ahora.", lastSent: "Último envío: {{date}}", sentTimes_one: "{{count}} envío", sentTimes_other: "{{count}} envíos" },
+    row: { send: "Enviar correo", resend: "Reenviar", retry: "Reintentar", sendTo: "Enviar correo con la invitación a {{name}}", resendTo: "Reenviar invitación a {{name}}", retryTo: "Reintentar el envío a {{name}}", noEmail: "Sin correo", unknown: "Estado del envío no disponible por ahora.", lastSent: "Último envío: {{date}}", sentTimes_one: "{{count}} envío", sentTimes_other: "{{count}} envíos" },
     why: { wait: "Podrás reenviar en {{time}}.", BOUNCED: "Su correo rebotó y ya no se le enviará desde aquí. Dale su enlace personal por otro medio, por ejemplo WhatsApp.", UNSUBSCRIBED: "Se dio de baja: no recibirá más correos.", QUEUED: "Ya está en cola.", noEmail: "Agrega su correo para poder enviarle la invitación." },
     wait: { s: "{{count}} s", min: "{{count}} min", h: "{{count}} h" },
     status: { NONE: "Sin enviar", QUEUED: "En cola", SENT: "Enviado", DELIVERED: "Entregado", BOUNCED: "Rebotó", FAILED: "Falló", UNSUBSCRIBED: "Se dio de baja", label: "Correo: {{status}}" },
@@ -65,10 +65,15 @@ export const guestsEsBO = {
     openRequests_one: "{{count}} solicitud de acompañantes por revisar", openRequests_other: "{{count}} solicitudes de acompañantes por revisar"
   },
   list: {
-    title: "Quién viene", intro: "Tu lista de invitados, con su respuesta al lado.", totalGuests_one: "{{count}} invitado", totalGuests_other: "{{count}} invitados", search: "Buscar por nombre o correo", filterLabel: "Filtrar por respuesta", all: "Todos",
+    title: "Quién viene", tally: { ALL_one: "invitado", ALL_other: "invitados", CONFIRMED_one: "confirmó", CONFIRMED_other: "confirmaron", PENDING_one: "sin responder", PENDING_other: "sin responder", DECLINED_one: "no viene", DECLINED_other: "no vienen" },
+    searchShort: "Nombre o correo", groupShort: "Grupo", found_one: "{{count}} persona de {{total}}", found_other: "{{count}} personas de {{total}}", clear: "Ver a todos", search: "Buscar por nombre o correo", filterLabel: "Filtrar por respuesta", all: "Todos",
     emptyTitle: "Aquí verás quién viene", empty: "Agrega a las primeras personas y mándales su enlace. Sus respuestas aparecen aquí.", appearing: "Apareciendo…", emptyFilteredTitle: "No hay coincidencias", emptyFiltered: "No encontramos a nadie con esa búsqueda. Prueba con otro nombre o correo.",
     add: "Agregar invitado", import: "Pegar una lista", groups: "Grupos", page: "Mostrando {{from}}–{{to}} de {{total}}", prev: "Anterior", next: "Siguiente",
     companions: "Acompañantes permitidos: {{count}}", openHint: "Abre los datos y la respuesta de esta persona", retry: "Reintentar", settings: "Ajustes de invitados", groupFilter: "Filtrar por grupo", allGroups: "Todos los grupos"
+  },
+  invite: {
+    action: "Invitar", title: "¿Cómo invitas?", queueHint: "Un chat por persona, con su enlace personal.", remindHint: "Un chat por persona, para quien todavía no respondió.", emailHint: "Con el diseño de tu invitación. Eliges a quién.",
+    general: "Mandar el enlace a un grupo", generalHint: "Un solo enlace para todo un grupo de WhatsApp. No lleva el nombre de nadie.", generalDraft: "Primero publica tu invitación. Te llevamos.", messagesHint: "Cambia lo que dicen tus mensajes de WhatsApp."
   },
   form: {
     title: "Agregar invitado", intro: "Con un correo o un teléfono basta.", name: "Nombre", email: "Correo electrónico", emailHelp: "Opcional si escribes un teléfono. Con correo podrás enviarle la invitación desde tu lista.", companions: "Acompañantes permitidos", companionsHelp: "Cuántas personas más puede traer sin pedir aprobación.",

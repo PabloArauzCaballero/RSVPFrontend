@@ -14,7 +14,7 @@ import { HostMessagesScreen, draftProblems } from "../src/host/guests/messages-s
 import { hostChoices } from "../src/host/guests/whatsapp-queue";
 import { reserveWhatsapp } from "../src/platform/whatsapp";
 import { clipboard } from "./stubs/expo-clipboard";
-import { contractClient, renderApp } from "./support";
+import { contractClient, renderApp, pickInvite } from "./support";
 
 /**
  * W6 (plan WhatsApp 04-12, guest-rsvp 1.16.0) on the web build (react-native-web) against the contract simulator, which renders and links
@@ -295,7 +295,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("one links request for PENDING, one chat at a time; after the return the next person's button has the focus and opens their chat in one tap (AN-7) and the send is reported opened; who was left out is said", async () => {
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await waitFor(() => expect(navigated()).toHaveLength(1));
@@ -325,7 +325,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("«Saltar» moves on without opening or reporting; the list shows «Abierto en WhatsApp el …» per guest and a row action only with a number", async () => {
     const { mock, client, id } = world(seedThree);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-remind"));
+    await pickInvite("whatsapp-queue-remind");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await waitFor(() => expect(navigated()).toHaveLength(1));
@@ -348,7 +348,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("«Saltar» is offered on the last guest too, and leads to the summary", async () => {
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await screen.findByTestId("whatsapp-queue-opened");
@@ -361,7 +361,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("AN-7 · each person takes one tap: with three pending, three taps open three chats and each is reported once", async () => {
     const { mock, client, id } = world(seedThree);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     for (const [taps, name] of [[1, "Carla"], [2, "Eli"]] as const) {
@@ -379,7 +379,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("PF-2 · the next chat blocked by the browser stays on that person with the text to copy, and is never reported", async () => {
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await screen.findByTestId("whatsapp-queue-opened");
@@ -395,7 +395,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("«Terminar» right after a chat opened (a desktop tab that never hid) reports it opened, once", async () => {
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await screen.findByTestId("whatsapp-queue-opened");
@@ -410,7 +410,7 @@ describe("W6-2 · the queue of pending guests", () => {
     windowOpen.mockImplementationOnce(() => null);
     const { mock, client, id } = world(seed);
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     expect(await screen.findByTestId("whatsapp-queue-fallback")).toBeTruthy();
@@ -425,7 +425,7 @@ describe("W6-2 · the queue of pending guests", () => {
   it("negative: 429 when every pending guest is over the limit says so; nobody pending hides the queue actions", async () => {
     const limited = world((mock) => { mock.addGuest({ name: "Ana", phone: "+59170000001" }); mock.addGuest({ name: "Carla", phone: "+59170000003" }); for (const guest of mock.listGuests()) mock.state.whatsapp.limited.add(guest.id); });
     const view = renderApp(<GuestListScreen celebrationId={limited.id} onNavigate={navigate} />, limited.client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     expect((await screen.findByTestId("whatsapp-queue-problem")).textContent).toBe(es("hostMessages.errors.limit"));
@@ -433,7 +433,8 @@ describe("W6-2 · the queue of pending guests", () => {
     view.unmount();
     const answered = world((mock) => mock.addGuest({ name: "Eva", phone: "+59170000009", status: "CONFIRMED" }));
     renderApp(<GuestListScreen celebrationId={answered.id} onNavigate={navigate} />, answered.client);
-    await screen.findByTestId("guest-totals");
+    fireEvent.click(await screen.findByTestId("invite"));
+    await screen.findByTestId("invite-sheet");
     expect(screen.queryByTestId("whatsapp-queue-invite")).toBeNull();
     expect(screen.queryByTestId("whatsapp-queue-remind")).toBeNull();
   });

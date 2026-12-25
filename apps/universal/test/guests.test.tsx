@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContractMock, MOCK_VALID_TOKEN, type ContractMock } from "@rsvp/testing/contract-mock";
 import { GuestFormScreen } from "../src/host/guests/guest-form-screen";
@@ -22,7 +23,7 @@ import { createTranslator } from "@rsvp/i18n";
 import { QueryClient } from "@tanstack/react-query";
 import { IdentityClient, SessionManager, createMemorySessionStore, sessionFromTokens } from "@rsvp/auth";
 import { AppProviders } from "../src/platform/providers";
-import { contractClient, HOST, renderApp, guestRowName } from "./support";
+import { contractClient, HOST, renderApp, guestRowName, layOutRows, pickInvite } from "./support";
 
 const saved = vi.hoisted(() => ({ files: [] as { name: string; text: string }[] }));
 vi.mock("../src/platform/files", () => ({
@@ -42,35 +43,72 @@ function world(setup?: (mock: ContractMock) => void) {
   return { mock, client, celebration, id: mock.celebrationId };
 }
 beforeEach(() => { navigate.mockClear(); saved.files.length = 0; resetSecureStore(); clipboard.value = ""; vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("REQ-F16-01 · C19 guest list (read model, search, filter, paging, states)", () => {
-  it("lists guests with status, filters by response and searches on the server", async () => {
+  it("lists guests with status, filters by response and searches on the phone", async () => {
     const { mock, client, id } = world((m) => { m.addGuest({ name: "Ana Pérez", status: "CONFIRMED" }); m.addGuest({ name: "Beto Ramos" }); m.addGuest({ name: "Carla Vega", status: "DECLINED" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
     expect(await screen.findByRole("button", { name: guestRowName("Ana Pérez") })).toBeTruthy();
     expect(screen.getByRole("button", { name: guestRowName("Beto Ramos") })).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "CONFIRMED" } });
+    // AN-1 · the totals are the filter.
+    fireEvent.click(screen.getByRole("radio", { name: "1 confirmó" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Beto Ramos") })).toBeNull());
-    expect(mock.state.log.some((call) => call.path.includes("status=CONFIRMED"))).toBe(true);
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por respuesta" }), { target: { value: "ALL" } });
+    expect(screen.getByTestId("status-CONFIRMED").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByTestId("found-count").textContent).toMatch(/^1 persona de \d+$/);
+    fireEvent.click(screen.getByTestId("clear-filters"));
     fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "carla" } });
     expect(await screen.findByRole("button", { name: guestRowName("Carla Vega") })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: guestRowName("Ana Pérez") })).toBeNull());
-    expect(mock.state.log.some((call) => call.path.includes("search=carla"))).toBe(true);
+    // AN-2 · what the host types stays on the phone: it can be a phone number or an e-mail (PF-1).
+    expect(mock.state.log.some((call) => /[?&](search|status)=/.test(call.path))).toBe(false);
   });
 
-  it("500 guests stay usable: 50 per page, server paging, never 500 rows in the DOM", async () => {
+  it("AN-2 · finds by part of a name, without accents or capitals and in any order of words, and lists in alphabetical order", async () => {
+    const { client, id } = world((m) => { for (const name of ["Zoe Arce", "Óscar Núñez", "marta Quispe", "Álvaro Peña", "Ñusta Rojas", "Nora Vaca"]) m.addGuest({ name }); });
+    renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
+    await screen.findByText("Zoe Arce");
+    const names = (): (string | undefined)[] => screen.getAllByRole("listitem").map((row) => ["Zoe Arce", "Óscar Núñez", "marta Quispe", "Álvaro Peña", "Ñusta Rojas", "Nora Vaca"].find((name) => row.textContent?.includes(name)));
+    expect(names()).toEqual(["Álvaro Peña", "marta Quispe", "Nora Vaca", "Ñusta Rojas", "Óscar Núñez", "Zoe Arce"]);
+    for (const [typed, found] of [["mar", ["marta Quispe"]], ["NUNEZ", ["Óscar Núñez"]], ["qui mar", ["marta Quispe"]], ["alv", ["Álvaro Peña"]], ["ñ", ["Nora Vaca", "Álvaro Peña", "Ñusta Rojas", "Óscar Núñez"]]] as const) {
+      fireEvent.change(screen.getByTestId("guest-search"), { target: { value: typed } });
+      await waitFor(() => expect([...names()].sort()).toEqual([...found].sort()));
+    }
+  });
+
+  it("500 guests stay usable: the whole list in pages of 100, and only the rows near the screen in the DOM", async () => {
+    layOutRows();
     const { mock, client, id } = world((m) => { for (let n = 1; n <= 500; n += 1) m.addGuest({ name: `Invitado ${String(n).padStart(3, "0")}` }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    // 50 rows: `findByRole` computes every accessible name on each retry; the row's text says the page arrived (row names: w6-guest-row-name.test.tsx).
     expect(await screen.findByText("Invitado 001")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(50);
-    expect(screen.getByTestId("page-range").textContent).toBe("Mostrando 1–50 de 500");
-    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
-    expect(await screen.findByText("Invitado 051")).toBeTruthy();
-    expect(mock.state.log.at(-1)?.path).toContain("offset=50");
-    expect(screen.getAllByRole("listitem")).toHaveLength(50);
+    expect(screen.getAllByRole("listitem").length).toBeLessThanOrEqual(40);
+    expect(screen.getByTestId("status-ALL").getAttribute("aria-label")).toBe("500 invitados");
+    expect(screen.getAllByRole("listitem")[0]?.getAttribute("aria-setsize")).toBe("500");
+    const pages = mock.state.log.filter((call) => call.path.includes("guest-list"));
+    expect(pages.map((call) => new URL(call.path, "http://x").searchParams.get("offset")).sort()).toEqual(["0", "100", "200", "300", "400"]);
+    // Somebody of the last page is one search away, with nothing asked.
+    fireEvent.change(screen.getByTestId("guest-search"), { target: { value: "487" } });
+    expect(await screen.findByText("Invitado 487")).toBeTruthy();
+    expect(mock.state.log.filter((call) => call.path.includes("guest-list"))).toHaveLength(5);
+  });
+
+  it("AN-1 · «Invitar» holds every way to invite; the link for a group needs a published invitation and carries nobody's name", async () => {
+    const opened: string[] = [];
+    vi.spyOn(Linking, "openURL").mockImplementation(async (url: string) => { opened.push(url); });
+    const { mock, celebration } = world((m) => { m.addGuest({ name: "Beatriz Rojas" }); });
+    const draft = renderApp(<GuestListScreen celebrationId={celebration.id} onNavigate={navigate} />, contractClient(mock, { ...celebration, status: "DRAFT" }).client);
+    fireEvent.click(await screen.findByTestId("invite"));
+    expect(screen.getByTestId("invite-general").textContent).toContain("Primero publica tu invitación");
+    fireEvent.click(screen.getByTestId("invite-general"));
+    expect(navigate).toHaveBeenLastCalledWith(`/publicar?c=${celebration.id}`);
+    expect(opened).toEqual([]);
+    draft.unmount();
+    renderApp(<GuestListScreen celebrationId={celebration.id} onNavigate={navigate} />, contractClient(mock, { ...celebration, status: "PUBLISHED" }).client);
+    await pickInvite("invite-general");
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened[0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(opened[0]!)).toContain(`/c/${celebration.slug}`);
+    expect(opened[0]).not.toMatch(/Beatriz|Rojas/);
   });
 
   it("empty, filtered-empty, error with retry, and 403", async () => {
@@ -793,12 +831,11 @@ describe("Reorganización · una acción primaria arriba a la derecha, secundari
     expect(navigate).toHaveBeenLastCalledWith(`/invitados/nuevo?c=${id}`);
   });
 
-  it("lista: la respuesta se filtra con un selector de cuatro opciones, no con fichas", async () => {
-    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); });
+  it("lista: los totales son el filtro, con su número y su plural", async () => {
+    const { client, id } = world((m) => { m.addGuest({ name: "Ana Pérez" }); m.addGuest({ name: "Beto", status: "CONFIRMED" }); m.addGuest({ name: "Caro", status: "CONFIRMED" }); });
     renderApp(<GuestListScreen celebrationId={id} onNavigate={navigate} />, client);
-    const select = await screen.findByRole("combobox", { name: "Filtrar por respuesta" });
-    expect(Array.from((select as HTMLSelectElement).options).map((option) => option.textContent)).toEqual(["Todos", "Sin responder", "Confirmó", "No asistirá"]);
-    expect(screen.queryByRole("radio")).toBeNull();
+    await screen.findByTestId("guest-totals");
+    expect(screen.getAllByRole("radio").map((option) => option.getAttribute("aria-label"))).toEqual(["3 invitados", "2 confirmaron", "1 sin responder", "0 no vienen"]);
   });
 
   it("respuestas: «Exportar CSV» arriba a la derecha y «Exportar para el catering» en el menú", async () => {

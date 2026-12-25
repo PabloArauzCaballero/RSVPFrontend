@@ -52,7 +52,8 @@ export function useWaitLabel(): (ms: number) => string {
  * The e-mail line of one guest row, under the name and outside the row's own press target (a button inside a button is invalid on web).
  * Shows the state (icon + word), when it was last sent in the celebration's zone, and the one action that makes sense, or WHY there is none.
  */
-export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSeconds, now, timeZone, onSend }: {
+export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSeconds, now, timeZone, onSend, beside }: {
+  /** AN-1 · another action of the row (WhatsApp), on the same line as this one. */ readonly beside?: ReactNode;
   readonly guestId: string; readonly name: string; readonly hasEmail: boolean; readonly row: EmailInvitationStatus | undefined;
   /** `pending`: the status is still being read (nothing is claimed). `unknown`: it could not be read or this guest is beyond what was read. */
   readonly known: "pending" | "known" | "unknown"; readonly cooldownSeconds: number | null; readonly now: number; readonly timeZone: string; readonly onSend: (guestId: string) => void;
@@ -62,26 +63,29 @@ export function RowEmailFooter({ guestId, name, hasEmail, row, known, cooldownSe
   const styles = useStyles();
   const waitLabel = useWaitLabel();
   const wide = useWindowDimensions().width >= WIDE;
-  if (known === "pending") return null;
+  if (known === "pending") return <>{beside}</>;
   // Never «Sin enviar» for someone we do not know about: it could already have been sent.
-  if (known === "unknown") return <View testID={`email-row-${guestId}`} style={{ paddingBottom: spacing[3] }}><Text testID={`email-unknown-${guestId}`} style={styles.muted}>{t("guests.email.row.unknown")}</Text></View>;
+  if (known === "unknown") return <View testID={`email-row-${guestId}`} style={{ paddingBottom: beside ? 0 : spacing[3] }}><Text testID={`email-unknown-${guestId}`} style={styles.muted}>{t("guests.email.row.unknown")}</Text>{beside}</View>;
   const status = row?.status ?? "NONE";
   const action = rowAction(hasEmail, row, resendWaitMs(row, cooldownSeconds, now));
   const reason = action.kind === "blocked" ? t(`guests.email.why.${action.reason}`) : action.kind === "waiting" ? t("guests.email.why.wait", { time: waitLabel(action.waitMs) }) : null;
   const actionKey = action.kind === "send" || action.kind === "resend" || action.kind === "retry" ? action.kind : null;
   const actionNode = actionKey ? <RowAction wide={wide} label={t(`guests.email.row.${actionKey}`)} accessibilityLabel={t(`guests.email.row.${actionKey}To`, { name })} onPress={() => onSend(guestId)} testID={`email-${actionKey}-${guestId}`} /> : null;
+  const noEmail = action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null;
   return (
-    <View testID={`email-row-${guestId}`} style={{ gap: spacing[1], paddingBottom: spacing[2], position: "relative", zIndex: 1 }}>
+    <View testID={`email-row-${guestId}`} style={{ gap: wide ? spacing[1] : 0, paddingBottom: wide ? spacing[2] : 0, position: "relative", zIndex: 1 }}>
       {/* Wide: the status on the left and its action on the right of ONE line (no empty band under it). Narrow: the action is a quiet text under the status. */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[3], rowGap: spacing[1] }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1], flexShrink: 1, minWidth: 0 }}>
-          {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
-          {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
-          {action.kind === "blocked" && action.reason === "noEmail" ? <Text style={styles.muted}>{t("guests.email.row.noEmail")}</Text> : null}
+      {status !== "NONE" || row?.lastSentAt || wide ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[3], rowGap: spacing[1] }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[3], rowGap: spacing[1], flexShrink: 1, minWidth: 0 }}>
+            {status !== "NONE" ? <EmailStatusBadge status={status} /> : null}
+            {row?.lastSentAt ? <Text style={styles.muted}>{t("guests.email.row.lastSent", { date: formatCelebrationDate(row.lastSentAt, { locale, timeZone }) })}{row.sendCount > 1 ? ` · ${t("guests.email.row.sentTimes", { count: row.sendCount })}` : ""}</Text> : null}
+            {wide ? noEmail : null}
+          </View>
+          {wide ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[3] }}>{beside}{actionNode}</View> : null}
         </View>
-        {wide ? actionNode : null}
-      </View>
-      {wide ? null : actionNode}
+      ) : null}
+      {!wide && (actionNode || beside || noEmail) ? <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing[5] }}>{noEmail}{actionNode}{beside}</View> : null}
       {reason && !(action.kind === "blocked" && action.reason === "noEmail") ? <Text testID={`email-why-${guestId}`} accessibilityLiveRegion="polite" style={styles.muted}>{reason}</Text> : null}
     </View>
   );

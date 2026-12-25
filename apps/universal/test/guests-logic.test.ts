@@ -3,7 +3,6 @@ import { ApiError } from "@rsvp/api-client";
 import { classifyFailure } from "../src/host/guests/failure";
 import { createSingleFlight } from "../src/platform/single-flight";
 import { countCsvRecords, csvLimitProblem, MAX_CSV_ROWS } from "../src/host/guests/csv-limits";
-import { lastPageOffset } from "../src/host/guests/paging";
 import { parseCompanions, parseRetentionDays } from "../src/host/guests/settings-input";
 
 describe("classifyFailure", () => {
@@ -40,12 +39,6 @@ describe("csv limits", () => {
     expect(csvLimitProblem(rows(MAX_CSV_ROWS))).toBeNull();
     expect(csvLimitProblem(rows(MAX_CSV_ROWS + 1))).toBe("tooManyRows");
     expect(csvLimitProblem(`${header}\n${"x".repeat(1024 * 1024)}`)).toBe("fileTooBig");
-  });
-});
-
-describe("paging", () => {
-  it("last page offset", () => {
-    expect(lastPageOffset(0, 50)).toBe(0); expect(lastPageOffset(50, 50)).toBe(0); expect(lastPageOffset(51, 50)).toBe(50); expect(lastPageOffset(100, 50)).toBe(50); expect(lastPageOffset(101, 50)).toBe(100);
   });
 });
 

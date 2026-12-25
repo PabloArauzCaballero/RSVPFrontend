@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY, caseVariables, renderMessage, whatsappLink } from "@rsvp/forms/whatsapp";
 import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
-import { contractClient, renderApp } from "./support";
+import { contractClient, renderApp, pickInvite } from "./support";
 
 /**
  * W6-2 with `Platform.OS = "ios"` and "android": the queue reacts to AppState (background → active), not to the web's `pageshow`. The
@@ -38,7 +38,7 @@ describe.each(["ios", "android"] as const)("W6-2 · queue on %s: AppState backgr
     mock.addGuest({ name: "Carla", phone: "+59170000003" });
     const { client } = contractClient(mock);
     renderApp(<GuestListScreen celebrationId={mock.celebrationId} onNavigate={() => undefined} />, client);
-    fireEvent.click(await screen.findByTestId("whatsapp-queue-invite"));
+    await pickInvite("whatsapp-queue-invite");
     await screen.findByTestId("whatsapp-queue-picker-confirmed");
     fireEvent.click(screen.getByTestId("whatsapp-queue-picker-open"));
     await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
