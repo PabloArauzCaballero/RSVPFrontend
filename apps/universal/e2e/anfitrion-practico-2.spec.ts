@@ -13,8 +13,8 @@ const SIZES = [
   { name: "1280-claro", width: 1280, height: 800, colorScheme: "light" }
 ] as const;
 const WORDS = {
-  "es-BO": { guests: "Invitados", invitation: "Invitación", publish: "Publicar", found: /^\d+ personas? de 200$/, copied: "Enlace copiado." },
-  "en-US": { guests: "Guests", invitation: "Invitation", publish: "Publish", found: /^\d+ (person|people) of 200$/, copied: "Link copied." }
+  "es-BO": { guests: "Invitados", invitation: "Invitación", publish: "Publicar", found: /^\d+ personas? de 200$/, inGroup: "3 personas de Familia Quispe", nobody: "Todavía no hay nadie en Familia Quiroga Peñaranda.", copied: "Enlace copiado." },
+  "en-US": { guests: "Guests", invitation: "Invitation", publish: "Publish", found: /^\d+ (person|people) of 200$/, inGroup: "3 people in Familia Quispe", nobody: "There is nobody in Familia Quiroga Peñaranda yet.", copied: "Link copied." }
 } as const;
 
 const visible = (page: Page, testID: string): Locator => page.getByTestId(testID).filter({ visible: true }).first();
@@ -47,6 +47,8 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
     const say = (text: string): void => { console.warn(`[${view}] ${text}`); };
     const shot = async (page: Page, name: string): Promise<void> => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${name}-${view}.jpg`, type: "jpeg", quality: 75 }); } };
     const open = async (page: Page, path: string, ready: string): Promise<void> => {
+      // The products' picture loads whatever the network of the machine: one that fails is rightly replaced by the initials.
+      await page.route("https://done.example/**", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='#b9a48c'/></svg>" }));
       await page.emulateMedia({ colorScheme: size.colorScheme, reducedMotion: "reduce" });
       await page.goto(path, { waitUntil: "domcontentloaded", timeout: 120_000 });
       await expect(visible(page, ready)).toBeVisible({ timeout: 90_000 });
@@ -76,6 +78,58 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
       expect(await inSight(visible(page, "found-count"))).toBe(true);
       await healthy(page);
       await context.setOffline(false);
+    });
+
+    test("Invitados: con letra grande, hasta el doble, ningún total sale de su caja ni pisa a otro", async ({ page }) => {
+      await open(page, `/invitados${C}`, "guest-totals");
+      const boxes = (): Promise<{ readonly id: string; readonly room: number; readonly over: string[] }[]> => visible(page, "guest-totals").evaluate((totals) => {
+        const all = [...totals.querySelectorAll<HTMLElement>("[role=radio]")].map((box) => { return { id: box.dataset["testid"] ?? "", box: box.getBoundingClientRect(), words: [...box.querySelectorAll<HTMLElement>("div")].filter((node) => node.children.length === 0 && node.textContent).map((node) => { const words = document.createRange(); words.selectNodeContents(node); return words.getBoundingClientRect(); }) }; });
+        return all.map(({ id, box, words }) => ({ id, room: Math.round(Math.min(...words.flatMap((w) => [w.left - box.left, box.right - w.right, w.top - box.top, box.bottom - w.bottom]), box.left, window.innerWidth - box.right)), over: all.filter((other) => other.id !== id && box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom && box.bottom > other.box.top).map((other) => other.id) }));
+      });
+      // The browser has no system text size: every text and its line grow by the same factor, as the phone does.
+      const scale = (factor: number): Promise<void> => page.evaluate((by) => {
+        for (const node of document.querySelectorAll<HTMLElement>("body *")) {
+          if (node.tagName !== "INPUT" && ![...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE)) continue;
+          const now = getComputedStyle(node);
+          node.dataset["size"] ??= now.fontSize; node.dataset["line"] ??= now.lineHeight;
+          node.style.setProperty("font-size", `${parseFloat(node.dataset["size"]) * by}px`, "important");
+          if (node.dataset["line"] !== "normal") node.style.setProperty("line-height", `${parseFloat(node.dataset["line"] ?? "0") * by}px`, "important");
+        }
+      }, factor);
+      for (const status of ["ALL", "CONFIRMED", "PENDING"]) {
+        await visible(page, `status-${status}`).click();
+        await expect(visible(page, `status-${status}`)).toHaveAttribute("aria-checked", "true");
+        for (const factor of [1, 1.15, 1.3, 1.5, 2]) {
+          await scale(factor);
+          const seen = await boxes();
+          if (status === "ALL") say(`letra ×${factor}: espacio mínimo ${seen.map(({ id, room }) => `${id.slice(7)} ${room}`).join(", ")} px`);
+          expect(seen).toHaveLength(4);
+          for (const { id, room, over } of seen) { expect(room, `${id} ×${factor}`).toBeGreaterThanOrEqual(3); expect(over, `${id} ×${factor}`).toEqual([]); }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+          if (status === "ALL" && factor > 1.3) await shot(page, `letra-${factor}`);
+        }
+        await scale(1);
+      }
+    });
+
+    test("Invitados: el grupo elegido se lee entero, y un grupo vacío no habla de una búsqueda", async ({ page }) => {
+      await open(page, `/invitados${C}`, "group-filter");
+      const pick = async (name: string): Promise<void> => {
+        const filter = visible(page, "group-filter");
+        if (await filter.evaluate((node) => node.tagName === "SELECT")) { await filter.selectOption({ value: await filter.locator("option", { hasText: name }).first().getAttribute("value") ?? "" }); return; }
+        await filter.click(); await page.getByText(name).filter({ visible: true }).last().click();
+      };
+      await pick("Familia Quispe");
+      const line = visible(page, "found-count");
+      await expect(line).toHaveText(words.inGroup);
+      expect(await inSight(line)).toBe(true);
+      expect(await line.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+      say(`grupo elegido: ${await place(line)}`);
+      await healthy(page);
+      await shot(page, "grupo");
+      await pick("Familia Quiroga");
+      await expect(page.getByText(words.nobody).filter({ visible: true })).toBeVisible();
+      await healthy(page);
     });
 
     test("Invitados: «Invitar» reúne las formas de invitar, y elegir uno por uno deja la cuenta y sus botones a la vista al bajar", async ({ page }) => {
@@ -122,6 +176,9 @@ for (const size of SIZES) for (const locale of ["es-BO", "en-US"] as const) {
 
     test("Inicio: «Compartir enlace» con un toque, y lo que pasó queda a la vista aunque se haya bajado", async ({ page }) => {
       await open(page, `/inicio${C}`, "share-link");
+      await expect(visible(page, "next-step")).toBeVisible();
+      expect(await inSight(visible(page, "share-link"))).toBe(true);
+      say(`«Compartir enlace» al abrir: ${await place(visible(page, "share-link"))}`);
       await visible(page, "share-link").click();
       const result = visible(page, "share-link-result");
       await expect(result).toHaveText(words.copied);
