@@ -16,5 +16,5 @@ Animación: no se agregó ninguna. Los diálogos usan la entrada que ya tenía `
 ## NOT VERIFIED
 
 - iPhone y Android.
-- Puerta visual en macOS: la pestaña «Ideas de regalo» cambia las pantallas del grupo Catálogo (`admin-categorias`, `admin-geografia`, `admin-tipos-evento`, `admin-templates`) y `admin-ideas-regalo` es nueva. Sus referencias solo se regeneran en macOS.
+- Puerta visual en macOS. En Linux, `admin-categorias`, `admin-geografia` y `admin-verificacion` difieren de sus referencias a 390, 768 y 1440 px. La de `admin-verificacion`, que D no toca, muestra que ya estaban viejas: les falta el dibujo de la cabecera (FE #316). Lo propio de D es la pestaña «Ideas de regalo» en el grupo Catálogo, el tipo en cada fila de Categorías y los datos de muestra. `admin-ideas-regalo` no tiene referencia. No se regeneró ninguna: la regla pide hacerlo en macOS. `admin-tipos-evento` y `admin-templates` no se corrieron.
 - Lector de pantalla real; solo axe y nombres accesibles.
