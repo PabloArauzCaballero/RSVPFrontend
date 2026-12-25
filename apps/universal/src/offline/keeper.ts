@@ -6,6 +6,8 @@ import type { OfflineVault } from "./vault";
 export const WRITE_AFTER_MS = 2_000;
 /** The same data read again only moves its time: it can wait, a poll must not write the file every 30 s. */
 export const TOUCH_AFTER_MS = 60_000;
+/** The keychain or the disk refused to be read (a phone just unlocked, a busy keychain): it is asked again, ever more slowly. */
+export const READ_AGAIN_MS = [2_000, 5_000, 15_000, 60_000] as const;
 
 /**
  * Ties the copies in memory (`OfflineSnapshot`) to the file of the account that is signed in.
@@ -19,6 +21,7 @@ export class OfflineKeeper {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private due = Number.POSITIVE_INFINITY;
   private loaded = false;
+  private refusals = 0;
   private stopCache: (() => void) | undefined;
   private readonly listeners = new Set<() => void>();
   private ready = false;
@@ -44,6 +47,7 @@ export class OfflineKeeper {
     this.userId = userId;
     this.turn += 1;
     this.loaded = false;
+    this.refusals = 0;
     this.cancel();
     this.snapshot.reset(userId !== null);
   }
@@ -57,15 +61,28 @@ export class OfflineKeeper {
   /** The signed-in person: brings what the phone has of them. */
   open(): Promise<void> {
     const { turn, userId } = this;
-    return this.enqueue(async () => {
-      if (userId === null || turn !== this.turn || this.loaded) return;
-      let saved: unknown = null;
-      try { const text = await this.vault.read(userId); saved = text === null ? null : JSON.parse(text); } catch { /* unreadable: the app starts without copies */ }
+    return this.enqueue(() => this.load(userId, turn)).then(() => this.setReady());
+  }
+
+  /**
+   * Three different answers of the vault: the text, `null` (there is no copy, or it was damaged and is already gone) and a failure, which says
+   * nothing about the file. After a failure the file is still good, so nothing is written over it until it has been read.
+   */
+  private async load(userId: string | null, turn: number): Promise<void> {
+    if (userId === null || turn !== this.turn || this.loaded) return;
+    let text: string | null;
+    try { text = await this.vault.read(userId); } catch {
       if (turn !== this.turn) return;
-      this.loaded = true;
-      this.snapshot.load(saved);
-      if (this.snapshot.size) this.schedule(WRITE_AFTER_MS);
-    }).then(() => this.setReady());
+      this.schedule(READ_AGAIN_MS[Math.min(this.refusals, READ_AGAIN_MS.length - 1)] ?? TOUCH_AFTER_MS);
+      this.refusals += 1;
+      return;
+    }
+    if (turn !== this.turn) return;
+    let saved: unknown = null;
+    try { saved = text === null ? null : JSON.parse(text); } catch { /* it opened but it is not ours to understand: the same as damaged */ }
+    this.loaded = true;
+    this.snapshot.load(saved);
+    if (this.snapshot.size) this.schedule(WRITE_AFTER_MS);
   }
 
   /** Signed out, session refused (401) or account deleted: the file and its key go away. */
@@ -85,6 +102,7 @@ export class OfflineKeeper {
     const { turn, userId } = this;
     return this.enqueue(async () => {
       // Before the file was read, writing would replace good copies with the few answers of the first second.
+      await this.load(userId, turn);
       if (userId === null || turn !== this.turn || !this.loaded) return;
       await this.vault.write(userId, this.snapshot.serialize(), () => turn === this.turn);
     });

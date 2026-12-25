@@ -50,4 +50,21 @@ describe("carril A · the stored session opens the app without waiting for its r
     expect(manager.getState().status).toBe("anonymous");
     expect(await store.getSession()).toBeNull();
   });
+
+  it.each([["signing in as someone else", "u-new"], ["signing out", undefined]])("%s during a slow keychain write has the last word", async (_how, user) => {
+    const { manager, store, identity, answer } = world();
+    const write = store.setSession.bind(store);
+    let release!: () => void;
+    const slow = vi.spyOn(store, "setSession").mockImplementationOnce(async (session) => { await new Promise<void>((resolve) => { release = resolve; }); await write(session); });
+    const restored = manager.restore();
+    await vi.waitFor(() => expect(identity.refresh).toHaveBeenCalled());
+    const exp = Math.floor(Date.now() / 1000) + 900;
+    answer(tokens({ exp }));
+    await vi.waitFor(() => expect(slow).toHaveBeenCalledOnce());
+    const change = user ? manager.establish(sessionFromTokens(tokens({ exp, sub: user }))) : manager.logout();
+    release();
+    await Promise.all([restored, change]);
+    expect((await store.getSession())?.userId).toBe(user);
+    expect(manager.getState().session?.userId).toBe(user);
+  });
 });

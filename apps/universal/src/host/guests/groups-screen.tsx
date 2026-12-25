@@ -2,7 +2,7 @@ import { Stagger, useColors } from "@rsvp/ui";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { radius, spacing } from "@rsvp/design-tokens";
-import { useCreateGuestGroup, useGuestGroups } from "@rsvp/query-hooks";
+import { loadFailed, useCreateGuestGroup, useGuestGroups } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { ActionButton, EmptyState, Field, SuccessNote, useStyles } from "../ui";
@@ -49,7 +49,7 @@ function GroupsBody({ celebrationId }: { readonly celebrationId: string }): Reac
     <View style={{ gap: spacing[4] }}>
       {form}
       {groups.isPending ? <BlockSkeleton /> : null}
-      {groups.isError ? <RetryNotice error={groups.error} onRetry={() => { void groups.refetch(); }} /> : null}
+      {loadFailed(groups) ? <RetryNotice error={groups.error} onRetry={() => { void groups.refetch(); }} /> : null}
       {groups.data && items.length === 0 ? <EmptyState illustration="table" title={t("guests.groups.emptyTitle")} body={t("guests.groups.empty")} /> : null}
       {items.length > 0 ? (
         <View role="list" style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, overflow: "hidden" }}>

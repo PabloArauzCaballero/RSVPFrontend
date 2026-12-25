@@ -37,6 +37,7 @@ export class SessionManager {
   private readonly now: () => number;
   /** Changes when a session starts or ends: a renewal only applies to the session it was asked for. */
   private epoch = 0;
+  private writing: Promise<void> = Promise.resolve();
   /**
    * Session Identity already rotated but the store could not keep (keychain busy or locked while the app changes state).
    * Identity revokes a refresh token it sees twice, so the next rotation must present THIS token, not the stale stored one.
@@ -100,10 +101,20 @@ export class SessionManager {
     return this.state;
   }
 
-  /** The session is over on this device. */
-  private async end(): Promise<void> { this.epoch += 1; this.unsaved = undefined; await this.store.clear(); this.publish(null); }
+  /**
+   * Writes to the keychain finish in the order they were asked. Without it a slow write of a renewal could land after the sign-in of another
+   * account and leave the previous person's session stored.
+   */
+  private inOrder(write: () => Promise<void>): Promise<void> {
+    const turn = this.writing.then(write);
+    this.writing = turn.catch(() => undefined);
+    return turn;
+  }
 
-  async establish(session: Session): Promise<void> { this.epoch += 1; this.unsaved = undefined; await this.store.setSession(session); this.publish(session); }
+  /** The session is over on this device. */
+  private async end(): Promise<void> { this.epoch += 1; this.unsaved = undefined; await this.inOrder(() => this.store.clear()); this.publish(null); }
+
+  async establish(session: Session): Promise<void> { this.epoch += 1; this.unsaved = undefined; await this.inOrder(() => this.store.setSession(session)); this.publish(session); }
   async signIn(input: LoginInput): Promise<Session> { return (await this.signInOnDevice(input)).session; }
   /** {@link signIn} plus the rotated trusted-device token (native), which the caller must keep in place of the one it presented. */
   async signInOnDevice(input: LoginInput): Promise<DeviceSession> {
@@ -161,17 +172,17 @@ export class SessionManager {
     const { epoch } = this;
     // Identity has already rotated: losing these tokens would reuse the old refresh token next time and revoke the whole chain.
     // So a failed write is retried once, and if it still fails the session lives on in memory instead of ending.
-    try { await this.persist(session); this.unsaved = undefined; } catch { if (epoch === this.epoch) this.unsaved = session; }
-    if (epoch !== this.epoch) {
-      // Signed out while the keychain was writing: what it just wrote goes away too. A new session that opened meanwhile is left alone.
-      if (!this.state.session) await this.store.clear();
-      return;
-    }
+    try { await this.persist(session, epoch); this.unsaved = undefined; } catch { if (epoch === this.epoch) this.unsaved = session; }
+    // Signed out, or in as someone else, while the keychain was writing: that change waits behind this write and has the last word.
+    if (epoch !== this.epoch) return;
     this.publish(session);
   }
 
-  private async persist(session: Session): Promise<void> {
-    try { await this.store.setSession(session); } catch { await this.store.setSession(session); }
+  private persist(session: Session, epoch: number): Promise<void> {
+    return this.inOrder(async () => {
+      if (epoch !== this.epoch) return;
+      try { await this.store.setSession(session); } catch { if (epoch === this.epoch) await this.store.setSession(session); }
+    });
   }
 
   /** Revokes the refresh token remotely and always wipes the local copy, even when the network call fails. */

@@ -16,6 +16,8 @@ interface Entry { readonly key: QueryKey; readonly rule: OfflineRule; readonly u
 /** How an entry travels to the file. */
 export interface SavedEntry { readonly k: QueryKey; readonly t: number; readonly d: unknown }
 
+type Match = (hash: string, entry: Entry) => boolean;
+
 export interface OfflineSnapshotOptions {
   readonly client: QueryClient;
   readonly now?: () => number;
@@ -33,6 +35,8 @@ export interface OfflineSnapshotOptions {
  */
 export class OfflineSnapshot {
   private entries = new Map<string, Entry>();
+  /** What was dropped before the file could be read: the file may still hold it, and it must not come back with it. */
+  private dropped: Map<string, Match> | null = new Map();
   private recording = false;
   private readonly client: QueryClient;
   private readonly now: () => number;
@@ -60,16 +64,24 @@ export class OfflineSnapshot {
   }
 
   /** Another person, or nobody: nothing of the previous one stays in memory. Called before the cache changes hands. */
-  reset(recording: boolean): void { this.entries = new Map(); this.recording = recording; }
+  reset(recording: boolean): void { this.entries = new Map(); this.dropped = new Map(); this.recording = recording; }
 
   get size(): number { return this.entries.size; }
+
+  /** Takes the matching copies off, also off a file not read yet. `name` keeps one mark per kind of drop. */
+  private drop(name: string, match: Match): boolean {
+    this.dropped?.set(name, match);
+    let any = false;
+    for (const [hash, entry] of this.entries) if (match(hash, entry)) { this.entries.delete(hash); any = true; }
+    return any;
+  }
 
   private record(key: QueryKey, data: unknown, updatedAt: number): void {
     const rule = offlineRule(key);
     if (!rule) return;
     const hash = hashKey(key);
     const sanitized = rule.sanitize(data);
-    if (sanitized === null) { if (this.entries.delete(hash)) this.onChange(true); return; }
+    if (sanitized === null) { this.dropOne(hash); return; }
     const json = JSON.stringify(sanitized);
     const changed = this.entries.get(hash)?.json !== json;
     this.entries.set(hash, { key, rule, updatedAt, json });
@@ -82,15 +94,15 @@ export class OfflineSnapshot {
   private dropMissing({ items }: { readonly items: readonly { readonly id: string }[] }): void {
     if (items.length >= CELEBRATION_PAGE) return;
     const mine = new Set(items.map((item) => item.id));
-    for (const [hash, entry] of this.entries) if (entry.rule.scope !== null && !mine.has(entry.rule.scope)) this.entries.delete(hash);
+    this.drop("missing", (_hash, entry) => entry.rule.scope !== null && !mine.has(entry.rule.scope));
   }
 
   /** Someone was added or erased: the pages read before that may still name an erased guest (PF-1). */
   private dropOtherTotals(hash: string, scope: string | null, { total }: { readonly total: number }): void {
-    for (const [other, entry] of this.entries) {
-      if (other !== hash && entry.rule.name === "guestList" && entry.rule.scope === scope && (JSON.parse(entry.json) as { readonly total: number }).total !== total) this.entries.delete(other);
-    }
+    this.drop(`totals:${scope}`, (other, entry) => other !== hash && entry.rule.name === "guestList" && entry.rule.scope === scope && (JSON.parse(entry.json) as { readonly total: number }).total !== total);
   }
+
+  private dropOne(hash: string): void { if (this.drop(`one:${hash}`, (other) => other === hash)) this.onChange(true); }
 
   private onError(key: QueryKey, error: unknown): void {
     const rule = offlineRule(key);
@@ -98,14 +110,12 @@ export class OfflineSnapshot {
     // Access lost or celebration gone. A 404 of the gifts only says there is no list yet.
     const everything = rule.scope !== null && (error.status === 403 || ((error.status === 404 || error.status === 410) && rule.name === "celebration"));
     if (everything) this.forget((entry) => entry.scope === rule.scope);
-    else if (error.status === 403 || error.status === 404 || error.status === 410) { if (this.entries.delete(hashKey(key))) this.onChange(true); }
+    else if (error.status === 403 || error.status === 404 || error.status === 410) this.dropOne(hashKey(key));
   }
 
   /** Drops the copies `match` accepts (a guest that was just erased must not wait for the next read of their page). */
   forget(match: (rule: OfflineRule) => boolean): void {
-    let dropped = false;
-    for (const [hash, entry] of this.entries) if (match(entry.rule)) { this.entries.delete(hash); dropped = true; }
-    if (dropped) this.onChange(true);
+    if (this.drop(`forget:${this.dropped?.size ?? 0}`, (_hash, entry) => match(entry.rule))) this.onChange(true);
   }
 
   private fill(query: Query): void {
@@ -119,6 +129,8 @@ export class OfflineSnapshot {
 
   /** What the file held. Each copy goes through today's rules again: a file written by an older list cannot bring back a field that left it. */
   load(saved: unknown): void {
+    const gone = [...(this.dropped?.values() ?? [])];
+    this.dropped = null;
     if (!this.recording || !Array.isArray(saved)) return;
     for (const candidate of saved as readonly Partial<SavedEntry>[]) {
       if (typeof candidate !== "object" || candidate === null || !Array.isArray(candidate.k) || typeof candidate.t !== "number" || !this.alive(candidate.t)) continue;
@@ -126,7 +138,8 @@ export class OfflineSnapshot {
       const rule = offlineRule(candidate.k);
       const data = rule?.sanitize(candidate.d) ?? null;
       if (!rule || data === null || this.entries.has(hash)) continue;
-      this.entries.set(hash, { key: candidate.k, rule, updatedAt: candidate.t, json: JSON.stringify(data) });
+      const entry: Entry = { key: candidate.k, rule, updatedAt: candidate.t, json: JSON.stringify(data) };
+      if (!gone.some((match) => match(hash, entry))) this.entries.set(hash, entry);
     }
     for (const query of this.client.getQueryCache().getAll()) this.fill(query);
   }

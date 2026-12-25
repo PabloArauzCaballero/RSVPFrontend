@@ -109,6 +109,19 @@ describe("carril A · copies in memory", () => {
     expect(saved()).toHaveLength(1);
   });
 
+  it("what was dropped before the file could be read does not come back with it", async () => {
+    const { answer, client, snapshot, saved } = world();
+    await answer(queryKeys.celebration.all, { items: [celebration("c-1"), celebration("c-3")] });
+    await answer(queryKeys.guest.list("c-1", { limit: 50, offset: 0 }), page(50));
+    await client.fetchQuery({ queryKey: queryKeys.celebration.detail("c-3"), queryFn: () => Promise.reject(toApiError(403, "c")) }).catch(() => undefined);
+    snapshot.load([
+      { k: queryKeys.guest.list("c-1", { limit: 50, offset: 50 }), t: NOW - 1, d: page(51, 50, "Borrada") }, { k: queryKeys.guest.summary("c-2"), t: NOW - 1, d: summary("c-2", 1) },
+      { k: queryKeys.guest.summary("c-3"), t: NOW - 1, d: summary("c-3", 1) }, { k: queryKeys.guest.summary("c-1"), t: NOW - 1, d: summary("c-1", 50) }
+    ]);
+    expect(saved().map((entry) => entry.k)).toEqual(expect.arrayContaining([queryKeys.celebration.all, queryKeys.guest.list("c-1", { limit: 50, offset: 0 }), queryKeys.guest.summary("c-1")]));
+    expect(saved()).toHaveLength(3);
+  });
+
   it("the same data read again only asks for a late write", async () => {
     const { answer, onChange } = world();
     await answer(queryKeys.guest.summary("c-1"), summary("c-1", 1));

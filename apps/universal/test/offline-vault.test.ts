@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@rsvp/query-hooks";
 import { FORMAT_VERSION, open, PIECE_BYTES, seal } from "../src/offline/cipher";
-import { OfflineKeeper, TOUCH_AFTER_MS, WRITE_AFTER_MS } from "../src/offline/keeper";
+import { OfflineKeeper, READ_AGAIN_MS, TOUCH_AFTER_MS, WRITE_AFTER_MS } from "../src/offline/keeper";
 import { systemRandom } from "../src/offline/random";
 import { accountTag, offlineVault, type OfflineVault } from "../src/offline/vault";
 import { offlineVault as webVault } from "../src/offline/vault.web";
@@ -117,6 +117,48 @@ describe("carril A · from the cache to the file", () => {
     expect(next.keeper.isReady()).toBe(true);
     await next.client.prefetchQuery({ queryKey: queryKeys.guest.list("c-1", { limit: 50, offset: 0 }), queryFn: () => Promise.reject(new TypeError("Network request failed")), retry: false });
     expect(JSON.stringify(next.client.getQueryData(queryKeys.guest.list("c-1", { limit: 50, offset: 0 })))).toContain("Invitada Número 0");
+  });
+
+  it("the keychain refuses once at the start: the good file is not written over, and its copies show at the next try", async () => {
+    const list = queryKeys.guest.list("c-1", { limit: 50, offset: 0 });
+    const SUMMARY = { celebrationId: "c-1", total: 50, confirmed: 0, declined: 0, pending: 50, freshness: FRESH };
+    const first = await signedIn();
+    await first.answer(list, page(0, 50));
+    await first.keeper.flush();
+    const file = writtenBytes.get(FILE);
+
+    vi.useFakeTimers();
+    failSecureStoreReads(true);
+    const next = await signedIn();
+    expect(next.keeper.isReady()).toBe(true);
+    void next.client.prefetchQuery({ queryKey: list, queryFn: () => new Promise(() => undefined) });
+    await next.answer(queryKeys.guest.summary("c-1"), SUMMARY);
+    await next.keeper.flush();
+    expect(writtenBytes.get(FILE)).toBe(file);
+    expect(next.client.getQueryData(list)).toBeUndefined();
+
+    failSecureStoreReads(false);
+    await vi.advanceTimersByTimeAsync(READ_AGAIN_MS[1] + WRITE_AFTER_MS + 1_000);
+    expect(JSON.stringify(next.client.getQueryData(list))).toContain("Invitada Número 49");
+    vi.useRealTimers();
+    const text = await vault.read("user-ana") ?? "";
+    expect(text).toContain("Invitada Número 49");
+    expect(text).toContain("summary");
+  });
+
+  it("a keychain that keeps refusing is asked ever more slowly, and nothing is written", async () => {
+    vi.useFakeTimers();
+    const read = vi.fn(() => Promise.reject(new Error("User interaction is not allowed")));
+    const write = vi.fn(async () => undefined);
+    const keeper = new OfflineKeeper(new QueryClient(), { read, write, clear: async () => undefined });
+    keeper.start();
+    keeper.select("user-ana");
+    await keeper.open();
+    await vi.advanceTimersByTimeAsync(22_000);
+    expect(read).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(read).toHaveBeenCalledTimes(4);
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("a damaged file does not stop the start: it is removed and the app works without copies", async () => {

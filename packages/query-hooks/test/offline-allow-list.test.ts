@@ -26,6 +26,7 @@ const KEPT: readonly (readonly [string, readonly unknown[], unknown])[] = [
   ["eventTypes", queryKeys.eventType.list("es-BO"), { items: [{ code: "WEDDING", locale: "es-BO", name: "Boda", description: null, hostRoles: [], enabledSections: [], requiredFieldsForPublish: [], compatibleTemplateTags: [], ...DIRTY }] }],
   ["guestSummary", queryKeys.guest.summary("c-1"), { celebrationId: "c-1", total: 4, confirmed: 1, declined: 1, pending: 2, companions: 0, openCompanionRequests: 0, freshness: FRESH, ...DIRTY }],
   ["guestList", queryKeys.guest.list("c-1", { limit: 50, offset: 0 }), { items: [GUEST], total: 1, limit: 50, offset: 0, freshness: FRESH, ...DIRTY }],
+  ["guestGroups", queryKeys.guest.groups("c-1"), { items: [{ ...DIRTY, id: "gr-1", celebrationId: "c-1", name: `Familia Rojas ${PHONE}`, memberCount: 3 }] }],
   ["giftList", [...queryKeys.gift.list("c-1"), "host"], { items: [GIFT], partnerPriorityEnabled: true, leadContext: TOKEN, deliveryNotes: PHONE, ...DIRTY }],
   ["giftSettings", [...queryKeys.gift.list("c-1"), "settings"], { showRequesterToHost: true, showRequesterToGuests: false, version: 1, ...DIRTY }]
 ];
@@ -59,6 +60,12 @@ describe("carril A · what the phone may keep", () => {
     ["the account", queryKeys.identity.me],
     ["a query nobody listed", ["something-new"]]
   ])("does not keep %s", (_name, key) => { expect(offlineRule(key as readonly unknown[])).toBeNull(); });
+
+  it("a group keeps its name, and a gift without a price does not become one of 0", () => {
+    expect(offlineRule(queryKeys.guest.groups("c-1"))?.sanitize({ items: [{ id: "gr-1", celebrationId: "c-1", name: "Familia Rojas", memberCount: 3 }] })).toEqual({ items: [{ id: "gr-1", celebrationId: "c-1", name: "Familia Rojas", memberCount: 3 }] });
+    const { items } = offlineRule([...queryKeys.gift.list("c-1"), "host"])?.sanitize({ items: [{ ...GIFT, priceKnown: false }, GIFT] }) as { items: Record<string, unknown>[] };
+    expect(items.map((item) => item["priceKnown"])).toEqual([false, undefined]);
+  });
 
   it("a phone in a field for codes is not copied", () => {
     const { items } = offlineRule(queryKeys.guest.list("c-1", { limit: 1, offset: 0 }))?.sanitize({ items: [{ ...GUEST, groupId: PHONE }], total: 1, limit: 1, offset: 0, freshness: FRESH }) as { items: { groupId: unknown }[] };

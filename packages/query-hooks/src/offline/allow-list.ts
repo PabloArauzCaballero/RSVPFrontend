@@ -1,7 +1,7 @@
 import type { QueryKey } from "@tanstack/react-query";
 import type { Celebration, GuestCountSummary, GiftCountSummary, Items, TranslatedEventType } from "../celebration/types.js";
 import type { GiftItem, GiftItemList, GiftSettings } from "../gift/types.js";
-import type { GuestListItem, GuestReadList, GuestSummary, ProjectionFreshness } from "../guest/types.js";
+import type { GuestGroupSummary, GuestListItem, GuestReadList, GuestSummary, ProjectionFreshness } from "../guest/types.js";
 
 /**
  * What the phone may keep to open without internet (carril A). The list is EXPLICIT twice over: a query that no rule below names is never
@@ -110,6 +110,12 @@ function guestListOf(value: unknown): GuestReadList | null {
   const freshness = freshnessOf(value["freshness"]);
   return items && total !== null && limit !== null && offset !== null && freshness ? { items: [...items], total, limit, offset, freshness } : null;
 }
+/** The names of the groups: a guest only carries the id of theirs. */
+function groupOf(value: unknown): GuestGroupSummary | null {
+  if (!isObject(value)) return null;
+  const [id, name] = [code(value["id"]), clean(value["name"])];
+  return id === null || name === null ? null : { id, celebrationId: code(value["celebrationId"]) ?? "", name, memberCount: count(value["memberCount"]) ?? 0 };
+}
 function guestSummaryOf(value: unknown): GuestSummary | null {
   if (!isObject(value)) return null;
   const celebrationId = code(value["celebrationId"]);
@@ -144,6 +150,8 @@ function giftOf(value: unknown): GiftItem | null {
     productListingId: code(value["productListingId"]), providerId: code(value["providerId"]),
     availability: value["availability"] === "UNAVAILABLE" ? "UNAVAILABLE" as const : undefined, unavailableReason: optional(code(value["unavailableReason"])) as GiftItem["unavailableReason"],
     productUnavailable: value["productUnavailable"] === true ? true : undefined, productUnavailableReason: optional(code(value["productUnavailableReason"])) as GiftItem["productUnavailableReason"],
+    // «No price» travels as an amount of 0 with this mark: without it the copy would say «Bs 0».
+    priceKnown: value["priceKnown"] === false ? false : undefined,
     quantity: optional(count(value["quantity"])), groupGiftEnabled: value["groupGiftEnabled"] === true ? true : undefined,
     giftIdeaCode: optional(code(value["giftIdeaCode"])), variantCode: optional(code(value["variantCode"])),
     unitsReserved: optional(count(value["unitsReserved"])), unitsLeft: optional(count(value["unitsLeft"]))
@@ -174,7 +182,7 @@ function eventTypeOf(value: unknown): TranslatedEventType | null {
 
 /** How a query is kept. `scope` is the celebration it belongs to (`null`: the account's own lists). */
 export interface OfflineRule { readonly name: OfflineName; readonly scope: string | null; readonly sanitize: (data: unknown) => unknown }
-export type OfflineName = "celebrations" | "celebration" | "guestCounts" | "giftCounts" | "eventTypes" | "guestSummary" | "guestList" | "giftList" | "giftSettings";
+export type OfflineName = "celebrations" | "celebration" | "guestCounts" | "giftCounts" | "eventTypes" | "guestSummary" | "guestList" | "guestGroups" | "giftList" | "giftSettings";
 
 const UUID_LIKE = /^[A-Za-z0-9-]{1,64}$/;
 /** Second segment of a `["celebrations", x]` key that is a view of the list and not a celebration's id. */
@@ -202,6 +210,7 @@ export function offlineRule(queryKey: QueryKey): OfflineRule | null {
   if (family === "event-types") return size === 2 && typeof second === "string" && /^[a-z]{2}(-[A-Z]{2})?$/.test(second) ? { name: "eventTypes", scope: null, sanitize: (data) => itemsOf(data, eventTypeOf) } : null;
   if (family === "guests" && isId(second)) {
     if (size === 3 && third === "summary") return { name: "guestSummary", scope: second, sanitize: guestSummaryOf };
+    if (size === 3 && third === "groups") return { name: "guestGroups", scope: second, sanitize: (data) => itemsOf(data, groupOf) };
     if (size === 4 && third === "list" && isPlainPage(fourth)) return { name: "guestList", scope: second, sanitize: guestListOf };
     return null;
   }
