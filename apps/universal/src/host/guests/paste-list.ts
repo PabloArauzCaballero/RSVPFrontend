@@ -1,5 +1,6 @@
-import { DEFAULT_PHONE_COUNTRY, RSVP_LIMITS, guestEmailProblem, isValidPhone, toE164 } from "@rsvp/forms";
+import { RSVP_LIMITS, guestEmailProblem } from "@rsvp/forms";
 import { parseCsvRecords } from "./csv-emails";
+import { completeGuestPhone } from "./guest-phone";
 
 /**
  * AN-5 · «Pega tu lista»: one person per line, name and phone (or e-mail) in any order, as people keep it in a note, a chat or a
@@ -23,8 +24,11 @@ export interface PastedGuest {
 
 /** Invisible marks that come along when a contact is copied from WhatsApp or a web page (direction marks, zero-width spaces, BOM). */
 const INVISIBLE = /[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
-/** «- », «• », «1. », «2) »: list marks, never part of the name. A number needs its dot or parenthesis, so a phone is never taken for one. */
-const LIST_MARK = /^\s*(?:[-*•·–—]\s*|\d{1,4}[.)]\s+)/u;
+/**
+ * «- », «• », «1. », «2) », «3- »: list marks, never part of the name. A number needs its dot, parenthesis or dash, and a dash only counts
+ * before a name or a whole mobile number, so the first digits of a phone («2- 212 3456») are never taken for one.
+ */
+const LIST_MARK = /^\s*(?:[-*•·–—]\s*|\d{1,4}\s?[.)]\s+|\d{1,4}\s?[-–—.)]\s*(?=\p{L})|\d{1,4}\s?[-–—]\s+(?=\+|[67]\d{7}(?!\d)))/u;
 const EMAIL = /[^\s,;:<>()"|]+@[^\s,;:<>()"|]+/gu;
 /** Digits with what people type between them. Commas, semicolons and tabs split one number from the next; a parenthesis only counts when it wraps a code («(591) 712…»). */
 const NUMBER = /(?:\+ ?)?(?:\(\+?\d{1,4}\)|\d)(?:(?:[\d .\-/]|\(\d{1,4}\))*\d)?/gu;
@@ -34,8 +38,6 @@ const EDGES = /^[\s,;:|/<>"'\-–—]+|[\s,;:|/<>"'\-–—]+$/gu;
 /** Where a number or an e-mail was, so the word that announced it («cel. 712…») goes with it and the name around it closes up. */
 const TAKEN = "\uE000";
 const ANNOUNCED = /(?:(?<![A-Za-zÀ-ÿ\d])(?:tel[eé]fono|tel|celular|cell|cel|m[oó]vil|mobile|phone|whatsapp|wsp|wpp|correo|e-?mail)[.:]*\s*)?\uE000/giu;
-/** A Bolivian number typed without its country code: mobiles start with 6 or 7, landlines with 2, 3 or 4. Anything else (a date, an ID) is asked, not saved. */
-const BOLIVIAN = /^\+591[23467]\d{7}$/;
 
 const digitsOf = (text: string): number => text.replace(/\D/g, "").length;
 
@@ -43,11 +45,6 @@ function cleanName(text: string): string {
   const name = text.replace(ANNOUNCED, " ").replace(/\(\s*\)|<\s*>|"\s*"/gu, " ").replace(/\s+/gu, " ").replace(/ (?=,)/gu, "").replace(/,{2,}/gu, ",").replace(EDGES, "");
   // «(tía)» keeps its pair; a parenthesis whose partner went away with the number does not stay alone.
   return name.split("(").length === name.split(")").length ? name : name.replace(/[()]/gu, "").trim();
-}
-
-function phoneProblem(typed: string, phone: string): boolean {
-  if (!isValidPhone(phone)) return true;
-  return !/^\s*(?:\+|00)/u.test(typed) && !BOLIVIAN.test(phone);
 }
 
 /** Reads one line. The first problem found is the one to tell; the values read so far are kept. */
@@ -58,11 +55,11 @@ export function readGuestLine(raw: string, line: number): PastedGuest {
   const numbers: string[] = [];
   rest = rest.replace(NUMBER, (match) => { if (digitsOf(match) < MIN_PHONE_DIGITS) return match; numbers.push(match); return TAKEN; });
   const name = cleanName(rest);
-  const phone = numbers[0] ? toE164({ country: DEFAULT_PHONE_COUNTRY, local: numbers[0] }) : "";
+  const phone = numbers[0] ? completeGuestPhone(numbers[0]) ?? "" : "";
   const email = emails[0] ?? "";
   const problem: PasteProblem | null =
     numbers.length > 1 ? "manyPhones"
-      : numbers[0] && phoneProblem(numbers[0], phone) ? "phone"
+      : numbers[0] && !phone ? "phone"
         : emails.length > 1 ? "manyEmails"
           : guestEmailProblem(email) ? "email"
             : !name ? "name"
@@ -82,10 +79,13 @@ export function looksLikeCsv(text: string): boolean {
   return header.includes("name") && (header.includes("phone") || header.includes("email"));
 }
 
+/** A person of the guest list, as far as telling who is who needs. */
+export interface SavedContact { readonly name: string; readonly phone: string | null; readonly email: string | null }
+
 export type Repeated = { readonly kind: "list"; readonly line: number } | { readonly kind: "saved"; readonly name: string };
 
 /** People whose phone or e-mail is already in the guest list or in an earlier line. Almost always a slip, so they are left out unless the host says otherwise. */
-export function repeatedGuests(guests: readonly PastedGuest[], saved: readonly { readonly name: string; readonly phone: string | null; readonly email: string | null }[]): ReadonlyMap<number, Repeated> {
+export function repeatedGuests(guests: readonly PastedGuest[], saved: readonly SavedContact[]): ReadonlyMap<number, Repeated> {
   const seen = new Map<string, Repeated>();
   for (const guest of saved) for (const key of [guest.phone, guest.email?.toLowerCase()]) if (key) seen.set(key, { kind: "saved", name: guest.name });
   const repeated = new Map<number, Repeated>();
@@ -97,6 +97,24 @@ export function repeatedGuests(guests: readonly PastedGuest[], saved: readonly {
     for (const key of keys) seen.set(key, { kind: "list", line: guest.line });
   }
   return repeated;
+}
+
+const identity = (person: { readonly name: string; readonly phone: string | null; readonly email: string | null }): string => JSON.stringify([person.name.trim(), person.phone || "", (person.email ?? "").toLowerCase()]);
+
+/**
+ * PF-4 · after an answer that never came: the lines of `guests` that entered the list between two readings of it. It compares how many times
+ * each person (name and contact) is there now and was there before, so someone who already had a namesake in the list is not taken for saved.
+ */
+export function savedSince(guests: readonly PastedGuest[], before: readonly SavedContact[], now: readonly SavedContact[]): ReadonlySet<number> {
+  const arrived = new Map<string, number>();
+  for (const person of now) arrived.set(identity(person), (arrived.get(identity(person)) ?? 0) + 1);
+  for (const person of before) arrived.set(identity(person), (arrived.get(identity(person)) ?? 0) - 1);
+  const lines = new Set<number>();
+  for (const guest of guests) {
+    const left = arrived.get(identity(guest)) ?? 0;
+    if (left > 0) { lines.add(guest.line); arrived.set(identity(guest), left - 1); }
+  }
+  return lines;
 }
 
 const cell = (value: string): string => (/[",\n\r]/u.test(value) ? `"${value.replace(/"/g, '""')}"` : value);

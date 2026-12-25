@@ -134,7 +134,7 @@ try {
     await page.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", "Ana Nueva,ana.nueva@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto Nuevo,beto-sin-arroba,,es-BO,0", "Carla Nueva,carla.nueva@example.com,,es-BO,x"].join("\n"));
     await page.getByTestId("run-import").click();
     await page.getByTestId("import-summary").waitFor();
-    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importados, 3 con error, de 4 filas.");
+    assert.equal(await page.getByTestId("import-summary").textContent(), "1 importado, 3 con error, de 4 filas.");
     await page.getByTestId("import-error-3").waitFor();
     await shot("F16", "C21-informe-por-fila", 1280, page);
     await context.close(); }

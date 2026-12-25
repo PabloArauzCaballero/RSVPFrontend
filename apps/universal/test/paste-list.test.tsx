@@ -4,7 +4,7 @@ import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mo
 import { createTranslator } from "@rsvp/i18n";
 import { ImportGuestsScreen } from "../src/host/guests/import-screen";
 import { completeCsvPhones } from "../src/host/guests/csv-emails";
-import { guestListCsv, looksLikeCsv, readGuestLine, readGuestList, repeatedGuests } from "../src/host/guests/paste-list";
+import { guestListCsv, looksLikeCsv, readGuestLine, readGuestList, repeatedGuests, savedSince } from "../src/host/guests/paste-list";
 import { contractClient, renderApp } from "./support";
 
 const es = createTranslator("es-BO");
@@ -19,6 +19,12 @@ describe("AN-5 · leer una línea de «Pega tu lista»", () => {
     ["Marta Quispe, 712-34567", "Marta Quispe", "+59171234567"],
     ["1. Marta Quispe - 7123 4567", "Marta Quispe", "+59171234567"],
     ["12) Marta Quispe\t71234567", "Marta Quispe", "+59171234567"],
+    ["1- Marta Quispe 71234567", "Marta Quispe", "+59171234567"],
+    ["2-Marta Quispe 71234567", "Marta Quispe", "+59171234567"],
+    ["3 – Marta Quispe 71234567", "Marta Quispe", "+59171234567"],
+    ["4- 71234567 Marta Quispe", "Marta Quispe", "+59171234567"],
+    ["5.Marta Quispe 71234567", "Marta Quispe", "+59171234567"],
+    ["2- 212 3456 Marta Quispe", "Marta Quispe", "+59122123456"],
     ["• Marta Quispe: +591 71234567", "Marta Quispe", "+59171234567"],
     ["Marta Quispe 59171234567", "Marta Quispe", "+59171234567"],
     ["Marta (tía) cel. 71234567", "Marta (tía)", "+59171234567"],
@@ -64,6 +70,13 @@ describe("AN-5 · leer una línea de «Pega tu lista»", () => {
 });
 
 describe("V4-b · el CSV completa +591 sin tocar el resto del archivo", () => {
+  it.each(["71234567", "2 212 3456", "591 71234567", "+54 9 11 2345-6789", "0054 9 11 2345 6789", "12345678", "12/05/2026", "7123456", "91123456789"])("«%s» da lo mismo pegado que en el CSV: el mismo número, o ninguno", (typed) => {
+    const pasted = readGuestLine(`Ana ${typed}`, 1);
+    const inCsv = completeCsvPhones(`name,phone\nAna,${typed}`).split("\n")[1]?.slice("Ana,".length);
+    // Not clear: the pasted line asks, and the CSV keeps what was typed, which the server refuses with its line.
+    expect(inCsv).toBe(pasted.problem === null ? pasted.phone : typed);
+    if (pasted.problem !== null) expect(inCsv).not.toMatch(/^\+/);
+  });
   it("solo cambia la columna del teléfono, también entre comillas y con saltos dentro de una celda", () => {
     const csv = '\uFEFFname,email,phone,locale,allowedCompanions\r\n"Ana\nPérez",,77377232,es-BO,1\r\n\r\nBeto,b@x.co,"7737 7233",es-BO,0\r\nCarla,,+5491123456789,es-BO,0\r\nDani,,123,es-BO,0\r\nEli,e@x.co,,es-BO,0';
     expect(completeCsvPhones(csv)).toBe(csv.replace("77377232", "+59177377232").replace('"7737 7233"', "+59177377233"));
@@ -156,6 +169,130 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     fireEvent.click(await screen.findByTestId("save-list"));
     await screen.findByTestId("paste-saved");
     expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Ana", "Beto"]);
+  });
+
+  const DOWN = { type: "x", title: "down", status: 504 };
+  /** The real accident: the server saves and the answer never arrives. `reads` decides what happens to each later reading of the list. */
+  const openWithLostAnswer = async (text: string, setup?: (mock: ContractMock) => void) => {
+    const mock = createContractMock({ now: () => NOW });
+    setup?.(mock);
+    const line = { loseAnswer: true, readsFail: false };
+    const reply = () => new Response(JSON.stringify(DOWN), { status: 504, headers: { "content-type": "application/problem+json" } });
+    const fetchFn: typeof mock.fetch = async (...args) => {
+      const url = String(args[0]);
+      if (line.readsFail && url.includes("/guest-list")) return reply();
+      const answer = await mock.fetch(...args);
+      if (line.loseAnswer && url.endsWith("/guests/import")) { line.loseAnswer = false; return reply(); }
+      return answer;
+    };
+    const { client } = contractClient({ ...mock, fetch: fetchFn });
+    renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    fireEvent.change(await screen.findByTestId("paste-input"), { target: { value: text } });
+    fireEvent.click(screen.getByTestId("review-list"));
+    await screen.findByTestId("paste-counts");
+    return { mock, line };
+  };
+  const save = async () => { await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true")); fireEvent.click(screen.getByTestId("save-list")); };
+  const people = (mock: ContractMock) => mock.listGuests().map((guest) => `${guest.name} ${guest.phone}`);
+
+  it("PF-4 · sin respuesta y sin poder leer la lista: no reenvía, lo dice, y al volver la red nadie está dos veces", async () => {
+    const { mock, line } = await openWithLostAnswer("Ana 71234567\nBeto 72345678");
+    await save();
+    expect(await screen.findByText(es("guests.errors.unavailable"))).toBeTruthy();
+    expect(mock.listGuests()).toHaveLength(2); // they are in, but the host was not told
+    line.readsFail = true;
+    await save();
+    expect((await screen.findByTestId("paste-unverified")).textContent).toContain(es("guests.paste.unverified"));
+    fireEvent.click(await screen.findByTestId("paste-verify"));
+    await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true"));
+    expect(posts(mock)).toHaveLength(1);
+    expect(screen.getByTestId("paste-counts").textContent).toBe("2 personas por guardar");
+    line.readsFail = false;
+    await save();
+    expect((await screen.findByTestId("paste-saved")).textContent).toContain("2 invitados más en tu lista");
+    expect(posts(mock)).toHaveLength(1);
+    expect(people(mock)).toEqual(["Ana +59171234567", "Beto +59172345678"]);
+  });
+
+  it("PF-4 · una lista que todavía no refleja lo último tampoco sirve para reenviar", async () => {
+    const { mock } = await openWithLostAnswer("Ana 71234567");
+    await save();
+    await screen.findByText(es("guests.errors.unavailable"));
+    mock.state.pendingEvents = 1;
+    await save();
+    expect(await screen.findByTestId("paste-unverified")).toBeTruthy();
+    expect(posts(mock)).toHaveLength(1);
+    mock.state.pendingEvents = 0;
+    await save();
+    await screen.findByTestId("paste-saved");
+    expect(people(mock)).toEqual(["Ana +59171234567"]);
+  });
+
+  it("PF-4 · tampoco reenvía a ciegas después de volver a editar la lista o de mirar el CSV", async () => {
+    const { mock, line } = await openWithLostAnswer("Ana 71234567");
+    await save();
+    await screen.findByText(es("guests.errors.unavailable"));
+    line.readsFail = true;
+    fireEvent.click(screen.getByTestId("edit-list"));
+    fireEvent.click(await screen.findByTestId("use-csv"));
+    fireEvent.click(await screen.findByTestId("use-paste"));
+    fireEvent.click(await screen.findByTestId("review-list"));
+    expect(await screen.findByTestId("paste-unverified")).toBeTruthy();
+    expect(screen.queryByTestId("paste-unchecked")).toBeNull();
+    await save();
+    await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true"));
+    expect(posts(mock)).toHaveLength(1);
+    line.readsFail = false;
+    fireEvent.click(screen.getByTestId("edit-list"));
+    fireEvent.click(await screen.findByTestId("review-list"));
+    expect(await screen.findByText("Ya está en tu lista como Ana.")).toBeTruthy();
+    expect(people(mock)).toHaveLength(1);
+  });
+
+  it("PF-4 · «Agregar igual» no vuelve a meter a quien ya entró en el intento sin respuesta", async () => {
+    const { mock } = await openWithLostAnswer("Ana 71234567\nLuis 71234567");
+    fireEvent.click(screen.getByTestId("keep-2"));
+    await save();
+    await screen.findByText(es("guests.errors.unavailable"));
+    await save();
+    expect((await screen.findByTestId("paste-saved")).textContent).toContain("2 invitados más en tu lista");
+    expect(people(mock)).toEqual(["Ana +59171234567", "Luis +59171234567"]);
+  });
+
+  it("…y sigue sirviendo cuando en la lista solo está la otra persona", async () => {
+    const { mock, line } = await openWithLostAnswer("Luis 71234567", (m) => { m.addGuest({ name: "Ana", phone: "+59171234567" }); });
+    fireEvent.click(await screen.findByTestId("keep-1"));
+    line.loseAnswer = false;
+    mock.state.failNext.push({ status: 503, body: DOWN, headers: { "content-type": "application/problem+json" } }); // this time nothing was saved
+    await save();
+    await screen.findByText(es("guests.errors.unavailable"));
+    line.loseAnswer = true;
+    await save();
+    // The answer of this second one is the lost one: he is in, and the third press only finds that out.
+    await waitFor(() => expect(people(mock)).toHaveLength(2));
+    await screen.findByText(es("guests.errors.unavailable"));
+    await save();
+    expect((await screen.findByTestId("paste-saved")).textContent).toContain("1 invitado más en tu lista");
+    expect(people(mock)).toEqual(["Ana +59171234567", "Luis +59171234567"]);
+  });
+
+  it("un tocayo con el mismo número que ya estaba antes no cuenta como recién guardado", () => {
+    const ana = { name: "Ana", phone: "+59171234567", email: null };
+    const list = readGuestList("Ana 71234567\nAna 71234567");
+    expect([...savedSince(list, [ana], [ana])]).toEqual([]);
+    expect([...savedSince(list, [ana], [ana, ana])]).toEqual([1]);
+    expect([...savedSince(list, [], [ana, ana])]).toEqual([1, 2]);
+  });
+
+  it("ir al CSV y volver conserva lo escrito en los dos lados", async () => {
+    renderApp(<ImportGuestsScreen celebrationId={"5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6"} onNavigate={navigate} />, contractClient(createContractMock({ now: () => NOW })).client);
+    fireEvent.change(await screen.findByTestId("paste-input"), { target: { value: "Ana 71234567\nBeto 72345678" } });
+    fireEvent.click(screen.getByTestId("use-csv"));
+    fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "name,phone" } });
+    fireEvent.click(screen.getByTestId("use-paste"));
+    expect((await screen.findByTestId("paste-input") as HTMLTextAreaElement).value).toBe("Ana 71234567\nBeto 72345678");
+    fireEvent.click(screen.getByTestId("use-csv"));
+    expect((await screen.findByTestId("csv-input") as HTMLTextAreaElement).value).toBe("name,phone");
   });
 
   it("si no se puede leer la lista actual, lo dice y deja guardar", async () => {

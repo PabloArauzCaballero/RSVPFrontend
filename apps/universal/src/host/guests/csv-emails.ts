@@ -1,4 +1,5 @@
-import { guestEmailProblem, isValidPhone, normalizePhone } from "@rsvp/forms";
+import { guestEmailProblem } from "@rsvp/forms";
+import { completeGuestPhone } from "./guest-phone";
 
 /** One CSV record with the line it starts on (1 = header). A newline inside quotes belongs to the same record; blank lines are skipped. */
 export interface CsvRecord { readonly line: number; readonly cells: readonly string[] }
@@ -59,8 +60,8 @@ export function csvEmailProblems(csv: string): CsvEmailProblem[] {
 
 /**
  * V4-b · a spreadsheet with `77377232` is a list of Bolivian numbers, but the server only takes E.164 and refused it row by row. The phone
- * column is completed with the same rule as the phone field (+591 when no country is written). A value that still is not a complete number
- * travels as it came, so the report names its line.
+ * column is completed with the same rule as «Pega tu lista» (`completeGuestPhone`). A value that is not a clear number travels as it came,
+ * so the server refuses it and the report names its line.
  */
 export function completeCsvPhones(csv: string): string {
   const [header, ...rows] = scanCsv(csv);
@@ -71,8 +72,8 @@ export function completeCsvPhones(csv: string): string {
   for (const row of rows) {
     const cell = row.cells[column];
     if (!cell || !cell.value.trim()) continue;
-    const phone = normalizePhone(cell.value);
-    if (!isValidPhone(phone)) continue;
+    const phone = completeGuestPhone(cell.value);
+    if (!phone) continue;
     out += csv.slice(from, cell.start) + phone;
     from = cell.end;
   }

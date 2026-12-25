@@ -330,7 +330,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
     expect(screen.queryByTestId("csv-email-check")).toBeNull();
     fireEvent.click(screen.getByTestId("run-import"));
     fireEvent.click(await screen.findByTestId("import-anyway"));
-    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 1 con error, de 2 filas.");
+    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importado, 1 con error, de 2 filas.");
   });
 
   it("a clean file goes straight to the server", async () => {
@@ -339,7 +339,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
     fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "name,email,phone,locale,allowedCompanions\nAna,ana@example.com,,es-BO,1" } });
     fireEvent.click(screen.getByTestId("run-import"));
-    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 0 con error, de 1 filas.");
+    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importado, 0 con error, de 1 fila.");
     expect(mock.listGuests().map((guest) => guest.email)).toEqual(["ana@example.com"]);
   });
 });

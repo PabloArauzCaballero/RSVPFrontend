@@ -12,7 +12,8 @@ import { FailureNotice, TextAction, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { csvLimitProblem, MAX_CSV_BYTES } from "./csv-limits";
 import { completeCsvPhones, csvEmailProblems, type CsvEmailProblem } from "./csv-emails";
-import { PasteGuests } from "./paste-guests";
+import { EMPTY_PASTE, PasteGuests, type PasteDraft } from "./paste-guests";
+import { useUnsavedChangesGuard } from "../leave-guard";
 import { copyText } from "../../platform/clipboard";
 import { isImportField, reasonKey } from "./import-reasons";
 
@@ -26,7 +27,7 @@ export function ImportReport({ report }: { readonly report: CsvReport }): ReactN
   const t = useT();
   return (
     <Enter from="down"><View style={{ gap: spacing[4] }}>
-      <Text testID="import-summary" accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.subtitle}>{t("guests.import.summary", { imported: report.importedCount, failed: report.failedCount, total: report.totalRows })}</Text>
+      <Text testID="import-summary" accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.subtitle}>{t("guests.import.summary", { imported: t("guests.import.importedCount", { count: report.importedCount }), failed: t("guests.import.failedCount", { count: report.failedCount }), total: t("guests.import.totalCount", { count: report.totalRows }) })}</Text>
       {report.errors.length === 0 ? <Celebrate title={t("guests.import.celebrateTitle")} body={t("guests.import.celebrateBody")} /> : (
         <View style={{ gap: spacing[2] }}>
           <Text accessibilityRole="header" style={styles.label}>{t("guests.import.errorsTitle")}</Text>
@@ -42,12 +43,11 @@ export function ImportReport({ report }: { readonly report: CsvReport }): ReactN
   );
 }
 
-function CsvBody({ celebrationId, onNavigate, onPaste }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void; readonly onPaste: () => void }): ReactNode {
+function CsvBody({ celebrationId, csv, onCsvText: setCsv, onNavigate, onPaste }: { readonly celebrationId: string; readonly csv: string; readonly onCsvText: (csv: string) => void; readonly onNavigate: (href: string) => void; readonly onPaste: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
   const run = useImportGuests(client, celebrationId);
-  const [csv, setCsv] = useState("");
   const [problem, setProblem] = useState("");
   // E-mails the server would refuse, found before sending (same rule as the add form); the person fixes the file or imports the rest.
   const [badEmails, setBadEmails] = useState<readonly CsvEmailProblem[]>([]);
@@ -136,7 +136,13 @@ function CsvBody({ celebrationId, onNavigate, onPaste }: { readonly celebrationI
 
 function ImportBody(props: { readonly celebrationId: string; readonly onNavigate: (href: string) => void }): ReactNode {
   const [way, setWay] = useState<"paste" | "csv">("paste");
-  return way === "paste" ? <PasteGuests {...props} onCsv={() => setWay("csv")} /> : <CsvBody {...props} onPaste={() => setWay("paste")} />;
+  // What was typed in one way in stays while the host looks at the other, and leaving the screen asks before losing the pasted list.
+  const [draft, setDraft] = useState<PasteDraft>(EMPTY_PASTE);
+  const [csv, setCsv] = useState("");
+  useUnsavedChangesGuard(draft.text.trim() !== "");
+  return way === "paste"
+    ? <PasteGuests {...props} draft={draft} onDraft={(change) => setDraft((current) => ({ ...current, ...change }))} onCsv={() => setWay("csv")} />
+    : <CsvBody {...props} csv={csv} onCsvText={setCsv} onPaste={() => setWay("paste")} />;
 }
 
 export function ImportGuestsScreen(props: ScreenProps): ReactNode {

@@ -216,7 +216,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
     expect(within(await screen.findByTestId("csv-email-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
     fireEvent.click(screen.getByTestId("import-anyway"));
-    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 3 con error, de 4 filas.");
+    expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importado, 3 con error, de 4 filas.");
     expect(within(screen.getByTestId("import-error-3")).getByText("Línea 3 · Campo: nombre")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-4")).getByText("El correo no es válido.")).toBeTruthy();
     expect(within(screen.getByTestId("import-error-5")).getByText("Los acompañantes son un número entero, de 0 en adelante.")).toBeTruthy();
