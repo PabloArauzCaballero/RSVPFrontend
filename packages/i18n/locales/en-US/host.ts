@@ -391,7 +391,7 @@ export const hostEnUS: DeepStrings<typeof hostEsBO> = {
     status: { DRAFT: "Draft: only you can see it.", PUBLISHED: "Published: anyone with the link can see it.", ARCHIVED: "Archived." },
     live: { PUBLISHING: "Publishing… Your invitation will be visible in a few seconds. We will tell you here when it is ready to share.", UNPUBLISHING: "Taking your invitation down… It may stay visible for a few seconds.", HIDDEN: "A moderation decision hides your invitation: your guests cannot see it.", slow: "This is taking longer than usual. You can leave this screen; if nothing changes in a few minutes, contact us.", unknown: "We could not check whether your invitation is visible yet. Try again before sharing the link." },
     searchIndexing: { label: "Show in search engines", on: "Google and other search engines may show your invitation, and it is listed in the sitemap.", off: "Only people with the link see it: we ask search engines not to show it." },
-    share: "Share the link", link: "Public link", copy: "Copy link", copied: "Link copied.", whatsappPreview: "How it looks on WhatsApp"
+    share: "Share the link", link: "Public link", copy: "Copy link", copied: "Link copied.", copyFailed: "We could not copy it. Copy it yourself: {{url}}", whatsappPreview: "How it looks on WhatsApp"
   },
   settings: {
     title: "Settings", intro: "Languages and RSVP deadline for your celebration.", general: "Languages", saved: "Settings saved.", languages: "Site languages", defaultLanguage: "Main language", timeZone: "Time zone", currency: "Currency", more: "More options", format: "Time and currency", formatHelp: "They already match your area. Change them only if your celebration is somewhere else.",

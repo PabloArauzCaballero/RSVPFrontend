@@ -37,7 +37,7 @@ export const guestsEsBO = {
     stale: "Todavía estamos sumando los últimos cambios (hace {{seconds}} s). Los números se ponen al día solos; no tienes que hacer nada.", refresh: "Actualizar"
   },
   summary: {
-    myCelebrations: "Mis celebraciones", createAnother: "Crear otra celebración",
+    shareLink: "Compartir enlace", myCelebrations: "Mis celebraciones", createAnother: "Crear otra celebración",
     title: "Tu celebración", intro: "Invitas hoy. Mañana sabes quién viene.",
     progressTitle: "Cómo vas",
     confirmed: "Confirmados", pending: "Sin responder", declined: "No asisten", companions: "Acompañantes", total: "Invitados",

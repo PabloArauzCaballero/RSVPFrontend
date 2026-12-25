@@ -388,7 +388,7 @@ export const hostEsBO = {
     status: { DRAFT: "Borrador: solo tú la ves.", PUBLISHED: "Publicada: cualquiera con el enlace la ve.", ARCHIVED: "Archivada." },
     live: { PUBLISHING: "Publicando… Tu invitación estará visible en unos segundos. Te avisamos aquí cuando esté lista para compartir.", UNPUBLISHING: "Retirando tu invitación… Puede seguir visible unos segundos.", HIDDEN: "Tu invitación está oculta por una decisión de moderación: tus invitados no pueden verla.", slow: "Está tardando más de lo normal. Puedes salir de esta pantalla; si en unos minutos sigue igual, escríbenos.", unknown: "No pudimos comprobar si tu invitación ya está visible. Antes de compartir el enlace, vuelve a intentarlo." },
     searchIndexing: { label: "Mostrar en buscadores", on: "Google y otros buscadores pueden mostrar tu invitación y la incluimos en el mapa del sitio.", off: "Solo la ve quien tiene el enlace: le pedimos a los buscadores que no la muestren." },
-    share: "Comparte el enlace", link: "Enlace público", copy: "Copiar enlace", copied: "Enlace copiado.", whatsappPreview: "Así se verá en WhatsApp"
+    share: "Comparte el enlace", link: "Enlace público", copy: "Copiar enlace", copied: "Enlace copiado.", copyFailed: "No pudimos copiarlo. Cópialo tú: {{url}}", whatsappPreview: "Así se verá en WhatsApp"
   },
   settings: {
     title: "Configuración", intro: "Idiomas y fecha límite de tu celebración.", general: "Idiomas", saved: "Configuración guardada.", languages: "Idiomas del sitio", defaultLanguage: "Idioma principal", timeZone: "Zona horaria", currency: "Moneda", more: "Más opciones", format: "Hora y moneda", formatHelp: "Ya vienen con lo habitual de tu zona. Cámbialas solo si tu celebración es en otro lugar.",

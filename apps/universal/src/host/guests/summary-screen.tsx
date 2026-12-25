@@ -8,6 +8,7 @@ import { CelebrationScreen, type ScreenProps } from "../gate";
 import { asText } from "../content-draft";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, OverflowMenu, useCompact, useStyles } from "../ui";
+import { ShareLink } from "../share-link";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
 import { HostProvidersSection } from "../providers/home-section";
 
@@ -212,6 +213,8 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
       {step?.kind === "addGuests" ? null : (
         <>
           <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
+          {/* AN-9 · once published, the link is one tap away; before, it opened for nobody. */}
+          {celebration.status === "PUBLISHED" ? <ShareLink celebration={celebration} /> : null}
           {data.total > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing[3] : spacing[4] }}>
               <StatTile testID="count-confirmed" label={t("guests.summary.confirmed")} value={data.confirmed} total={data.total} swatch={chips[scheme].yes.dot} />

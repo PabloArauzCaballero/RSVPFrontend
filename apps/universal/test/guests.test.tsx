@@ -813,6 +813,38 @@ describe("REQ-F19-01 (code path only) · push permission and device registration
   });
 });
 
+describe("AN-9 · compartir el enlace desde Inicio", () => {
+  const published = () => { const { mock, celebration } = world((m) => { m.addGuest({ name: "Ana Pérez" }); }); return { celebration, client: contractClient(mock, { ...celebration, status: "PUBLISHED" }).client, draft: contractClient(mock, { ...celebration, status: "DRAFT" }).client }; };
+  const clipboardOf = (writeText: (text: string) => Promise<void>) => { Object.defineProperty(globalThis.navigator, "clipboard", { configurable: true, value: { writeText } }); };
+  afterEach(() => { Reflect.deleteProperty(globalThis.navigator, "clipboard"); });
+
+  it("publicada: un toque copia el enlace público y lo dice debajo del botón", async () => {
+    const copied: string[] = [];
+    clipboardOf(async (text) => { copied.push(text); });
+    const { celebration, client } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("share-link"));
+    expect((await screen.findByTestId("share-link-result")).textContent).toBe("Enlace copiado.");
+    expect(copied).toEqual([expect.stringMatching(new RegExp(`/c/${celebration.slug}$`))]);
+  });
+
+  it("si el navegador no deja copiar, no dice que se copió: muestra el enlace (PF-2)", async () => {
+    clipboardOf(async () => { throw new Error("NotAllowedError"); });
+    const { celebration, client } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("share-link"));
+    expect((await screen.findByTestId("share-link-result")).textContent).toContain(`/c/${celebration.slug}`);
+    expect(screen.queryByText("Enlace copiado.")).toBeNull();
+  });
+
+  it("un borrador no ofrece un enlace que nadie puede abrir", async () => {
+    const { celebration, draft } = published();
+    renderApp(<SummaryScreen celebrationId={celebration.id} onNavigate={navigate} />, draft);
+    await screen.findByTestId("next-step");
+    expect(screen.queryByTestId("share-link")).toBeNull();
+  });
+});
+
 describe("Reorganización · una acción primaria arriba a la derecha, secundarias en «⋯», filtros en selector", () => {
   const ids = (list: readonly HTMLElement[]): string[] => list.map((node) => node.getAttribute("aria-label") ?? node.textContent ?? "");
 

@@ -40,7 +40,7 @@ export const guestsEnUS: DeepStrings<typeof guestsEsBO> = {
     stale: "We are still adding up the latest changes ({{seconds}} s ago). The numbers catch up on their own; there is nothing you need to do.", refresh: "Refresh"
   },
   summary: {
-    myCelebrations: "My celebrations", createAnother: "Create another celebration",
+    shareLink: "Share link", myCelebrations: "My celebrations", createAnother: "Create another celebration",
     title: "Your celebration", intro: "Invite today. Know tomorrow who is coming.",
     progressTitle: "How you are doing",
     confirmed: "Confirmed", pending: "Not answered", declined: "Not attending", companions: "Companions", total: "Guests",
