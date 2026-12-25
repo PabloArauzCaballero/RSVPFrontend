@@ -81,7 +81,7 @@ for (const mode of Object.keys(MODES)) await Promise.all([
   }),
   scene(mode, "respuesta-perdida-sin-lectura", async ({ by, net, look, review, save, celebration }) => {
     await review("Ana 71234567\nBeto 72345678");
-    net.loseAnswer = true; await save(); await by("paste-review").getByRole("button", { name: /Reintentar|Try again|Retry/i }).waitFor();
+    net.loseAnswer = true; await save(); await by("paste-failed").waitFor();
     net.readsFail = true; await save(); await by("paste-unverified").waitFor();
     await look("real-sin-comprobar"); assert.equal(net.posts, 1);
     net.readsFail = false; await saved(celebration); await save(); await by("paste-saved").waitFor();
@@ -92,7 +92,7 @@ for (const mode of Object.keys(MODES)) await Promise.all([
   }),
   scene(mode, "agregar-igual-respuesta-perdida", async ({ by, net, review, save, celebration }) => {
     await review("Ana 71234567\nLuis 71234567"); await by("keep-2").click();
-    net.loseAnswer = true; await save(); await by("paste-review").getByRole("button", { name: /Reintentar|Try again|Retry/i }).waitFor();
+    net.loseAnswer = true; await save(); await by("paste-failed").waitFor();
     await saved(celebration); await save(); await by("paste-saved").waitFor();
     const people = await saved(celebration);
     assert.deepEqual(people, ["Ana +59171234567", "Luis +59171234567"]); assert.equal(net.posts, 1);

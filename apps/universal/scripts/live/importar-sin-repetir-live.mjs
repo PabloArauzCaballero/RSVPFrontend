@@ -2,6 +2,7 @@
 // into the import while Guest keeps saving, and the host presses the button again 30, 700 or 1200 ms after the app says it failed. What is saved
 // is read from the service, never from the screen.
 //   WORLD=<file of the stack> [APP=http://localhost:8430] [WAYS=pegar,csv] [SIZES=300,1000] [WAITS=30,700,1200] node scripts/live/importar-sin-repetir-live.mjs
+//   [SILENT=1] with the stack in REUSE_CONNECTIONS=1: one press only, and it is the browser that sends the cut request again without telling the app.
 //   The app runs with EXPO_PUBLIC_API_URL=<api of WORLD> and EXPO_PUBLIC_DEV_ACCESS_TOKEN=<token of WORLD>.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +13,8 @@ const world = JSON.parse(readFileSync(process.env.WORLD ?? "", "utf8"));
 const options = (name, fallback) => (process.env[name] ?? fallback).split(",");
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const list = async (id) => { const answer = await fetch(`${world.api}/guests/celebrations/${id}/guest-list?limit=1`, { headers: { authorization: `Bearer ${world.token}` } }); assert.equal(answer.status, 200); return answer.json(); };
-const saving = async () => (await (await fetch(`${world.api}/__imports`)).json()).saving;
+const imports = async () => (await fetch(`${world.api}/__imports`)).json();
+const saving = async () => (await imports()).saving;
 /** How many the service has once no import is running and its list caught up. */
 const saved = async (id) => { for (let n = 0; n < 150; n += 1) { if (await saving() === 0) { const now = await list(id); if (now.freshness.pendingEvents === 0) return now.total; } await sleep(200); } throw new Error("the list never settled"); };
 const phone = (n) => String(71_000_000 + n);
@@ -35,6 +37,14 @@ async function scene(way, size, wait) {
     if (way === "csv") { await by("use-csv").click(); await by("csv-input").fill(TEXT.csv(size)); }
     else { await by("paste-input").fill(TEXT.pegar(size)); await by("review-list").click(); await by("paste-review").waitFor(); }
     await fetch(`${world.api}/__cut`, { method: "POST" });
+    const before = (await imports()).arrived;
+    if (process.env.SILENT === "1") {
+      await button.click(); await done.waitFor();
+      const total = await saved(celebration); const arrived = (await imports()).arrived - before; const ok = total === size && arrived === 2;
+      if (!ok) failures += 1;
+      console.log(`${ok ? "OK " : "MAL"} ${way.padEnd(5)} ${String(size).padStart(4)} personas · un solo toque · pedidos de la app ${keys.length}, llegaron al servidor ${arrived} · en la base ${total}`);
+      await context.close(); return;
+    }
     const cut = page.waitForEvent("requestfailed", (sent) => sent.url().endsWith("/guests/import"));
     await button.click(); await cut;
     await button.waitFor(); await sleep(wait);

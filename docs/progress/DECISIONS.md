@@ -402,3 +402,10 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
 - **El símbolo de otra moneda se rechaza, no se convierte ni se ignora.** «US$ 100» en un precio en Bs da error junto al campo y no se envía; «Bs 1.500,50» vale. «$» solo nunca es Bs. El portal, que trabaja en bolivianos, sigue la misma regla.
 - **Con menos de 220 px de ventana las cinco pestañas se reparten el ancho** (39 px a 195). Descartado: quitar una pestaña o dejar que la página se desplace de lado.
 - **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
+
+## Importar sin repetir a nadie (2026-12-25, carril E, V4-d)
+
+- **Una clave por lista, no por toque.** La lista que se envía decide la clave: igual al reintentar, otra si cambió. Descartado: una clave por pantalla, porque una lista corregida recibiría 409.
+- **Se conserva releer la lista antes de reenviar.** La app no puede saber si el backend conoce la clave, y uno anterior la ignora en silencio. Descartado: reenviar siempre, que en ese backend repetiría a todos.
+- **La clave se olvida solo cuando se sabe cómo terminó el intento** (respuesta recibida o personas ya a la vista). Si no, «Agregar igual» recibiría el reporte viejo sin agregar a nadie: un éxito falso (PF-2).
+- **Las claves no se guardan en el teléfono.** Para reconocer la lista habría que guardar nombres y teléfonos (PF-1).
