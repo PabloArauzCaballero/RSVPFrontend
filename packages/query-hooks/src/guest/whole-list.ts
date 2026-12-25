@@ -39,19 +39,30 @@ export const foldText = (text: string): string => text.normalize("NFD").replace(
 const orderKey = (name: string): string => foldText(name.trim().replace(/ñ/gi, "n\u007f")).replace(/\d+/g, (digits) => digits.padStart(8, "0"));
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-export interface ArrangedGuest { readonly guest: GuestListItem; /** What the search looks in: the name and, when the answer has it, the e-mail. */ readonly text: string }
+const digitsOf = (text: string): string => text.replace(/\D/g, "");
+
+export interface ArrangedGuest { readonly guest: GuestListItem; /** What the search looks in: the name and, when the answer has it, the e-mail. */ readonly text: string; /** Only the digits of the phone, when the answer has it (the copy without internet never does). */ readonly digits: string }
 
 /** The list in alphabetical order, ready to search. Done once per answer, not once per letter. */
 export function arrangeGuests(items: readonly GuestListItem[]): readonly ArrangedGuest[] {
-  return items.map((guest) => ({ guest, key: orderKey(guest.name), text: foldText(`${guest.name} ${guest.email ?? ""}`) }))
+  return items.map((guest) => ({ guest, key: orderKey(guest.name), text: foldText(`${guest.name} ${guest.email ?? ""}`), digits: digitsOf(guest.phone ?? "") }))
     .sort((a, b) => compare(a.key, b.key) || compare(a.guest.guestId, b.guest.guestId))
-    .map(({ guest, text }) => ({ guest, text }));
+    .map(({ guest, text, digits }) => ({ guest, text, digits }));
 }
 
 export interface GuestFind { readonly search?: string | undefined; readonly status?: RsvpStatus | undefined; readonly groupId?: string | undefined }
 
-/** The people that fit, in the same order. Every word has to be somewhere in the name or the e-mail, in any order: «qui mar» finds Marta Quispe. */
+/** Fewer digits than these are looked for only in the name: «12» is a table, not a phone. */
+const PHONE_DIGITS = 4;
+/** What was typed as a phone number, with or without the country code, spaces or dashes; «» when it is not one. */
+const typedNumber = (search: string): string => { const digits = digitsOf(search); return digits.length >= PHONE_DIGITS && /^[+\d\s().-]+$/.test(search) ? digits : ""; };
+
+/**
+ * The people that fit, in the same order. Every word has to be somewhere in the name or the e-mail, in any order: «qui mar» finds Marta Quispe.
+ * A number is also looked for in the phone: «700 12345» finds who has +591 70012345.
+ */
 export function findGuests(arranged: readonly ArrangedGuest[], { search = "", status, groupId }: GuestFind): readonly GuestListItem[] {
   const words = foldText(search).split(/\s+/).filter(Boolean);
-  return arranged.filter(({ guest, text }) => (!status || guest.status === status) && (!groupId || guest.groupId === groupId) && words.every((word) => text.includes(word))).map(({ guest }) => guest);
+  const number = typedNumber(search);
+  return arranged.filter(({ guest, text, digits }) => (!status || guest.status === status) && (!groupId || guest.groupId === groupId) && (words.every((word) => text.includes(word)) || (number !== "" && digits.includes(number)))).map(({ guest }) => guest);
 }
