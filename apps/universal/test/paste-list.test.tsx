@@ -1,0 +1,171 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createContractMock, type ContractMock } from "@rsvp/testing/contract-mock";
+import { createTranslator } from "@rsvp/i18n";
+import { ImportGuestsScreen } from "../src/host/guests/import-screen";
+import { completeCsvPhones } from "../src/host/guests/csv-emails";
+import { guestListCsv, looksLikeCsv, readGuestLine, readGuestList, repeatedGuests } from "../src/host/guests/paste-list";
+import { contractClient, renderApp } from "./support";
+
+const es = createTranslator("es-BO");
+const NOW = new Date("2026-12-04T12:00:00Z");
+const navigate = vi.fn();
+const read = (raw: string) => { const { name, phone, email, problem } = readGuestLine(raw, 1); return { name, phone, email, problem }; };
+
+describe("AN-5 · leer una línea de «Pega tu lista»", () => {
+  it.each([
+    ["Marta Quispe 71234567", "Marta Quispe", "+59171234567"],
+    ["71234567 Luis Mamani", "Luis Mamani", "+59171234567"],
+    ["Marta Quispe, 712-34567", "Marta Quispe", "+59171234567"],
+    ["1. Marta Quispe - 7123 4567", "Marta Quispe", "+59171234567"],
+    ["12) Marta Quispe\t71234567", "Marta Quispe", "+59171234567"],
+    ["• Marta Quispe: +591 71234567", "Marta Quispe", "+59171234567"],
+    ["Marta Quispe 59171234567", "Marta Quispe", "+59171234567"],
+    ["Marta (tía) cel. 71234567", "Marta (tía)", "+59171234567"],
+    ["Marta Quispe (71234567)", "Marta Quispe", "+59171234567"],
+    ["\u202A+591 712\u201134567\u202C Marta\u00A0Quispe", "Marta Quispe", "+59171234567"],
+    ["Marta 71234567 Quispe", "Marta Quispe", "+59171234567"],
+    ["Quispe, Marta; 71234567", "Quispe, Marta", "+59171234567"],
+    ["Raquel (mesa 4) 71234567", "Raquel (mesa 4)", "+59171234567"],
+    ["Marta (+591) 71234567", "Marta", "+59171234567"],
+    ["Sofía Pérez +54 9 11 2345-6789", "Sofía Pérez", "+5491123456789"],
+    ["Ñusta D'Orbigny 22123456", "Ñusta D'Orbigny", "+59122123456"]
+  ])("%s", (raw, name, phone) => { expect(read(raw)).toEqual({ name, phone, email: "", problem: null }); });
+
+  it("un correo también sirve de contacto, con o sin teléfono", () => {
+    expect(read("Ana Pérez <ana@correo.com>")).toEqual({ name: "Ana Pérez", phone: "", email: "ana@correo.com", problem: null });
+    expect(read("ana@correo.com Ana Pérez 71234567")).toEqual({ name: "Ana Pérez", phone: "+59171234567", email: "ana@correo.com", problem: null });
+  });
+
+  it("lo que no está claro se pregunta, nunca se adivina ni se pierde", () => {
+    expect(read("Marta Quispe").problem).toBe("contact");
+    expect(read("71234567")).toMatchObject({ phone: "+59171234567", problem: "name" });
+    expect(read("Marta 7123456").problem).toBe("phone");
+    expect(read("Marta 71234567, 72345678").problem).toBe("manyPhones");
+    expect(read("Marta 71234567 / 72345678").problem).toBe("phone");
+    expect(read("Marta 12/05/2026").problem).toBe("phone"); // eight digits, but not a Bolivian number
+    expect(read("Marta marta@").problem).toBe("contact");
+    expect(read("Marta marta@correo").problem).toBe("email");
+    expect(read(`${"M".repeat(201)} 71234567`).problem).toBe("nameTooLong");
+  });
+
+  it("salta las líneas en blanco y conserva el número de línea", () => {
+    expect(readGuestList("Ana 71234567\r\n\r\n  \nBeto 72345678").map((guest) => [guest.line, guest.name])).toEqual([[1, "Ana"], [4, "Beto"]]);
+  });
+
+  it("repetidos: en la misma lista y con los ya guardados; el CSV cita los nombres con comas", () => {
+    const list = readGuestList("Ana 71234567\nAna P 71234567\nBeto 72345678\nCarla CARLA@x.co");
+    const repeated = repeatedGuests(list, [{ name: "Roberto", phone: "+59172345678", email: null }, { name: "Carla V", phone: null, email: "carla@X.co" }]);
+    expect([...repeated]).toEqual([[2, { kind: "list", line: 1 }], [3, { kind: "saved", name: "Roberto" }], [4, { kind: "saved", name: "Carla V" }]]);
+    expect(guestListCsv([{ name: 'Quispe, "Marta"', phone: "+59171234567", email: "" }])).toBe('name,email,phone,locale,allowedCompanions\n"Quispe, ""Marta""",,+59171234567,,');
+    expect(looksLikeCsv("name,email,phone,locale,allowedCompanions\nAna,,,,")).toBe(true);
+    expect(looksLikeCsv("Ana 71234567")).toBe(false);
+  });
+});
+
+describe("V4-b · el CSV completa +591 sin tocar el resto del archivo", () => {
+  it("solo cambia la columna del teléfono, también entre comillas y con saltos dentro de una celda", () => {
+    const csv = '\uFEFFname,email,phone,locale,allowedCompanions\r\n"Ana\nPérez",,77377232,es-BO,1\r\n\r\nBeto,b@x.co,"7737 7233",es-BO,0\r\nCarla,,+5491123456789,es-BO,0\r\nDani,,123,es-BO,0\r\nEli,e@x.co,,es-BO,0';
+    expect(completeCsvPhones(csv)).toBe(csv.replace("77377232", "+59177377232").replace('"7737 7233"', "+59177377233"));
+  });
+  it("sin columna de teléfono, o vacío, devuelve lo mismo", () => {
+    expect(completeCsvPhones("name,email\nAna,a@x.co")).toBe("name,email\nAna,a@x.co");
+    expect(completeCsvPhones("")).toBe("");
+  });
+});
+
+describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
+  beforeEach(() => { navigate.mockClear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
+  afterEach(() => { vi.useRealTimers(); });
+  const open = async (text: string, setup?: (mock: ContractMock) => void) => {
+    const mock = createContractMock({ now: () => NOW });
+    setup?.(mock);
+    const { client } = contractClient(mock);
+    renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    fireEvent.change(await screen.findByTestId("paste-input"), { target: { value: text } });
+    fireEvent.click(screen.getByTestId("review-list"));
+    return mock;
+  };
+  const posts = (mock: ContractMock) => mock.state.log.filter((call) => call.method === "POST" && call.path.endsWith("/guests/import"));
+
+  it("50 personas: dos toques, un solo envío, y nada se guarda antes de revisar", async () => {
+    const mock = await open(Array.from({ length: 50 }, (_, n) => `Persona ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n % 26]}${n < 26 ? "" : "bis"} 7123${String(1000 + n)}`).join("\n"));
+    expect((await screen.findByTestId("paste-counts")).textContent).toBe("50 listas para guardar");
+    expect(within(screen.getByTestId("paste-ready")).getByText("+591 71231000")).toBeTruthy();
+    expect(mock.listGuests()).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("save-list"));
+    expect((await screen.findByTestId("paste-saved")).textContent).toContain("50 invitados más en tu lista");
+    expect(posts(mock)).toHaveLength(1);
+    expect(mock.listGuests()).toHaveLength(50);
+    expect(mock.listGuests()[0]).toMatchObject({ name: "Persona A", phone: "+59171231000" });
+    fireEvent.click(screen.getByTestId("view-guests"));
+    expect(navigate).toHaveBeenCalledWith(`/invitados?c=${mock.celebrationId}`);
+  });
+
+  it("una línea incompleta se corrige ahí mismo, al salir del campo", async () => {
+    const mock = await open("Marta Quispe\nLuis 71234567");
+    expect((await screen.findByTestId("paste-counts")).textContent).toBe("1 lista para guardar · 1 por corregir");
+    const line = screen.getByTestId("fix-1");
+    expect(screen.getByText(es("guests.paste.problems.contact"))).toBeTruthy();
+    fireEvent.change(line, { target: { value: "Marta Quispe 72345678" } });
+    expect(screen.getByTestId("paste-counts").textContent).toContain("1 por corregir");
+    fireEvent.blur(line);
+    expect(screen.getByTestId("paste-counts").textContent).toBe("2 listas para guardar");
+    fireEvent.click(screen.getByTestId("save-list"));
+    await screen.findByTestId("paste-saved");
+    expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Marta Quispe", "Luis"]);
+  });
+
+  it("guardar con pendientes lo dice y ofrece corregir solo esas", async () => {
+    await open("Marta Quispe\nLuis 71234567");
+    fireEvent.click(await screen.findByTestId("save-list"));
+    expect((await screen.findByTestId("paste-unsaved")).textContent).toContain("1 persona quedó fuera");
+    fireEvent.click(screen.getByTestId("fix-unsaved"));
+    expect((await screen.findByTestId("paste-input") as HTMLTextAreaElement).value).toBe("Marta Quispe");
+  });
+
+  it("quien ya está en la lista no entra dos veces, salvo que el anfitrión lo pida", async () => {
+    const mock = await open("Ana 71234567", (m) => { m.addGuest({ name: "Anita", phone: "+59171234567" }); });
+    expect((await screen.findByText("Ya está en tu lista como Anita."))).toBeTruthy();
+    expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByTestId("keep-1"));
+    fireEvent.click(screen.getByTestId("save-list"));
+    await screen.findByTestId("paste-saved");
+    expect(mock.listGuests()).toHaveLength(2);
+  });
+
+  it("negativo: sin texto, con un CSV y con más de 1000 no revisa ni envía", async () => {
+    const mock = await open("  \n ");
+    expect(await screen.findByText(es("guests.paste.empty"))).toBeTruthy();
+    fireEvent.change(screen.getByTestId("paste-input"), { target: { value: "name,email,phone,locale,allowedCompanions\nAna,,71234567,es-BO,1" } });
+    fireEvent.click(screen.getByTestId("review-list"));
+    expect(await screen.findByText(es("guests.paste.isCsv"))).toBeTruthy();
+    fireEvent.change(screen.getByTestId("paste-input"), { target: { value: Array.from({ length: 1001 }, () => "Ana 71234567").join("\n") } });
+    fireEvent.click(screen.getByTestId("review-list"));
+    expect(await screen.findByText(es("guests.paste.tooMany"))).toBeTruthy();
+    expect(posts(mock)).toHaveLength(0);
+  });
+
+  it("si el envío falla, la lista sigue ahí y el reintento vuelve a leer quién ya entró (PF-4)", async () => {
+    const mock = await open("Ana 71234567\nBeto 72345678");
+    await screen.findByTestId("paste-counts");
+    mock.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } });
+    fireEvent.click(screen.getByTestId("save-list"));
+    expect(await screen.findByText(es("guests.errors.unavailable"))).toBeTruthy();
+    mock.addGuest({ name: "Ana", phone: "+59171234567" }); // the server had saved her before the answer was lost
+    fireEvent.click(screen.getByTestId("save-list"));
+    await screen.findByTestId("paste-saved");
+    expect(mock.listGuests().map((guest) => guest.name)).toEqual(["Ana", "Beto"]);
+  });
+
+  it("si no se puede leer la lista actual, lo dice y deja guardar", async () => {
+    const mock = createContractMock({ now: () => NOW });
+    const { client } = contractClient(mock);
+    renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={navigate} />, client);
+    fireEvent.change(await screen.findByTestId("paste-input"), { target: { value: "Ana 71234567" } });
+    mock.state.failNext.push({ status: 403, body: { type: "x", title: "no", status: 403 }, headers: { "content-type": "application/problem+json" } });
+    fireEvent.click(screen.getByTestId("review-list"));
+    expect(await screen.findByTestId("paste-unchecked")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true"));
+  });
+});

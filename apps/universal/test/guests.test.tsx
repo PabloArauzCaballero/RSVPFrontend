@@ -162,6 +162,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("imports the valid rows and lists each failed row with its line number and reason", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     await screen.findByTestId("run-import");
     const csv = ["name,email,phone,locale,allowedCompanions", "Ana,ana@example.com,,es-BO,1", ",sinnombre@example.com,,es-BO,0", "Beto,beto-sin-arroba,,es-BO,0", "Carla,carla@example.com,,es-BO,x"].join("\n");
     fireEvent.click(screen.getByTestId("run-import"));
@@ -182,6 +183,7 @@ describe("REQ-F16-03 · C21 CSV import with per-line report", () => {
   it("a wrong header reports line 1 and imports nothing", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "nombre,correo\nAna,a@b.co" } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect(await screen.findByTestId("import-error-1")).toBeTruthy();
@@ -695,9 +697,9 @@ describe("Reorganización · una acción primaria arriba a la derecha, secundari
     await screen.findByRole("button", { name: guestRowName("Ana Pérez") });
     expect(screen.getAllByRole("button", { name: "Agregar invitado" })).toHaveLength(1);
     expect(screen.queryByRole("menuitem")).toBeNull(); // closed: nothing to tab through
-    expect(screen.queryByRole("button", { name: "Importar CSV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pegar una lista" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Importar CSV", "Grupos", "Ajustes de invitados"]);
+    expect(ids(screen.getAllByRole("menuitem"))).toEqual(["Pegar una lista", "Grupos", "Ajustes de invitados"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Grupos" }));
     expect(navigate).toHaveBeenCalledWith(`/invitados/grupos?c=${id}`);
     fireEvent.click(screen.getByTestId("add-guest"));

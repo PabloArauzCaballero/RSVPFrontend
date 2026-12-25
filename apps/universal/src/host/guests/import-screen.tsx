@@ -8,14 +8,15 @@ import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, Field, ScreenActions, useStyles } from "../ui";
-import { FailureNotice, useGuestsBack } from "./parts";
+import { FailureNotice, TextAction, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { csvLimitProblem, MAX_CSV_BYTES } from "./csv-limits";
-import { csvEmailProblems, type CsvEmailProblem } from "./csv-emails";
+import { completeCsvPhones, csvEmailProblems, type CsvEmailProblem } from "./csv-emails";
+import { PasteGuests } from "./paste-guests";
 import { copyText } from "../../platform/clipboard";
 import { isImportField, reasonKey } from "./import-reasons";
 
-/** C21 · CSV import. Valid rows go in, invalid rows come back with their line number and reason (REQ-F16-03). */
+/** C21 · bringing many guests at once: «Pega tu lista» (AN-5, `paste-guests.tsx`) and, for who already has the file, the CSV import. Valid rows go in, invalid rows come back with their line number and reason (REQ-F16-03). */
 
 export { MAX_CSV_BYTES };
 const MAX_LISTED_BAD = 20;
@@ -41,7 +42,7 @@ export function ImportReport({ report }: { readonly report: CsvReport }): ReactN
   );
 }
 
-function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void }): ReactNode {
+function CsvBody({ celebrationId, onNavigate, onPaste }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void; readonly onPaste: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
@@ -64,7 +65,7 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
   const start = (): void => {
     if (!flight.begin()) return;
     setProblem(""); setBadEmails([]);
-    run.mutate(csv, { onSettled: flight.end });
+    run.mutate(completeCsvPhones(csv), { onSettled: flight.end });
   };
   const submit = (): void => {
     if (!csv.trim()) { setProblem(t("guests.import.empty")); return; }
@@ -86,6 +87,8 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
           </View>
         </>
       ) : (
+        <>
+        <TextAction label={t("guests.paste.usePaste")} onPress={onPaste} testID="use-paste" />
         <View style={[styles.card, { maxWidth: 720 }]}>
           {/* V46 · the file comes first, on the iPhone too (system file picker); pasting stays as the other way in. */}
           {canPickTextFile ? <ActionButton icon="plus" variant="secondary" label={t("guests.import.chooseFile")} onPress={() => { void choose(); }} testID="choose-csv-file" /> : null}
@@ -120,6 +123,7 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
           ) : null}
           <FailureNotice error={run.error} onRetry={submit} />
         </View>
+        </>
       )}
       {run.data ? null : (
         <ScreenActions label={t("common.actions")}>
@@ -128,6 +132,11 @@ function ImportBody({ celebrationId, onNavigate }: { readonly celebrationId: str
       )}
     </View>
   );
+}
+
+function ImportBody(props: { readonly celebrationId: string; readonly onNavigate: (href: string) => void }): ReactNode {
+  const [way, setWay] = useState<"paste" | "csv">("paste");
+  return way === "paste" ? <PasteGuests {...props} onCsv={() => setWay("csv")} /> : <CsvBody {...props} onPaste={() => setWay("paste")} />;
 }
 
 export function ImportGuestsScreen(props: ScreenProps): ReactNode {

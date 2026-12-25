@@ -311,6 +311,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
   it("shows the example row and copies header + example", async () => {
     const { client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     expect((await screen.findByTestId("csv-example")).textContent?.replace(/\u200b/g, "")).toBe("Ana Pérez,ana@correo.com,+59171234567,es-BO,1,");
     fireEvent.click(screen.getByTestId("copy-csv-example"));
     expect(await screen.findByText("Copiado. Pégalo en tu hoja de cálculo.")).toBeTruthy();
@@ -320,6 +321,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
   it("per-line e-mail errors appear BEFORE sending and the host may fix the file or import the rest", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "name,email,phone,locale,allowedCompanions\nAna,ana@example.com,,es-BO,1\nBeto,beto@,,es-BO,0" } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect(within(await screen.findByTestId("csv-email-error-3")).getByText("Línea 3 · Campo: correo")).toBeTruthy();
@@ -334,6 +336,7 @@ describe("Guest e-mail in the CSV import (same rule as the add form, errors per 
   it("a clean file goes straight to the server", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: "name,email,phone,locale,allowedCompanions\nAna,ana@example.com,,es-BO,1" } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect((await screen.findByTestId("import-summary")).textContent).toBe("1 importados, 0 con error, de 1 filas.");
@@ -489,6 +492,7 @@ describe("Importación CSV: lo que el servidor acepta no se bloquea (mismas regl
   it("two rows with the same address are valid: the import goes straight to the server", async () => {
     const { mock, client, id } = world();
     renderApp(<ImportGuestsScreen celebrationId={id} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     fireEvent.change(await screen.findByTestId("csv-input"), { target: { value: rows(["ana@example.com", "ana@example.com"]) } });
     fireEvent.click(screen.getByTestId("run-import"));
     expect(await screen.findByTestId("import-summary")).toBeTruthy();
