@@ -16,7 +16,7 @@ function measure(node: View | null, done: (box: Box) => void): void {
   if (Platform.OS === "web") { const rect = (node as unknown as HTMLElement).getBoundingClientRect(); done({ top: rect.top, height: rect.height }); return; }
   node.measureInWindow((_x, y, _width, height) => done({ top: y, height: height ?? 0 }));
 }
-const isNear = ({ top, height }: Box, ahead: number): boolean => { const screen = Dimensions.get("window").height; return top + height > -screen * ahead && top < screen * (1 + ahead); };
+const isNear = ({ top, height }: Box, ahead: number): boolean => { const screen = Dimensions.get("window").height; return top + height >= -screen * ahead && top <= screen * (1 + ahead); };
 /** The rows somebody is typing in or has the keyboard focus on are never taken away. */
 const holdsFocus = (node: View | null): boolean => Platform.OS === "web" && Boolean(node && document.activeElement && (node as unknown as HTMLElement).contains(document.activeElement));
 

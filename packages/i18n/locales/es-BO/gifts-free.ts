@@ -32,7 +32,7 @@ export const giftsFreeEsBO = {
     version: "Versión", versionOption: "{{label}} · {{price}}", versionOut: "{{label}} · agotada"
   },
   item: {
-    title: "Tu regalo", backLabel: "Mi lista", back: "Volver a mi lista", edit: "Editar", save: "Guardar cambios", saved: "Cambios guardados.", unchanged: "Aún no cambiaste nada.",
+    name: "Nombre", move: "Mover", moveDone: "Cerrar", title: "Tu regalo", backLabel: "Mi lista", back: "Volver a mi lista", edit: "Editar", save: "Guardar cambios", saved: "Cambios guardados.", unchanged: "Aún no cambiaste nada.",
     fromPartner: "De un aliado. El nombre y el precio son los de su catálogo.", noPrice: "Sin precio", noLink: "Sin enlace", own: "Agregado por ti",
     conflict: "Otra persona cambió este regalo mientras lo editabas. Actualizamos los datos y conservamos lo que escribiste: revísalo y guarda otra vez.",
     gone: "Este regalo ya no está en la lista", goneBody: "Puede que otra persona lo haya quitado.",

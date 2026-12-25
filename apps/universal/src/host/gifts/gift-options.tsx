@@ -31,7 +31,7 @@ export function QuantityStepper({ value, min, onChange, disabled = false }: { re
         <Text aria-live="polite" accessibilityLiveRegion="polite" accessibilityLabel={t("gifts.host.free.options.value", { count: value })} style={[styles.itemTitle, { minWidth: 32, textAlign: "center" }]} testID="quantity">{value}</Text>
         {button(t("gifts.host.free.options.more"), value + 1, value >= MAX_GIFT_QUANTITY, "quantity-more", true)}
       </View>
-      <Text style={styles.muted}>{min > 1 ? t("gifts.host.free.options.floor", { count: min }) : t("gifts.host.free.options.help", { min: 1, max: MAX_GIFT_QUANTITY })}</Text>
+      {min > 1 && value === min ? <Text style={styles.muted}>{t("gifts.host.free.options.floor", { count: min })}</Text> : value >= MAX_GIFT_QUANTITY ? <Text style={styles.muted}>{t("gifts.host.free.options.help", { min: 1, max: MAX_GIFT_QUANTITY })}</Text> : null}
     </View>
   );
 }

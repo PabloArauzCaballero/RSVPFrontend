@@ -111,6 +111,16 @@ describe("D-11 · edit, remove and order", () => {
     expect(h.calls.map((call) => `${call.method} ${call.path}`)).toEqual(["DELETE /gifts/celebrations/c-1/items/g-1", "DELETE /gifts/celebrations/c-1/items/g-1?cancelReservations=true", "PATCH /gifts/celebrations/c-1/items/g-1"]);
     expect(h.calls[2]?.body).toEqual({ version: 4, quantity: 2 });
   });
+  it("a removal answers without waiting for the list: its screen says it before the refreshed list drops the gift", async () => {
+    let reads = 0;
+    const h = harness((seen) => { if (seen.method === "DELETE") return { status: 204 }; reads += 1; return { body: { items: [gift("a")], partnerPriorityEnabled: true, nextCursor: null } }; });
+    const slow = { ...h.client, request: ((path: string, options?: { readonly method?: string }) => (options?.method !== "DELETE" && reads > 0 ? new Promise(() => undefined) : h.client.request(path, options as never))) as typeof h.client.request };
+    const view = renderHook(() => ({ list: useGiftList(slow, "c-1"), remove: useRemoveGiftItem(slow, "c-1") }), { wrapper: h.wrapper });
+    await waitFor(() => expect(view.result.current.list.isSuccess).toBe(true));
+    const done = vi.fn();
+    act(() => { view.result.current.remove.mutate({ giftItemId: "a" }, { onSuccess: done }); });
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+  });
   it("the order moves on the screen at once, and goes back when somebody else ordered first", async () => {
     let conflict = false;
     let server = [gift("a"), gift("b")];

@@ -31,7 +31,7 @@ export const giftsFreeEnUS = {
     version: "Version", versionOption: "{{label}} · {{price}}", versionOut: "{{label}} · sold out"
   },
   item: {
-    title: "Your gift", backLabel: "My list", back: "Back to my list", edit: "Edit", save: "Save changes", saved: "Changes saved.", unchanged: "You have not changed anything yet.",
+    name: "Name", move: "Move", moveDone: "Close", title: "Your gift", backLabel: "My list", back: "Back to my list", edit: "Edit", save: "Save changes", saved: "Changes saved.", unchanged: "You have not changed anything yet.",
     fromPartner: "From a partner. The name and the price are the ones in their catalog.", noPrice: "No price", noLink: "No link", own: "Added by you",
     conflict: "Someone else changed this gift while you were editing. We refreshed it and kept what you wrote: check it and save again.",
     gone: "This gift is no longer on the list", goneBody: "Someone else may have removed it.",

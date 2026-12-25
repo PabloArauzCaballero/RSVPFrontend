@@ -16,7 +16,7 @@ function Photo({ product }: { readonly product: GiftCatalogProduct }): ReactNode
   const t = useT();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = product.photo?.card;
-  const box = { width: "100%", aspectRatio: 1, borderRadius: radius.md, backgroundColor: palette.surfaceMuted } as const;
+  const box = { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: palette.surfaceMuted } as const;
   if (!url || url === failedUrl) return <View style={[box, { alignItems: "center", justifyContent: "center" }]}><Text style={styles.muted}>{t("gifts.host.free.catalog.noPhoto")}</Text></View>;
   return <Image source={{ uri: url }} onError={() => setFailedUrl(url)} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={product.photo?.altText ?? t("gifts.host.free.catalog.photo", { title: product.title })} style={box} />;
 }

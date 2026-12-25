@@ -89,7 +89,7 @@ function OwnGiftEditor({ celebration, item, photoUrl }: { readonly celebration: 
   useScreenHeader({ actions: <SaveAction busy={update.isPending} disabled={!patch || photoBusy || Object.keys(problems).length > 0} onPress={submit} /> });
   return (
     <View style={{ gap: spacing[5] }}>
-      <OwnGiftName draft={draft} problems={problems} onChange={(next) => change(() => next)} onSubmit={submit} disabled={update.isPending} />
+      <OwnGiftName draft={draft} problems={problems} onChange={(next) => change(() => next)} onSubmit={submit} disabled={update.isPending} editing />
       <OwnGiftDetails celebration={celebration} draft={draft} problems={problems} photoUrl={photoUrl} minQuantity={Math.max(1, reservedUnits(item))} groupInUse={isHeld(item)} onChange={change} onPhotoBusy={setPhotoBusy} disabled={update.isPending} />
       <SaveOutcome saved={saved} error={update.error} />
     </View>
@@ -130,6 +130,7 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
   const client = useApiClient();
   const list = useGiftList(client, celebration.id);
   const [removing, setRemoving] = useState<GiftItem | null>(null);
+  const [moving, setMoving] = useState(false);
   const item = list.data?.items.find((entry) => entry.id === giftId);
   const photos = useOwnGiftPhotos(celebration.id, [item?.photoAssetId]);
   const back = (): void => onNavigate(withCelebration(HOST_ROUTES.gifts, celebration.id));
@@ -150,12 +151,14 @@ function GiftDetail({ celebration, giftId, onNavigate }: { readonly celebration:
           <Text style={styles.muted}>{t(`gifts.host.status.${item.availability === "UNAVAILABLE" ? "UNAVAILABLE" : item.status}`)}</Text>
         </View>
       </View>
-      {/* The key keeps one draft per gift; a refreshed list never replaces what the host is typing. */}
-      {editable ? (item.source === "CATALOGED" ? <PartnerGiftEditor key={item.id} celebration={celebration} item={item} /> : <OwnGiftEditor key={item.id} celebration={celebration} item={item} photoUrl={item.photoAssetId ? photos.get(item.photoAssetId) : undefined} />) : null}
-      <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} />
-      <View style={[styles.row, { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[5] }]}>
+      {/* Moving and removing come before the form: the host finds them without scrolling through it. */}
+      <View style={styles.row}>
+        {list.data.items.length > 1 ? <ActionButton icon={moving ? "close" : "rows"} variant="secondary" label={t(moving ? "gifts.host.free.item.moveDone" : "gifts.host.free.item.move")} onPress={() => setMoving((open) => !open)} testID="gift-move" /> : null}
         <ActionButton icon="trash" variant="danger" label={t("gifts.host.free.item.remove")} onPress={() => setRemoving(item)} testID="gift-remove" />
       </View>
+      {moving ? <GiftOrder celebrationId={celebration.id} list={list.data} giftId={item.id} /> : null}
+      {/* The key keeps one draft per gift; a refreshed list never replaces what the host is typing. */}
+      {editable ? (item.source === "CATALOGED" ? <PartnerGiftEditor key={item.id} celebration={celebration} item={item} /> : <OwnGiftEditor key={item.id} celebration={celebration} item={item} photoUrl={item.photoAssetId ? photos.get(item.photoAssetId) : undefined} />) : null}
       <RemoveGiftDialog celebrationId={celebration.id} target={removing} onClose={() => setRemoving(null)} onRemoved={(gone) => { setRemoving(null); leaveGiftNotice(celebration.id, gone.title); back(); }} />
     </View>
   );

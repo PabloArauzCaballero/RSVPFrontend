@@ -10,6 +10,7 @@ import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { useDebounced } from "../../platform/use-debounced";
 import { NearEnd, WindowedRows } from "../../platform/windowed-rows";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "../gate";
+import { TextAction } from "../guests/parts";
 import { HOST_ROUTES, giftDetailPath, withCelebration } from "../routes";
 import { ActionButton, EmptyState, Field, FilterSelect, Notice, ToggleChip, useStyles } from "../ui";
 import { celebrationCityHint } from "./city";
@@ -67,9 +68,10 @@ function Catalog({ celebration, initialPrice, onNavigate }: { readonly celebrati
   const rows = Array.from({ length: Math.ceil(products.length / columns) }, (_unused, index) => products.slice(index * columns, (index + 1) * columns));
   const next = (): void => { if (catalog.hasNextPage && !catalog.isFetchingNextPage && !catalog.isPlaceholderData) void catalog.fetchNextPage(); };
 
-  useScreenHeader({
+  // Until something is added the way back above the title is enough, and the products have the whole screen.
+  useScreenHeader(quick.added === 0 ? {} : {
     actions: <ActionButton icon="gifts" label={t("gifts.host.free.catalog.seeList")} onPress={seeList} testID="see-list" />,
-    ...(quick.added > 0 ? { status: <Text style={styles.muted} testID="added-count">{t("gifts.host.free.catalog.added", { count: quick.added })}</Text> } : {})
+    status: <Text style={styles.muted} testID="added-count">{t("gifts.host.free.catalog.added", { count: quick.added })}</Text>
   });
   return (
     <View style={{ gap: spacing[4] }} testID="gift-catalog">
@@ -94,12 +96,12 @@ function Catalog({ celebration, initialPrice, onNavigate }: { readonly celebrati
               options={GIFT_CATALOG_SORTS.map((value) => ({ value, label: t(`gifts.host.free.catalog.sorts.${value}`) }))} />
           </View>
         </ScrollView>
-        <View style={[styles.row, { justifyContent: "space-between" }]}>
-          <ActionButton icon="plus" variant="secondary" label={t("gifts.host.free.catalog.own")} onPress={own} testID="add-own" />
-          {filtered ? <ActionButton icon="close" variant="secondary" label={t("gifts.host.free.catalog.clear")} onPress={clear} testID="catalog-clear" /> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing[4] }}>
+          <Text role="status" accessibilityLiveRegion="polite" style={styles.muted} testID="catalog-count">{catalog.data ? t("gifts.host.free.catalog.count", { count: total }) : ""}</Text>
+          {filtered ? <TextAction label={t("gifts.host.free.catalog.clear")} onPress={clear} testID="catalog-clear" /> : null}
+          <TextAction label={t("gifts.host.free.catalog.own")} onPress={own} testID="add-own" />
         </View>
       </View>
-      {catalog.data ? <Text role="status" accessibilityLiveRegion="polite" style={styles.muted} testID="catalog-count">{t("gifts.host.free.catalog.count", { count: total })}</Text> : null}
       <Text role="status" accessibilityLiveRegion="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 }} testID="catalog-announce">{quick.last ? t("gifts.host.free.catalog.announced", { title: quick.last }) : ""}</Text>
       {celebration.currency !== "BOB" ? <Text style={styles.muted}>{t("gifts.host.free.catalog.currencyNote")}</Text> : null}
       {catalog.isError && products.length === 0 ? (
@@ -109,7 +111,7 @@ function Catalog({ celebration, initialPrice, onNavigate }: { readonly celebrati
         </Notice>
       ) : null}
       {catalog.isPending ? <SkeletonList count={3} row={{ minHeight: 160, avatar: false, trailing: false }} label={t("gifts.host.free.catalog.loadingMore")} /> : null}
-      {catalog.data && products.length === 0 && !catalog.isPlaceholderData ? <EmptyState illustration="emptySearch" title={t(filtered ? "gifts.host.free.catalog.empty" : "gifts.host.free.catalog.none")} body={t(filtered ? "gifts.host.free.catalog.emptyBody" : "gifts.host.free.catalog.noneBody")} /> : null}
+      {catalog.data && products.length === 0 && !catalog.isPlaceholderData ? <EmptyState illustration="emptySearch" title={t(filtered ? "gifts.host.free.catalog.empty" : "gifts.host.free.catalog.none")} body={t(filtered ? "gifts.host.free.catalog.emptyBody" : "gifts.host.free.catalog.noneBody")} action={<ActionButton icon="plus" variant="secondary" label={t("gifts.host.free.catalog.own")} onPress={own} testID="empty-own" />} /> : null}
       <View aria-busy={catalog.isPlaceholderData} style={{ opacity: catalog.isPlaceholderData ? 0.6 : 1 }} testID="catalog-products">
         <WindowedRows items={rows} rowHeight={ROW_HEIGHT} keyOf={(row) => row[0]?.listingId ?? ""} renderRow={(row) => (
           <View key={row[0]?.listingId} style={{ flexDirection: "row", gap: spacing[4], paddingBottom: spacing[6] }}>

@@ -195,11 +195,12 @@ export function useRejectExternalGift(client: ApiClient, celebrationId: string) 
 }
 /**
  * Gift List 1.23.0 (D-11) · the host takes any gift off the list. With active reservations the server answers 409 GIFT_HAS_RESERVATIONS until
- * `cancelReservations` confirms it; then it cancels them and tells the guests. Repeating it is harmless.
+ * `cancelReservations` confirms it; then it cancels them and tells the guests. Repeating it is harmless. The answer does not wait for the list to be read
+ * again: the screen of that gift would find it gone and never get to say it was removed.
  */
 export function useRemoveGiftItem(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: ({ giftItemId, cancelReservations = false }: { readonly giftItemId: string; readonly cancelReservations?: boolean }) => giftService(client).remove(celebrationId, giftItemId, cancelReservations), onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)) });
+  return useMutation({ mutationFn: ({ giftItemId, cancelReservations = false }: { readonly giftItemId: string; readonly cancelReservations?: boolean }) => giftService(client).remove(celebrationId, giftItemId, cancelReservations), onSettled: () => { void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); } });
 }
 
 /** REQ-F23-06 · who may see the requester of a reservation (host only). */

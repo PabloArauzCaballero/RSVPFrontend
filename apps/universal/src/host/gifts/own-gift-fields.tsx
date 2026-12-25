@@ -13,9 +13,9 @@ import { NO_KIND, OTHER_KIND, type OwnGiftDraft, type OwnGiftProblems } from "./
 const PHOTO = 72;
 
 /** The name, the only field a gift needs. */
-export function OwnGiftName({ draft, problems, onChange, onSubmit, disabled = false }: { readonly draft: OwnGiftDraft; readonly problems: OwnGiftProblems; readonly onChange: (next: OwnGiftDraft) => void; readonly onSubmit: () => void; readonly disabled?: boolean }): ReactNode {
+export function OwnGiftName({ draft, problems, onChange, onSubmit, disabled = false, editing = false }: { readonly draft: OwnGiftDraft; readonly problems: OwnGiftProblems; readonly onChange: (next: OwnGiftDraft) => void; readonly onSubmit: () => void; readonly disabled?: boolean; /** Editing a gift that already has a name. */ readonly editing?: boolean }): ReactNode {
   const t = useT();
-  return <Field label={t("gifts.host.free.own.name")} help={t("gifts.host.free.own.nameHelp")} value={draft.title} onChange={(title) => onChange({ ...draft, title })} onSubmit={onSubmit} editable={!disabled} {...(problems.title ? { error: t(`gifts.host.free.own.${problems.title}`, { max: TITLE_MAX }) } : {})} testID="own-name" />;
+  return <Field label={t(editing ? "gifts.host.free.item.name" : "gifts.host.free.own.name")} {...(editing ? {} : { help: t("gifts.host.free.own.nameHelp") })} value={draft.title} onChange={(title) => onChange({ ...draft, title })} onSubmit={onSubmit} editable={!disabled} {...(problems.title ? { error: t(`gifts.host.free.own.${problems.title}`, { max: TITLE_MAX }) } : {})} testID="own-name" />;
 }
 
 /** The photo goes up as soon as it is chosen (a file of the celebration, never an address of another site), so saving never waits for it unless it is still on its way. */
@@ -79,7 +79,7 @@ export function OwnGiftDetails({ celebration, draft, problems, photoUrl, minQuan
   return (
     <View style={{ gap: spacing[5] }} testID="own-details">
       <Field label={t("gifts.host.free.own.url")} value={draft.url} onChange={set("url")} keyboardType="url" editable={!disabled} {...(problems.url ? { error: t(`gifts.host.free.own.${problems.url}`) } : {})} testID="own-url" />
-      <Field label={t("gifts.host.free.own.price", { currency: celebration.currency })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`) } : {})} testID="own-price" />
+      <Field label={t("gifts.host.free.own.price", { currency: celebration.currency === "BOB" ? "Bs" : celebration.currency })} help={t("gifts.host.free.own.priceHelp")} value={draft.price} onChange={set("price")} keyboardType="decimal-pad" editable={!disabled} {...(problems.price ? { error: t(`gifts.host.free.own.${problems.price}`) } : {})} testID="own-price" />
       <PhotoField celebrationId={celebration.id} assetId={draft.photoAssetId} url={photoUrl} onChange={set("photoAssetId")} onBusy={onPhotoBusy} disabled={disabled} />
       <QuantityStepper value={draft.quantity} min={minQuantity} onChange={set("quantity")} disabled={disabled} />
       <GroupSwitch value={draft.group} inUse={groupInUse} onChange={set("group")} disabled={disabled} />
