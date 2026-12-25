@@ -54,6 +54,8 @@ const PREVIEW_NARROW = 220;
 const PREVIEW_WIDE = 480;
 const PREVIEW_READY = 400;
 const READY_WIDTH = 560;
+/** AN-8 · the hour most celebrations start: a proposal in sight, changed in the same field, instead of four taps for everyone. */
+const PROPOSED_TIME = "19:00";
 
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -103,11 +105,11 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
   const [titleEdited, setTitleEdited] = useState(false);
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-  const [when, setWhen] = useState({ date: "", time: "" });
+  const [when, setWhen] = useState({ date: "", time: PROPOSED_TIME });
   const [timeZone, setTimeZone] = useState(deviceTimeZone());
   const [currency, setCurrency] = useState<string>(() => defaultCurrency(deviceTimeZone()));
   const [language, setLanguage] = useState<string>(locale);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [hosts, setHosts] = useState<Record<string, string>>({});
   /** Text content the event type needs to publish, by content key: the venue and the type's own fields. */
   const [details, setDetails] = useState<Record<string, string>>({});
@@ -301,10 +303,11 @@ export function OnboardingScreen({ step: initialStep, celebrationId, onNavigate 
   const form = (
     <View style={{ gap: spacing[5], flex: wide ? 1 : undefined, width: "100%" }}>
       <OnboardingProgress step={step} {...(step > 1 && !create.isPending ? { onBack: () => setStep(step - 1) } : {})} />
+      {/* AN-8 · on a phone the fields come first: the preview has nothing to show yet, so it waits closed behind its line. */}
       {!wide && step > 1 ? (
         <Enter from="down" key="preview">
           <View style={{ gap: spacing[2] }}>
-            <PressFeedback accessibilityRole="button" accessibilityLabel={previewOpen ? t("host.onboarding.previewHide") : t("host.onboarding.previewShow")} aria-expanded={previewOpen} onPress={() => setPreviewOpen((open) => !open)} style={{ alignSelf: "flex-start", justifyContent: "center" }}>
+            <PressFeedback accessibilityRole="button" accessibilityLabel={previewOpen ? t("host.onboarding.previewHide") : t("host.onboarding.previewShow")} aria-expanded={previewOpen} onPress={() => setPreviewOpen((open) => !open)} testID="onboarding-preview-toggle" style={{ alignSelf: "flex-start", justifyContent: "center", minHeight: 44 }}>
               <Text style={[styles.label, { color: palette.primary }]}>{`${t("host.onboarding.previewTitle")} · ${previewOpen ? t("host.onboarding.previewHide") : t("host.onboarding.previewShow")}`}</Text>
             </PressFeedback>
             {previewOpen ? live(PREVIEW_NARROW) : null}
