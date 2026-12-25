@@ -7,6 +7,7 @@ import { invalidation } from "../invalidation.js";
 import { forgetSavedGuests } from "../offline/snapshot.js";
 import { usePublicCelebration } from "../celebration/index.js";
 import { guestAccessApi, hostGuestsApi, hostNotificationsApi } from "./api.js";
+import { GUEST_LIST_PAGE, readWholeGuestList } from "./whole-list.js";
 import { classifyRsvpError, tokenFingerprint } from "./rsvp-flow.js";
 import type { CompanionDecision, PublicCelebrationRef, RegisterGuestInput, RsvpResponse, RsvpState, UnregisteredConfirmation } from "./types.js";
 
@@ -17,6 +18,7 @@ export * from "./csv.js";
 export * from "./email-invitations.js";
 export * from "./message-templates.js";
 export * from "./whatsapp-invitations.js";
+export * from "./whole-list.js";
 
 const refetchAll = (queryClient: ReturnType<typeof useQueryClient>, keys: readonly (readonly unknown[])[]) => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
@@ -101,6 +103,19 @@ export function useGuestList(client: ApiClient, celebrationId: string, filters: 
   return useQuery({ subscribed: active, queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: (previous, previousQuery) => (sameCelebrationQuery(celebrationId, previousQuery) ? previous : undefined), ...cachePolicy.guest,
     refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : false,
     refetchIntervalInBackground: false });
+}
+/**
+ * AN-2 · every guest of the celebration in one answer (`readWholeGuestList`), which the phone also keeps to open and search without internet.
+ * While the projection catches up it is read again every 2 s per page, so a long list does not ask more often than a short one.
+ */
+export function useWholeGuestList(client: ApiClient, celebrationId: string) {
+  const active = useScreenActive();
+  return useQuery({
+    subscribed: active, queryKey: queryKeys.guest.whole(celebrationId), enabled: Boolean(celebrationId), ...cachePolicy.guest,
+    queryFn: ({ signal }) => readWholeGuestList((page) => hostGuestsApi(client).list(celebrationId, page, signal)),
+    refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS * Math.max(1, Math.ceil((query.state.data?.total ?? 0) / GUEST_LIST_PAGE)) : false,
+    refetchIntervalInBackground: false
+  });
 }
 export function useGuestSummary(client: ApiClient, celebrationId: string) {
   const active = useScreenActive();

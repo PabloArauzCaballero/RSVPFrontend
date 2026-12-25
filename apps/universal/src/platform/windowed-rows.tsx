@@ -60,14 +60,16 @@ export interface WindowedRowsProps<T> {
   readonly keyOf: (item: T) => string;
   /** The usual height of a row: only the first guess, each stretch remembers its own once drawn. */
   readonly rowHeight: number;
+  /** No entrance: the person is filtering or searching, and rows that keep entering under their eyes would be noise. */
+  readonly still?: boolean;
 }
 
 /**
  * A long list inside a page that already scrolls (header, filters and forms around it), where a `FlatList` cannot go: with more than `WINDOW_FROM` rows
  * only the stretches near the screen are mounted. A short list is drawn whole, with its usual entrance.
  */
-export function WindowedRows<T>({ items, renderRow, keyOf, rowHeight }: WindowedRowsProps<T>): ReactNode {
-  if (items.length <= WINDOW_FROM) return <Stagger>{items.map(renderRow)}</Stagger>;
+export function WindowedRows<T>({ items, renderRow, keyOf, rowHeight, still = false }: WindowedRowsProps<T>): ReactNode {
+  if (items.length <= WINDOW_FROM) return still ? <>{items.map(renderRow)}</> : <Stagger>{items.map(renderRow)}</Stagger>;
   const chunks = Array.from({ length: Math.ceil(items.length / CHUNK) }, (_unused, index) => items.slice(index * CHUNK, (index + 1) * CHUNK));
   return <>{chunks.map((rows, index) => <Chunk key={index} initial={index === 0} estimate={rows.length * rowHeight}>{() => rows.map((item, place) => <View key={keyOf(item)}>{renderRow(item, index * CHUNK + place)}</View>)}</Chunk>)}</>;
 }
