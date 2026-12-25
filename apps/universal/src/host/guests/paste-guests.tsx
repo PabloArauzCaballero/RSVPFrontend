@@ -188,7 +188,12 @@ function PasteReview({ review, kept, busy, error, unverified, onKeep, onFix, onE
   const count = ready.length;
   const shown = all ? ready : ready.slice(0, MAX_READY);
   const why = (item: Repeated | undefined): string => (!item ? "" : item.kind === "list" ? t("guests.paste.repeatedLine", { line: item.line }) : t("guests.paste.repeatedSaved", { name: item.name }));
-  useScreenHeader({ actions: <ActionButton icon="check" label={busy ? t("guests.paste.saving") : count ? t("guests.paste.save", { count }) : t("guests.paste.saveNone")} busy={busy} disabled={count === 0} onPress={onSave} testID="save-list" /> });
+  // Why nothing was saved is said next to the button that was pressed: whoever reviewed down to the last row would never see it at the top.
+  // That button is the way to try again; only when it has nobody to save does the notice bring its own.
+  const failure = unverified
+    ? <Notice kind="error" testID="paste-unverified"><Text style={styles.body}>{t("guests.paste.unverified")}</Text>{count === 0 ? <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} busy={busy} onPress={onSave} testID="paste-verify" /> : null}</Notice>
+    : error ? <View testID="paste-failed"><FailureNotice error={error} {...(count === 0 ? { onRetry: onSave } : {})} /></View> : null;
+  useScreenHeader({ status: failure, actions: <ActionButton icon="check" label={busy ? t("guests.paste.saving") : count ? t("guests.paste.save", { count }) : t("guests.paste.saveNone")} busy={busy} disabled={count === 0} onPress={onSave} testID="save-list" /> });
   return (
     <View style={{ gap: spacing[4], maxWidth: 720 }} testID="paste-review">
       <View style={{ gap: spacing[1] }}>
@@ -196,9 +201,6 @@ function PasteReview({ review, kept, busy, error, unverified, onKeep, onFix, onE
         <Text testID="paste-counts" accessibilityLiveRegion="polite" style={styles.body}>{[t("guests.paste.ready", { count: ready.length }), ...(fixes.length ? [t("guests.paste.toFix", { count: fixes.length })] : []), ...(left.length ? [t("guests.paste.repeated", { count: left.length })] : [])].join(" · ")}</Text>
         <TextAction label={t("guests.paste.edit")} disabled={busy} onPress={onEdit} testID="edit-list" />
       </View>
-      {unverified
-        ? <Notice kind="error" testID="paste-unverified"><Text style={styles.body}>{t("guests.paste.unverified")}</Text><ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} busy={busy} onPress={onSave} testID="paste-verify" /></Notice>
-        : <FailureNotice error={error} onRetry={onSave} />}
       {review.saved === null && !unverified ? <Notice testID="paste-unchecked"><Text style={styles.body}>{t("guests.paste.unchecked")}</Text></Notice> : null}
       {fixes.length ? (
         <View style={{ gap: spacing[3] }}>

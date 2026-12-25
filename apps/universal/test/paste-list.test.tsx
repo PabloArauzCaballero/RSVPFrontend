@@ -34,6 +34,8 @@ describe("AN-5 · leer una línea de «Pega tu lista»", () => {
     ["Quispe, Marta; 71234567", "Quispe, Marta", "+59171234567"],
     ["Raquel (mesa 4) 71234567", "Raquel (mesa 4)", "+59171234567"],
     ["Marta (+591) 71234567", "Marta", "+59171234567"],
+    ["Familia Pérez x4 73334444", "Familia Pérez x4", "+59173334444"],
+    ["Rosa mesa 4 7333-4444", "Rosa mesa 4", "+59173334444"],
     ["Sofía Pérez +54 9 11 2345-6789", "Sofía Pérez", "+5491123456789"],
     ["Ñusta D'Orbigny 22123456", "Ñusta D'Orbigny", "+59122123456"]
   ])("%s", (raw, name, phone) => { expect(read(raw)).toEqual({ name, phone, email: "", problem: null }); });
@@ -48,7 +50,9 @@ describe("AN-5 · leer una línea de «Pega tu lista»", () => {
     expect(read("71234567")).toMatchObject({ phone: "+59171234567", problem: "name" });
     expect(read("Marta 7123456").problem).toBe("phone");
     expect(read("Marta 71234567, 72345678").problem).toBe("manyPhones");
-    expect(read("Marta 71234567 / 72345678").problem).toBe("phone");
+    expect(read("Juan y Ana 71111111 / 72222222").problem).toBe("manyPhones");
+    expect(read("1 71234567 Marta").problem).toBe("phone"); // no name before it: a list number or a typo, so it is asked
+    expect(read("Marta 54 71234567").problem).toBe("phone");
     expect(read("Marta 12/05/2026").problem).toBe("phone"); // eight digits, but not a Bolivian number
     expect(read("Marta marta@").problem).toBe("contact");
     expect(read("Marta marta@correo").problem).toBe("email");
@@ -203,7 +207,7 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     line.readsFail = true;
     await save();
     expect((await screen.findByTestId("paste-unverified")).textContent).toContain(es("guests.paste.unverified"));
-    fireEvent.click(await screen.findByTestId("paste-verify"));
+    fireEvent.click(screen.getByTestId("save-list")); // the button beside the notice is the way to try again
     await waitFor(() => expect(screen.getByTestId("save-list").getAttribute("aria-disabled")).not.toBe("true"));
     expect(posts(mock)).toHaveLength(1);
     expect(screen.getByTestId("paste-counts").textContent).toBe("2 personas por guardar");
@@ -293,6 +297,23 @@ describe("AN-5 · pantalla: pegar, revisar y guardar", () => {
     expect((await screen.findByTestId("paste-input") as HTMLTextAreaElement).value).toBe("Ana 71234567\nBeto 72345678");
     fireEvent.click(screen.getByTestId("use-csv"));
     expect((await screen.findByTestId("csv-input") as HTMLTextAreaElement).value).toBe("name,phone");
+  });
+
+  it("si guardar falla, el aviso sale junto al botón fijo, no al comienzo de la lista", async () => {
+    const mock = await open("Ana 71234567\nBeto 72345678");
+    const button = await screen.findByTestId("save-list");
+    const dock = button.closest("[role=group]") as HTMLElement;
+    mock.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } });
+    fireEvent.click(button);
+    expect(await within(dock).findByText(es("guests.errors.unavailable"))).toBeTruthy();
+    mock.state.failNext.push({ status: 503, body: { type: "x", title: "down", status: 503 }, headers: { "content-type": "application/problem+json" } });
+    fireEvent.click(within(dock).getByTestId("save-list"));
+    expect(await within(dock).findByTestId("paste-unverified")).toBeTruthy();
+    expect(within(screen.getByTestId("paste-review")).queryByText(es("guests.errors.unavailable"))).toBeNull();
+    expect(posts(mock)).toHaveLength(1);
+    fireEvent.click(within(dock).getByTestId("save-list"));
+    await screen.findByTestId("paste-saved");
+    expect(screen.queryByTestId("paste-unverified")).toBeNull();
   });
 
   it("si no se puede leer la lista actual, lo dice y deja guardar", async () => {

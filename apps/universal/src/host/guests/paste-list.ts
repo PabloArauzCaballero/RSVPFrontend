@@ -32,6 +32,8 @@ const LIST_MARK = /^\s*(?:[-*•·–—]\s*|\d{1,4}\s?[.)]\s+|\d{1,4}\s?[-–�
 const EMAIL = /[^\s,;:<>()"|]+@[^\s,;:<>()"|]+/gu;
 /** Digits with what people type between them. Commas, semicolons and tabs split one number from the next; a parenthesis only counts when it wraps a code («(591) 712…»). */
 const NUMBER = /(?:\+ ?)?(?:\(\+?\d{1,4}\)|\d)(?:(?:[\d .\-/]|\(\d{1,4}\))*\d)?/gu;
+/** A single digit, a space and a whole Bolivian mobile number. */
+const COUNT_BEFORE = /^\d\s+(?=[67]\d{3}[ -]?\d{4}$)/u;
 /** Shorter runs («mesa 4», «Ana 2») belong to the name. */
 const MIN_PHONE_DIGITS = 6;
 const EDGES = /^[\s,;:|/<>"'\-–—]+|[\s,;:|/<>"'\-–—]+$/gu;
@@ -53,7 +55,16 @@ export function readGuestLine(raw: string, line: number): PastedGuest {
   const emails = rest.match(EMAIL) ?? [];
   rest = rest.replace(EMAIL, TAKEN);
   const numbers: string[] = [];
-  rest = rest.replace(NUMBER, (match) => { if (digitsOf(match) < MIN_PHONE_DIGITS) return match; numbers.push(match); return TAKEN; });
+  rest = rest.replace(NUMBER, (match: string, offset: number, whole: string) => {
+    if (digitsOf(match) < MIN_PHONE_DIGITS) return match;
+    // «71111111 / 72222222» is two numbers, not one with too many digits.
+    const both = match.split("/").filter((part) => digitsOf(part) >= MIN_PHONE_DIGITS);
+    if (both.length > 1) { numbers.push(...both); return TAKEN; }
+    // «Familia Pérez x4 73334444», «mesa 4 73334444»: the count belongs to the name, and only when what follows is a whole mobile number.
+    const count = completeGuestPhone(match) === null && /\p{L}\s*$/u.test(whole.slice(0, offset)) ? COUNT_BEFORE.exec(match)?.[0] : undefined;
+    numbers.push(count ? match.slice(count.length) : match);
+    return `${count ?? ""}${TAKEN}`;
+  });
   const name = cleanName(rest);
   const phone = numbers[0] ? completeGuestPhone(numbers[0]) ?? "" : "";
   const email = emails[0] ?? "";

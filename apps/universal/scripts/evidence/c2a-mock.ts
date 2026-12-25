@@ -5,12 +5,12 @@ import { withVisualFixtures } from "../visual-fixtures";
 
 /**
  * C2a · the contract mock of the visual gate, with the WhatsApp engine, one server per mode and scenario so no run sees
- * what another saved (`c2a-recorrido.mjs` picks its port): `demo` (61 guests), `vacia`, `pegar` and `nuevo` (nobody yet), `cola` (50 pending guests with a number). Never the real backend.
+ * what another saved (`c2a-recorrido.mjs` picks its port): `demo` (61 guests), `vacia`, `pegar`, `nuevo` and `falla` (nobody yet), `cola` (50 pending guests with a number). Never the real backend.
  */
 const NOW = () => new Date("2026-11-04T15:00:00.000Z");
 const engine = { library: LIBRARY, variables: caseVariables as never, render: renderMessage as never, link: whatsappLink };
-const SCENARIOS = ["demo", "vacia", "cola", "pegar", "nuevo"] as const;
-const MODES = 4;
+const SCENARIOS = ["demo", "vacia", "cola", "pegar", "nuevo", "falla"] as const;
+const MODES = 6;
 for (let mode = 0; mode < MODES; mode += 1) for (const [index, name] of SCENARIOS.entries()) {
   const mock = withVisualFixtures(createContractMock({ now: NOW, whatsapp: engine, webOrigin: "https://done.example" }));
   if (name === "demo") seedDemo(mock);

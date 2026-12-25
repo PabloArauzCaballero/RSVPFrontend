@@ -13,14 +13,17 @@ import { trackApi, waitForScreenReady } from "../../e2e/screen-ready.mjs";
 const APP = process.env["APP"] ?? "http://localhost:8410";
 const API = "http://localhost:28410";
 const ANON = process.env["ANON"] ?? "http://localhost:8420";
-const SCENARIOS = ["demo", "vacia", "cola", "pegar", "nuevo"];
+const SCENARIOS = ["demo", "vacia", "cola", "pegar", "nuevo", "falla"];
 const CID = "5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6";
 const C = `?c=${CID}`;
 const out = process.argv[2] ?? "/tmp/c2a";
 const MODES = {
   "390-claro-es": { width: 390, height: 844, colorScheme: "light", locale: "es-BO" }, "390-claro-en": { width: 390, height: 844, colorScheme: "light", locale: "en-US" },
-  "360-oscuro-es": { width: 360, height: 780, colorScheme: "dark", locale: "es-BO" }, "360-oscuro-en": { width: 360, height: 780, colorScheme: "dark", locale: "en-US" }
+  "360-oscuro-es": { width: 360, height: 780, colorScheme: "dark", locale: "es-BO" }, "360-oscuro-en": { width: 360, height: 780, colorScheme: "dark", locale: "en-US" },
+  "768-claro-es": { width: 768, height: 1024, colorScheme: "light", locale: "es-BO" }, "1280-oscuro-en": { width: 1280, height: 800, colorScheme: "dark", locale: "en-US" }
 };
+/** From here the action lives in the header and the form and its preview share the row: the phone-only checks do not apply. */
+const WIDE = 960;
 /** SOLO=AN-8,AN-10 repeats only those. */
 const only = process.env["SOLO"]?.split(",").filter(Boolean) ?? [];
 mkdirSync(out, { recursive: true });
@@ -36,7 +39,7 @@ async function run(mode) {
   /** One scenario: its page, the taps given in DOne and the checks every screen gets. */
   const scene = async (id, scenario, path, body, { patch } = {}) => {
     if (only.length > 0 && !only.includes(id)) return;
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "America/La_Paz", hasTouch: true, isMobile: true, ...rest });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "America/La_Paz", hasTouch: width < 768, isMobile: width < 768, ...rest });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date("2026-11-04T15:00:00.000Z"));
     const errors = []; const chats = []; let taps = 0;
@@ -101,6 +104,34 @@ async function run(mode) {
       await look("an5-3-guardado");
       return { note: "50 personas, 1 campo + 1 corrección" };
     }),
+    scene("AN-5-falla", "falla", `/invitados/importar${c}`, async ({ page, tap, look }) => {
+      const people = Array.from({ length: 50 }, (_, n) => `Persona ${String.fromCharCode(65 + (n % 26))}${n > 25 ? "bis" : ""} ${71230000 + n}`);
+      await page.getByTestId("paste-input").fill([...people, "Marta", "Rosa", "Juan 712", "Beto", "Eli"].join("\n"));
+      await tap("review-list");
+      await page.getByTestId("paste-review").waitFor();
+      /** Reviewed to the last row, saved, and the notice must be whole on screen without moving, above the button. */
+      const seen = async (id) => {
+        await page.getByTestId("paste-ready").getByRole("listitem").last().evaluate((node) => node.scrollIntoView({ block: "end" }));
+        await tap("save-list");
+        await page.getByTestId(id).waitFor();
+        await page.waitForFunction(() => document.querySelector('[data-testid="save-list"]')?.getAttribute("aria-busy") !== "true");
+        const box = await page.getByTestId(id).boundingBox(); const button = await page.getByTestId("save-list").boundingBox();
+        if (width < WIDE) assert.ok(box && button && box.y >= 0 && box.y + box.height <= button.y, `${id}: ${JSON.stringify(box)} button ${button?.y}`);
+        await look(`an5-falla-${id}`);
+        return [Math.round(box.y), Math.round(box.y + box.height)];
+      };
+      const failed = await seen("paste-failed");
+      const unverified = await seen("paste-unverified");
+      return { failed, unverified };
+    }, {
+      patch: async (route, url) => {
+        const importing = route.request().method() === "POST" && url.pathname.endsWith("/guests/import");
+        if (importing) route.request().frame().page().failing = true;
+        if (!importing && !(route.request().frame().page().failing && url.pathname.endsWith("/guest-list"))) return false;
+        await route.fulfill({ status: 503, contentType: "application/problem+json", headers: { "access-control-allow-origin": APP, "access-control-allow-credentials": "true" }, body: JSON.stringify({ type: "about:blank", title: "down", status: 503 }) });
+        return true;
+      }
+    }),
     scene("V4-b", "demo", `/invitados/importar${c}`, async ({ page, tap, look }) => {
       await tap("use-csv");
       await page.getByTestId("csv-input").fill("name,email,phone,locale,allowedCompanions\nCarla Rojas,,77377232,es-BO,1");
@@ -132,8 +163,8 @@ async function run(mode) {
       const [bride, groom] = [page.getByRole("textbox").nth(0), page.getByRole("textbox").nth(1)];
       await look("an8-paso-2");
       const y = await top(bride); const dock = await top("onboarding-next");
-      assert.ok(y + 50 < dock, `first field at ${y}, button at ${dock}`);
-      assert.equal(await page.getByTestId("preview-mobile").count(), 0);
+      assert.ok(width >= WIDE || y + 50 < dock, `first field at ${y}, button at ${dock}`);
+      if (width < WIDE) assert.equal(await page.getByTestId("preview-mobile").count(), 0);
       assert.match(await page.getByTestId("onboarding-time").innerText(), /^7:00 (p\.\s?m\.|PM)/u);
       await bride.fill("Ana"); await groom.fill("Luis"); await page.getByTestId("onboarding-venue-name").fill("Salón Las Palmas");
       await tap("onboarding-date"); await tap("calendar-next-month"); await tap("calendar-day-2026-12-19");
@@ -172,6 +203,7 @@ async function run(mode) {
       }
     })),
     scene("AN-10", "demo", `/templates${c}`, async ({ page, tap, top, look }) => {
+      if (width >= WIDE) { await page.getByRole("radiogroup").first().waitFor(); await look("an10-estilos"); return { list: "beside the preview" }; }
       await page.getByTestId("template-strip").waitFor();
       const y = await top("template-strip"); const preview = await top("preview-mobile");
       await look("an10-estilos");
