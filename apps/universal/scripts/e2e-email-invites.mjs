@@ -338,6 +338,7 @@ try {
   step("CSV: correo por fila y ejemplo");
   for (const width of WIDTHS) {
     const { page, context } = await open(width, `/invitados/importar${c}`);
+    await page.getByTestId("use-csv").click();
     await page.getByTestId("csv-example").waitFor();
     await page.getByTestId("csv-input").fill("name,email,phone,locale,allowedCompanions\nAna,ana@example.com,,es-BO,1\nBeto,beto@,,es-BO,0");
     await page.getByTestId("run-import").click();

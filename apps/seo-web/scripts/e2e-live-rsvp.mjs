@@ -279,6 +279,7 @@ await check("F16", "REQ-F16-02 alta + sync", "registering one guest in the UI sa
 
 await check("F16", "REQ-F16-03 importación + sync", "CSV import reports per row and calls the bulk PUT once", async () => {
   await hostGo("/invitados/importar");
+  await hostPage.getByTestId("use-csv").click({ timeout: 20000 });
   await hostPage.getByTestId("csv-input").waitFor({ timeout: 20000 });
   const before = syncCalls().length;
   await hostPage.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", `Ana Importada,ana.imp.${stamp}@example.com,,es-BO,1`, `Beto Importado,beto.imp.${stamp}@example.com,,es-BO,0`, ",sinnombre@example.com,,es-BO,0"].join("\n"));
