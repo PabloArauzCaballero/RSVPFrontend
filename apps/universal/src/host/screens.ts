@@ -27,6 +27,7 @@ export { PreferencesScreen } from "./guests/preferences-screen";
 export { DevicePreviewScreen } from "./device-preview";
 export { PublishScreen } from "./publish-checklist";
 export { CatalogScreen } from "./gifts/catalog-screen";
+export { GiftDetailScreen } from "./gifts/gift-detail-screen";
 export { ExternalScreen } from "./gifts/external-screen";
 export { GiftsScreen } from "./gifts/gifts-screen";
 export { ProvidersScreen } from "./gifts/providers-screen";

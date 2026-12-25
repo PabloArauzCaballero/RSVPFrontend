@@ -412,7 +412,7 @@ export const hostEsBO = {
       externalGiftMode: { label: "Regalos de tienda", AUTO_ACCEPT: "Los regalos de tienda que se propongan aparecerán en la lista sin revisión.", RESTRICTED: "Los regalos de tienda que se propongan esperarán tu aprobación antes de aparecer." }
     },
     saved: "Modo actualizado.",
-    partnerPriority: { enable: "Activar", disable: "Desactivar", label: "Primero los aliados", help: "Los regalos de proveedores verificados se muestran primero en tu lista, y al agregar un regalo de tienda te sugerimos opciones de aliados.", on: "Activado", off: "Desactivado" }
+    partnerPriority: { enable: "Activar", disable: "Desactivar", label: "Primero los aliados", help: "Los regalos de proveedores verificados van primero mientras no ordenes tu lista, y al escribir un regalo tuyo te sugerimos parecidos de aliados. Nunca te frena.", on: "Activado", off: "Desactivado" }
   },
   profile: {
     title: "Perfil", intro: "Tu cuenta y cómo se ve la app en este dispositivo.",

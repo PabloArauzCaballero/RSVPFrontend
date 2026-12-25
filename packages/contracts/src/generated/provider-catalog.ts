@@ -160,6 +160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/listings/gift-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products a host can add as gifts, with free filters (public, Cache-Control: public, max-age=30)
+         * @description Since 3.21.0 (D-11). Anonymous and read-only. Eligible product: the one of recommendGiftIdeas (VERIFIED provider below its monthly lead cap, PRODUCT published, COMPLETE, not hidden, stock other than OUT_OF_STOCK); services are never listed. Order (sort=recommended): featured, relevance to q, delivers to the city, catalog score, shorter lead time, older; price_asc and price_desc put the price first and then the same order. A cursor belongs to one sort (422 INVALID_QUERY with another); changing a filter starts again without cursor. An unknown category or idea answers no items. Any unknown or repeated parameter is 422 INVALID_QUERY. 429 above the budget per client address.
+         */
+        get: operations["searchGiftCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/private/providers": {
         parameters: {
             query?: never;
@@ -3607,6 +3627,66 @@ export interface components {
             }[];
             source?: string;
         };
+        GiftCatalogPage: {
+            items: components["schemas"]["GiftCatalogProduct"][];
+            /** @description Send it as cursor, with the same filters and sort, to get the next page; null on the last one. */
+            nextCursor: string | null;
+            /** @description Products that match the filters, on every page. */
+            total: number;
+        };
+        /** @description Since 3.21.0: the card of GET /providers/gift-ideas/recommendations plus the category and the gift ideas of the product. Never carries destination URLs, the WhatsApp template, the owner or lead data (PF-1). */
+        GiftCatalogProduct: {
+            /** @description Category code (GET /providers/categories). */
+            category: string;
+            /** @description The product delivers to the requested city (delivery.coverageCities). Products of other cities are shown after, never hidden. */
+            deliversToCity: boolean;
+            /** @description Redirect destination types enabled for the product; open them through GET /r/{listingId}?destination=…, never directly. */
+            destinations: components["schemas"]["Destination"][];
+            /** @description Sponsored placement, set only by an administrator (decision 18). */
+            featured: boolean;
+            /** @description Codes of the active gift ideas the product declares, in the catalog's order; the first one is a good giftIdeaCode for the gift. */
+            giftIdeas: string[];
+            leadTimeDays: number;
+            /** Format: uuid */
+            listingId: string;
+            /** @description Cover photo (the first READY photo). Null only when the deployment has no media bucket configured. */
+            photo: null | {
+                altText: string | null;
+                /**
+                 * Format: uri
+                 * @description WebP, 480 px.
+                 */
+                card: string;
+                /**
+                 * Format: uri
+                 * @description WebP, 160 px.
+                 */
+                thumb: string;
+            };
+            price: components["schemas"]["BobPrice"];
+            provider: {
+                name: string;
+                slug: string;
+                /** @constant */
+                verified: true;
+            };
+            /** @description 0 = free shipping. */
+            shippingCostMinor: number;
+            stock: components["schemas"]["Stock"];
+            /** @description In the requested locale. */
+            title: string;
+            /** @description Versions in position order, including those OUT_OF_STOCK (marked). */
+            variants: {
+                /**
+                 * Format: uuid
+                 * @description The version a gift stores (R4).
+                 */
+                id: string;
+                label: string;
+                price: components["schemas"]["BobPrice"];
+                stock: components["schemas"]["Stock"];
+            }[];
+        };
         GiftIdea: {
             /** @description Product categories whose products can cover the idea. */
             categories: string[];
@@ -6178,6 +6258,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentPriceList"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    searchGiftCatalog: {
+        parameters: {
+            query?: {
+                /** @description Category code or slug (GET /providers/categories). */
+                category?: string;
+                /** @description City slug of the celebration (GET /providers/geo). Products that deliver there go first and carry deliversToCity; the others are never hidden. */
+                city?: string;
+                /** @description nextCursor of the previous page. */
+                cursor?: string;
+                /** @description Gift idea code (GET /providers/gift-ideas). */
+                idea?: string;
+                /** @description Since 3.22.0: comma-separated listing ids, 1 to 48 (422 INVALID_QUERY otherwise). Only those products, if they are eligible now; the other filters still apply. */
+                ids?: string;
+                limit?: number;
+                /** @description Overrides Accept-Language. Any value other than es-BO or en-US is 422 INVALID_QUERY. */
+                locale?: "es-BO" | "en-US";
+                /** @description Highest price, inclusive; not below minPriceMinor (422). */
+                maxPriceMinor?: number;
+                /** @description Lowest price in minor units of BOB, inclusive; the price is the one of the card. */
+                minPriceMinor?: number;
+                /** @description Words of 3 or more letters match as substrings of the title, the gift ideas, the category or the description; words of 1 or 2 letters match only whole words of the first three. A product matches when any word matches and ranks by title, then idea and category, then description. A text without a searchable word (articles, punctuation) filters nothing. */
+                q?: string;
+                sort?: "recommended" | "price_asc" | "price_desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of products */
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=30";
+                    /** @description The language is chosen by Accept-Language when ?locale= is absent. */
+                    Vary?: "Accept-Language";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCatalogPage"];
                 };
             };
             422: components["responses"]["Validation"];

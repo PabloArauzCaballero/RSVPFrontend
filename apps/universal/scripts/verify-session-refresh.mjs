@@ -102,10 +102,11 @@ try {
   record("real guest registration returns to an updated list");
 
   await page.goto(`${ORIGIN}/regalos/externo?c=${celebration.id}`);
-  await page.getByTestId("external-title").fill("Vajilla de prueba de actualización");
-  await page.getByTestId("external-url").fill("https://shop.example.invalid/gift");
-  await page.getByTestId("external-price").fill("150");
-  await page.getByTestId("external-submit").click();
+  await page.getByTestId("own-name").fill("Vajilla de prueba de actualización");
+  await page.getByTestId("own-more").click();
+  await page.getByTestId("own-url").fill("https://shop.example.invalid/gift");
+  await page.getByTestId("own-price").fill("150");
+  await page.getByTestId("own-save").click();
   await page.getByTestId("see-list").click();
   await expect(page.getByText("Vajilla de prueba de actualización", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   const gifts = await api("GET", `/gifts/celebrations/${celebration.id}/items`, undefined, account.accessToken);

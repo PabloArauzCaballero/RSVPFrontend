@@ -67,8 +67,11 @@ export interface AppRuntime {
 
 const NO_TOKENS = { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined };
 
+/** Where the API gateway is: the base of the few public addresses a screen draws by itself (a photo), like the client's. */
+export const publicApiUrl = (): string => resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, isDevelopmentRun());
+
 /** The real session wiring: stored tokens → SessionManager → api-client with refresh and logout (REQ-F05-01/02/06). */
-export function createAppRuntime(baseUrl = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, isDevelopmentRun())): AppRuntime {
+export function createAppRuntime(baseUrl = publicApiUrl()): AppRuntime {
   const identityClient = createApiClient({ baseUrl, tokenStore: NO_TOKENS, refreshSession: { refresh: async () => { throw new Error("Identity calls are anonymous"); } } });
   // Inside the app's web view (the design editor): the app is the one signed in; this page borrows its short-lived token and asks it to renew.
   const embedded = embeddedAccessToken();

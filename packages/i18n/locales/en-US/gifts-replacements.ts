@@ -28,7 +28,6 @@ export const giftsReplacementsEnUS: DeepStrings<typeof giftsReplacementsEsBO> = 
       CATALOG_PRODUCT_UNAVAILABLE: "That product just stopped being available. Pick another.",
       GIFT_LISTING_NOT_ELIGIBLE: "That product no longer meets what a gift needs. Pick another.",
       GIFT_LISTING_NOT_PRODUCT: "That is a service, not a product. Pick another.",
-      DUPLICATE_GIFT_IDEA: "That idea already has another gift on your list. We refreshed the list.",
       INVALID_QUANTITY: "This gift's quantity is not valid for the new product.",
       INVALID_GIFT_IDEA: "That gift idea no longer exists.",
       maybeApplied: "We do not know whether the swap was applied. Tap the same product again to confirm it: it will not be added twice."

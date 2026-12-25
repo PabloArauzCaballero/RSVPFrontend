@@ -30,6 +30,7 @@ export type ReservationStatus = "PENDING_REVIEW" | "COMMITTED" | "REJECTED" | "C
 export type CancellationReason = "RSVP_DECLINED" | "GUEST_CANCELLED" | "HOST_CANCELLED";
 export interface GiftItem {
   readonly id: string; readonly listId: string; readonly celebrationId: string; readonly title: string; readonly description?: string | null;
+  /** Read it with `effectivePrice`: when `priceKnown` is false the amount is 0 and means «no price», never «free» (D-11). */
   readonly price: Money; readonly source: GiftSource; readonly status: GiftItemStatus; readonly version: number;
   readonly productListingId?: string | null; readonly providerId?: string | null; readonly externalUrl?: string | null; readonly createdAt: string;
   /** Present only when the host lets this viewer see who reserved (gift-settings). */
@@ -51,10 +52,14 @@ export interface GiftItem {
   readonly viewer?: GiftViewerReservation | null;
   /** The price Provider Catalog charges now (M27); null or absent when it could not be read: show `price`, the snapshot. */
   readonly currentPrice?: Money | null;
+  /** 1.23.0 (D-11): false when the host gave no price. Absent on an older server: known. */
+  readonly priceKnown?: boolean;
+  /** 1.23.0: the host's own photo of a gift that is not from the catalog (a file of the celebration), and the category in their words. */
+  readonly photoAssetId?: string | null; readonly category?: string | null;
 }
 export type ReservationRole = "SOLE" | "COORDINATOR" | "CONTRIBUTOR";
 export interface GiftViewerReservation { readonly reservationId: string; readonly role: ReservationRole; readonly status: "PENDING_REVIEW" | "COMMITTED"; readonly units: number }
-export interface GiftItemList { readonly items: readonly GiftItem[]; readonly partnerPriorityEnabled: boolean; /** L4 (1.12.0): next page, null on the last one. */ readonly nextCursor?: string | null; /** 1.17.0 (R4): the delivery notes the host published for the whole list; absent or null when none. */ readonly deliveryNotes?: string | null; /** R6a (1.16.0): signed lead context of a celebration member's read, otherwise null. Opaque bearer, ~5 min: append it as `ctx` to every `/r/{listingId}` link of this list, never to a link that is copied or shared. */ readonly leadContext?: string | null; /** R8a (1.13.0): the host or the organizer closed the list by hand; since 1.15.0 no new reservation is accepted (409 LIST_CLOSED). Absent on older servers. */ readonly closed?: boolean }
+export interface GiftItemList { readonly items: readonly GiftItem[]; readonly partnerPriorityEnabled: boolean; /** L4 (1.12.0): next page, null on the last one. */ readonly nextCursor?: string | null; /** 1.17.0 (R4): the delivery notes the host published for the whole list; absent or null when none. */ readonly deliveryNotes?: string | null; /** R6a (1.16.0): signed lead context of a celebration member's read, otherwise null. Opaque bearer, ~5 min: append it as `ctx` to every `/r/{listingId}` link of this list, never to a link that is copied or shared. */ readonly leadContext?: string | null; /** R8a (1.13.0): the host or the organizer closed the list by hand; since 1.15.0 no new reservation is accepted (409 LIST_CLOSED). Absent on older servers. */ readonly closed?: boolean; /** 1.23.0: version of the host's order; `putOrder` sends it back. */ readonly orderVersion?: number }
 export interface GiftReservation {
   readonly id: string; readonly itemId: string; readonly celebrationId: string; readonly guestId?: string | null; readonly guestDisplayName?: string | null;
   readonly message?: string | null; readonly status: ReservationStatus; readonly requestedAt: string; readonly resolvedAt?: string | null; readonly resolvedBy?: string | null;
@@ -66,13 +71,18 @@ export interface GiftReservation {
   readonly cancellationReason?: CancellationReason;
   /** 1.17.0/1.18.0: units this reservation holds (SOLE: what the guest asked for; COORDINATOR: the whole quantity; CONTRIBUTOR: 0), its role and whether the guest agreed to show their name. */
   readonly units?: number; readonly role?: ReservationRole; readonly showName?: boolean;
+  /** 1.24.0, only in the guest's own list: the host took this gift off the list and that cancelled the reservation. The list no longer names it. */
+  readonly removedGiftTitle?: string;
 }
 export interface ReservationList { readonly items: readonly GiftReservation[]; /** L4 (1.12.0): next page, null on the last one. */ readonly nextCursor?: string | null }
 /** 1.18.0 (R5) GiftReserveRequest. `units` counts only in a plain gift (the server decides in a coordinated one); `showName` is the guest's consent to show their name to the others of the gift. */
 export interface ReserveGiftInput { readonly guestDisplayName?: string | null; readonly message?: string | null; readonly units?: number; readonly showName?: boolean }
 export interface AddCatalogedGiftInput { readonly source: "CATALOGED"; readonly title: string; readonly description?: string | null; readonly price: Money; readonly productListingId: string }
-export interface AddExternalGiftInput { readonly source: "EXTERNAL"; readonly title: string; readonly description?: string | null; readonly price: Money; readonly url: string; readonly partnerSuggestionsAcknowledged?: boolean }
+/** 1.23.0 (D-11): only the name is required. `publish` puts the gift on the list at once, also when the celebration reviews the proposals of others. */
+export interface AddExternalGiftInput {
+  readonly source: "EXTERNAL"; readonly title: string; readonly description?: string; readonly price?: Money; readonly url?: string; readonly photoAssetId?: string;
+  readonly giftIdeaCode?: string; readonly category?: string; readonly quantity?: number; readonly groupGiftEnabled?: boolean; readonly publish?: boolean;
+}
 export type AddGiftInput = AddCatalogedGiftInput | AddExternalGiftInput;
-export interface PartnerSuggestion { readonly productListingId: string; readonly title: string }
 export interface GiftSettings { readonly showRequesterToHost: boolean; readonly showRequesterToGuests: boolean; readonly version: number }
 export type UpdateGiftSettingsInput = Pick<GiftSettings, "showRequesterToHost" | "showRequesterToGuests">;

@@ -25,7 +25,6 @@ export const giftsReplacementsEsBO = {
       CATALOG_PRODUCT_UNAVAILABLE: "Ese producto acaba de dejar de estar disponible. Elige otro.",
       GIFT_LISTING_NOT_ELIGIBLE: "Ese producto ya no cumple lo necesario para ser regalo. Elige otro.",
       GIFT_LISTING_NOT_PRODUCT: "Eso es un servicio, no un producto. Elige otro.",
-      DUPLICATE_GIFT_IDEA: "Esa idea ya tiene otro regalo en tu lista. Actualizamos la lista.",
       INVALID_QUANTITY: "La cantidad de este regalo no es válida para el nuevo producto.",
       INVALID_GIFT_IDEA: "Esa idea de regalo ya no existe.",
       maybeApplied: "No sabemos si el cambio se aplicó. Toca otra vez el mismo producto para confirmarlo: no se agregará dos veces."

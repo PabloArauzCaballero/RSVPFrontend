@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
 import { effectiveAmountMinor } from "./guest-card.js";
 import { ApiError, type ApiClient } from "@rsvp/api-client";
-import { cachePolicy } from "../policy.js";
+import { answerNow, cachePolicy } from "../policy.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
 import { giftApi } from "../domains.js";
@@ -45,13 +45,8 @@ export * from "./purchase-prompt.js";
 export * from "./replacements.js";
 export * from "./replacements-hooks.js";
 export * from "./closure-hooks.js";
-export { giftApi as giftService, isGiftListMissing, suggestionsOf, problemCode } from "./api.js";
-import { suggestionsOf, problemCode } from "./api.js";
-
-/** Cataloged gifts first (the order the backend returns); this only repeats the guarantee for older payloads. */
-export function catalogedFirst<T extends { readonly source: string }>(items: readonly T[]): T[] {
-  return [...items.filter((item) => item.source === "CATALOGED"), ...items.filter((item) => item.source !== "CATALOGED")];
-}
+export { giftApi as giftService, isGiftListMissing, problemCode } from "./api.js";
+import { problemCode } from "./api.js";
 
 /**
  * Guest-visible gifts: the host also receives PROPOSED/REJECTED and the UNAVAILABLE ones (`availability`), which a guest must NEVER see (M41, owner decision:
@@ -65,13 +60,17 @@ export type GiftSourceFilter = "all" | "partner" | "other";
 export interface GiftFilters { readonly maxMinor?: number; readonly source: GiftSourceFilter; readonly onlyAvailable: boolean }
 
 /**
- * The guest's list as the web page and the app show it: only what a guest may see, the guest's filters applied, and partner
- * gifts before the others whatever the order they arrived in. One function so both surfaces filter identically.
+ * The guest's list as the web page and the app show it: only what a guest may see, with the guest's filters applied, ALWAYS in the order of the server,
+ * which is the host's own (D-11; a list nobody ordered comes with the partner gifts first). `grouped` says whether that order still has every partner
+ * gift before the others: only then the two headings are true, and otherwise the screen shows `items` as one list. A gift without a price passes any
+ * filter but the maximum price. One function so both surfaces filter identically.
  */
-export function arrangeGifts<T extends { readonly source: string; readonly status: string; readonly availability?: string; readonly price: { readonly amountMinor: number }; readonly currentPrice?: { readonly amountMinor: number } | null }>(items: readonly T[], filters: GiftFilters): { readonly partner: T[]; readonly other: T[] } {
-  const kept = guestVisible(items).filter((item) => (filters.maxMinor === undefined || effectiveAmountMinor(item) <= filters.maxMinor) && (!filters.onlyAvailable || item.status === "AVAILABLE") && (filters.source === "all" || (filters.source === "partner") === (item.source === "CATALOGED")));
-  const ordered = catalogedFirst(kept);
-  return { partner: ordered.filter((item) => item.source === "CATALOGED"), other: ordered.filter((item) => item.source !== "CATALOGED") };
+export function arrangeGifts<T extends { readonly source: string; readonly status: string; readonly availability?: string; readonly price: { readonly amountMinor: number }; readonly currentPrice?: { readonly amountMinor: number } | null; readonly priceKnown?: boolean }>(items: readonly T[], filters: GiftFilters): { readonly items: T[]; readonly partner: T[]; readonly other: T[]; readonly grouped: boolean } {
+  const withinPrice = (item: T): boolean => { if (filters.maxMinor === undefined) return true; const amount = effectiveAmountMinor(item); return amount !== null && amount <= filters.maxMinor; };
+  const kept = guestVisible(items).filter((item) => withinPrice(item) && (!filters.onlyAvailable || item.status === "AVAILABLE") && (filters.source === "all" || (filters.source === "partner") === (item.source === "CATALOGED")));
+  const partner = kept.filter((item) => item.source === "CATALOGED");
+  const other = kept.filter((item) => item.source !== "CATALOGED");
+  return { items: kept, partner, other, grouped: kept.slice(0, partner.length).every((item) => item.source === "CATALOGED") };
 }
 
 const GIFT_STORE_DESTINATIONS = ["PRODUCT_PAGE", "OFFICIAL_SITE", "LANDING"] as const;
@@ -144,6 +143,16 @@ export function activeReservationsByItem(reservations: readonly GiftReservation[
   return active;
 }
 
+/**
+ * The gifts the guest had reserved and the host took off the list, by name (the newest last, each once). It is how a guest without an e-mail learns it: nobody can
+ * write to them, so their own page says it. Empty on an older server.
+ */
+export function giftsRemovedByHost(reservations: readonly GiftReservation[] | undefined): readonly string[] {
+  const titles = new Map<string, string>();
+  for (const reservation of reservations ?? []) if (reservation.status === "CANCELLED" && reservation.removedGiftTitle) titles.set(reservation.itemId, reservation.removedGiftTitle);
+  return [...titles.values()];
+}
+
 /** The guest's own reservations, so a reload still shows "your reservation" and lets them cancel it. Needs the link credential. */
 export function useMyGiftReservations(client: ApiClient, celebrationId: string | undefined, credential: string | null | undefined) {
   return useQuery({
@@ -177,11 +186,13 @@ export function useDecideReservation(client: ApiClient, celebrationId: string) {
     onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
   });
 }
+/** The same `idempotencyKey` for every retry of one gift: a lost answer never adds it twice. */
 export function useAddGift(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: AddGiftInput) => addGiftWithList(client, celebrationId, input),
-    onSuccess: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
+    ...answerNow,
+    mutationFn: ({ input, idempotencyKey }: { readonly input: AddGiftInput; readonly idempotencyKey: string }) => addGiftWithList(client, celebrationId, input, idempotencyKey),
+    onSuccess: () => void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId))
   });
 }
 export function useApproveExternalGift(client: ApiClient, celebrationId: string) {
@@ -193,12 +204,15 @@ export function useRejectExternalGift(client: ApiClient, celebrationId: string) 
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: (giftItemId: string) => giftService(client).rejectExternal(celebrationId, giftItemId), onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)) });
 }
-/** Gift List 1.20.0 · the host takes a gift that is «No disponible» off the list (removeGiftItem). 409 GIFT_NOT_REMOVABLE / GIFT_HAS_RESERVATIONS; repeating it is harmless. */
+/**
+ * Gift List 1.23.0 (D-11) · the host takes any gift off the list. With active reservations the server answers 409 GIFT_HAS_RESERVATIONS until
+ * `cancelReservations` confirms it; then it cancels them and tells the guests. Repeating it is harmless. The answer does not wait for the list to be read
+ * again: the screen of that gift would find it gone and never get to say it was removed.
+ */
 export function useRemoveGiftItem(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (giftItemId: string) => giftService(client).remove(celebrationId, giftItemId), onSettled: () => refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)) });
+  return useMutation({ ...answerNow, mutationFn: ({ giftItemId, cancelReservations = false }: { readonly giftItemId: string; readonly cancelReservations?: boolean }) => giftService(client).remove(celebrationId, giftItemId, cancelReservations), onSettled: () => { void refetchAll(queryClient, invalidation.giftReservationChanged(celebrationId)); } });
 }
-export const partnerSuggestionsOf = suggestionsOf;
 
 /** REQ-F23-06 · who may see the requester of a reservation (host only). */
 export function useGiftSettings(client: ApiClient, celebrationId: string | undefined) {
@@ -211,3 +225,5 @@ export function useUpdateGiftSettings(client: ApiClient, celebrationId: string) 
 
 export * from "./assistant.js";
 export * from "./assistant-hooks.js";
+export * from "./free-gifts.js";
+export * from "./free-gifts-hooks.js";
