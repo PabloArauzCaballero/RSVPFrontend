@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@rsvp/api-client";
-import { arrangeGifts, buttonQuantity, clampUnits, effectivePrice, guestGiftState, insufficientUnitsLeft, reserveFailureKind, reserveFailureMessage, type GiftItem } from "../src/index.js";
+import { arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftsRemovedByHost, guestGiftState, insufficientUnitsLeft, reserveFailureKind, reserveFailureMessage, type GiftItem } from "../src/index.js";
 
 const item = (over: Partial<GiftItem> = {}): GiftItem => ({
   id: "g1", listId: "l", celebrationId: "c", title: "Vajilla", price: { amountMinor: 45000, currency: "BOB" }, source: "CATALOGED", status: "AVAILABLE", availability: "AVAILABLE", version: 1, createdAt: "2026-11-01T00:00:00Z", ...over
+});
+
+describe("1.24.0 · gifts the host took off the list", () => {
+  const cancelled = (itemId: string, removedGiftTitle?: string) => ({ id: `r-${itemId}`, itemId, celebrationId: "c", status: "CANCELLED" as const, requestedAt: "2026-12-01T00:00:00Z", cancellationReason: "HOST_CANCELLED" as const, ...(removedGiftTitle ? { removedGiftTitle } : {}) });
+  it("are named once each; nothing on an older server or without reservations", () => {
+    expect(giftsRemovedByHost([cancelled("a", "Hamaca"), cancelled("a", "Hamaca"), cancelled("b", "Carpa"), cancelled("c")])).toEqual(["Hamaca", "Carpa"]);
+    expect(giftsRemovedByHost(undefined)).toEqual([]);
+  });
 });
 
 describe("R5 · guestGiftState: what the guest's card says and offers", () => {
@@ -128,7 +136,7 @@ describe("R5 · price, units and the quantity the buttons carry", () => {
 describe("R5 m2 · the price filter compares what the guest reads", () => {
   it("a current price of 0 (ignored by the screen) does not make a gift pass or fail the filter: the stored price decides", () => {
     const zero = item({ price: { amountMinor: 45000, currency: "BOB" }, currentPrice: { amountMinor: 0, currency: "BOB" } });
-    expect(effectivePrice(zero).amountMinor).toBe(45000);
+    expect(effectivePrice(zero)?.amountMinor).toBe(45000);
     expect(arrangeGifts([zero], { maxMinor: 10000, source: "all", onlyAvailable: false }).partner).toHaveLength(0);
     expect(arrangeGifts([zero], { maxMinor: 50000, source: "all", onlyAvailable: false }).partner).toHaveLength(1);
     const cheaper = item({ currentPrice: { amountMinor: 9000, currency: "BOB" } });

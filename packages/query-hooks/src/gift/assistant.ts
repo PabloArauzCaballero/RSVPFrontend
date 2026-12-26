@@ -3,25 +3,20 @@ import type { GiftListComponents, ProviderCatalogComponents } from "@rsvp/contra
 import { problemCode, giftApi, isGiftListMissing } from "./api.js";
 
 /**
- * R4 (gift-list 1.17.0, provider-catalog 3.8.0, D-10 §5.5, §5.6 and §5.11): the types come from the generated contract, so a field renamed by the
- * backend fails `tsc` here and not in a screen. The rules below are the host assistant's pure logic: both the app and any later surface read them.
+ * Adding catalog products to the host's list (gift-list 1.17.0 `items/batch`, provider-catalog 3.8.0, D-10 §5.5, §5.6 and §5.11): the types come from the
+ * generated contract, so a field renamed by the backend fails `tsc` here and not in a screen. The rules below are pure logic.
  */
 type Gift = GiftListComponents["schemas"];
 type Catalog = ProviderCatalogComponents["schemas"];
 export type GiftBatchEntry = Gift["GiftBatchEntry"];
 export type GiftBatchRequest = Gift["GiftBatchRequest"];
 export type GiftBatchResult = Gift["GiftBatchResult"];
-export type GiftItemView = Gift["GiftItemView"];
 export type GiftRecommendations = Catalog["GiftRecommendations"];
-export type GiftRecommendation = Catalog["GiftRecommendation"];
 export type RecommendedProductCard = Catalog["RecommendedProductCard"];
 export type ProductStockState = Catalog["Stock"];
 
 /** §5.11 and §11: the business cap of one gift (the server answers 422 INVALID_QUANTITY above its own GIFT_MAX_QUANTITY_PER_GIFT). */
 export const MAX_GIFT_QUANTITY = 50;
-/** §11: the switch «Se puede regalar entre varios» is suggested on above Bs 1 000 (minor units). */
-export const GROUP_GIFT_SUGGESTED_MINOR = 100_000;
-
 /** The four ranges of the balance bar (§5.6), by unit price in minor units. `maxMinor` is inclusive. */
 export const BALANCE_BANDS = [
   { id: "b1", minMinor: 0, maxMinor: 20_000 },
@@ -34,9 +29,6 @@ export type BalanceBandId = (typeof BALANCE_BANDS)[number]["id"];
 export const AFFORDABLE_UNITS_PER_GUESTS = 4;
 
 export const bandOf = (unitMinor: number): BalanceBandId => (BALANCE_BANDS.find((band) => unitMinor <= band.maxMinor) ?? BALANCE_BANDS[BALANCE_BANDS.length - 1]!).id;
-
-/** What the host would give by default: on when the whole price passes the threshold. */
-export const suggestGroupGift = (unitMinor: number, quantity: number): boolean => unitMinor * Math.max(1, quantity) > GROUP_GIFT_SUGGESTED_MINOR;
 
 /** A gift counted by the balance bar: its unit price and how many units. */
 export interface ChosenGift { readonly unitMinor: number; readonly quantity: number }
@@ -62,76 +54,29 @@ export function balanceOf(gifts: readonly ChosenGift[], guests: number): Balance
   return { units, totalUnits, guests, needsAffordable: guests > 0 && units.b1 < affordableTarget, affordableTarget };
 }
 
-/** Does the idea have something in the band? (the «filtered by range» link of the summary back to step 1) */
-export function ideaOverlapsBand(range: { readonly minMinor: number; readonly maxMinor: number }, band: BalanceBandId): boolean {
-  const target = BALANCE_BANDS.find((item) => item.id === band);
-  return target ? range.minMinor <= target.maxMinor && range.maxMinor >= target.minMinor : true;
-}
-
-/**
- * The unit price the assistant counts (total and balance): the LISTING price, which is the one Gift stores. The contract says so for `variantCode`
- * («the price stored is the listing price Provider Catalog reports; version prices are an open decision»), so counting a version's price would show the
- * host a total the list does not keep. The version price is only information on its chip until the owner decides (docs/progress/DECISIONS.md).
- */
-export const listingPriceOf = (product: Pick<RecommendedProductCard, "price">): number => product.price.amountMinor;
-
 /** A product or version that is out of stock cannot be chosen. */
 export const isOrderable = (stock: ProductStockState): boolean => stock !== "OUT_OF_STOCK";
 /** The version the assistant preselects: the first one with stock; none for a product without versions. */
 export const defaultVariant = (product: Pick<RecommendedProductCard, "variants">): string | null => product.variants.find((variant) => isOrderable(variant.stock))?.id ?? null;
 
-export interface AssistantChoice {
-  readonly ideaCode: string;
-  readonly listingId: string;
-  readonly variantId: string | null;
-  readonly quantity: number;
-  readonly groupGift: boolean;
-}
-/** The batch entry of one choice, in the order the idea was ticked. The generated type makes the contract defaults required, so both are always sent. */
-export const toBatchEntry = (choice: AssistantChoice): GiftBatchEntry => ({
-  productListingId: choice.listingId, giftIdeaCode: choice.ideaCode,
-  ...(choice.variantId ? { variantCode: choice.variantId } : {}),
-  quantity: choice.quantity, groupGiftEnabled: choice.groupGift
-});
-
-/** A failure of one entry of the batch: its position in the request, the stable code and the listing when the catalog refused it. */
-export interface BatchFailure { readonly itemIndex: number; readonly code: string; readonly productListingId?: string }
-const asFailure = (value: unknown): BatchFailure | null => {
-  const source = value as { itemIndex?: unknown; code?: unknown; productListingId?: unknown } | null;
-  return source && Number.isInteger(source.itemIndex) && typeof source.code === "string"
-    ? { itemIndex: source.itemIndex as number, code: source.code, ...(typeof source.productListingId === "string" ? { productListingId: source.productListingId } : {}) }
-    : null;
-};
-/**
- * 422 of the batch (all or nothing): the stable code of the first failing entry and its `itemIndex`, plus `failures[]` when the catalog refused
- * several. The list is deduplicated by index; a failure without an index (a 422 of the request itself, such as a note that is too long) is empty.
- */
-export function batchFailures(error: unknown): readonly BatchFailure[] {
-  if (!(error instanceof ApiError) || error.status !== 422) return [];
-  const problem = error.problem as { code?: string; itemIndex?: unknown; productListingId?: unknown; failures?: unknown } | undefined;
-  const found = new Map<number, BatchFailure>();
-  const first = asFailure({ itemIndex: problem?.itemIndex, code: problem?.code, productListingId: problem?.productListingId });
-  if (first) found.set(first.itemIndex, first);
-  if (Array.isArray(problem?.failures)) for (const raw of problem.failures) { const failure = asFailure(raw); if (failure && !found.has(failure.itemIndex)) found.set(failure.itemIndex, failure); }
-  return [...found.values()].sort((a, b) => a.itemIndex - b.itemIndex);
-}
-export const isIdempotencyRequired = (error: unknown): boolean => error instanceof ApiError && error.status === 428 && problemCode(error) === "IDEMPOTENCY_KEY_REQUIRED";
-export const isIdempotencyReused = (error: unknown): boolean => error instanceof ApiError && error.status === 422 && problemCode(error) === "IDEMPOTENCY_KEY_REUSED";
 /** No answer at all (offline, DNS, aborted): the write may or may not have arrived, so the retry keeps the same key. */
 export const isNoAnswer = (error: unknown): boolean => !(error instanceof ApiError);
+/** The request never got an answer because there was no way out (the phone has no connection), not because the server took too long. */
+export const isNoConnection = (error: unknown): boolean => isNoAnswer(error) && !(error instanceof Error && error.name === "RequestTimeoutError");
+/** 409 GIFT_REMOVED (gift-list 1.24.0): the first request with this key did add the gift, and somebody removed it since. The key is spent: adding it again needs a new one. */
+export const isGiftRemovedSince = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && problemCode(error) === "GIFT_REMOVED";
 /**
  * The write MAY have been applied although the caller saw a failure: no answer at all, or a 5xx (a 504 from the gateway after the service committed).
  * Until a retry answers, the request must be repeated byte for byte with the same key; a definitive 4xx means nothing was written.
  */
 export const mayHaveBeenApplied = (error: unknown): boolean => isNoAnswer(error) || (error instanceof ApiError && error.status >= 500);
 
-/**
- * One Idempotency-Key per distinct request body: a retry after a lost answer or a 5xx replays the same key (the server answers the stored
- * result), and a changed selection gets a new one (the same key with another body is 422 IDEMPOTENCY_KEY_REUSED). `reset` forgets the key once the
- * batch succeeded, so an identical body sent later is a NEW request and not a replay that creates nothing.
- */
 export type BatchKeys = ((body: GiftBatchRequest) => string) & { /** Forgets the key of a succeeded batch (`body`), or all of them when none is given. */ readonly reset: (body?: GiftBatchRequest) => void };
-/** One key PER body, kept while the screen lives: a retry of body A replays A's key even after the host tried body B in between. */
+/**
+ * One Idempotency-Key PER body, kept while the screen lives: a retry of body A after a lost answer or a 5xx replays A's key (the server answers the stored
+ * result) even after the host tried body B in between, and the same key never goes with another body (422 IDEMPOTENCY_KEY_REUSED). `reset` forgets the key
+ * once the batch succeeded, so an identical body sent later is a NEW request and not a replay that creates nothing.
+ */
 export function createBodyKeys(newKey: () => string): BatchKeys {
   const keys = new Map<string, string>();
   const keyFor = (body: GiftBatchRequest): string => {
@@ -142,18 +87,7 @@ export function createBodyKeys(newKey: () => string): BatchKeys {
   };
   return Object.assign(keyFor, { reset: (body?: GiftBatchRequest): void => { if (body) keys.delete(JSON.stringify(body)); else keys.clear(); } });
 }
-export function createBatchKeys(newKey: () => string): BatchKeys {
-  let signature = "";
-  let key = "";
-  const keyFor = (body: GiftBatchRequest): string => {
-    const next = JSON.stringify(body);
-    if (next !== signature || key === "") { signature = next; key = newKey(); }
-    return key;
-  };
-  return Object.assign(keyFor, { reset: (): void => { signature = ""; key = ""; } });
-}
-
-/** gift-list 1.17.0 calls of the assistant. The Gateway serves Gift List under `/gifts`. */
+/** gift-list 1.17.0: products of the catalog in one call, and the delivery notes of the list. The Gateway serves Gift List under `/gifts`. */
 export function assistantApi(client: ApiClient) {
   const base = (celebrationId: string): string => `/gifts/celebrations/${encodeURIComponent(celebrationId)}`;
   const batch = (celebrationId: string, body: GiftBatchRequest, idempotencyKey: string) =>

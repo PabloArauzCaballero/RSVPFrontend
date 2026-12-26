@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { chips, radius, spacing } from "@rsvp/design-tokens";
 import { CheckMark, CountUp, Enter, Skeleton, SkeletonList, fonts, useColors, useReducedMotion, useTheme } from "@rsvp/ui";
-import { countdownTo, useCelebration, useGuestSummary, useHostReservations, usePublishCheck, type Celebration } from "@rsvp/query-hooks";
+import { countdownTo, loadFailed, useCelebration, useGuestSummary, useHostReservations, usePublishCheck, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { asText } from "../content-draft";
 import { CELEBRATION_LIST, HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, EmptyState, OverflowMenu, useCompact, useStyles } from "../ui";
+import { ShareLink } from "../share-link";
 import { FreshnessLine, RetryNotice, TextAction } from "./parts";
 import { HostProvidersSection } from "../providers/home-section";
 
@@ -177,7 +178,8 @@ function SummaryBody({ celebration, state, onNavigate }: { readonly celebration:
   return (
     <View style={{ gap: compact ? spacing[4] : spacing[5] }}>
       <GuestsPanel celebration={celebration} state={state} onNavigate={onNavigate} />
-      <HostProvidersSection celebration={celebration} onNavigate={onNavigate} />
+      {/* AN-13 · the answers first: the providers are asked once the panel above has its own, or cannot have it. */}
+      <HostProvidersSection celebration={celebration} wait={state.summary.isPending} onNavigate={onNavigate} />
     </View>
   );
 }
@@ -190,7 +192,7 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
   const compact = useCompact();
   const go = (path: string) => () => onNavigate(withCelebration(path, celebration.id));
   if (summary.isPending) return <SummarySkeleton />;
-  if (summary.isError) return <RetryNotice error={summary.error} onRetry={() => { void summary.refetch(); }} />;
+  if (loadFailed(summary) || !summary.data) return <RetryNotice error={summary.error} onRetry={() => { void summary.refetch(); }} />;
   const data = summary.data;
   // Authoritative total from the read model (contract v1.9.0), not the size of a page of requests.
   const open = data.openCompanionRequests;
@@ -210,6 +212,8 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
       {step && step.kind !== "addGuests" && step.kind !== "done" ? <NextCard step={step} t={t} /> : null}
       {step?.kind === "addGuests" ? null : (
         <>
+          {/* AN-9 · once published, the link is one tap away; before, it opened for nobody. Above the celebration's card, so it opens whole on a 360×780 phone. */}
+          {celebration.status === "PUBLISHED" ? <ShareLink celebration={celebration} /> : null}
           <EventHero celebration={celebration} total={data.total} answered={answered} t={t} />
           {data.total > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing[3] : spacing[4] }}>
@@ -256,11 +260,11 @@ function GuestsPanel({ celebration, state, onNavigate }: { readonly celebration:
 export function SummaryScreen(props: ScreenProps): ReactNode {
   const t = useT();
   const client = useApiClient();
-  const celebration = useCelebration(client, props.celebrationId ?? "").data;
+  const celebration = useCelebration(client, props.celebrationId ?? "", { fromList: true }).data;
   const state = useSummary(props.celebrationId, celebration?.status);
   const { step } = state;
   const action = step && step.kind !== "done"
     ? <ActionButton label={step.kind === "addGuests" ? t("guests.summary.welcome.action") : t(`guests.summary.next.${step.kind}.action`)} onPress={() => props.onNavigate(withCelebration(STEP_ROUTE[step.kind], props.celebrationId))} testID="next-step-action" />
     : undefined;
-  return <CelebrationScreen {...props} current="summary" art="hostHome" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action} menu={<OverflowMenu testID="more-summary" items={[{ key: "list", label: t("guests.summary.myCelebrations"), onPress: () => props.onNavigate(CELEBRATION_LIST), testID: "summary-my-celebrations" }, { key: "new", label: t("guests.summary.createAnother"), onPress: () => props.onNavigate(`${HOST_ROUTES.onboarding}/1`), testID: "summary-create-another" }]} />}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  return <CelebrationScreen {...props} savedCopy current="summary" art="hostHome" title={t("guests.summary.title")} heading={(loaded) => asText(loaded.celebration.content["title"])} intro={t("guests.summary.intro")} actions={action} menu={<OverflowMenu testID="more-summary" items={[{ key: "list", label: t("guests.summary.myCelebrations"), onPress: () => props.onNavigate(CELEBRATION_LIST), testID: "summary-my-celebrations" }, { key: "new", label: t("guests.summary.createAnother"), onPress: () => props.onNavigate(`${HOST_ROUTES.onboarding}/1`), testID: "summary-create-another" }]} />}>{({ celebration: loaded }) => <SummaryBody celebration={loaded} state={state} onNavigate={props.onNavigate} />}</CelebrationScreen>;
 }

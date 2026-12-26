@@ -93,6 +93,8 @@ export function createContractMock(options: MockOptions = {}) {
     groups: new Map<string, { id: string; name: string; memberIds: string[] }>(),
     requests: new Map<string, MockCompanionRequest>(),
     idempotent: new Map<string, { fingerprint: string; response: MockResponse }>(),
+    /** guest-rsvp 1.18.0 (V4-d): guest imports by Idempotency-Key. */
+    imports: new Map<string, { csv: string; answer: MockResponse }>(),
     preferences: { EMAIL: true, SMS: false, WHATSAPP: false, PUSH: true } as Record<string, boolean>,
     eventTypes: {} as Record<string, boolean>,
     quietHours: null as { start: number; end: number } | null,
@@ -542,13 +544,21 @@ export function createContractMock(options: MockOptions = {}) {
 
     // provider-catalog 3.6.0 (R3, §5.5): what the host assistant of «Agregar regalo» reads. No photo (null) so a visual run never leaves the machine.
     if (method === "GET" && path === "/providers/geo") return json(200, { country: "BO", items: [{ slug: "santa-cruz", name: "Santa Cruz de la Sierra", department: "Santa Cruz", departmentCode: "SC", capital: true }, { slug: "la-paz", name: "La Paz", department: "La Paz", departmentCode: "LP", capital: true }] });
+    if (method === "GET" && path === "/providers/gift-ideas") {
+      const idea = (code: string, es: string, en: string) => ({ code, name: es, names: { "es-BO": es, "en-US": en }, categories: [], eventTypes: [], priceHintMinor: null, active: true });
+      return json(200, { items: [idea("DINNERWARE_SET", "Juego de vajilla", "Dinnerware set"), idea("CAKE", "Torta o repostería", "Cake or pastries")] }, { "cache-control": "public, max-age=300" });
+    }
+    // provider-catalog 3.22.0 (D-11): the products a gift can be, and the ideas that are shortcuts to them. The same three products in both.
+    const giftCard = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
+    const plates = [giftCard("00000000-0000-4000-8000-0000000000a1", "Juego de platos dorados", 30_000), giftCard("00000000-0000-4000-8000-0000000000a2", "Vajilla de porcelana", 90_000)];
+    const cakes = [giftCard("00000000-0000-4000-8000-0000000000a3", "Torta de bodas", 45_000)];
+    if (method === "GET" && path === "/listings/gift-catalog") {
+      const items = [...plates.map((card) => ({ ...card, category: "TABLEWARE", giftIdeas: ["DINNERWARE_SET"] })), ...cakes.map((card) => ({ ...card, category: "PASTRY", giftIdeas: ["CAKE"] }))];
+      return json(200, { items, total: items.length, nextCursor: null }, { "cache-control": "public, max-age=30" });
+    }
     if (method === "GET" && path === "/providers/gift-ideas/recommendations") {
-      const card = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
-      const idea = (code: string, name: string, products: ReturnType<typeof card>[]) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });
-      return json(200, { eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [
-        idea("DINNERWARE_SET", "Juego de vajilla", [card("00000000-0000-4000-8000-0000000000a1", "Juego de platos dorados", 30_000), card("00000000-0000-4000-8000-0000000000a2", "Vajilla de porcelana", 90_000)]),
-        idea("CAKE", "Torta o repostería", [card("00000000-0000-4000-8000-0000000000a3", "Torta de bodas", 45_000)])
-      ] }, { "cache-control": "public, max-age=60" });
+      const idea = (code: string, name: string, products: typeof plates) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });
+      return json(200, { eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [idea("DINNERWARE_SET", "Juego de vajilla", plates), idea("CAKE", "Torta o repostería", cakes)] }, { "cache-control": "public, max-age=60" });
     }
 
     // Contract 1.3.0 (A18): the demo celebration is PUBLISHED and its public page (/celebrations/public/{slug}, above) exists, so it is LIVE (and not hidden by moderation: `moderation` is null, contract 1.6.0).
@@ -741,7 +751,16 @@ export function createContractMock(options: MockOptions = {}) {
         if (guest.groupId) state.groups.get(guest.groupId)?.memberIds.push(guest.id);
         return json(201, guestBody(guest));
       }
-      if (rest === "guests/import" && method === "POST") return csvImport(String(bodyOf()["csv"] ?? ""));
+      if (rest === "guests/import" && method === "POST") {
+        // guest-rsvp 1.18.0 (V4-d): with a key, the same list answers the first report; another list is a 409.
+        const csv = String(bodyOf()["csv"] ?? "");
+        const key = request.headers["idempotency-key"];
+        const first = key === undefined ? undefined : state.imports.get(key);
+        if (first) return first.csv === csv ? first.answer : problem(409, "Idempotency-Key was used for another request", { code: "IdempotencyConflict" });
+        const answer = csvImport(csv);
+        if (key !== undefined) state.imports.set(key, { csv, answer });
+        return answer;
+      }
       const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token|phone))?$/.exec(rest);
       if (guestRouteMatch) {
         const guest = state.guests.get(guestRouteMatch[1]!);

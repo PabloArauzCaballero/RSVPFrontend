@@ -263,7 +263,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Partial validation: invalid rows are reported and all accepted rows plus their outbox commit together in one transaction. A storage failure rolls back the accepted set and returns an error. Up to 1000 data rows and 1 MiB JSON body. Errors never echo personal input; empty CSV or invalid header returns a report without writes. CSV header: name, locale, allowedCompanions and at least one of email or phone (E.164); optional groupId. Imported guests record consent channel HOST_CSV and the importing host as the recorder. */
+        /** @description Partial validation: invalid rows are reported and all accepted rows plus their outbox commit together in one transaction. A storage failure rolls back the accepted set and returns an error. Up to 1000 data rows and 1 MiB JSON body. Errors never echo personal input; empty CSV or invalid header returns a report without writes. CSV header: name, locale, allowedCompanions and at least one of email or phone (E.164); optional groupId. Imported guests record consent channel HOST_CSV and the importing host as the recorder. Idempotency-Key (1.18.0) is optional: the same account repeating the same key and body in the same celebration gets the first report and nobody is saved again, also while the first import is still being saved (the retry waits for it); the same key with another body is 409 IdempotencyConflict and writes nothing. The key is kept only when the import commits, so a failed import can be retried with it. Without the header every call imports. */
         post: operations["importGuestsCsv"];
         delete?: never;
         options?: never;
@@ -1491,6 +1491,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description WhatsApp invitations cannot answer. `code: WHATSAPP_INVITATIONS_DISABLED` (1.17.1): this server is not configured for them (no personal-link key `GUEST_INVITATION_LINK_KEY` or no `PUBLIC_WEB_ORIGIN`); retrying does not change it, and the app says so instead of blaming the connection. Any other code (`DependencyUnavailable`): a passing failure of a dependency, worth retrying later. */
+        WhatsappDependency: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
     };
     parameters: {
         CelebrationId: string;
@@ -2160,7 +2169,9 @@ export interface operations {
     importGuestsCsv: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 celebrationId: components["parameters"]["CelebrationId"];
             };
@@ -2187,6 +2198,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description IdempotencyConflict: the Idempotency-Key was used for another import of this account in this celebration. Nothing was written. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             413: components["responses"]["TooLarge"];
             415: components["responses"]["UnsupportedType"];
             422: components["responses"]["Validation"];
@@ -2399,7 +2419,7 @@ export interface operations {
                 };
             };
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     previewWhatsappInvitation: {
@@ -2432,7 +2452,7 @@ export interface operations {
             415: components["responses"]["UnsupportedType"];
             422: components["responses"]["Validation"];
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     markWhatsappInvitationOpened: {
@@ -2458,7 +2478,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
-            503: components["responses"]["Dependency"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     getGuestRetention: {

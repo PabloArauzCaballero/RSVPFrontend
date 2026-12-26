@@ -24,6 +24,8 @@ export const queryKeys = {
   guest: {
     all: ["guests"] as const,
     list: (celebrationId: string, filters?: unknown) => ["guests", celebrationId, "list", filters ?? null] as const,
+    /** AN-2 · all the pages in one answer. Under `lists`, so whatever refreshes the list refreshes it too. */
+    whole: (celebrationId: string) => ["guests", celebrationId, "list", "whole"] as const,
     lists: (celebrationId: string) => ["guests", celebrationId, "list"] as const,
     detail: (celebrationId: string, guestId: string) => ["guests", celebrationId, "detail", guestId] as const,
     linkStatus: (celebrationId: string, guestId: string) => ["guests", celebrationId, "detail", guestId, "link"] as const,
@@ -32,6 +34,8 @@ export const queryKeys = {
     companionRequests: (celebrationId: string) => ["guests", celebrationId, "companion-requests"] as const,
     rsvps: (celebrationId: string) => ["guests", celebrationId, "rsvps"] as const,
     emailStatus: (celebrationId: string) => ["guests", celebrationId, "email-status"] as const,
+    /** Not server data: `sessionImportKeys`. Outside `["guests", …]` so invalidating the guests never touches it. */
+    importKeys: (celebrationId: string) => ["guest-import-keys", celebrationId] as const,
     rsvp: (celebrationId: string, fingerprint: string) => ["guests", "rsvp", celebrationId, fingerprint] as const
   },
   identity: { organizations: ["identity", "organizations"] as const, organization: (id: string) => ["identity", "organizations", id] as const, invitations: (id: string) => ["identity", "organizations", id, "invitations"] as const, myInvitations: ["identity", "invitations"] as const, me: ["identity", "me"] as const, devices: ["identity", "devices"] as const },

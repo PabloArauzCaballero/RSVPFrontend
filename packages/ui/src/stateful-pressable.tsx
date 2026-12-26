@@ -11,9 +11,10 @@ export interface StatefulPressableProps extends Omit<PressableProps, 'style'> {
 /**
  * A `Pressable` whose style may depend on the press, and that still keeps its style on iOS and Android.
  *
- * The app compiles JSX through NativeWind (`jsxImportSource: 'nativewind'`), so every `Pressable` is wrapped by react-native-css-interop.
- * On native, that wrapper copies the inline style with `{ ...declaration }` (`native-interop.js`, `applyRules`): a style FUNCTION
- * (`style={({ pressed }) => …}`) becomes `{}`, and the control loses its row, border, padding and 44 pt height. The web keeps the
+ * Until 2026-12-24 the app compiled JSX through NativeWind, so every `Pressable` was wrapped by react-native-css-interop. The app no longer
+ * does (`apps/universal/babel.config.js`), but this stays the one way to style a press, so it does not depend on the JSX runtime.
+ * On native, that wrapper copied the inline style with `{ ...declaration }` (`native-interop.js`, `applyRules`): a style FUNCTION
+ * (`style={({ pressed }) => …}`) became `{}`, and the control lost its row, border, padding and 44 pt height. The web keeps the
  * function, so only a phone shows it (the message picker on build 38: the radio circle above its name, the icon above the label).
  * This component resolves the function itself with its own pressed state and hands `Pressable` a plain style. Lint forbids a function
  * `style` on a bare `Pressable` (`packages/config-eslint/base.js`).

@@ -43,16 +43,21 @@ export interface GuestGiftState {
 
 const HOLDS = new Set(["AVAILABLE", "PENDING_REVIEW", "COMMITTED"]);
 
-/** The price a guest sees: the one the provider charges now when Gift could read it (M27), otherwise the snapshot stored with the gift. */
-export function effectivePrice(item: Pick<GiftItem, "price" | "currentPrice">): Money {
+/**
+ * The price anybody sees: the one the provider charges now when Gift could read it (M27), otherwise the snapshot stored with the gift; null when the
+ * host gave none (D-11: «sin precio» is not «Bs 0»), so every screen has to say what it shows instead.
+ */
+export function effectivePrice(item: Pick<GiftItem, "price" | "currentPrice" | "priceKnown">): Money | null {
   const current = item.currentPrice;
-  return current && Number.isFinite(current.amountMinor) && current.amountMinor > 0 ? current : item.price;
+  if (current && Number.isFinite(current.amountMinor) && current.amountMinor > 0) return current;
+  return item.priceKnown === false ? null : item.price;
 }
 
 /** The amount `effectivePrice` shows, for code that only has amounts (the price filter must compare what the guest reads, not a current price the screen ignores). */
-export function effectiveAmountMinor(item: { readonly price: { readonly amountMinor: number }; readonly currentPrice?: { readonly amountMinor: number } | null }): number {
+export function effectiveAmountMinor(item: { readonly price: { readonly amountMinor: number }; readonly currentPrice?: { readonly amountMinor: number } | null; readonly priceKnown?: boolean }): number | null {
   const current = item.currentPrice?.amountMinor;
-  return current !== undefined && Number.isFinite(current) && current > 0 ? current : item.price.amountMinor;
+  if (current !== undefined && Number.isFinite(current) && current > 0) return current;
+  return item.priceKnown === false ? null : item.price.amountMinor;
 }
 
 /**

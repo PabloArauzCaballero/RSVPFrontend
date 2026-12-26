@@ -6,6 +6,8 @@ import { useAuth } from "../auth/auth-context";
 import { useConfirmSignOut } from "../auth/sign-out";
 import { useT } from "../platform/providers";
 import { useThemePreference } from "../platform/theme";
+import { ConnectionNotice } from "../offline/connection-notice";
+import { scrollTick } from "../platform/scroll-ticks";
 import { requestTabFocus, useScreenArrival, useScreenFocused } from "../platform/screen-arrival";
 
 /**
@@ -116,7 +118,8 @@ const createShellStyles = (palette: Palette) => StyleSheet.create({
   mSheet: { flexGrow: 1, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[12], gap: spacing[8] },
   title: { color: palette.text, fontSize: 40, lineHeight: 44, fontWeight: "600", letterSpacing: -1.4, fontFamily: fontDisplay },
   tabBar: { flexDirection: "row", backgroundColor: Platform.OS === "web" ? `${palette.surface}E6` : palette.surface, borderTopWidth: 1, borderTopColor: palette.border, ...(Platform.OS === "web" ? ({ backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" } as object) : null) },
-  tab: { flex: 1, minHeight: TAB_HEIGHT },
+  /* Five tabs of 44 do not fit under 220 px (a phone at 200 % of zoom): there each one takes its fifth, 39 px at 195, instead of pushing Profile out. From 220 px on it changes nothing. */
+  tab: { flex: 1, minWidth: 0, minHeight: TAB_HEIGHT },
   /* Top-aligned (V41): a label on two lines grows downward, so every icon stays on one line across the bar. With one line it sits where it always did. */
   tabInner: { flexGrow: 1, alignItems: "center", justifyContent: "flex-start", gap: TAB_GAP, paddingTop: TAB_TOP, paddingHorizontal: 0 },
   tabDot: { width: 20, height: 2, borderRadius: 1, backgroundColor: "transparent" },
@@ -450,7 +453,7 @@ function ShellChrome({ nav, current, onNavigate, drill, testID, children }: Prop
   return (
     <View style={[s.root, hasNav && wide && s.rootWide]} testID={testID}>
       {chrome}
-      <View style={s.scroll}>{children}</View>
+      <View style={s.scroll}><ConnectionNotice />{children}</View>
       {hasNav && !wide && !(short && drill) ? <MobileNav nav={nav} current={current} onNavigate={onNavigate} /> : null}
     </View>
   );
@@ -471,7 +474,7 @@ export function PersistentShell({ store, children }: PropsWithChildren<{ readonl
   );
 }
 
-interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (node: ReactNode) => void }
+interface ScreenActionsSlot { readonly inHeader: boolean; readonly publish: (actions: ReactNode, status: ReactNode) => void }
 const ScreenActionsContext = createContext<ScreenActionsSlot | null>(null);
 
 /**
@@ -530,17 +533,28 @@ export function useScreenActionsInHeader(): boolean {
   return useContext(ScreenActionsContext)?.inHeader ?? false;
 }
 
-export function ScreenActions({ children, label, summary, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
+/** At most this part of the window: with very large text a long message would push the button (and its own end) out of reach. */
+const STATUS_MAX_SHARE = 0.4;
+/** What came of the action, inside the fixed bar: it scrolls on its own when it does not fit. */
+function BarStatus({ children }: PropsWithChildren): ReactNode {
+  const { height } = useWindowDimensions();
+  const max = Math.round(height * STATUS_MAX_SHARE);
+  const [overflows, setOverflows] = useState(false);
+  return <ScrollView style={{ maxHeight: max, flexGrow: 0 }} onContentSizeChange={(_width, content) => setOverflows(content > max)} {...(overflows ? { tabIndex: 0 as const } : {})} testID="bar-status">{children}</ScrollView>;
+}
+
+export function ScreenActions({ children, label, summary, status, ground, testID }: PropsWithChildren<{ readonly label: string; readonly summary?: ReactNode; /** What came of the action (it could not be saved, it was saved): stays beside the button, in the bar or in the header, wherever the page is scrolled. */ readonly status?: ReactNode; readonly ground?: "canvas" | "surface"; readonly testID?: string }>): ReactNode {
   const slot = useContext(ScreenActionsContext);
   const inHeader = slot?.inHeader ?? false;
   // Every render republishes (like the dock does), so busy/disabled never lag behind the form.
-  useLayoutEffect(() => { if (slot && inHeader) slot.publish(children); });
+  useLayoutEffect(() => { if (slot && inHeader) slot.publish(children, status ?? null); });
   // Withdraw only on unmount: a width change replaces `slot`, and a cleanup keyed on it would run after the new publish and erase it.
   const latest = useRef(slot);
   latest.current = slot;
-  useEffect(() => () => { latest.current?.publish(null); }, []);
+  useEffect(() => () => { latest.current?.publish(null, null); }, []);
   if (inHeader) return null;
-  return <StickyActions label={label} {...(testID ? { testID } : {})} {...(summary ? { summary } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
+  const above = status || summary ? <>{status ? <BarStatus>{status}</BarStatus> : null}{summary}</> : null;
+  return <StickyActions label={label} {...(testID ? { testID } : {})} {...(above ? { summary: above } : {})} {...(ground ? { ground } : {})}>{children}</StickyActions>;
 }
 
 /**
@@ -554,7 +568,7 @@ export function ScreenActions({ children, label, summary, ground, testID }: Prop
  * `art` is the screen's one drawing, at the right of the title (C2, docs/design/identidad-visual.md §8); it gives way to any other
  * illustration on the page (an empty state, an error), so a screen never shows two.
  */
-export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** One short line about the work in progress ("unsaved changes", "saved"). Sits above the sticky action bar below 960 px and at the top of the content from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
+export function Screen({ title, intro, back, context, nav, current, onNavigate, actions, menu, status: ownStatus, art, animate = true, children }: PropsWithChildren<{ readonly title: string; /** What the screen is about, above the title (the host's celebration switcher): part of the header on every width. */ readonly context?: ReactNode; /** The screen's one decorative drawing, beside the title. */ readonly art?: IllustrationName | undefined; readonly intro?: string; /** A drill-down screen: the standard way back above the title. The destination's section tabs stay where it has them, so the person still sees where they are. */ readonly back?: ScreenBack; readonly nav?: readonly NavItem[]; readonly current?: string; readonly onNavigate?: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** What came of the screen's action or where the work stands ("unsaved changes", "saved", why it could not be saved). Always in view: in the bar fixed at the bottom below 960 px (alone when the screen has no action there) and in the fixed header from 960 px. */ readonly status?: ReactNode; readonly animate?: boolean }>): ReactNode {
   const t = useT();
   const s = useThemedStyles(createShellStyles);
   const { width } = useWindowDimensions();
@@ -572,12 +586,14 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // decided above, by the navigator's focus: this transition only sees mounts, and going back mounts nothing.
   const actionsInHeader = width >= ACTIONS_IN_HEADER;
   const [formActions, setFormActions] = useState<ReactNode>(null);
-  const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: setFormActions }), [actionsInHeader]);
+  const [formStatus, setFormStatus] = useState<ReactNode>(null);
+  const slot = useMemo<ScreenActionsSlot>(() => ({ inHeader: actionsInHeader, publish: (next, result) => { setFormActions(next); setFormStatus(result); } }), [actionsInHeader]);
+  const status = formStatus ?? ownStatus;
   // The transition wraps the children in its own box, so the column's gap would stop at it: the stack re-applies it, and a screen's blocks (a notice, then a card) never touch.
-  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{status && actionsInHeader ? status : null}{children}</View>;
+  const stack = <View testID="screen-stack" style={[s.stack, wide && s.stackWide]}>{children}</View>;
   const content = animate ? <ScreenTransition routeKey={current ?? title} groupKey={destination?.key} focusHeading={false}>{stack}</ScreenTransition> : stack;
   const headerActions = menu || ((actions || formActions) && actionsInHeader) ? <View style={s.headActions}>{menu}{actionsInHeader ? (formActions ?? actions) : null}</View> : null;
-  const stickyActions = actions && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: status } : {})}>{actions}</StickyActions> : null;
+  const stickyActions = (actions || status) && !actionsInHeader ? <StickyActions label={t("common.actions")} testID="screen-sticky-actions" priority={0} {...(status ? { summary: <BarStatus>{status}</BarStatus> } : {})}>{actions}</StickyActions> : null;
   const tabs = sectionTabs && sectionTabs.length > 1 ? sectionTabs : undefined;
   const heading = <Text ref={headingRef} accessibilityRole="header" aria-level={1} style={wide ? s.title : [s.mTitle, back && s.mTitleSub]}>{title}</Text>;
   // The intro runs the full width under the title row: beside the menu button it wrapped into a narrow column on a phone.
@@ -601,10 +617,10 @@ export function Screen({ title, intro, back, context, nav, current, onNavigate, 
   // when no bar is published, as from 768 px), so crossing the breakpoint keeps the same nodes and never remounts the content.
   const main = (
     <View style={s.scroll}>
-      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}</View>{sectionTabBar}</View> : null}
+      {wide ? <View style={s.band}><View style={s.bandInner}>{headRow}{/* The band stays while the page scrolls, and so does what came of its button. */}{status ? <View testID="screen-status">{status}</View> : null}</View>{sectionTabBar}</View> : null}
       <ActionDock inset={spacing[5]}>
         {/* iOS: the content insets follow the keyboard, so the focused field (a form at the end of a screen, «Pedir cotización») scrolls above it instead of under it. */}
-        <ScrollView role="main" tabIndex={0} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+        <ScrollView role="main" tabIndex={0} onScroll={scrollTick} scrollEventThrottle={64} style={s.scroll} contentContainerStyle={wide ? [s.content, s.contentWide] : s.mContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
           {wide ? null : <View style={[s.mHeader, back && s.mHeaderSub]}>{headRow}{sectionTabBar}</View>}
           <View style={wide ? undefined : s.mSheet}>{content}{stickyActions}</View>
         </ScrollView>

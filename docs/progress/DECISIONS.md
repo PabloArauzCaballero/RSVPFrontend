@@ -381,3 +381,62 @@ Decisiones que NO toma un agente. El código hace hoy lo más conservador y qued
   - **iOS y Android:** la alerta del sistema con los mismos textos: «Hay cambios sin guardar», «Seguir editando» (cancelar) y «Salir sin guardar» (destructivo). El editor de diseño nativo usa sus propios textos de antes (`designEditor.native`: «Seguir editando» y «Salir»).
   - **Paso para el Mac (NOT VERIFIED en nativo):** en el simulador de iOS, abrir Contenido, cambiar el título y, sin guardar, tocar Inicio en la barra: debe aparecer la alerta «Hay cambios sin guardar» con «Seguir editando» y «Salir sin guardar»; «Seguir editando» deja el título cambiado y «Salir sin guardar» va a Inicio. Repetir en «Mi invitación › Personalizar» (ahí el botón dice «Salir»).
 - **`useGuestList` conserva los datos anteriores solo dentro de la misma celebración** (`sameCelebrationQuery`): al cambiar de página o de filtro no parpadea; al cambiar de celebración no muestra invitados de otra.
+
+## Datos del anfitrión sin internet (2026-12-25, carril A, O1 y O2)
+
+- **Cifrado en JavaScript con `@noble/ciphers` (XChaCha20-Poly1305) y `@noble/hashes`.** El binario 42 no trae ningún módulo de cifrado y el cambio tiene que llegar por OTA. Son JavaScript puro, sin módulo nativo. La clave (256 bits) vive en el llavero con `WHEN_UNLOCKED_THIS_DEVICE_ONLY`: no sale del teléfono, así que un respaldo del archivo no se puede abrir.
+- **Azar del sistema sin módulo nuevo.** Hermes no tiene `crypto`. Se usa `expo.uuidv4()`, que ya está en el binario (`UUID()` en iOS y `UUID.randomUUID()` en Android), condensado con SHA-256. Si no existe, no se guarda nada; nunca `Math.random`.
+- **Lista permitida doble** (`packages/query-hooks/src/offline/allow-list.ts`): por consulta y campo por campo. Un campo nuevo del contrato queda fuera hasta que alguien lo escriba allí. El texto libre pasa por `redact` (teléfonos, correos, enlaces y tokens escritos dentro de un nombre o un título). Efecto aceptado: un título con siete o más dígitos seguidos, salvo una fecha completa, se ve con «•••» sin conexión.
+- **Las copias solo se ven.** Solo Inicio, Invitados, Regalos y Mis celebraciones abren con ellas; una copia está recortada y un formulario que partiera de ella guardaría lo recortado. Las demás pantallas piden conexión.
+- **Sin cola de cambios:** `networkMode: "always"`. El valor por defecto de React Query pausaba las mutaciones en el navegador y las enviaba solas al volver la red.
+- **La conexión se deduce de los pedidos** y se comprueba con `GET /health` de Kong. Va sin cabeceras propias: esa ruta no admite `OPTIONS` y un navegador no podría pedirla de otro modo. Un `fetch` que falla en el teléfono se dice «Sin conexión»: sin NetInfo no se distingue de un servidor apagado. 5xx, 429 o plazo agotado se dicen «DOne no responde».
+- **Lo que pasó al guardar va junto al botón, no dentro del formulario** (`status` de `Screen`, `ScreenActions` y `useScreenHeader`): barra fija en el teléfono y cabecera fija desde 960 px. Se descartó desplazar la página hasta el mensaje: mueve lo que la persona estaba escribiendo y en el teléfono exige medir cada formulario.
+- **La hora del aviso es la del reloj del teléfono**, no la de la celebración: dice cuándo se leyó, no cuándo es el evento. Es la única excepción a la regla 5 de las convenciones.
+- **La sesión guardada abre la app antes de renovarse.** Un 401 la cierra y borra las copias; un fallo de red no. Cerrar sesión gana a una renovación en vuelo.
+- **Alternativas descartadas.** `expo-crypto`, `expo-sqlite` o MMKV (nativas); `expo-secure-store` para los datos (no caben); `persistQueryClient` (guarda la respuesta entera, con contactos).
+
+## Regalos libres: el anfitrión arma su lista como quiere (2026-12-25, carril B, D-11)
+
+- **El catálogo reemplaza al asistente de tres pasos.** «Agregar regalo» abre buscador, ideas, filtros y productos; «Agregar» es un toque por producto, cada uno con su propio pedido, estado e `Idempotency-Key`, y se puede seguir agregando. Se eliminó `host/gifts/assistant/`. Descartado: conservar el asistente como «modo guiado» (dos maneras de hacer lo mismo).
+- **Un toque agrega 1 unidad, la primera versión con existencias y la idea bajo la que se encontró.** Cantidad, versión, nota y «entre varios» se cambian en el detalle. «Entre varios» queda apagado: encenderlo solo por el precio sería una sorpresa en una acción de un toque.
+- **La cantidad y «entre varios» ya no dependen de `EXPO_PUBLIC_GIFT_QUANTITY`.** La bandera existía hasta desplegar R5, que ya está en la rama; el encargo pide editar los dos. Se quitó del código, del Dockerfile, del compose y de EAS.
+- **«Algo mío» se publica al instante (`publish: true`)** también con «Regalos de tienda» en revisión: el anfitrión no se aprueba a sí mismo. El modo sigue valiendo para lo que propongan otros y para la app 42.
+- **Sin precio no es Bs 0.** `effectivePrice` devuelve `null` cuando `priceKnown` es `false`, y el compilador obliga a cada pantalla a decidir: el anfitrión lee «Sin precio», el invitado no ve monto, el filtro de precio máximo lo deja fuera y «Precios de tu lista» lo cuenta aparte.
+- **El orden es el del servidor, para todos.** Si los aliados siguen primero se conservan los dos títulos del invitado; si el anfitrión los mezcló, es una sola lista. `catalogedFirst` desapareció. Mover: un paso, a un extremo o a un número de lugar (sirve con 200 regalos, con teclado y con lector). Descartado: arrastrar (pide un módulo nativo nuevo o no sirve con lector).
+- **Los «No disponibles» no ocupan lugar al ordenar.** El lugar que se lee es el de la lista visible (la del anfitrión y la del invitado); al mover, cada no disponible conserva su hueco, por si vuelve, y no ofrece «Mover».
+- **Un regalo con precio conserva su moneda al editarlo,** aunque la celebración haya cambiado la suya; el campo dice cuál es. Solo un regalo sin precio toma la de la celebración.
+- **Editar guarda solo lo que cambió y con la versión leída.** Si otra persona guardó antes (409), los campos que el anfitrión no tocó toman el valor nuevo y los que escribía se conservan; vuelve a tocar «Guardar».
+- **Quitar un regalo reservado** lo dice antes, y solo entonces manda `cancelReservations=true`. Si alguien reserva con la pregunta abierta, la misma ventana vuelve a preguntar con el dato nuevo.
+- **La foto propia es un archivo de la celebración** (`purpose: element`), nunca una dirección ajena (PF-1). El invitado la lee de `/media/public/assets/{id}/medium`; el anfitrión, de sus medios firmados, porque la pública no responde antes de publicar.
+- **Listas largas por tramos, sin `FlatList`.** Las listas viven dentro de una página que ya se desplaza, con filtros y formularios alrededor. `WindowedRows` (app) y `GiftSlot` (web) montan solo lo cercano a la pantalla y guardan la altura del resto; la fila con el foco no se desmonta. Hasta 30 filas se dibujan todas.
+- **El diálogo de quitar promete solo lo que siempre pasa:** quien reservó lo verá al abrir su enlace (`removedGiftTitle`, Gift 1.24.0). Que además le llegue un correo depende de lo que haya dejado y no se dice.
+- **El resultado de guardar va junto al botón,** en la barra fija o en el encabezado fijo. Descartado: desplazar el formulario hasta el aviso (hace perder el lugar).
+- **«1.500» es mil quinientos.** Tres cifras tras un signo son miles, en `parseMinor`; vale también para los precios del portal de proveedores, que usa la misma función.
+- **El símbolo de otra moneda se rechaza, no se convierte ni se ignora.** «US$ 100» en un precio en Bs da error junto al campo y no se envía; «Bs 1.500,50» vale. «$» solo nunca es Bs. El portal, que trabaja en bolivianos, sigue la misma regla.
+- **Con menos de 220 px de ventana las cinco pestañas se reparten el ancho** (39 px a 195). Descartado: quitar una pestaña o dejar que la página se desplace de lado.
+- **Las indicaciones de entrega y los precios pasaron a la lista,** que es de lo que hablan. Antes solo se podían editar agregando un regalo.
+
+## Catalogar desde el admin (2026-12-25, carril D, D-11)
+
+- **Las ideas y lo que escriben los anfitriones están en una sola pantalla.** Son la misma tarea: ver qué piden y convertirlo en atajo. Descartado: una bandeja aparte en «Revisión», porque nada de esto espera aprobación.
+- **«Convertir» es un toque y no abre ningún formulario.** La idea nace con el nombre en español, para todos los eventos y al final; «Completar la idea» queda a la vista. Si ya había una con ese nombre, se usa esa y se dice.
+- **El tipo de una categoría se frena antes de enviar,** con cuántas ofertas hay y qué hacer. El servidor lo comprueba igual. Con un backend anterior a 3.30.0 el tipo no se muestra ni se envía.
+- **El motivo por el que no se guardó va encima de los botones** (`EditorDialog.notice`), fuera de lo que se desplaza: en un formulario largo quedaba escondido.
+- **«Tipo de regalo» lee todas las ideas, no las recomendaciones.** Las recomendaciones solo traen ideas con productos de aliados, y el anfitrión puede querer una sin ellos. Una idea desactivada solo aparece en el regalo que ya la tiene, con su nombre y nunca con su código.
+- **Una idea desactivada no se reactiva sola al convertir un texto.** La app lo dice y ofrece activarla con un toque más: alguien la apagó a propósito. Mientras tanto el texto sigue en la cola.
+- **El resultado de cada acción va en la parte fija del marco** (`AdminScreen status`), no encima de la lista ni junto a la fila: la fila tocada ya no existe cuando llega la respuesta. Un solo aviso a la vez, el último.
+- **`FilterSelect` admite `onPickPinned`:** una opción fija elegida con algo escrito recibe ese texto. Es opcional y ningún otro selector cambia.
+
+## Anfitrión práctico 2 (2026-12-25, carril C2b)
+
+- **Una pantalla de atrás se duerme, no se desmonta.** `ScreenFocusGate` la suspende 500 ms después de perder el frente: conserva formulario, desplazamiento y consultas. No duerme mientras algo se guarda, para que un formulario no quede «sin guardar» después de guardarse. En iPhone y Android la inmediata anterior sigue despierta por el gesto de volver. Descartado: desmontarla (pierde lo escrito).
+- **La lista de invitados se lee entera** en páginas de 100 y se ordena, busca y filtra en la app. Lo que se escribe en el buscador ya no sale del teléfono. Descartado: cambiar la búsqueda del servicio (no sirve sin red). Costo: 1.000 invitados son 10 pedidos al abrir; mientras hay cambios en camino se relee más despacio cuanto más larga es.
+- **Los totales son el filtro** y las formas de invitar están en un solo «Invitar», que cuesta un toque más.
+- **Publicar es la segunda pestaña de Invitación,** para que se vea sin deslizar, y ya no está en Perfil.
+- **Una foto de regalo que el catálogo ya no devuelve** se pide aparte, solo si su fila se dibuja.
+## Importar sin repetir a nadie (2026-12-25, carril E, V4-d)
+
+- **Una clave por lista, no por toque.** La lista que se envía decide la clave: igual al reintentar, otra si cambió. Descartado: una clave por pantalla, porque una lista corregida recibiría 409.
+- **Se conserva releer la lista antes de reenviar.** La app no puede saber si el backend conoce la clave, y uno anterior la ignora en silencio. Descartado: reenviar siempre, que en ese backend repetiría a todos.
+- **La clave se olvida solo cuando se sabe cómo terminó el intento** (respuesta recibida o personas ya a la vista). Si no, «Agregar igual» recibiría el reporte viejo sin agregar a nadie: un éxito falso (PF-2).
+- **Las claves no se guardan en el teléfono.** Para reconocer la lista habría que guardar nombres y teléfonos (PF-1).

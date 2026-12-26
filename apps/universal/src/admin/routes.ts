@@ -6,6 +6,7 @@ export const ADMIN_ROUTES = {
   templates: "/admin/templates",
   eventTypes: "/admin/tipos-evento",
   categories: "/admin/categorias",
+  giftIdeas: "/admin/ideas-regalo",
   geography: "/admin/geografia",
   verification: "/admin/verificacion",
   moderation: "/admin/moderacion",
@@ -33,7 +34,7 @@ export const ADMIN_ACCOUNT_SCREENS: readonly AdminRoute[] = ["accountDetails", "
  */
 const ADMIN_GROUPS: readonly { readonly key: string; readonly tabs: readonly AdminRoute[]; readonly account?: true }[] = [
   { key: "review", tabs: ["verification", "moderation", "reports", "products"] },
-  { key: "catalog", tabs: ["categories", "geography", "eventTypes", "templates"] },
+  { key: "catalog", tabs: ["categories", "giftIdeas", "geography", "eventTypes", "templates"] },
   { key: "people", tabs: ["users", "organizations", "partners"] },
   { key: "operation", tabs: ["dashboard", "metrics", "operations"] },
   { key: "profile", tabs: ["account"], account: true }

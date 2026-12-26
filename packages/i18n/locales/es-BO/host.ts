@@ -11,10 +11,14 @@ export const hostEsBO = {
     notFound: "No encontramos esta celebración o no tienes acceso a ella.",
     accessDenied: "Esta sección es solo para anfitriones y planners.",
     invalid: "Revisa este dato: {{detail}}",
-    noCelebration: "Elige una celebración para continuar.",
     chooseCelebration: "Elegir celebración",
-    noCelebrationTitle: "Elige una celebración", noCelebrationBody: "Tus invitados, regalos y avisos viven dentro de cada celebración.", archivedTitle: "Esta celebración está archivada", archivedBody: "Solo se puede consultar. Para seguir editando, crea una celebración nueva.",
-    archivedReadOnly: "Esta celebración está archivada: solo se puede consultar. Para seguir editando, crea una celebración nueva."
+    archivedTitle: "Esta celebración está archivada", archivedBody: "Solo se puede consultar. Para seguir editando, crea una celebración nueva."
+  },
+  creating: {
+    offline: "No hay conexión con el servidor y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    server: "El servidor no respondió y no sabemos si se guardó. Lo que escribiste sigue aquí.",
+    back: "Ya hay conexión. Puede que ya se haya guardado.",
+    check: { guests: "Revisa tu lista de invitados antes de repetir.", groups: "Revisa tus grupos antes de repetir.", gifts: "Revisa tu lista de regalos antes de repetir.", celebrations: "Revisa tus celebraciones antes de repetir.", pasted: "Al guardar otra vez comprobamos quién ya entró, para no repetir a nadie." }
   },
   errors: {
     slugTaken: "Ese enlace ya lo usa otra celebración. Prueba con otro.",
@@ -27,6 +31,9 @@ export const hostEsBO = {
     network: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.",
     serverLoad: "El servidor no respondió como esperábamos. Inténtalo de nuevo en unos minutos.",
     networkLoad: "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    networkUnconfirmed: "No pudimos confirmar el cambio: se cortó la conexión con el servidor. Cuando vuelva, te mostraremos cómo quedó.",
+    backUnconfirmed: "Ya hay conexión. Revisa cómo quedó antes de repetir el cambio.",
+    backTyped: "Ya hay conexión. Lo que escribiste sigue aquí: ya puedes guardarlo.",
     save: {
       INVALID: "Un dato no es válido. Revisa lo que escribiste e inténtalo de nuevo.",
       BAD_REQUEST: "Un dato no tiene el formato esperado. Revisa lo que escribiste e inténtalo de nuevo.",
@@ -57,15 +64,14 @@ export const hostEsBO = {
     mapLabel: "Mapa: muévelo hasta que el pin quede sobre el lugar", mapUnavailable: "No pudimos cargar el mapa. Puedes buscar el lugar por su nombre.", mapUnavailableNoSearch: "No pudimos cargar el mapa. Escribe el lugar como texto.", hint: "Mueve el mapa hasta poner el pin en el lugar.", myLocation: "Usar mi ubicación", use: "Listo", cancel: "Cancelar"
   },
   limits: {
-    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLong: "Hay textos demasiado largos. Acórtalos para poder guardar.", fieldsTooLongIn: "Hay textos demasiado largos en: {{sections}}. Acórtalos para poder guardar.",
+    requiredMissing: "Para guardar falta: {{fields}}.", fieldsTooLongIn: "Hay textos demasiado largos en: {{sections}}. Acórtalos para poder guardar.",
     tooLong_one: "Quita {{count}} carácter: el máximo es {{max}}.",
     tooLong_other: "Quita {{count}} caracteres: el máximo es {{max}}.",
     slugLength: "El enlace debe tener entre 3 y 80 caracteres.",
-    slugPattern: "Usa solo minúsculas, números y guiones sueltos, sin guion al inicio ni al final.",
-    userId: "Escribe un identificador de usuario válido (formato UUID)."
+    slugPattern: "Usa solo minúsculas, números y guiones sueltos, sin guion al inicio ni al final."
   },
   nav: { label: "Secciones del panel" },
-  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Mi invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
+  dest: { home: "Inicio", guests: "Invitados", gifts: "Regalos", invitation: "Invitación", alerts: "Avisos", settings: "Ajustes", profile: "Perfil" },
   tabs: { summary: "Resumen", guests: "Quién viene", report: "Respuestas", requests: "Acompañantes", gifts: "Mi lista", giftInbox: "Reservas", editor: "Contenido", gallery: "Galería", translations: "Idiomas", templates: "Estilo", design: "Personalizar", preview: "Vista previa", notifications: "Bandeja", preferences: "Preferencias", publish: "Publicar", settings: "Configuración", modes: "Modos de control", celebrations: "Mis celebraciones", organizations: "Equipo", profile: "Perfil", providers: "Proveedores", providerQuotes: "Cotizaciones", label: "Pestañas de la sección" },
   providers: {
     home: {
@@ -75,6 +81,7 @@ export const hostEsBO = {
       fallbackCity: "Aún no hay proveedores en {{city}}. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.",
       swipeHint: "Desliza para ver más", featuredTitle: "Destacados", featuredLabel: "Proveedores destacados",
       emptyTitle: "Pronto habrá proveedores aquí", emptyBody: "Aún no hay proveedores verificados para este tipo de evento. Vuelve a mirar en unos días.",
+      waiting: "Los proveedores aparecen solos cuando se recupere la conexión.",
       error: "No pudimos cargar los proveedores. Revisa tu conexión e inténtalo de nuevo.", retry: "Reintentar"
     },
     list: {
@@ -95,7 +102,7 @@ export const hostEsBO = {
     },
     quote: {
       title: "Pedir cotización", intro: "Llenamos los datos de tu evento. Revísalos y envía: {{name}} te responderá por tu correo o teléfono.",
-      back: "{{name}}", backLabel: "Volver a la ficha de {{name}}", eventSection: "Tu evento", contactSection: "Cómo te responde",
+      backLabel: "Volver a la ficha de {{name}}", eventSection: "Tu evento", contactSection: "Cómo te responde",
       prefilled: "Tomamos la fecha, la ciudad y los invitados de tu celebración. Puedes cambiarlos.", guestsHelp: "Tu lista suma {{count}} con acompañantes.",
       sentTitle: "Solicitud enviada", sentBody: "{{name}} recibió tu pedido y te responderá a {{email}}.", sentList: "La verás en «Mis cotizaciones».",
       seeMyQuotes: "Ver mis cotizaciones", keepLooking: "Seguir viendo proveedores",
@@ -116,10 +123,10 @@ export const hostEsBO = {
     portal: { title: "Tu portal de proveedor", body: "Aquí llevas los eventos de tus clientes. Tu ficha, tus ofertas y tus cotizaciones están en tu portal.", action: "Ir a mi portal" },
     enroll: { title: "Aparece en el marketplace como organizador", body: "Ahora quien organiza eventos también es proveedor: creas tu ficha en «Organizadores de eventos», la verificamos y recibes cotizaciones. Los eventos de tus clientes siguen aquí.", action: "Crear mi ficha de proveedor", busy: "Preparando tu ficha…", failed: "No pudimos activar tu ficha de proveedor. Revisa tu conexión e inténtalo de nuevo.", refused: "Tu cuenta no puede activar la ficha de proveedor. Si crees que es un error, escríbenos:", contact: "Escribir a soporte" }
   },
-  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", open: "Abrir {{title}}", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada", FINISHED: "Finalizada" },
+  picker: { title: "Mis celebraciones", intro: "Cada celebración tiene su invitación, sus invitados y sus regalos. Crea todas las que necesites.", emptyTitle: "Aquí vivirán tus celebraciones", emptyBody: "Crea la primera en tres pasos y mira cómo se ve antes de compartirla.", create: "Crear celebración", untitled: "Sin título", noDate: "Sin fecha todavía", status: { DRAFT: "Borrador", PUBLISHED: "Publicada", ARCHIVED: "Archivada", FINISHED: "Finalizada" },
     createAnother: "Crear otra celebración", tableLabel: "Tus celebraciones", unknownType: "Otro",
     columns: { name: "Nombre", type: "Tipo de evento", date: "Fecha", status: "Estado", confirmed: "Confirmados", gifts: "Regalos", actions: "Acciones" },
-    noData: "Sin dato", moreOptions: "Más opciones",
+    noData: "Sin dato",
     view: { label: "Ver", active: "Activas", archived: "Archivadas" },
     archivedEmptyTitle: "No tienes celebraciones archivadas", archivedEmptyBody: "Las que archives aparecerán aquí y podrás recuperarlas.",
     actions: { open: "Abrir", customize: "Personalizar", duplicate: "Duplicar", archive: "Archivar", unarchive: "Desarchivar" },
@@ -146,7 +153,7 @@ export const hostEsBO = {
     dateRejected: "Elige una fecha válida.",
     previewTitle: "Así va quedando", previewHint: "Cambia mientras escribes.", previewShow: "Ver cómo queda", previewHide: "Ocultar", previewFallbackTitle: "Tu celebración",
     create: "Crear mi invitación", readyTitle: "Tu invitación está lista", readyBody: "Por ahora es un borrador: solo tú la ves. Completa lo que falta y publícala cuando quieras.",
-    finish: "Completar mi invitación", another: "Crear otra celebración", chooseStyle: "Elegir otro estilo"
+    finish: "Completar mi invitación", another: "Crear otra celebración"
   },
   eventCopy: {
     wedding: {
@@ -290,11 +297,11 @@ export const hostEsBO = {
     save: "Guardar cambios", dirty: "Tienes cambios sin guardar.", leaveTitle: "Hay cambios sin guardar", leaveBody: "Si sales ahora, se pierde lo que escribiste. ¿Salir igual?", leave: "Salir sin guardar", stay: "Seguir editando", viewPreview: "Ver cómo queda", previewTitle: "Así la ven tus invitados", closePreview: "Cerrar vista previa", previewDraftNote: "Incluye lo que escribiste, aunque aún no lo hayas guardado.",
     sections: { general: "Lo básico", hosts: "Quiénes", venues: "Dónde", story: "Sobre el evento", schedule: "Programa", sections: "Más detalles" },
     about: { general: "Lo primero que ven tus invitados.", anfitriones: "Los nombres que aparecen en la invitación.", extras: "Agrega {{list}}.", itinerario: "Qué pasa y a qué hora." },
-    general: { slug: "Enlace de tu invitación", slugLocked: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.", title: "Nombre de la celebración", subtitle: "Frase de bienvenida", eventDate: "Fecha", eventTime: "Hora", endDate: "Último día", endTime: "Hora de fin", endTimeHelp: "Si dejas la hora vacía, se usa 23:59.", multiDay: "Dura más de un día", venueName: "Ubicación", extraField: "Dato adicional: {{field}}" },
+    general: { slug: "Enlace de tu invitación", slugLocked: "El enlace ya no se puede cambiar porque la invitación se publicó o se archivó.", title: "Nombre de la celebración", subtitle: "Frase de bienvenida", endDate: "Último día", endTime: "Hora de fin", endTimeHelp: "Si dejas la hora vacía, se usa 23:59.", multiDay: "Dura más de un día", venueName: "Ubicación", extraField: "Dato adicional: {{field}}" },
     hosts: { help: "Los roles salen del tipo de evento: {{eventType}}." },
     venues: { name: "Nombre del lugar", address: "Dirección", kind: "Tipo", kinds: { ceremony: "Ceremonia", reception: "Recepción", other: "Otro" }, add: "Agregar lugar", item: "Lugar {{n}}" },
     schedule: {
-      title: "Actividad", date: "Fecha", time: "Hora", description: "Detalle", add: "Agregar actividad", item: "Actividad {{n}}",
+      title: "Actividad", description: "Detalle", add: "Agregar actividad", item: "Actividad {{n}}",
       zoneHelp: "Escribe las horas en la zona del evento: {{timeZone}}.", venue: "Lugar (opcional)", noVenue: "Sin lugar",
       startInvalid: "Elige una fecha y una hora válidas para esta actividad.",
       startNotFuture: "Esa hora ya pasó. Elige una futura.",
@@ -318,7 +325,7 @@ export const hostEsBO = {
     cameraDenied: "No tenemos permiso para usar la cámara. Actívalo en los ajustes del teléfono o elige el archivo.", unreadable: "No pudimos abrir ese archivo. Vuelve a elegirlo.", openSettings: "Abrir ajustes"
   },
   media: {
-    title: "Archivos", quota: "{{assets}} de {{maxAssets}} archivos · {{used}} de {{max}} usados", quotaFull: "Llegaste al límite de archivos de esta invitación. Elimina alguno para subir otro.",
+    quota: "{{assets}} de {{maxAssets}} archivos · {{used}} de {{max}} usados", quotaFull: "Llegaste al límite de archivos de esta invitación. Elimina alguno para subir otro.",
     add: "Agregar archivos", addMusic: "Subir música (MP3)", help: "JPG, PNG, WebP, GIF, AVIF, SVG o HEIC, de hasta {{max}} MB cada uno (SVG: hasta {{svgMax}} MB).", helpMusic: "MP3 de hasta {{max}} MB y {{minutes}} minutos.",
     queued: "En espera", uploading: "Subiendo {{name}}…", progressLabel: "Avance de {{name}}", quotaLabel: "Espacio usado", processing: "Preparando {{name}}…", done: "Listo: {{name}}.", retry: "Reintentar", remove: "Quitar de la lista", clear: "Limpiar lista",
     retryNamed: "Reintentar {{name}}", removeNamed: "Quitar de la lista {{name}}", takePhoto: "Tomar foto", openSettings: "Abrir ajustes",
@@ -382,28 +389,28 @@ export const hostEsBO = {
     goTo: "Completar", publish: "Publicar celebración", publishConfirm: "Tu invitación será visible para cualquiera que tenga el enlace. ¿Publicar ahora?",
     done: { title: "Tu invitación ya está publicada", body: "Comparte el enlace y mañana sabrás quién viene." },
     unpublish: "Despublicar", unpublishConfirm: "El sitio dejará de verse hasta que lo publiques otra vez. El enlace no cambia.", reasonLabel: "Motivo (opcional)",
-    archive: "Archivar", archiveConfirm: "Archivar es definitivo: la celebración ya no se podrá publicar ni editar.", more: "Más opciones",
+    archive: "Archivar", archiveConfirm: "Archivar es definitivo: la celebración ya no se podrá publicar ni editar.",
     status: { DRAFT: "Borrador: solo tú la ves.", PUBLISHED: "Publicada: cualquiera con el enlace la ve.", ARCHIVED: "Archivada." },
     live: { PUBLISHING: "Publicando… Tu invitación estará visible en unos segundos. Te avisamos aquí cuando esté lista para compartir.", UNPUBLISHING: "Retirando tu invitación… Puede seguir visible unos segundos.", HIDDEN: "Tu invitación está oculta por una decisión de moderación: tus invitados no pueden verla.", slow: "Está tardando más de lo normal. Puedes salir de esta pantalla; si en unos minutos sigue igual, escríbenos.", unknown: "No pudimos comprobar si tu invitación ya está visible. Antes de compartir el enlace, vuelve a intentarlo." },
     searchIndexing: { label: "Mostrar en buscadores", on: "Google y otros buscadores pueden mostrar tu invitación y la incluimos en el mapa del sitio.", off: "Solo la ve quien tiene el enlace: le pedimos a los buscadores que no la muestren." },
-    share: "Comparte el enlace", link: "Enlace público", copy: "Copiar enlace", copied: "Enlace copiado.", whatsappPreview: "Así se verá en WhatsApp"
+    share: "Comparte el enlace", link: "Enlace público", copy: "Copiar enlace", copied: "Enlace copiado.", copyFailed: "No pudimos copiarlo. Cópialo tú: {{url}}", whatsappPreview: "Así se verá en WhatsApp"
   },
   settings: {
     title: "Configuración", intro: "Idiomas y fecha límite de tu celebración.", general: "Idiomas", saved: "Configuración guardada.", languages: "Idiomas del sitio", defaultLanguage: "Idioma principal", timeZone: "Zona horaria", currency: "Moneda", more: "Más opciones", format: "Hora y moneda", formatHelp: "Ya vienen con lo habitual de tu zona. Cámbialas solo si tu celebración es en otro lugar.",
-    deadline: { label: "Fecha límite para confirmar", date: "Fecha", time: "Hora", help: "Escribe la fecha y la hora en la zona del evento: {{timeZone}}.", none: "Sin fecha límite: tus invitados responden cuando quieran.", clear: "Quitar fecha límite",
+    deadline: { label: "Fecha límite para confirmar", date: "Fecha", time: "Hora", help: "Escribe la fecha y la hora en la zona del evento: {{timeZone}}.", clear: "Quitar fecha límite",
       past: "Esa fecha ya pasó: tus invitados ya no podrán responder ni cambiar su respuesta.", effect: "Tus invitados podrán responder hasta el {{date}} ({{zone}})." }
   },
   settingsExtra: {
     eventType: { label: "Tipo de celebración", help: "Cambiarlo cambia los anfitriones y los datos que se piden para publicar. Tu contenido se conserva.", locked: "El tipo solo se puede cambiar mientras la celebración es un borrador.", save: "Cambiar tipo" },
     team: { title: "Equipo", help: "Personas con acceso a esta celebración. Un coanfitrión puede editar; quien tiene solo lectura únicamente consulta.", empty: "Por ahora solo tú tienes acceso.",
-      roles: { CO_HOST: "Coanfitrión", VIEWER: "Solo lectura" }, userId: "Identificador de la persona (UUID)", role: "Permiso", add: "Dar acceso", remove: "Quitar acceso", removeTitle: "Quitar acceso", removeBody: "Esta persona dejará de ver tu celebración.", added: "Acceso guardado.", removed: "Acceso quitado." },
+      roles: { CO_HOST: "Coanfitrión", VIEWER: "Solo lectura" }, remove: "Quitar acceso", removeTitle: "Quitar acceso", removeBody: "Esta persona dejará de ver tu celebración.", removed: "Acceso quitado." },
     audit: { title: "Historial de cambios", empty: "Todavía no hay cambios registrados.", item: "{{action}} · {{at}}",
       actions: { CREATED: "Creaste la celebración", TYPE_ASSIGNED: "Cambió el tipo de celebración", CONFIGURED: "Se actualizó el contenido", SETTINGS_UPDATED: "Se actualizó la configuración", PUBLISHED: "Se publicó", UNPUBLISHED: "Se despublicó", ARCHIVED: "Se archivó", TEMPLATE_SELECTED: "Se eligió una plantilla", other: "Cambio en la celebración" } }
   },
   modes: {
     title: "Modos de control", intro: "Elige qué se aprueba solo y qué pasa por ti.", help: "Puedes cambiarlo cuando quieras.",
     nonRetroactive: "El cambio aplica a lo nuevo. Lo que ya espera tu respuesta sigue esperando.",
-    values: { AUTO_ACCEPT: "Automático", RESTRICTED: "Con mi revisión" }, current: "Ahora: {{value}}",
+    values: { AUTO_ACCEPT: "Automático", RESTRICTED: "Con mi revisión" },
     confirmTitle: "Cambiar a «{{value}}»", confirm: "Sí, cambiar", change: "Cambiar a «{{value}}»",
     switches: {
       giftReservationMode: { label: "Reservas de regalos", AUTO_ACCEPT: "Cuando un invitado reserve un regalo, quedará comprometido al instante y nadie más podrá elegirlo.", RESTRICTED: "Cada reserva te llegará a Reservas y el regalo quedará apartado hasta que la apruebes o rechaces." },
@@ -412,7 +419,7 @@ export const hostEsBO = {
       externalGiftMode: { label: "Regalos de tienda", AUTO_ACCEPT: "Los regalos de tienda que se propongan aparecerán en la lista sin revisión.", RESTRICTED: "Los regalos de tienda que se propongan esperarán tu aprobación antes de aparecer." }
     },
     saved: "Modo actualizado.",
-    partnerPriority: { enable: "Activar", disable: "Desactivar", label: "Primero los aliados", help: "Los regalos de proveedores verificados se muestran primero en tu lista, y al agregar un regalo de tienda te sugerimos opciones de aliados.", on: "Activado", off: "Desactivado" }
+    partnerPriority: { enable: "Activar", disable: "Desactivar", label: "Primero los aliados", help: "Los regalos de proveedores verificados van primero mientras no ordenes tu lista, y al escribir un regalo tuyo te sugerimos parecidos de aliados. Nunca te frena.", on: "Activado", off: "Desactivado" }
   },
   profile: {
     title: "Perfil", intro: "Tu cuenta y cómo se ve la app en este dispositivo.",
@@ -426,11 +433,11 @@ export const hostEsBO = {
       devices: "Dispositivos de confianza", devicesHint: "Dónde entras sin código de verificación",
       organizations: "Equipo y organizaciones", invitations: "Invitaciones a equipos",
       deleteAccount: "Eliminar cuenta",
-      appearance: "Apariencia", language: "Idioma de la app",
+      language: "Idioma de la app",
       channels: "Avisos por canal", channelsHint: "Qué avisos te llegan y por dónde",
       inbox: "Bandeja de avisos", unread_one: "{{count}} aviso sin leer", unread_other: "{{count}} avisos sin leer", push: "Notificaciones en este dispositivo",
       celebrations: "Mis celebraciones", settings: "Ajustes de la celebración", settingsHint: "Idiomas, fecha límite, equipo e historial",
-      modes: "Modos de control", publish: "Publicar invitación",
+      modes: "Modos de control",
       noCelebration: "Abre una celebración para ver sus ajustes, avisos y modos.",
       terms: "Términos y condiciones", privacy: "Política de privacidad", contact: "Escríbenos"
     },

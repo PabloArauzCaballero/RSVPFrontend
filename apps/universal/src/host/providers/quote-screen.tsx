@@ -107,8 +107,16 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
     return undefined;
   }, [receipt]);
 
+  const code = quote.error instanceof ApiError ? quote.error.problem?.code : undefined;
+  // The catalogue checks the city against the offers' coverage (422 OUT_OF_COVERAGE): say which field to change, not a generic «revisa los datos».
+  const failure = quote.isError && status !== 401 ? (code === "OUT_OF_COVERAGE" ? { key: "host.providers.quote.outOfCoverage" } : quoteFailureMessage(status, quote.error instanceof ApiError ? quote.error.problem?.code : undefined, quote.error instanceof ApiError ? quote.error.retryAfterSeconds : undefined)) : null;
   // The one primary action sits in the header (a sticky bar on a phone), like every host screen; it is hidden once the request is sent.
-  useScreenHeader({ actions: receipt ? null : <ActionButton icon="arrow" label={quote.isPending ? t("quote.submitting") : t("quote.submit")} busy={quote.isPending} onPress={submit} testID="host-quote-submit" /> });
+  // A 401 never reaches here: the API client refreshes the session or ends it; the route guard sends the host to sign in with this screen as
+  // returnTo, and the draft kept for this user comes back.
+  useScreenHeader({
+    status: failure ? <Notice kind="error"><Text role="alert" style={styles.body} testID="host-quote-error">{"values" in failure && failure.values ? t(failure.key, failure.values) : t(failure.key)}</Text></Notice> : null,
+    actions: receipt ? null : <ActionButton icon="arrow" label={quote.isPending ? t("quote.submitting") : t("quote.submit")} busy={quote.isPending} onPress={submit} testID="host-quote-submit" />
+  });
 
   if (receipt) {
     return (
@@ -125,9 +133,6 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
       </View>
     );
   }
-  const code = quote.error instanceof ApiError ? quote.error.problem?.code : undefined;
-  // The catalogue checks the city against the offers' coverage (422 OUT_OF_COVERAGE): say which field to change, not a generic «revisa los datos».
-  const failure = quote.isError && status !== 401 ? (code === "OUT_OF_COVERAGE" ? { key: "host.providers.quote.outOfCoverage" } : quoteFailureMessage(status, quote.error instanceof ApiError ? quote.error.problem?.code : undefined, quote.error instanceof ApiError ? quote.error.retryAfterSeconds : undefined)) : null;
   return (
     <View style={{ gap: spacing[5] }} testID="host-quote-form">
       <View style={styles.card} testID="host-quote-items">
@@ -164,9 +169,6 @@ function QuoteForm({ celebration, partner, profile, onNavigate }: { readonly cel
         <Field label={t("quote.email")} value={value("email")} onChange={set("email")} keyboardType="email-address" error={err("email")} testID="host-quote-email" />
         <PhoneField label={`${t("quote.phone")} ${t("quote.optional")}`} value={value("phone")} onChange={(phone) => { set("phone")(phone); setErrors((current) => { const next = { ...current }; delete next.phone; return next; }); }} onBlur={checkPhone} error={err("phone")} own testID="host-quote-phone" />
       </View>
-
-      {/* A 401 never reaches here: the API client refreshes the session or ends it; the route guard sends the host to sign in with this screen as returnTo, and the draft kept for this user comes back. */}
-      {failure ? <Notice kind="error"><Text role="alert" style={styles.body} testID="host-quote-error">{"values" in failure && failure.values ? t(failure.key, failure.values) : t(failure.key)}</Text></Notice> : null}
     </View>
   );
 }

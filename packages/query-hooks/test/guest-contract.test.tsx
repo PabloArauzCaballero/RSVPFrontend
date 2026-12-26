@@ -151,7 +151,7 @@ describe("REQ-F16 · host guest surface on /guests/celebrations/{id}/…", () =>
     const spy = vi.spyOn(queryClient, "invalidateQueries");
     const register = renderHook(() => useRegisterGuest(client, CELEBRATION), { wrapper });
     const importCsv = renderHook(() => useImportGuests(client, CELEBRATION), { wrapper });
-    await act(async () => { await register.result.current.mutateAsync({ name: "Ana", email: "ana@example.com", allowedCompanions: 1 }); await importCsv.result.current.mutateAsync("name,email\n"); });
+    await act(async () => { await register.result.current.mutateAsync({ name: "Ana", email: "ana@example.com", allowedCompanions: 1 }); await importCsv.result.current.mutateAsync({ csv: "name,email\n", idempotencyKey: "import-1" }); });
     const writes = calls.filter((call) => call.method !== "GET");
     // Each registration/import is followed by exactly ONE bulk recipient synchronization (PUT), never one call per guest.
     expect(writes.map((call) => `${call.method} ${call.path}`)).toEqual([
@@ -159,6 +159,7 @@ describe("REQ-F16 · host guest surface on /guests/celebrations/{id}/…", () =>
       `POST /guests/celebrations/${CELEBRATION}/guests/import`, `PUT /notifications/celebrations/${CELEBRATION}/recipients`
     ]);
     expect(writes[2]?.body).toEqual({ csv: "name,email\n" });
+    expect(writes[2]?.headers.get("idempotency-key")).toBe("import-1");
     expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.guest.summary(CELEBRATION) });
   });
   it("REQ-F16-05 · issue (POST) and revoke (DELETE) the personal link; the secret is not cached by the hook", async () => {

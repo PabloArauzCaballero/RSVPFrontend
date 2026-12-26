@@ -4,6 +4,7 @@ import { radius, spacing } from "@rsvp/design-tokens";
 import { ActionDock, ArtScope, ButtonAlignContext, Enter, Logo, ScreenArt, fonts, useThemedStyles, type IllustrationName, type Palette } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { BackRow, type ScreenBack } from "../host/ui";
+import { scrollTick } from "../platform/scroll-ticks";
 
 /**
  * Frame of every guest screen (mode Persuade): the invitation as a sheet of paper. A bone page, the sheet in white with a
@@ -49,7 +50,7 @@ export function GuestFrame({ heading, lead, meta, scrollRef, back, art, children
   return (
     <ArtScope>
     <ActionDock inset={spacing[4]}>
-    <ScrollView ref={scrollRef} role="main" tabIndex={0} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+    <ScrollView ref={scrollRef} role="main" tabIndex={0} onScroll={scrollTick} scrollEventThrottle={64} style={s.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
       <View style={s.inner} testID="guest-column">
         <View style={s.head}>
           <View style={s.top}><Logo tone="auto" height={26} /></View>

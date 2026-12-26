@@ -3,6 +3,7 @@ import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy } from "../policy.js";
 import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
+import { shownBy } from "../offline/connection.js";
 import { hostNotificationsApi } from "../guest/api.js";
 import { newIdempotencyKey } from "../guest/rsvp-flow.js";
 import type { DeviceRegistration, HostNotification, NotificationPreferences, NotificationPreferencesPatch } from "../guest/types.js";
@@ -25,6 +26,7 @@ export function useUpdateHostNotificationPreferences(client: ApiClient, celebrat
   const queryClient = useQueryClient();
   const key = queryKeys.notification.preferences(celebrationId);
   return useMutation({
+    ...shownBy(key),
     mutationFn: (body: NotificationPreferencesPatch) => hostNotificationsApi(client).updatePreferences(celebrationId, body),
     onMutate: async (body) => {
       await queryClient.cancelQueries({ queryKey: key });

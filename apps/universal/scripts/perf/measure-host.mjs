@@ -87,7 +87,7 @@ results.push(await step("pestaña invitados", dest("Invitados")));
 results.push(await step("vuelve a inicio", dest("Inicio")));
 results.push(await step("pestaña regalos", dest("Regalos")));
 results.push(await step("vuelve a invitados", dest("Invitados")));
-results.push(await step("editor (mi invitación)", dest("Mi invitación")));
+results.push(await step("editor (mi invitación)", dest("Invitación")));
 // La barra del anfitrión (2026-12): Inicio, Invitados, Regalos, Mi invitación y Perfil; Ajustes y Celebraciones se abren desde Perfil.
 results.push(await step("perfil", dest("Perfil")));
 results.push(await step("inicio › proveedores (pestaña)", async () => { await dest("Inicio")(); await tab("Proveedores")(); }));
@@ -103,7 +103,7 @@ const backFromBackground = async () => {
 results.push(await step("vuelve del fondo (foco)", backFromBackground));
 // Uso real: cinco vueltas por la barra inferior (25 toques). Cuántas pantallas quedan montadas y cuánto tarda la última vuelta.
 for (let lap = 1; lap <= 5; lap += 1) {
-  for (const label of ["Inicio", "Invitados", "Regalos", "Mi invitación", "Perfil"]) results.push(await step(`vuelta ${lap}: ${label}`, dest(label), { timeout: 30_000 }));
+  for (const label of ["Inicio", "Invitados", "Regalos", "Invitación", "Perfil"]) results.push(await step(`vuelta ${lap}: ${label}`, dest(label), { timeout: 30_000 }));
 }
 // Tras las vueltas, la app pasa 31 s en segundo plano (más que el staleTime de 30 s de la celebración) y vuelve: ¿cuántas pantallas piden datos?
 results.push(await step("vuelve del fondo tras las vueltas", async () => {

@@ -89,7 +89,8 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
     once((release) => { settings.mutateAsync({ target: celebration, patch: { rsvpDeadline: null } }).then(() => { onSaved(t("host.settings.saved")); refetch(); }, () => undefined).finally(release); });
   };
   const busy = edit.isPending || settings.isPending;
-  useScreenHeader({ actions: <ActionButton label={busy ? t("host.common.saving") : t("host.common.save")} busy={busy} onPress={save} testID="save-settings" /> });
+  const failure = edit.error ?? settings.error;
+  useScreenHeader({ status: failure ? <CelebrationErrorNotice error={failure} onReload={refetch} /> : null, actions: <ActionButton label={busy ? t("host.common.saving") : t("host.common.save")} busy={busy} onPress={save} testID="save-settings" /> });
 
   return (
     <View style={{ gap: spacing[5] }}>
@@ -115,7 +116,6 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}
       </Section>
-      <CelebrationErrorNotice error={edit.error ?? settings.error} onReload={refetch} />
       <MoreOptions label={t("host.settings.more")} testID="more-settings" open={moreOpen} onOpenChange={onMoreOpen}>
         <Section title={t("host.settings.format")}>
           <Text style={styles.muted}>{t("host.settings.formatHelp")}</Text>

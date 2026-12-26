@@ -1,9 +1,9 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "@rsvp/i18n";
 import { OnboardingScreen } from "../src/host/onboarding";
 import { Screen } from "../src/host/ui";
-import { fakeClient, GUEST, renderApp, WEDDING } from "./support";
+import { CELEBRATION, fakeClient, GUEST, pickOnboardingDate, renderApp, timeField, WEDDING } from "./support";
 
 /** L2 · the «Crea tu invitación» form: no «Cerrar sesión» over the steps, «Más opciones» in one ordered column. */
 const es = createTranslator("es-BO");
@@ -50,5 +50,32 @@ describe("L2 · disposición del formulario de crear invitación", () => {
     fireEvent.click(zone);
     expect(await screen.findByTestId("onboarding-time-zone-search")).toBeTruthy();
     expect(screen.queryByTestId("onboarding-time-zone-title")).toBeNull();
+  });
+});
+
+describe("AN-8 · crear en el teléfono: los datos primero", () => {
+  const setWidth = (width: number): void => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width }); act(() => { window.dispatchEvent(new Event("resize")); }); };
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T12:00:00Z")); });
+  afterEach(() => { setWidth(0); vi.useRealTimers(); });
+
+  it("la vista previa espera cerrada, se abre con un toque, y la hora propuesta (19:00) viaja si nadie la cambia", async () => {
+    setWidth(390);
+    const { client, calls } = fakeClient({ "GET /celebrations/event-types": () => ({ items: [WEDDING] }), "POST /celebrations": () => CELEBRATION });
+    renderApp(<OnboardingScreen step={1} onNavigate={vi.fn()} />, client);
+    fireEvent.click(await screen.findByRole("radio", { name: "Boda" }));
+    fireEvent.click(screen.getByTestId("onboarding-next"));
+    const toggle = await screen.findByTestId("onboarding-preview-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("preview-mobile")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByTestId("preview-mobile")).toBeTruthy();
+    expect(timeField("Hora").getAttribute("aria-label")).toMatch(/7:00|19:00/u);
+    fireEvent.change(screen.getByLabelText("Novia"), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText("Novio"), { target: { value: "Luis" } });
+    pickOnboardingDate("2027-01-10");
+    fireEvent.change(screen.getByLabelText("Ubicación"), { target: { value: "Salón Las Palmas" } });
+    fireEvent.click(screen.getByTestId("onboarding-next"));
+    fireEvent.click(await screen.findByTestId("onboarding-create"));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ content: { eventDate: "2027-01-10T19:00" } }));
   });
 });

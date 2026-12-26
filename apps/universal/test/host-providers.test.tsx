@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { createApiClient, toApiError } from "@rsvp/api-client";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
 import { SummaryScreen } from "../src/host/guests/summary-screen";
 import { CATEGORY_ART_SLUGS } from "../src/host/providers/category-art";
@@ -79,9 +79,9 @@ describe("P2 · Inicio: «Proveedores para tu evento»", () => {
     // One honest sentence instead of «Proveedores en Cochabamba» above providers that are not in Cochabamba.
     expect(screen.getByTestId("home-providers-where").textContent).toBe("Aún no hay proveedores en Cochabamba. Te mostramos los de toda Bolivia: muchos viajan para atender eventos.");
     expect(calls.filter((call) => call.path === "/providers/categories").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
-    // The recommended providers follow the same scope: the whole country.
+    // The recommended providers end in the same scope, the whole country. They are asked with the categories (AN-13), so the city was asked once too.
     await screen.findByTestId("home-featured-row");
-    expect(calls.filter((call) => call.path === "/providers" && query(call).get("pageSize") === "12" && query(call).get("page") === "1").every((call) => query(call).get("city") === null)).toBe(true);
+    expect(calls.filter((call) => call.path === "/providers" && query(call).get("pageSize") === "12" && query(call).get("page") === "1").map((call) => query(call).get("city"))).toEqual(["cochabamba", null]);
     fireEvent.click(screen.getByTestId("home-providers-see-all"));
     expect(navigate).toHaveBeenLastCalledWith("/evento/proveedores?c=c-1&ciudad=bolivia");
     fireEvent.click(screen.getByTestId("home-providers-my-quotes"));
@@ -359,6 +359,10 @@ describe("P2 · the provider's sheet inside the app", () => {
 });
 
 describe("P2 · «Pedir cotización» with the event's data filled in", () => {
+  // The fixture's event is on 19 December 2026: the clock stays before it, so these tests do not expire with the calendar.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T12:00:00Z") }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("fills date (celebration's zone), city, guests with companions and the host's contact, and sends them with the host's session and origin APP", async () => {
     const posted: Call[] = [];
     const { client } = fakeClient(catalogue({ [`POST /providers/${PROVIDER_ID}/quotes`]: (call: Call) => { posted.push(call); return { id: "44444444-4444-4444-8444-444444444444", providerId: PROVIDER_ID, status: "REQUESTED", leadId: "l", disclaimer: "DOne no presta el servicio.", listings: [] }; } }));

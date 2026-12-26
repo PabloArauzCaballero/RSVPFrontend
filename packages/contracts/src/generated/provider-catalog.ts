@@ -160,6 +160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/listings/gift-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products a host can add as gifts, with free filters (public, Cache-Control: public, max-age=30)
+         * @description Since 3.21.0 (D-11). Anonymous and read-only. Eligible product: the one of recommendGiftIdeas (VERIFIED provider below its monthly lead cap, PRODUCT published, COMPLETE, not hidden, stock other than OUT_OF_STOCK); services are never listed. Order (sort=recommended): featured, relevance to q, delivers to the city, catalog score, shorter lead time, older; price_asc and price_desc put the price first and then the same order. A cursor belongs to one sort (422 INVALID_QUERY with another); changing a filter starts again without cursor. An unknown category or idea answers no items. Any unknown or repeated parameter is 422 INVALID_QUERY. 429 above the budget per client address.
+         */
+        get: operations["searchGiftCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/private/providers": {
         parameters: {
             query?: never;
@@ -1131,6 +1151,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/providers/admin/gift-ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All gift ideas, including inactive ones, in their order */
+        get: operations["adminListGiftIdeas"];
+        put?: never;
+        /**
+         * Create a gift idea
+         * @description The ideas are suggestions: hosts can always write their own. Audited (who and what). ADMIN only.
+         */
+        post: operations["adminCreateGiftIdea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/admin/gift-ideas/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit, activate or deactivate a gift idea
+         * @description There is no deletion: an idea that is not wanted any more is deactivated, and the gifts and products that have it keep it. A body that changes nothing answers 200 with the same version. Audited (who, before and after). ADMIN only.
+         */
+        patch: operations["adminUpdateGiftIdea"];
         trace?: never;
     };
     "/providers/admin/intakes": {
@@ -2117,17 +2178,35 @@ export interface components {
         AdminCategory: {
             active: boolean;
             code: string;
+            /**
+             * @description What the category accepts; null accepts both (3.30.0).
+             * @enum {string|null}
+             */
+            listingType: "PRODUCT" | "SERVICE" | null;
+            /** @description Locale (es-BO, en-US) to name; es-BO is required. */
+            names: {
+                [key: string]: string;
+            };
+            use: components["schemas"]["AdminCategoryUse"];
+        };
+        AdminCategoryInput: {
+            active: boolean;
+            /**
+             * @description Absent keeps the current type (a new category accepts both). PRODUCT or SERVICE is refused with 409 CATEGORY_TYPE_IN_USE while the category holds offers of the other type (3.30.0).
+             * @enum {string|null}
+             */
+            listingType?: "PRODUCT" | "SERVICE" | null;
             /** @description Locale (es-BO, en-US) to name; es-BO is required. */
             names: {
                 [key: string]: string;
             };
         };
-        AdminCategoryInput: {
-            active: boolean;
-            /** @description Locale (es-BO, en-US) to name; es-BO is required. */
-            names: {
-                [key: string]: string;
-            };
+        /** @description Offers the category holds. */
+        AdminCategoryUse: {
+            products: number;
+            publishedProducts: number;
+            publishedServices: number;
+            services: number;
         };
         AdminDocumentDownload: {
             /** Format: uuid */
@@ -2163,6 +2242,69 @@ export interface components {
             };
             /** @description BO for a region; an existing region code for a city. */
             parentCode: string;
+        };
+        AdminGiftIdea: {
+            active: boolean;
+            /** @description Category codes that accept products. Empty: no product covers the idea yet; a host can still give it to a gift of their own. */
+            categories: string[];
+            /** @description Made by the server from the Spanish name; it never changes. */
+            code: string;
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
+            eventTypes: string[];
+            /** @description es-BO is required; without en-US the Spanish name is shown. */
+            names: {
+                "en-US"?: string;
+                "es-BO": string;
+            };
+            /** @description Reference price in centavos of BOB; null when there is none. */
+            priceHintMinor: number | null;
+            /** @description Products of the providers that declare the idea. */
+            products: number;
+            /** @description Lower goes first. */
+            sortOrder: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: uuid
+             * @description Administrator of the last change; null if nobody edited it.
+             */
+            updatedBy: string | null;
+            /** @description For If-Match. */
+            version: number;
+        };
+        /** @description Only names is required. By default: no categories, every event type, no price, last in the order, active. */
+        AdminGiftIdeaCreate: {
+            active?: boolean;
+            /** @description Category codes that accept products. Empty: no product covers the idea yet; a host can still give it to a gift of their own. */
+            categories?: string[];
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
+            eventTypes?: string[];
+            /** @description es-BO is required; without en-US the Spanish name is shown. */
+            names: {
+                "en-US"?: string;
+                "es-BO": string;
+            };
+            /** @description Reference price in centavos of BOB; null when there is none. */
+            priceHintMinor?: number | null;
+            /** @description Lower goes first. */
+            sortOrder?: number;
+        };
+        /** @description Only the fields sent change; each one replaces the whole value. */
+        AdminGiftIdeaPatch: {
+            active?: boolean;
+            /** @description Category codes that accept products. Empty: no product covers the idea yet; a host can still give it to a gift of their own. */
+            categories?: string[];
+            /** @description Active event types of Celebration it is suggested for (checked when added). Empty: every event type. */
+            eventTypes?: string[];
+            /** @description es-BO is required; without en-US the Spanish name is shown. */
+            names?: {
+                "en-US"?: string;
+                "es-BO": string;
+            };
+            /** @description Reference price in centavos of BOB; null when there is none. */
+            priceHintMinor?: number | null;
+            /** @description Lower goes first. */
+            sortOrder?: number;
         };
         AdminLeadMetrics: {
             /** Format: date */
@@ -3607,11 +3749,73 @@ export interface components {
             }[];
             source?: string;
         };
+        GiftCatalogPage: {
+            items: components["schemas"]["GiftCatalogProduct"][];
+            /** @description Send it as cursor, with the same filters and sort, to get the next page; null on the last one. */
+            nextCursor: string | null;
+            /** @description Products that match the filters, on every page. */
+            total: number;
+        };
+        /** @description Since 3.21.0: the card of GET /providers/gift-ideas/recommendations plus the category and the gift ideas of the product. Never carries destination URLs, the WhatsApp template, the owner or lead data (PF-1). */
+        GiftCatalogProduct: {
+            /** @description Category code (GET /providers/categories). */
+            category: string;
+            /** @description The product delivers to the requested city (delivery.coverageCities). Products of other cities are shown after, never hidden. */
+            deliversToCity: boolean;
+            /** @description Redirect destination types enabled for the product; open them through GET /r/{listingId}?destination=…, never directly. */
+            destinations: components["schemas"]["Destination"][];
+            /** @description Sponsored placement, set only by an administrator (decision 18). */
+            featured: boolean;
+            /** @description Codes of the active gift ideas the product declares, in the catalog's order; the first one is a good giftIdeaCode for the gift. */
+            giftIdeas: string[];
+            leadTimeDays: number;
+            /** Format: uuid */
+            listingId: string;
+            /** @description Cover photo (the first READY photo). Null only when the deployment has no media bucket configured. */
+            photo: null | {
+                altText: string | null;
+                /**
+                 * Format: uri
+                 * @description WebP, 480 px.
+                 */
+                card: string;
+                /**
+                 * Format: uri
+                 * @description WebP, 160 px.
+                 */
+                thumb: string;
+            };
+            price: components["schemas"]["BobPrice"];
+            provider: {
+                name: string;
+                slug: string;
+                /** @constant */
+                verified: true;
+            };
+            /** @description 0 = free shipping. */
+            shippingCostMinor: number;
+            stock: components["schemas"]["Stock"];
+            /** @description In the requested locale. */
+            title: string;
+            /** @description Versions in position order, including those OUT_OF_STOCK (marked). */
+            variants: {
+                /**
+                 * Format: uuid
+                 * @description The version a gift stores (R4).
+                 */
+                id: string;
+                label: string;
+                price: components["schemas"]["BobPrice"];
+                stock: components["schemas"]["Stock"];
+            }[];
+        };
         GiftIdea: {
+            /** @description false only with includeInactive=true (3.30.0). */
+            active?: boolean;
             /** @description Product categories whose products can cover the idea. */
             categories: string[];
             code: string;
-            /** @description Event types of celebration-site (WEDDING, QUINCEANERA, BAUTIZO, ANNIVERSARY, BIRTHDAY, CORPORATE). */
+            /** @description Event types of celebration-site (WEDDING, QUINCEANERA, BAUTIZO, ANNIVERSARY, BIRTHDAY, CORPORATE). Empty: every event type (3.30.0). */
             eventTypes: string[];
             /** @description In the requested locale. */
             name: string;
@@ -6178,6 +6382,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentPriceList"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    searchGiftCatalog: {
+        parameters: {
+            query?: {
+                /** @description Category code or slug (GET /providers/categories). */
+                category?: string;
+                /** @description City slug of the celebration (GET /providers/geo). Products that deliver there go first and carry deliversToCity; the others are never hidden. */
+                city?: string;
+                /** @description nextCursor of the previous page. */
+                cursor?: string;
+                /** @description Gift idea code (GET /providers/gift-ideas). */
+                idea?: string;
+                /** @description Since 3.22.0: comma-separated listing ids, 1 to 48 (422 INVALID_QUERY otherwise). Only those products, if they are eligible now; the other filters still apply. */
+                ids?: string;
+                limit?: number;
+                /** @description Overrides Accept-Language. Any value other than es-BO or en-US is 422 INVALID_QUERY. */
+                locale?: "es-BO" | "en-US";
+                /** @description Highest price, inclusive; not below minPriceMinor (422). */
+                maxPriceMinor?: number;
+                /** @description Lowest price in minor units of BOB, inclusive; the price is the one of the card. */
+                minPriceMinor?: number;
+                /** @description Words of 3 or more letters match as substrings of the title, the gift ideas, the category or the description; words of 1 or 2 letters match only whole words of the first three. A product matches when any word matches and ranks by title, then idea and category, then description. A text without a searchable word (articles, punctuation) filters nothing. */
+                q?: string;
+                sort?: "recommended" | "price_asc" | "price_desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of products */
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=30";
+                    /** @description The language is chosen by Accept-Language when ?locale= is absent. */
+                    Vary?: "Accept-Language";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCatalogPage"];
                 };
             };
             422: components["responses"]["Validation"];
@@ -9288,6 +9538,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description CATEGORY_TYPE_IN_USE (details: listingType, affected, published: offers of the other type and how many are published), or CATEGORY_SLUG_TAKEN. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["Validation"];
         };
     };
@@ -9377,6 +9636,156 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Validation"];
+        };
+    };
+    adminListGiftIdeas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gift ideas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminGiftIdea"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminCreateGiftIdea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminGiftIdeaCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The version, for If-Match. */
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGiftIdea"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description GIFT_IDEA_NAME_TAKEN: another idea has this name in either language, accents and capitals aside (details.code: that idea, active or not). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description VALIDATION_FAILED (details.field), or GIFT_IDEA_CATEGORY_INVALID (details.categories: unknown ones or ones that only accept services), or GIFT_IDEA_EVENT_TYPE_INVALID (details.eventTypes: ones that are not an active event type of Celebration). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EVENT_TYPES_UNAVAILABLE: event types were added and Celebration did not say which ones exist. Nothing is saved; retry. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUpdateGiftIdea: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version loaded ("3"). Missing: 428 IF_MATCH_REQUIRED; stale: 409 VERSION_CONFLICT. */
+                "If-Match": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminGiftIdeaPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    /** @description The version, for If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGiftIdea"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT (details.version), GIFT_IDEA_NAME_TAKEN (details.code), or GIFT_IDEA_CATEGORY_IN_USE: products of a category being removed use the idea and would be left incomplete (details.categories: category, products, published). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description VALIDATION_FAILED, GIFT_IDEA_CATEGORY_INVALID or GIFT_IDEA_EVENT_TYPE_INVALID, as in the creation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description IF_MATCH_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EVENT_TYPES_UNAVAILABLE: event types were added and Celebration did not say which ones exist. Nothing is saved; retry. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     listPartnerIntakes: {
@@ -10803,6 +11212,8 @@ export interface operations {
                 /** @description Category code or slug; an unknown one returns no items. */
                 category?: string;
                 eventType?: string;
+                /** @description true also answers the ideas an administrator deactivated, to show the name of the one a gift or product already has. Do not offer them (3.30.0). */
+                includeInactive?: "true" | "false";
                 /** @description Overrides Accept-Language. */
                 locale?: "es-BO" | "en-US";
             };

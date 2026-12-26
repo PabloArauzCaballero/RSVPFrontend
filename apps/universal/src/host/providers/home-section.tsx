@@ -5,6 +5,7 @@ import { useHostFeaturedProviders, useHostProviderCategories, type Celebration, 
 import { fonts, useColors, StatefulPressable } from "@rsvp/ui";
 import { SettingsRow } from "../../account/profile/rows";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
+import { useUnreachable } from "../../offline/offline-context";
 import { HOST_ROUTES, hostProviderPath, hostProvidersListPath, withCelebration } from "../routes";
 import { useCompact, useStyles } from "../ui";
 import { TextAction } from "../guests/parts";
@@ -117,12 +118,13 @@ function SlideRow({ label, testID, bleed, gap, hint, children }: { readonly labe
   );
 }
 
-export function HostProvidersSection({ celebration, onNavigate }: { readonly celebration: Celebration; readonly onNavigate: (href: string) => void }): ReactNode {
+export function HostProvidersSection({ celebration, wait = false, onNavigate }: { readonly celebration: Celebration; /** Something above is still being read: the row keeps its placeholder and asks for nothing yet. */ readonly wait?: boolean; readonly onNavigate: (href: string) => void }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
   const locale = useLocale();
   const client = useApiClient();
+  const unreachable = useUnreachable();
   const compact = useCompact();
   const hintBase = useId();
   const swipe = t("host.providers.home.swipeHint");
@@ -130,17 +132,18 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
   const home = celebrationCity(celebration);
 
   // V21 · the celebration's city first; the whole country only when the city has nobody yet (or the celebration names no city).
-  const local = useHostProviderCategories(client, { eventType, ...(home ? { city: home } : {}), locale });
+  const local = useHostProviderCategories(client, { eventType, ...(home ? { city: home } : {}), locale }, !wait);
   const cityIsEmpty = Boolean(home) && local.isSuccess && !local.isPlaceholderData && local.data.length === 0;
   const scope = cityIsEmpty ? undefined : home;
   const cityItems = useMemo(() => (local.data ?? []).filter((category) => category.count > 0), [local.data]);
 
-  // «Destacados»: in the same scope as the categories; the hook itself widens to the country when the city has no paid provider with a photo.
-  const featured = useHostFeaturedProviders(client, { eventType, ...(scope ? { city: scope } : {}), locale }, cityIsEmpty || cityItems.length > 0);
+  // «Destacados»: at the same time as the categories (AN-13), in the same scope; the hook itself widens to the country when the city has no paid provider with a photo.
+  const featured = useHostFeaturedProviders(client, { eventType, ...(scope ? { city: scope } : {}), locale }, !wait);
+  // An empty catalogue has its own sentence: no «Destacados» over it.
   const highlighted = featured.data ?? [];
 
   // The country's categories: the row when the city is empty, and the names of «Destacados» that came from the whole country (a category the city lacks).
-  const country = useHostProviderCategories(client, { eventType, locale }, cityIsEmpty || featured.widened);
+  const country = useHostProviderCategories(client, { eventType, locale }, !wait && (cityIsEmpty || featured.widened));
   const items = useMemo(() => (cityIsEmpty ? (country.data ?? []).filter((category) => category.count > 0) : cityItems), [cityIsEmpty, country.data, cityItems]);
   const active = cityIsEmpty ? country : local;
   const names = useMemo(() => Object.fromEntries([...(country.data ?? []), ...items].map((category) => [category.code, category.name])), [country.data, items]);
@@ -171,6 +174,9 @@ export function HostProvidersSection({ celebration, onNavigate }: { readonly cel
         {[0, 1, 2].map((key) => <View key={key} style={{ width: categoryWidth, height: 88 + 92, borderRadius: radius.lg, backgroundColor: palette.surfaceMuted }} />)}
       </View>
     );
+  } else if (active.isError && !items.length && unreachable) {
+    // The frame says what happens: here only that this part comes by itself, with no alarm and nothing to press.
+    body = <Text style={styles.muted} testID="home-providers-waiting">{t("host.providers.home.waiting")}</Text>;
   } else if (active.isError && !items.length) {
     body = (
       <View style={{ gap: spacing[2] }} testID="home-providers-error">

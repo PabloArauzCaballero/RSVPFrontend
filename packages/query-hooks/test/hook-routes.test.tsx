@@ -75,7 +75,8 @@ describe("gift hooks", () => {
     const all = harness(); expect((await runQuery(all, () => hooks.useHostReservations(all.client, "c-1"))).path).toBe("/gifts/celebrations/c-1/reservations?limit=200");
     const approve = harness(); expect(await runMutation(approve, () => hooks.useDecideReservation(approve.client, "c-1"), { reservationId: "r-1", decision: "approve" as const })).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/reservations/r-1/approve" });
     const reject = harness(); expect((await runMutation(reject, () => hooks.useDecideReservation(reject.client, "c-1"), { reservationId: "r-1", decision: "reject" as const })).path).toBe("/gifts/celebrations/c-1/reservations/r-1/reject");
-    const add = harness(); expect(await runMutation(add, () => hooks.useAddGift(add.client, "c-1"), { title: "Licuadora" } as never)).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items", body: { title: "Licuadora" } });
+    const add = harness(); expect(await runMutation(add, () => hooks.useAddGift(add.client, "c-1"), { input: { source: "EXTERNAL", title: "Licuadora" }, idempotencyKey: "k-1" })).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items", body: { source: "EXTERNAL", title: "Licuadora" } });
+    expect(add.last().headers.get("idempotency-key")).toBe("k-1");
     const external = harness(); expect(await runMutation(external, () => hooks.useApproveExternalGift(external.client, "c-1"), "g-9")).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items/g-9/approve" });
     const settings = harness(); expect((await runQuery(settings, () => hooks.useGiftSettings(settings.client, "c-1"))).path).toBe("/gifts/celebrations/c-1/gift-settings");
     const update = harness(); expect(await runMutation(update, () => hooks.useUpdateGiftSettings(update.client, "c-1"), { requesterHidden: true } as never)).toMatchObject({ method: "PUT", body: { requesterHidden: true } });
@@ -87,19 +88,7 @@ describe("gift hooks", () => {
     renderHook(() => hooks.useHostReservations(h.client, undefined), { wrapper: h.wrapper });
     renderHook(() => hooks.useGiftSettings(h.client, undefined), { wrapper: h.wrapper });
     expect(h.calls).toHaveLength(0);
-    const items = [{ source: "EXTERNAL", n: 1 }, { source: "CATALOGED", n: 2 }, { source: "EXTERNAL", n: 3 }];
-    expect(hooks.catalogedFirst(items).map((item) => item.n)).toEqual([2, 1, 3]);
     expect(hooks.guestVisible([{ status: "AVAILABLE" }, { status: "PROPOSED" }, { status: "REJECTED" }, { status: "COMMITTED" }, { status: "PENDING_REVIEW" }, { status: "AVAILABLE", availability: "UNAVAILABLE" }, { status: "COMMITTED", availability: "UNAVAILABLE" }, { status: "AVAILABLE", availability: "AVAILABLE" }]).map((item) => item.status)).toEqual(["AVAILABLE", "COMMITTED", "PENDING_REVIEW", "AVAILABLE"]);
-  });
-
-  it("suggestionsOf reads the three shapes an ApiError can carry and ignores anything else", () => {
-    const suggestion = [{ listingId: "l-1" }];
-    expect(hooks.suggestionsOf({ problem: { suggestions: suggestion } })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ details: { suggestions: suggestion } })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ suggestions: suggestion })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ suggestions: "x" })).toEqual([]);
-    expect(hooks.suggestionsOf(null)).toEqual([]);
-    expect(hooks.partnerSuggestionsOf(undefined)).toEqual([]);
   });
 
   it("the generic gift hooks hit the contract routes (list, add, reserve, approve)", async () => {
@@ -457,8 +446,9 @@ describe("guest and notification hooks", () => {
     expect(register.calls[0]).toMatchObject({ method: "POST", path: "/guests/celebrations/c-1/guests" });
 
     const failingSync = harness((call) => (call.path.includes("/recipients") ? { status: 500, body: { title: "x", status: 500 } } : { body: {} }));
-    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), "name\nAna");
+    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), { csv: "name\nAna", idempotencyKey: "import-1" });
     expect(failingSync.calls[0]).toMatchObject({ path: "/guests/celebrations/c-1/guests/import", body: { csv: "name\nAna" } });
+    expect(failingSync.calls[0]?.headers.get("idempotency-key")).toBe("import-1");
   });
 
   it("group, token and companion decisions", async () => {

@@ -4,7 +4,7 @@ import { createContractMock } from "@rsvp/testing/contract-mock";
 import { createTranslator } from "@rsvp/i18n";
 import { GuestListScreen } from "../src/host/guests/guest-list-screen";
 import { ReportScreen } from "../src/host/guests/report-screen";
-import { contractClient, renderApp } from "./support";
+import { contractClient, renderApp, pickInvite } from "./support";
 
 // W6-10 · A guest row of the host's list is one press target. Its accessible name used to be «Abrir a {nombre}», which does not
 // contain the visible text of the row (name, contact, answer): WCAG 2.5.3 «Label in Name» (axe `label-content-name-mismatch`), and
@@ -83,7 +83,7 @@ describe("W6-10 · guest row: the accessible name contains the visible text (WCA
       const { client, id } = world();
       renderApp(<GuestListScreen celebrationId={id} onNavigate={() => undefined} />, client, undefined, locale);
       await screen.findByText("Ana Pérez");
-      fireEvent.click(screen.getByTestId("send-email"));
+      await pickInvite("send-email");
       fireEvent.click(screen.getByTestId("audience-one"));
       await screen.findByTestId("selection-bar");
       const ana = pressTarget("Ana Pérez");

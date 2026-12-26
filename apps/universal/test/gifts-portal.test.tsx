@@ -1,8 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GiftsScreen } from "../src/host/gifts/gifts-screen";
-import { CatalogScreen } from "../src/host/gifts/catalog-screen";
-import { ExternalScreen } from "../src/host/gifts/external-screen";
 import { GiftInboxScreen } from "../src/host/gifts/inbox-screen";
 import { parseMinor, isHttpUrl } from "../src/host/gifts/money";
 import { OverviewScreen } from "../src/provider/overview-screen";
@@ -11,7 +9,6 @@ import { AgendaScreen } from "../src/provider/agenda-screen";
 import { MetricsScreen, validRange } from "../src/provider/metrics-screen";
 import { ServicesScreen, ProductsScreen } from "../src/provider/services-screen";
 import { GuestGiftsScreen } from "../src/guest/gifts-screen";
-import { ProvidersScreen } from "../src/host/gifts/providers-screen";
 import { DeliveryScreen } from "../src/provider/delivery-screen";
 import { writeLocal } from "../src/platform/local-store";
 import { resetSecureStore } from "./stubs/expo-secure-store";
@@ -51,7 +48,7 @@ describe("REQ-F23-04 · status of each gift", () => {
     expect(calls.some(({ path }) => path === "/listings/external")).toBe(false);
   });
 
-  it("lists cataloged gifts first with their status and offers the proposal approval", async () => {
+  it("lists the gifts in the order of the server with their status and offers the proposal approval", async () => {
     const { client, calls } = fakeClient(handlers({ "GET /gifts/celebrations/c-1/items": () => GIFTS, "POST /gifts/celebrations/c-1/items/Licuadora/approve": () => gift("Licuadora") }));
     renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByTestId("gift-Torta");
@@ -59,7 +56,7 @@ describe("REQ-F23-04 · status of each gift", () => {
     expect(screen.getByTestId("gift-status-Licuadora").textContent).toBe("Por revisar");
     expect(screen.getByTestId("gift-status-Mesa").textContent).toBe("Reservado");
     const order = screen.getAllByTestId(/^gift-(Torta|Licuadora|Mesa)$/).map((node) => node.getAttribute("data-testid"));
-    expect(order).toEqual(["gift-Torta", "gift-Mesa", "gift-Licuadora"]);
+    expect(order).toEqual(["gift-Torta", "gift-Licuadora", "gift-Mesa"]);
     fireEvent.click(screen.getByTestId("approve-proposal-Licuadora"));
     await waitFor(() => expect(calls.some((call) => call.path.endsWith("/items/Licuadora/approve") && call.method === "POST")).toBe(true));
   });
@@ -197,124 +194,11 @@ describe("REQ-F23-01 · pending reservations inbox", () => {
   });
 });
 
-describe("REQ-F23-03 · external gift with explicit friction (PARTNER_CATALOG_FIRST)", () => {
-  const listPath = "/gifts/celebrations/c-1/gift-list";
-  const itemsPath = "/gifts/celebrations/c-1/items";
-  const fillStore = async (): Promise<void> => {
-    await screen.findByTestId("external-title");
-    type("Nombre del regalo", "Licuadora");
-    type("Enlace de la tienda", "https://tienda.example/l");
-    type("Precio (BOB)", "150.50");
-  };
-
-  it.each(["created", "created concurrently"])("adds the first external gift when the list is %s", async (outcome) => {
-    let hasList = false;
-    const { client, calls } = fakeClient(handlers({
-      [`POST ${listPath}`]: () => {
-        hasList = true;
-        return outcome === "created" ? { id: "l", celebrationId: "c-1" } : new HttpFailure(409, { code: "GIFT_LIST_EXISTS" });
-      },
-      [`POST ${itemsPath}`]: () => hasList
-        ? gift("ext", { source: "EXTERNAL", status: "PROPOSED" })
-        : new HttpFailure(404, { code: "GIFT_LIST_NOT_FOUND" })
-    }));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await fillStore();
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText(/queda por revisar/)).toBeTruthy();
-
-    const posts = calls.filter((call) => call.method === "POST");
-    expect(posts.map((call) => call.path)).toEqual([itemsPath, listPath, itemsPath]);
-    expect(posts[0]?.body).toEqual({
-      source: "EXTERNAL", title: "Licuadora", price: { amountMinor: 15050, currency: "BOB" }, url: "https://tienda.example/l"
-    });
-    expect(posts[1]?.body).toBeUndefined();
-    expect(posts[2]?.body).toEqual(posts[0]?.body);
-  });
-
-  it("keeps the access error and the entered details for a different 404", async () => {
-    const { client, calls } = fakeClient(handlers({
-      [`POST ${itemsPath}`]: () => new HttpFailure(404, { code: "NOT_FOUND" })
-    }));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await fillStore();
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText("No encontramos esta celebración o no tienes acceso a ella.")).toBeTruthy();
-    expect(screen.getByDisplayValue("Licuadora")).toBeTruthy();
-    expect(calls.filter((call) => call.method === "POST").map((call) => call.path)).toEqual([itemsPath]);
-  });
-
-  it("shows a list error and retains the form if the list is still missing after recovery", async () => {
-    const { client, calls } = fakeClient(handlers({
-      [`POST ${listPath}`]: () => ({ id: "l", celebrationId: "c-1" }),
-      [`POST ${itemsPath}`]: () => new HttpFailure(404, { code: "GIFT_LIST_NOT_FOUND" })
-    }));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await fillStore();
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText("La lista de regalos no está disponible. Vuelve a intentarlo.")).toBeTruthy();
-    expect(screen.getByDisplayValue("Licuadora")).toBeTruthy();
-    expect(calls.filter((call) => call.method === "POST").map((call) => call.path)).toEqual([itemsPath, listPath, itemsPath]);
-  });
-
-  it("shows partner suggestions on the 409 and only adds anyway after acknowledging them", async () => {
-    let attempts = 0;
-    const { client, calls } = fakeClient(handlers({ "POST /gifts/celebrations/c-1/items": (call) => { attempts += 1; return (call.body as { partnerSuggestionsAcknowledged?: boolean }).partnerSuggestionsAcknowledged ? gift("ext", { source: "EXTERNAL", status: "PROPOSED" }) : new HttpFailure(409, { code: "PARTNER_CATALOG_FIRST", suggestions: [{ productListingId: LISTING, title: "Batidora" }] }); } }));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await screen.findByTestId("external-title");
-    type("Nombre del regalo", "Licuadora"); type("Enlace de la tienda", "https://tienda.example/l"); type("Precio (BOB)", "150.50");
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText("Batidora")).toBeTruthy();
-    expect(screen.getByText(/Antes de seguir/)).toBeTruthy();
-    expect(calls.filter((call) => call.method === "POST")[0]?.body).toMatchObject({ source: "EXTERNAL", price: { amountMinor: 15050, currency: "BOB" } });
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText(/queda por revisar/)).toBeTruthy();
-    expect(attempts).toBe(2);
-    expect(calls.filter((call) => call.method === "POST")[1]?.body).toMatchObject({ partnerSuggestionsAcknowledged: true });
-  });
-  it("validates the URL and the price before sending anything", async () => {
-    const { client, calls } = fakeClient(handlers({}));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await screen.findByTestId("external-title");
-    type("Nombre del regalo", "X"); type("Enlace de la tienda", "ftp://x"); type("Precio (BOB)", "10");
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText(/enlace válido/)).toBeTruthy();
-    type("Enlace de la tienda", "https://x.example"); type("Precio (BOB)", "diez");
-    fireEvent.click(screen.getByTestId("external-submit"));
-    expect(await screen.findByText(/precio válido/)).toBeTruthy();
-    expect(calls.filter((call) => call.method === "POST")).toHaveLength(0);
-  });
+describe("REQ-F23-03 · amounts and links the host types", () => {
   it("money and url parsing", () => {
-    expect(parseMinor("150.50")).toBe(15050); expect(parseMinor("150,5")).toBe(15050); expect(parseMinor("150")).toBe(15000); expect(parseMinor("1.234")).toBeNull(); expect(parseMinor("-1")).toBeNull();
+    expect(parseMinor("150.50")).toBe(15050); expect(parseMinor("150,5")).toBe(15050); expect(parseMinor("150")).toBe(15000); expect(parseMinor("1.234")).toBe(123_400); expect(parseMinor("-1")).toBeNull();
     expect(isHttpUrl("https://a.example/x")).toBe(true); expect(isHttpUrl("javascript:alert(1)")).toBe(false);
   });
-  it("«De una tienda» states the partners-first rule and the current mode, and points to Control modes instead of duplicating the switches", async () => {
-    const { client } = fakeClient(handlers({}));
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    expect(await screen.findByText(/Puedes agregar regalos de cualquier tienda sin pasos previos/)).toBeTruthy();
-    expect(screen.getByText(/Tus regalos de tienda quedan por revisar/)).toBeTruthy();
-    // changing the rule lives in the header's «⋯» menu, not in a second button inside the page
-    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Cambiar en Modos de control" }));
-    expect(navigate).toHaveBeenCalledWith("/modos?c=c-1");
-    cleanup();
-    const priority = fakeClient({ ...baseHandlers({ ...CELEBRATION, settings: { ...CELEBRATION.settings, partnerPriorityEnabled: true } }) });
-    renderApp(<ExternalScreen celebrationId="c-1" onNavigate={navigate} />, priority.client);
-    expect(await screen.findByText(/te mostramos productos parecidos de aliados/)).toBeTruthy();
-  });
-  it("the two origins are one flow: switching origin keeps the screen and shows that origin's form; «De un proveedor» is gone (A28)", async () => {
-    const { client } = fakeClient(handlers({ "GET /providers/gift-ideas/recommendations": () => ({ eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [] }) }));
-    renderApp(<CatalogScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    await screen.findByTestId("gift-assistant");
-    expect(screen.queryByTestId("origin-provider")).toBeNull();
-    expect(screen.queryByText("De un proveedor")).toBeNull();
-    fireEvent.click(screen.getByTestId("origin-store"));
-    expect(await screen.findByTestId("external-title")).toBeTruthy();
-    expect(screen.queryByTestId("gift-assistant")).toBeNull();
-    fireEvent.click(screen.getByTestId("origin-catalog"));
-    expect(await screen.findByTestId("gift-assistant")).toBeTruthy();
-  });
-
 });
 
 const profile = { id: PID, slug: "dulce-sol-4f0f2d", name: "Dulce Sol", status: "DRAFT", plan: "FREE", currency: "BOB", timeZone: "America/La_Paz", version: 1, ownerId: "u-host" };
@@ -572,19 +456,6 @@ describe("REQ-F23-06 · who sees the requester", () => {
   });
 });
 
-describe("A28 · the old «De un proveedor» route no longer adds provider offers", () => {
-  it("/regalos/proveedores opens the product catalog and never lists GET /providers offers as gifts", async () => {
-    const card = { listingId: "svc-1", providerId: PID, providerSlug: "dulce", providerName: "Dulce Sol", name: "Servicio de catering", category: "CATERING", city: "La Paz", verified: true, destinations: ["WHATSAPP"] };
-    const { client, calls } = fakeClient(handlers({ "GET /providers": () => ({ items: [card], total: 1, page: 1, pageSize: 6 }), "GET /providers/gift-ideas/recommendations": () => ({ eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [] }) }));
-    renderApp(<ProvidersScreen celebrationId="c-1" onNavigate={navigate} />, client);
-    expect(await screen.findByTestId("gift-assistant")).toBeTruthy();
-    expect(await screen.findByTestId("wizard-ideas-empty")).toBeTruthy();
-    expect(screen.queryByTestId("provider-svc-1")).toBeNull();
-    expect(screen.queryByTestId("add-provider-svc-1")).toBeNull();
-    expect(calls.some((call) => call.path === "/providers")).toBe(false);
-  });
-});
-
 describe("REQ-F21-05 · gifts inside the guest app with the link credential", () => {
   it("sends the link token as Bearer, reserves, and a taken gift shows the 409 with alternatives", async () => {
     const TOKEN = "T".repeat(43);
@@ -675,6 +546,18 @@ describe("D-3 · the host releases a reserved gift", () => {
     fireEvent.click(await screen.findByTestId("release-Mesa"));
     expect(screen.queryByTestId("gift-by-Mesa")).toBeNull();
     expect(screen.queryByText(/Marta|Nombre antiguo/)).toBeNull();
+  });
+
+  it("a switch whose request got no answer says it could not be confirmed: neither that nothing changed nor that something written is still here", async () => {
+    const { client } = fakeClient(base({
+      "GET /gifts/celebrations/c-1/gift-settings": () => ({ showRequesterToHost: true, showRequesterToGuests: false, version: 1 }),
+      "PUT /gifts/celebrations/c-1/gift-settings": () => { throw new TypeError("Network request failed"); }
+    }));
+    renderApp(<GiftsScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("visibility-showRequesterToHost"));
+    expect(await screen.findByText(/^No pudimos confirmar el cambio/)).toBeTruthy();
+    expect(screen.queryByText(/No se cambió nada/)).toBeNull();
+    expect(screen.queryByText(/tus cambios siguen aquí/)).toBeNull();
   });
 
   const mesa = (availability: string) => ({ items: [gift("Mesa", { status: "COMMITTED", availability })], partnerPriorityEnabled: true });

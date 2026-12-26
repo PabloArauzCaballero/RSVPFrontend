@@ -1,3 +1,4 @@
+import { useBackOnline } from "../../offline/offline-context";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { ApiError } from "@rsvp/api-client";
@@ -8,6 +9,7 @@ import type { ProjectionFreshness, RsvpStatus } from "@rsvp/query-hooks";
 import { useAccessibilityHint } from "../../platform/a11y-hint";
 import { useLocale, useT } from "../../platform/providers";
 import { HOST_ROUTES, withCelebration } from "../routes";
+import { CreationInDoubt, creationInDoubt, type CreatedIn } from "../creation-notice";
 import { ActionButton, ErrorNotice, Notice, useStyles, type ScreenBack } from "../ui";
 import { classifyFailure } from "./failure";
 
@@ -65,10 +67,15 @@ const VALIDATION_FIELDS: readonly string[] = ["name", "email", "phone", "contact
  * Error with the way out: 429 says how long to wait, a down service or no network says so and offers the retry,
  * and the other statuses (401/403/404/409/422) keep the system notice. The state is never lost: the retry re-asks.
  */
-export function FailureNotice({ error, onRetry, onReload, texts }: { readonly error: unknown; readonly onRetry?: () => void; readonly onReload?: () => void; /** Replaces the wording of the two network failures where «lo que escribiste» does not fit (a send has nothing typed). */ readonly texts?: { readonly offline?: string; readonly unavailable?: string } }): ReactNode {
+export function FailureNotice({ error, onRetry, onReload, texts, createdIn }: { /** The form creates something: after a lost answer it may exist already, so there is no «Reintentar» either, unless the screen looks first (`pasted`). */ readonly createdIn?: CreatedIn; readonly error: unknown; readonly onRetry?: () => void; readonly onReload?: () => void; /** Replaces the wording of the two network failures where «lo que escribiste» does not fit (a send has nothing typed). */ readonly texts?: { readonly offline?: string; readonly unavailable?: string } }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const back = useBackOnline(error);
   if (!error) return null;
+  const doubt = createdIn ? creationInDoubt(error) : null;
+  if (createdIn && doubt) return <CreationInDoubt error={error} state={doubt} createdIn={createdIn} {...(createdIn === "pasted" && onRetry ? { onRetry } : {})} />;
+  // Not where the caller words the failure itself: a read, or a send with nothing typed.
+  if (back && !texts) return <Notice><Text style={styles.body}>{t("host.errors.backTyped")}</Text></Notice>;
   const failure = classifyFailure(error);
   if (failure.kind === "api" && error instanceof ApiError && (error.status === 400 || error.status === 422)) return <Notice kind="error"><Text style={styles.body}>{validationMessage(error, t)}</Text></Notice>;
   if (failure.kind === "api") return <ErrorNotice error={error} onReload={onReload ?? onRetry} />;
@@ -80,7 +87,9 @@ export function FailureNotice({ error, onRetry, onReload, texts }: { readonly er
 export function RetryNotice({ error, onRetry, onReload }: { readonly error: unknown; readonly onRetry: () => void; readonly onReload?: () => void }): ReactNode {
   const t = useT();
   const own = classifyFailure(error).kind !== "api";
-  return <View style={{ gap: spacing[2] }}><FailureNotice error={error} onRetry={onRetry} {...(onReload ? { onReload } : {})} />{own ? null : <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} onPress={onRetry} />}</View>;
+  // It is a read: nothing was typed, so it does not promise to keep it.
+  const texts = { offline: t("host.errors.networkLoad"), unavailable: t("host.errors.serverLoad") };
+  return <View style={{ gap: spacing[2] }}><FailureNotice error={error} texts={texts} onRetry={onRetry} {...(onReload ? { onReload } : {})} />{own ? null : <ActionButton icon="refresh" variant="secondary" label={t("guests.list.retry")} onPress={onRetry} />}</View>;
 }
 
 /**
@@ -161,7 +170,7 @@ export const GUEST_ROW_HEIGHT = 84;
 const NARROW = 480;
 
 /**
- * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer drops under the name so long names keep their width.
+ * One guest of a list: avatar, name, a line of detail and the answer. The whole row is one 68 px target with press feedback. On a phone the answer goes under the name, before the contact, so long names keep their width.
  * `select` (a checkbox) and `footer` (the e-mail line with its own buttons) sit OUTSIDE the press target: a button inside a button is invalid on web and unreliable for screen readers.
  * The row has NO `accessibilityLabel`: its name is its own visible text (name, detail, answer), so it always contains what is on screen
  * (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`; W6-10) and voice control reaches it by the words shown. What a press
@@ -177,13 +186,14 @@ export function GuestRow({ name, detail, status, hint, onPress, extra, select, f
   const gap = narrow ? spacing[3] : spacing[4];
   const main = (
     <PressFeedback {...described.props} onPress={onPress} hoverTint>
-      <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: spacing[4], paddingBottom: footer ? spacing[1] : spacing[4], paddingHorizontal: inset }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap, minHeight: footer ? undefined : GUEST_ROW_HEIGHT, paddingTop: narrow && footer ? spacing[3] : spacing[4], paddingBottom: footer ? (narrow ? 0 : spacing[1]) : spacing[4], paddingHorizontal: inset }}>
         <Avatar name={name} size={avatar} />
         <View style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
           <Text style={styles.itemTitle} numberOfLines={2}>{name}</Text>
-          {detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
+          {/* AN-1 · on a phone the answer shares the line of the contact, so three people fit under the search instead of two. */}
+          {narrow ? <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}><StatusBadge status={status} />{detail ? <Text style={[styles.muted, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>{detail}</Text> : null}</View>
+            : detail ? <Text style={styles.muted} numberOfLines={1}>{detail}</Text> : null}
           {extra}
-          {narrow ? <View style={{ alignSelf: "flex-start", paddingTop: spacing[1] }}><StatusBadge status={status} /></View> : null}
         </View>
         {narrow ? null : <StatusBadge status={status} />}
       </View>

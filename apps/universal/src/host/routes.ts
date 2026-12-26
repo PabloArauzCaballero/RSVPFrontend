@@ -80,6 +80,9 @@ export function hostProvidersListPath(celebrationId: string | undefined, filters
   return query ? `${HOST_ROUTES.providers}?${query}` : HOST_ROUTES.providers;
 }
 
+/** D-11 · one gift of the host's list: edit, remove and order it. */
+export const giftDetailPath = (giftId: string): string => `${HOST_ROUTES.gifts}/${encodeURIComponent(giftId)}`;
+
 export const guestDetailPath = (guestId: string): string => `${HOST_ROUTES.guests}/${encodeURIComponent(guestId)}`;
 
 /**
@@ -97,10 +100,10 @@ const DESTINATIONS: readonly { readonly key: HostDestination; readonly tabs: rea
   { key: "home", tabs: ["summary", "providers", "providerQuotes"] },
   { key: "guests", tabs: ["guests", "report", "requests"] },
   { key: "gifts", tabs: ["gifts", "giftInbox"] },
-  { key: "invitation", tabs: ["editor", "gallery", "translations", "templates", "design", "preview"] },
+  { key: "invitation", tabs: ["editor", "publish", "gallery", "translations", "templates", "design", "preview"] },
   { key: "alerts", tabs: ["notifications", "preferences"], viaAccount: true },
-  // "Ajustes" opens on Configuración (the first tab is the destination's landing); publishing keeps its own tab and header action.
-  { key: "settings", tabs: ["settings", "publish", "modes", "celebrations", "organizations"], viaAccount: true },
+  // "Ajustes" opens on Configuración (the first tab is the destination's landing).
+  { key: "settings", tabs: ["settings", "modes", "celebrations", "organizations"], viaAccount: true },
   // M3: the account and the app's own settings (appearance, language, password, devices, sign-out). Its sub-screens report "profile".
   { key: "profile", tabs: ["profile"], account: true }
 ];

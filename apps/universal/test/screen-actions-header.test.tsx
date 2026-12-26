@@ -1,3 +1,4 @@
+import type React from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,12 +59,41 @@ describe("Screen + ScreenActions on a native device", () => {
   });
 });
 
+describe("what came of the action stays beside it (carril A, punto 6)", () => {
+  const mount = (body: React.ReactNode, status?: React.ReactNode): void => {
+    const { client } = fakeClient({ ...baseHandlers() });
+    renderApp(<Screen title="Invitado" nav={hostNav(t, "c-1")} current="guests" onNavigate={() => undefined} {...(status ? { status } : {})}>{body}</Screen>, client);
+  };
+  const form = <><span>campos</span><ScreenActions label="Acciones" status={<span data-testid="result">No se guardó</span>}><ActionButton label="Guardar" onPress={() => undefined} /></ScreenActions></>;
+  it("on a phone: in the bar fixed under the scroll area, above the button", () => {
+    setWidth(390);
+    mount(form);
+    expectInBottomBar(screen.getByTestId("result"));
+    expect(screen.getByTestId("result").compareDocumentPosition(screen.getByRole("button", { name: "Guardar" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("from 960 px: in the fixed header, once, and it follows a rotation", () => {
+    setWidth(1024);
+    mount(form);
+    expectInHeader(screen.getByTestId("result"));
+    setWidth(820);
+    expectInBottomBar(screen.getByTestId("result"));
+  });
+  it("a screen of switches has no action: its result still gets the bar on a phone and the header on a wide window", () => {
+    setWidth(390);
+    mount(<span>interruptores</span>, <span data-testid="result">No se cambió nada</span>);
+    expectInBottomBar(screen.getByTestId("result"));
+    setWidth(1024);
+    expectInHeader(screen.getByTestId("result"));
+  });
+});
+
 describe("the forms that own their state state their action with ScreenActions", () => {
   it("import CSV: header from 960 px, bar below, and the header button still submits", async () => {
     const mock = createContractMock({ now: () => new Date("2026-12-04T12:00:00Z") });
     const { client } = contractClient(mock);
     setWidth(1024);
     renderApp(<ImportGuestsScreen celebrationId={mock.celebrationId} onNavigate={vi.fn()} />, client);
+    fireEvent.click(await screen.findByTestId("use-csv"));
     const button = await screen.findByTestId("run-import");
     expectInHeader(button);
     fireEvent.click(button);

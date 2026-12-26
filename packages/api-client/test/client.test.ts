@@ -37,6 +37,14 @@ describe("createApiClient", () => {
     expect(new Headers(fetchFn.mock.calls[1][1].headers).get("authorization")).toBe("Bearer new");
   });
 
+  it("withoutPreflight sends nothing a browser would ask permission for, and an error still has a correlation id", async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(new Response("{}", { status: 200 })).mockResolvedValueOnce(new Response("", { status: 503 }));
+    const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => "secret", getRefreshToken: async () => null, setTokens: vi.fn(), clear: vi.fn() }, refreshSession: { refresh: vi.fn() }, fetchFn, createCorrelationId: () => "cid" });
+    await client.request("/health", { auth: false, withoutPreflight: true });
+    expect([...new Headers(fetchFn.mock.calls[0]?.[1]?.headers).keys()]).toEqual(["accept"]);
+    await expect(client.request("/health", { auth: false, withoutPreflight: true })).rejects.toMatchObject({ status: 503, correlationId: "cid" });
+  });
+
   it("propagates a correlation id", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: async () => {}, clear: async () => {} }, refreshSession: { refresh: vi.fn() }, fetchFn, createCorrelationId: () => "correlation-42" });

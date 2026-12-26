@@ -262,11 +262,11 @@ const isServerError = (status: number): boolean => Math.floor(status / 100) === 
 /** 409 codes that are not "someone saved first": each has its own wording under `host.errors`. */
 const CONFLICT_CODE_KEY: Readonly<Record<string, string>> = { SLUG_TAKEN: "slugTaken", SLUG_IMMUTABLE: "slugImmutable", CELEBRATION_ARCHIVED: "archived", INVALID_TRANSITION: "invalidTransition" };
 
-export function errorMessage(error: unknown, t: ReturnType<typeof useT>): string {
-  if (!(error instanceof ApiError)) return error instanceof TypeError ? t("host.errors.network") : t("host.common.error");
+export function errorMessage(error: unknown, t: ReturnType<typeof useT>, typed = true): string {
+  if (!(error instanceof ApiError)) return error instanceof TypeError ? t(typed ? "host.errors.network" : "host.errors.networkLoad") : t("host.common.error");
   const conflictKey = error.status === STATUS_CONFLICT ? CONFLICT_CODE_KEY[error.problem?.code ?? ""] : undefined;
   if (conflictKey) return t(`host.errors.${conflictKey}`);
-  if (isServerError(error.status)) return t("host.errors.server");
+  if (isServerError(error.status)) return t(typed ? "host.errors.server" : "host.errors.serverLoad");
   const problem = saveProblem(error);
   if (problem && !problem.generic) return t(problem.key);
   const byStatus: Readonly<Record<number, () => string>> = {
@@ -287,21 +287,27 @@ export const isConflict = (error: unknown): boolean => error instanceof ApiError
 
 export const isUnauthorized = (error: unknown): boolean => error instanceof ApiError && error.status === STATUS_UNAUTHORIZED;
 
+/** Its own component, so only a lost session follows the app's path (AN-3: it changes for every mounted screen on every navigation). */
+function SignInAgain(): ReactNode {
+  const t = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  return <ActionButton variant="secondary" label={t("errors.signInAgain")} onPress={() => router.replace(loginHref(pathname) as Href)} />;
+}
+
 /**
  * Failure notice with the next step per status (REQ-F04-06): 409 offers a reload, 401 (the silent
  * refresh already failed) offers signing in again and comes back to this page, 403/422/404 explain.
  */
-export function ErrorNotice({ error, onReload }: { readonly error: unknown; readonly onReload?: () => void }): ReactNode {
+export function ErrorNotice({ error, onReload, typed = true }: { /** `false` for a button or a switch: nothing was written, so «tus cambios siguen aquí» would not be true. */ readonly typed?: boolean; readonly error: unknown; readonly onReload?: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const router = useRouter();
-  const pathname = usePathname();
   if (!error) return null;
   return (
     <Notice kind="error">
-      <Text style={styles.body}>{errorMessage(error, t)}</Text>
+      <Text style={styles.body}>{errorMessage(error, t, typed)}</Text>
       {isConflict(error) && onReload ? <ActionButton icon="refresh" variant="secondary" label={t("host.common.reload")} onPress={onReload} /> : null}
-      {isUnauthorized(error) ? <ActionButton variant="secondary" label={t("errors.signInAgain")} onPress={() => router.replace(loginHref(pathname) as Href)} /> : null}
+      {isUnauthorized(error) ? <SignInAgain /> : null}
     </Notice>
   );
 }

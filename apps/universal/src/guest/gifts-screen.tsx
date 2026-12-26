@@ -4,8 +4,8 @@ import { ApiError } from "@rsvp/api-client";
 import type { PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { formatMinor } from "@rsvp/i18n";
-import { Checkbox, Chip, EmptyState, Illustration, Skeleton, Stagger, SuccessNote, useColors } from "@rsvp/ui";
-import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, guestVisible, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
+import { Checkbox, Chip, EmptyState, Illustration, Skeleton, SuccessNote, useColors } from "@rsvp/ui";
+import { messageLocaleOf, activeReservationsByItem, arrangeGifts, buttonQuantity, clampUnits, effectivePrice, giftContactDestinations, guestGiftState, insufficientUnitsLeft, giftListBlocker, giftsRemovedByHost, guestVisible, publicGiftPhotoUrl, isGiftTaken, isReservationNotActive, isReserveRetryable, maxPriceMinor, MESSAGE_MAX, NAME_MAX, newIdempotencyKey, reserveFailureKind, reserveFailureMessage, reserveFieldErrors, useCancelGiftReservation, useCelebrationBySlug, leadContextOf, useGiftList, useMyGiftReservations, usePublicListing, useReserveGiftItem, type GiftItem, type GiftReservation, type GiftSourceFilter, type ListingSummary } from "@rsvp/query-hooks";
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { LinkState, OfflineState } from "./link-states";
 import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Notice, useStyles } from "../host/ui";
@@ -15,7 +15,8 @@ import { ProviderWhatsappPicker, type ProviderWhatsappTarget } from "../messages
 import { isSafeHttps } from "../platform/safe-https";
 import { PurchasePromptCard, UnitsAndGroup, UnitsStepper } from "./gift-card-parts";
 import { useGuestPurchasePrompt } from "./purchase-prompt";
-import { useApiClient, useT } from "../platform/providers";
+import { publicApiUrl, useApiClient, useT } from "../platform/providers";
+import { WindowedRows } from "../platform/windowed-rows";
 import { useGuestLocale } from "./guest-language";
 
 /**
@@ -36,12 +37,18 @@ function GiftWithListing({ item, render }: {
   return render(item, listing.isError ? undefined : listing.data);
 }
 
-/** Photos are optional public catalog data (a partner product's picture): their failure never prevents viewing or reserving. */
+/** The usual height of a gift, for the stretches of a long list that are not drawn yet. */
+const ROW_HEIGHT = 260;
+
+/** Photos are optional public data (a partner product's picture or the host's own): their failure never prevents viewing or reserving. */
 function GiftPhoto({ item, url }: { readonly item: GiftItem; readonly url: string | undefined }): ReactNode {
   const t = useT();
   const [failed, setFailed] = useState<string | null>(null);
-  if (!url || url === failed || !isSafeHttps(url)) return null;
-  return <Image testID={`gift-photo-${item.id}`} source={{ uri: url }} accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(url)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
+  // A host's own photo is a file of the celebration under this app's API; any other picture has to be a safe https address.
+  const own = item.photoAssetId ? publicGiftPhotoUrl(publicApiUrl(), item.photoAssetId) : null;
+  const shown = own ?? (url && isSafeHttps(url) ? url : null);
+  if (!shown || shown === failed) return null;
+  return <Image testID={`gift-photo-${item.id}`} source={{ uri: shown }} accessibilityRole="image" accessibilityLabel={t("gifts.card.photo", { title: item.title })} onError={() => setFailed(shown)} style={{ width: "100%", aspectRatio: 3 / 2, borderRadius: 12 }} resizeMode="cover" accessibilityIgnoresInvertColors />;
 }
 export interface GuestGiftsScreenProps {
   readonly slug: string;
@@ -98,6 +105,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   // D-3 · the guest's own reservations: after a reload the page still says "your reservation" and lets them cancel it.
   const mineQuery = useMyGiftReservations(client, celebrationId, credential);
   const mine = activeReservationsByItem(mineQuery.data?.items);
+  const removedByHost = giftsRemovedByHost(mineQuery.data?.items);
   const cancel = useCancelGiftReservation(client, celebrationId ?? "", credential);
   const [cancelTarget, setCancelTarget] = useState<{ readonly item: GiftItem; readonly reservation: GiftReservation } | null>(null);
   const [cancelled, setCancelled] = useState<{ readonly title: string; readonly left: boolean } | null>(null);
@@ -123,13 +131,21 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
   const all = useMemo(() => guestVisible(list.data?.items ?? []), [list.data]);
   const scoped = onlyItemId ? all.filter((item) => item.id === onlyItemId) : all;
   const maxMinor = maxPriceMinor(maxPrice);
-  const { partner, other } = arrangeGifts(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
-  const items = [...partner, ...other];
+  const { items, partner, other, grouped } = arrangeGifts(scoped, { ...(maxMinor !== undefined ? { maxMinor } : {}), source, onlyAvailable });
   const unfiltered = arrangeGifts(scoped, { source: "all", onlyAvailable: false });
-  const visibleCount = unfiltered.partner.length + unfiltered.other.length;
-  const { partner: altPartner, other: altOther } = arrangeGifts(all.filter((item) => item.id !== outcome?.item.id), { source: "all", onlyAvailable: true });
-  const alternatives = [...altPartner, ...altOther].slice(0, 3);
+  const visibleCount = unfiltered.items.length;
+  const alternatives = arrangeGifts(all.filter((item) => item.id !== outcome?.item.id), { source: "all", onlyAvailable: true }).items.slice(0, 3);
   const filtered = maxMinor !== undefined || source !== "all" || onlyAvailable;
+  // The refreshed list may no longer have the row of the gift that was just refused (the host removed it, or a filter hides it): then the answer goes on top, and
+  // the guest is brought to it, instead of vanishing with the row.
+  const takenId = !listClosed && outcome?.kind === "taken" ? outcome.item.id : undefined;
+  const takenOnTop = takenId !== undefined && !items.some((item) => item.id === takenId);
+  const takenGone = takenId !== undefined && !all.some((item) => item.id === takenId);
+  useEffect(() => {
+    if (!takenOnTop) return;
+    scroller.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(t(takenGone ? "gifts.guest.taken.goneTitle" : "gifts.guest.taken.title"));
+  }, [takenOnTop, takenGone, t]);
 
   // One Idempotency-Key per (gift, units, name choice): the same body replays, another body is another request (a key reused with other units is a 422).
   const keyFor = (slot: string): string => { let key = keys.current.get(slot); if (!key) { key = newIdempotencyKey(); keys.current.set(slot, key); } return key; };
@@ -189,7 +205,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     return {
       provider: { providerId: listing?.providerId ?? item.providerId ?? "" }, providerName: "", listingId,
       preview: {
-        offer: { title: listing?.title ?? item.title, priceMinor: price.amountMinor, currency: price.currency }, quantity,
+        offer: { title: listing?.title ?? item.title, ...(price ? { priceMinor: price.amountMinor, currency: price.currency } : {}) }, quantity,
         celebration: { title: textOf(page?.content?.["title"]), eventDate: textOf(page?.content?.["eventDate"]), timeZone: page?.timeZone, deliveryNotes: list.data?.deliveryNotes }
       },
       link: (template) => partnerLink(item, listingId, "WHATSAPP", quantity, template),
@@ -281,6 +297,19 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     </View>
   );
 
+  /** The gift went to somebody else, or left the list altogether: say which, and offer others. */
+  const takenNote = (item: GiftItem): ReactNode => (
+    <View testID="gift-taken" style={{ gap: spacing[2] }}>
+      <Notice kind="error"><Text style={styles.subtitle}>{t(takenGone ? "gifts.guest.taken.goneTitle" : "gifts.guest.taken.title")}</Text><Text style={styles.body}>{t(takenGone ? "gifts.guest.taken.goneBody" : "gifts.guest.taken.body", { title: item.title })}</Text></Notice>
+      {alternatives.length === 0 ? <Text style={styles.muted}>{t("gifts.guest.taken.none")}</Text> : (
+        <View style={{ gap: spacing[1] }}>
+          <Text style={styles.label}>{t("gifts.guest.taken.alternatives")}</Text>
+          {alternatives.map((alt) => <Pressable key={alt.id} accessibilityRole="button" accessibilityLabel={t("gifts.guest.reserveFor", { title: alt.title })} onPress={() => (onlyItemId ? go(`${listPath}/${encodeURIComponent(alt.id)}`) : open(alt))} testID={`alt-${alt.id}`} style={{ minHeight: 44, justifyContent: "center" }}><Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{alt.title}</Text></Pressable>)}
+        </View>
+      )}
+    </View>
+  );
+
   const form = (item: GiftItem): ReactNode => {
     const state = guestGiftState(item, mine.get(item.id), { listClosed });
     return (
@@ -330,7 +359,8 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
               <Text accessibilityRole="header" aria-level={3} style={[styles.subtitle, { textDecorationLine: "underline" }]}>{item.title}</Text>
             </Pressable>
           )}
-          <Text testID={`gift-price-${item.id}`} style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>{formatMinor(price.amountMinor, price.currency, locale)}</Text>
+          {/* D-11: a gift without a price shows none; «Bs 0» would say it is free. */}
+          {price ? <Text testID={`gift-price-${item.id}`} style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>{formatMinor(price.amountMinor, price.currency, locale)}</Text> : null}
         </View>
         {item.description ? <Text style={styles.muted}>{item.description}</Text> : null}
         <UnitsAndGroup id={item.id} state={state} />
@@ -351,17 +381,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
           </View>
         ) : null}
         {outcome?.kind === "reserved" && outcome.item.id === item.id ? reservedNote(outcome) : null}
-        {!listClosed && outcome?.kind === "taken" && outcome.item.id === item.id ? (
-          <View testID="gift-taken" style={{ gap: spacing[2] }}>
-            <Notice kind="error"><Text style={styles.subtitle}>{t("gifts.guest.taken.title")}</Text><Text style={styles.body}>{t("gifts.guest.taken.body", { title: item.title })}</Text></Notice>
-            {alternatives.length === 0 ? <Text style={styles.muted}>{t("gifts.guest.taken.none")}</Text> : (
-              <View style={{ gap: spacing[1] }}>
-                <Text style={styles.label}>{t("gifts.guest.taken.alternatives")}</Text>
-                {alternatives.map((alt) => <Pressable key={alt.id} accessibilityRole="button" accessibilityLabel={t("gifts.guest.reserveFor", { title: alt.title })} onPress={() => open(alt)} testID={`alt-${alt.id}`} style={{ minHeight: 44, justifyContent: "center" }}><Text style={[styles.body, { color: palette.primary, fontWeight: "600", textDecorationLine: "underline" }]}>{alt.title}</Text></Pressable>)}
-              </View>
-            )}
-          </View>
-        ) : null}
+        {!listClosed && outcome?.kind === "taken" && outcome.item.id === item.id ? takenNote(item) : null}
         {asked && !opened && !state.productGone ? <PurchasePromptCard id={item.id} title={item.title} units={asked.units} reminder={asked.phase === "reminder"} closed={listClosed && state.role === null} onAnswer={(answer) => answerPrompt(item, answer)} claimAnnouncement={() => prompt.claimAnnouncement(item.id)} /> : null}
         {note ? <Text accessibilityLiveRegion="polite" role="status" style={styles.muted} testID={`gift-prompt-note-${item.id}`}>{t(note)}</Text> : null}
         {opened ? form(item) : (
@@ -386,6 +406,7 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
     );
   };
   const renderGift = (item: GiftItem) => <GiftWithListing key={item.id} item={item} render={row} />;
+  const rowsOf = (gifts: readonly GiftItem[]): ReactNode => <WindowedRows items={gifts} renderRow={renderGift} keyOf={(item) => item.id} rowHeight={ROW_HEIGHT} />;
 
   const link = (label: string, path: string, testID: string): ReactNode => (
     <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => go(path)} testID={testID} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
@@ -413,6 +434,8 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
         {onlyItemId || listClosed ? null : <Text style={styles.body}>{t("gifts.guest.intro")}</Text>}
         {onlyItemId || listClosed ? null : <Text style={styles.muted}>{t("gifts.guest.rule")}</Text>}
       </View>
+      {removedByHost.length > 0 ? <Notice kind="info"><Text style={styles.body} testID="gift-removed-by-host">{t("gifts.guest.mine.removedByHost", { count: removedByHost.length, titles: removedByHost.map((title) => t("gifts.guest.mine.removedTitle", { title })).join(", ") })}{listClosed ? "" : ` ${t("gifts.guest.mine.removedNext")}`}</Text></Notice> : null}
+      {takenOnTop && outcome ? takenNote(outcome.item) : null}
       {outcome?.kind === "reserved" && !reservedInList ? reservedNote(outcome) : null}
       {cancelled ? <View testID="reservation-cancelled"><SuccessNote message={t(cancelled.left ? "gifts.guest.group.leaveDone" : "gifts.guest.mine.done", { title: cancelled.title })} /></View> : null}
       {cancel.isError && isReservationNotActive(cancel.error) ? <Notice kind="info"><Text style={styles.body}>{t("gifts.guest.mine.notActive")}</Text></Notice> : null}
@@ -428,8 +451,10 @@ export function GuestGiftsScreen({ slug, token, onlyItemId, onNavigate: go }: Gu
       {list.data && onlyItemId && scoped.length === 0 ? <EmptyState illustration="noGifts" title={t("gifts.detail.notFound")} body={t(listClosed ? "gifts.detail.notFoundBodyClosed" : "gifts.detail.notFoundBody")} /> : null}
       {list.data && !onlyItemId && !listClosed && visibleCount === 0 ? <EmptyState illustration="noGifts" title={t("gifts.guest.empty.title")} body={t("gifts.guest.empty.body")} /> : null}
       {list.data && visibleCount > 0 && items.length === 0 ? <EmptyState illustration="emptySearch" title={t("gifts.empty.filtered")} body={t("gifts.empty.filteredBody")} /> : null}
-      {partner.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupPartner")}</Text><Stagger>{partner.map(renderGift)}</Stagger></View> : null}
-      {other.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupOther")}</Text><Stagger>{other.map(renderGift)}</Stagger></View> : null}
+      {/* The hosts' own order (D-11). While it keeps the partner gifts first the two headings are true; once they mixed them, it is one list. */}
+      {grouped && partner.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupPartner")}</Text>{rowsOf(partner)}</View> : null}
+      {grouped && other.length ? <View><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.groupOther")}</Text>{rowsOf(other)}</View> : null}
+      {grouped ? null : <View testID="gifts-in-order"><Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("gifts.guest.title")}</Text>{rowsOf(items)}</View>}
       {/* The way back is the control under the logo; the places it does not cover stay as quiet links at the end of the list. */}
       {onlyItemId || credential ? <View style={{ gap: spacing[1] }}>
         {onlyItemId && credential ? link(t("gifts.guest.backToRsvp"), rsvpPath, "gifts-back") : null}

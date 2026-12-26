@@ -69,7 +69,7 @@ export function createApiClient(options: CreateApiClientOptions): ApiClient {
   const send = async <TResponse, TBody>(path: string, request: RequestOptions<TBody>, retried: boolean): Promise<TResponse> => {
     const headers = new Headers(request.headers);
     const correlationId = headers.get("x-correlation-id") ?? options.createCorrelationId?.() ?? DEFAULT_CORRELATION_ID();
-    headers.set("x-correlation-id", correlationId);
+    if (!request.withoutPreflight) headers.set("x-correlation-id", correlationId);
     const asText = request.responseType === "text";
     headers.set("accept", asText ? "text/csv, text/plain;q=0.9" : "application/json");
     const authenticate = request.auth !== false;

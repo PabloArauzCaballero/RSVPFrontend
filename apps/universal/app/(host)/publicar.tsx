@@ -5,4 +5,4 @@ import { useHostRoute } from '../../src/platform/route';
 const PublishScreen = lazyScreen(loadHostScreens, (zone) => zone.PublishScreen);
 
 /** C16 · Publicar. */
-export default function PublishRoute() { const { celebrationId, onNavigate } = useHostRoute(); return <PublishScreen celebrationId={celebrationId} onNavigate={onNavigate} />; }
+export default function PublishRoute() { const { celebrationId, onNavigate, onChooseCelebration } = useHostRoute({ arrival: "choose" }); return <PublishScreen celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />; }
