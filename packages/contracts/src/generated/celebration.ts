@@ -7,9 +7,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * My celebrations (active by default)
+         * @description Celebrations the actor may see, newest first. Archived ones are excluded unless archived=true, which lists only the archived ones (most recently archived first). Each item carries content (title, eventDate), status, version and access, enough for the host's event table; guest and gift counts come from Guest/RSVP and Gift List.
+         */
         get: operations["listCelebrations"];
         put?: never;
-        /** @description The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. */
+        /** @description The date is optional in a draft. When provided, content.eventDate must be a date-time after the server's current instant. A date that has already started returns 422 EVENT_DATE_NOT_IN_FUTURE; a non-string date returns 422 INVALID_EVENT_DATE. Null represents an unset date. Optional content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset. It must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. When an activity in content.schedule specifies startsAt, it must start strictly after the current server time. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
         post: operations["createCelebration"];
         delete?: never;
         options?: never;
@@ -30,7 +34,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. */
+        /** @description When content.eventDate is added or changed, it must be a date-time after the server's current instant (422 EVENT_DATE_NOT_IN_FUTURE, or INVALID_EVENT_DATE for a non-string date). Existing dates may be kept. Null removes the date from content. A new or changed content.eventEndsAt accepts a local date-time in the celebration zone or a date-time with offset, and must be at or after the start. An invalid end returns HTTP 422 INVALID_EVENT_END with field content.eventEndsAt. Null clears the end. When content.schedule is sent, new or changed activity starts must be strictly after the current server time. An activity can retain its saved start even after it has passed, including when other fields change or the activity moves in the list. A rejected activity returns HTTP 422 SCHEDULE_START_NOT_IN_FUTURE with field content.schedule.<index>.startsAt, using the zero-based index in the request. */
         patch: operations["editCelebration"];
         trace?: never;
     };
@@ -43,6 +47,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Archive a celebration (reversible, idempotent)
+         * @description DRAFT or PUBLISHED → ARCHIVED. Nothing is deleted: the celebration stays readable by its managers, keeps its slug and can be restored with POST …/unarchive. archivedFromStatus remembers the state to restore. A published page stops being public (404 on /celebrations/public/{slug}, out of the sitemap, public-page state OFFLINE) because the projection drops it on the archived event. Idempotent: archiving an ARCHIVED celebration answers 200 with it unchanged, whatever If-Match says, and records nothing. An archived celebration is read-only (409 CELEBRATION_ARCHIVED on edits).
+         */
         post: operations["archiveCelebration"];
         delete?: never;
         options?: never;
@@ -58,6 +66,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/auto-translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Machine translations of the celebration (L3) */
+        get: operations["getAutoTranslations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -82,6 +107,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/design-reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reference of the published invitation design */
+        get: operations["getDesignReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a celebration as a new draft
+         * @description Creates a new DRAFT owned by the caller from a celebration the caller manages (404 for a stranger, 403 for a read-only caller). Copied: content (title and eventDate replaced), venues and locations, the programme with every instant moved by whole days so each activity keeps its hour and its distance in days from the event (days and hours are the celebration's, across daylight-saving changes), translations (without the old translated title), event type, locales, time zone, currency and the template when it is still published and compatible. Not copied: guests, RSVPs, gift items and reservations, slug (a new one is generated from the title plus a random suffix), publication, collaborators, settings (every switch RESTRICTED, no RSVP deadline) and the design customized in Template/Media. The copy keeps the organization only when the caller belongs to it. eventDate is a wall clock YYYY-MM-DDTHH:mm in the celebration time zone or an instant with offset and must be in the future; an activity that the move would put in the past is refused with 422 SCHEDULE_START_NOT_IN_FUTURE and nothing is written. An archived source is 409 CELEBRATION_ARCHIVED (restore it first). With an Idempotency-Key (1 to 200 printable ASCII characters, per caller) a repeat answers 200 with the first copy instead of making another, and concurrent repeats make exactly one; the same key for another source is 422 IDEMPOTENCY_KEY_REUSED. No If-Match: it creates. Replays: a repeat with the same Idempotency-Key and the same source answers 200 with the FIRST copy exactly as it is, whatever title or eventDate the repeat carries (the body of a replay is ignored, it is never applied or compared); keys are remembered for 30 days and then forgotten. Not copied either: content.hostContact when the caller is not the owner of the source (its consent to publish is the owner's), and any content key ending in At outside the programme (instants of the old event, such as a reminder date); the programme's own instants do move with the event.
+         */
+        post: operations["duplicateCelebration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/event-type": {
         parameters: {
             query?: never;
@@ -92,6 +154,23 @@ export interface paths {
         get?: never;
         /** @description DRAFT only; content is kept. */
         put: operations["assignEventType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Why and how content was hidden, and the state of the appeal */
+        get: operations["getCelebrationModeration"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -168,6 +247,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/takedowns/{takedownId}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appeal a moderation decision (once per decision) */
+        post: operations["appealTakedown"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/template": {
         parameters: {
             query?: never;
@@ -185,6 +281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived celebration (idempotent)
+         * @description ARCHIVED → the state it was archived from (archivedFromStatus): DRAFT or PUBLISHED. A restored publication is announced with the same celebration.celebration.published.v1 event a publish uses and the public page comes back at the same slug; a restored draft with celebration.celebration.unpublished.v1 (reason UNARCHIVED). The audit log records UNARCHIVED. Idempotent: a celebration that is not archived answers 200 unchanged, whatever If-Match says. Celebrations archived before 1.11.0 come back as they were archived (from the audit log) or as DRAFT when that is unknown.
+         */
+        post: operations["unarchiveCelebration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/unpublish": {
         parameters: {
             query?: never;
@@ -195,6 +311,43 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["unpublishCelebration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller may do with up to 50 celebrations, in one call
+         * @description For each id the caller may see (any status, archived included) returns the access level and the status. Ids the caller may not see, or that do not exist, are absent, exactly as a single read answers 404, so the answer never reveals that someone else's celebration exists. Order follows ids. Guest/RSVP and Gift List forward the host's own bearer token here to authorize their batch summaries.
+         */
+        get: operations["getCelebrationAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/admin/appeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Appeals waiting for a decision (ADMIN) */
+        get: operations["adminListAppeals"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -251,6 +404,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Moderation queue (ADMIN) */
+        get: operations["adminListReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/admin/reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report detail with its audit trail (ADMIN) */
+        get: operations["adminGetReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/admin/reports/{reportId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss, hide an element or hide the page (ADMIN) */
+        post: operations["adminResolveReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/admin/summary": {
         parameters: {
             query?: never;
@@ -262,6 +466,43 @@ export interface paths {
         get: operations["adminCelebrationSummary"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/admin/takedowns/{takedownId}/appeal-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept (restores) or reject (keeps hidden) an appeal (ADMIN) */
+        post: operations["adminDecideAppeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/admin/takedowns/{takedownId}/restoration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore hidden content directly, without an appeal (ADMIN)
+         * @description Lifts an active hiding. It works whether or not there was an appeal: a pending appeal is resolved as accepted, a rejected one stays in the history. Audited as CONTENT_RESTORED and announced with celebration.moderation.content-restored.v1. A hiding that is already restored is 409 TAKEDOWN_NOT_ACTIVE; two administrators restoring at once get 200 and 409.
+         */
+        post: operations["adminRestoreTakedown"];
         delete?: never;
         options?: never;
         head?: never;
@@ -366,6 +607,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/public/{slug}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a published invitation (anonymous)
+         * @description No authentication. Limited per client address and per celebration (429 with Retry-After). The address is never stored: only a salted HMAC.
+         */
+        post: operations["submitPublicReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/ready": {
         parameters: {
             query?: never;
@@ -410,6 +671,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminReport: {
+            /** Format: uuid */
+            celebrationId: string;
+            comment: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            element: components["schemas"]["ElementRef"] | null;
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["ReportReason"];
+            /** @description First 12 hex characters of the salted HMAC of the reporter address: lets a moderator see repeat reporters without storing or showing the address. */
+            reporterRef: string;
+            resolutionNote: string | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: uuid */
+            resolvedBy: string | null;
+            slug: string;
+            status: components["schemas"]["ReportStatus"];
+        };
+        AppealDecisionInput: {
+            /** @enum {string} */
+            decision: "ACCEPT" | "REJECT";
+            note?: string | null;
+        };
+        AppealInput: {
+            message: string;
+        };
         AuditEntry: {
             action?: string;
             actorId?: string | null;
@@ -423,12 +712,36 @@ export interface components {
             /** Format: uuid */
             id?: string;
         };
+        AutoTranslatedLocale: {
+            /** @description Machine translation of the published design's blocks; empty without a published design. */
+            blocks: components["schemas"]["DesignBlockTranslations"];
+            /** @description Top-level keys of content whose texts the machine translated, each with its whole translated value (the shape translations[locale] takes). Keys without translatable prose are absent. */
+            content: {
+                [key: string]: unknown;
+            };
+            locale: string;
+            /** @description Keys of translations[locale] the host wrote by hand; they win over the machine and are never overwritten. */
+            manualKeys: string[];
+            status: components["schemas"]["TranslationStatus"];
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
         Celebration: {
             /**
              * @description What the asking actor may do
              * @enum {string}
              */
             access?: "READ" | "MANAGE";
+            /**
+             * Format: date-time
+             * @description Since 1.11.0. When it was archived; null unless status is ARCHIVED.
+             */
+            archivedAt?: string | null;
+            /**
+             * @description Since 1.11.0. The state unarchive restores; null unless status is ARCHIVED.
+             * @enum {string|null}
+             */
+            archivedFromStatus?: "DRAFT" | "PUBLISHED" | null;
             collaborators?: components["schemas"]["Collaborator"][];
             /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). */
             content: {
@@ -438,6 +751,8 @@ export interface components {
             createdAt?: string;
             currency: string;
             defaultLocale: string;
+            /** @description Returned by the list and detail reads. */
+            eventTiming?: components["schemas"]["EventTiming"];
             eventTypeCode: string;
             /** Format: uuid */
             id: string;
@@ -462,11 +777,28 @@ export interface components {
             templateId?: string | null;
             timeZone: string;
             translations: {
-                [key: string]: Record<string, never>;
+                [key: string]: components["schemas"]["CelebrationTranslation"];
             };
             /** Format: date-time */
             updatedAt?: string;
             version: number;
+        };
+        CelebrationAccess: {
+            /** @enum {string} */
+            access: "READ" | "MANAGE";
+            /** Format: uuid */
+            celebrationId: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+        };
+        CelebrationAutoTranslations: {
+            /** Format: uuid */
+            celebrationId: string;
+            defaultLocale: string;
+            /** @description False when the server has no translation engine: nothing is translated automatically. */
+            enabled: boolean;
+            /** @description One entry per chosen language other than the default one that the engine writes. */
+            locales: components["schemas"]["AutoTranslatedLocale"][];
         };
         CelebrationSettings: {
             /** Format: date-time */
@@ -484,6 +816,12 @@ export interface components {
             /** @enum {string} */
             unregisteredRsvpMode: "AUTO_ACCEPT" | "RESTRICTED";
         };
+        /** @description Overrides of the content in one language other than the default one (same keys as content; dates, times, hostContact and locations are not translated). 1.13.0: `blocks` translates the design. */
+        CelebrationTranslation: {
+            blocks?: components["schemas"]["DesignBlockTranslations"];
+        } & {
+            [key: string]: unknown;
+        };
         Collaborator: {
             /** @enum {string} */
             role: "CO_HOST" | "VIEWER";
@@ -491,41 +829,100 @@ export interface components {
             userId: string;
         };
         CreateCelebration: {
-            /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). */
+            /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0). */
             content?: {
                 [key: string]: unknown;
             };
             /** @default BOB */
             currency: string;
-            /** @default es-BO */
+            /**
+             * @description One of es-BO, en-US, pt-BR when it adds a language (1.15.0).
+             * @default es-BO
+             */
             defaultLocale: string;
             eventTypeCode: string;
             /** Format: uuid */
             organizationId?: string | null;
             slug: string;
+            /** @description 1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid. */
             supportedLocales?: string[];
             /** @default America/La_Paz */
             timeZone: string;
             translations?: {
-                [key: string]: Record<string, never>;
+                [key: string]: components["schemas"]["CelebrationTranslation"];
             };
         };
+        /** @description The text of one block of the design in this language. A block without an entry shows the design's own text. */
+        DesignBlockTranslation: {
+            /** @description Replaces config.label of a button, rsvpCta or giftsCta block. Not blank. 60 is the largest label of any block; the client applies the block type's own limit (button 60, rsvpCta and giftsCta 40). */
+            label?: string;
+            /** @description Replaces config.text of a heading, text or quote block. Not blank. 5000 is the largest text of any block; the client applies the block type's own limit (heading 200, quote 1000, text 5000). */
+            text?: string;
+        };
+        /** @description 1.13.0 (M7): the texts of the design blocks in this language, keyed by block id (DesignId of Template/Media). Ids the design no longer has are kept and ignored. 422 INVALID_BLOCK_TRANSLATION when malformed, also for null (omit the key to remove every design text of the locale). 1.14.0: moderation addresses an entry only as path:blocks.<blockId>[.text|.label]; the public view never serves an entry without text and label. */
+        DesignBlockTranslations: {
+            [key: string]: components["schemas"]["DesignBlockTranslation"];
+        };
+        DesignReference: {
+            /** Format: uuid */
+            celebrationId: string;
+            /**
+             * Format: uuid
+             * @description Design in Template/Media
+             */
+            designId: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @description Latest published version of that design */
+            version: number;
+        };
+        DuplicateCelebration: {
+            /** @description Wall clock YYYY-MM-DDTHH:mm in the celebration time zone, or an instant with offset; must be in the future */
+            eventDate: string;
+            /** @description Name of the new celebration; trimmed, 1 to 200 characters after trimming (422 INVALID_TITLE otherwise) */
+            title: string;
+        };
         EditCelebration: {
-            /** @description Merged by key; null removes a key Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). */
+            /** @description Merged by key; null removes a key Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0). */
             content?: {
                 [key: string]: unknown;
             };
             currency?: string;
+            /** @description One of es-BO, en-US, pt-BR when it adds a language (1.15.0). */
             defaultLocale?: string;
             /** @description D-1: let search engines index the public page (true) or keep it noindex and out of the sitemap (false). */
             searchIndexing?: boolean;
             /** @description Immutable once published (409 SLUG_IMMUTABLE) */
             slug?: string;
+            /** @description 1.15.0 (L3): a language added here must be one of es-BO, en-US, pt-BR (422 UNSUPPORTED_LOCALE); languages the celebration already had stay valid. */
             supportedLocales?: string[];
             timeZone?: string;
             translations?: {
-                [key: string]: Record<string, never> | null;
+                [key: string]: components["schemas"]["CelebrationTranslation"] | null;
             };
+        };
+        ElementRef: {
+            /** @description SECTION: the section code, one of enabledSections. BLOCK or IMAGE: either the `id` or `key` of an item inside a list of `content` (for example a schedule item `s1` or the venue `ceremony`), or a content path with the prefix `path:` and dot-separated segments, where a list index counts from 0: `path:title`, `path:venueName`, `path:hosts.BRIDE`, `path:venues.0`, `path:faq.2`. A path refers to the published document at the moment of hiding. Files served by Template/Media (photos, backgrounds, logos, own music) are not part of the content, so a file id is not an element: it is answered 422 ELEMENT_NOT_FOUND. To hide gallery photos report the `gallery` SECTION; Template/Media consumes the moderation events (content-hidden, content-restored, appeal-decided) and stops serving them by every route, and hiding the whole page (scope PAGE) stops serving every file of the celebration. The element must exist on the published page or the request is 422 ELEMENT_NOT_FOUND. PL-142-R15: a list position is never what is stored. When an administrator hides a list item addressed by a path ending in an index (`path:venues.0`), the stored Takedown.element.id is the item's own `id` or `key`, or, if it has neither, `hash:<64 hex>` = SHA-256 of the item's canonical JSON (keys sorted); both follow the item wherever the host moves it, so inserting an item at the front neither brings the offending one back nor hides an innocent one. `hash:<64 hex>` is also accepted as input for BLOCK and IMAGE. 1.8.0: the SECTION `music` is reserved for the own music (MP3) and is never one of enabledSections: anyone can report it on an online page; an administrator can hide it only if the celebration has a published design, otherwise 422 ELEMENT_NOT_FOUND. Hiding it affects no content of the page: Template/Media consumes the same event and stops serving only the files with purpose music, so the invitation and its photos stay visible. A BLOCK or IMAGE named `music` is content, not the own music. */
+            id: string;
+            /** @enum {string} */
+            kind: "SECTION" | "BLOCK" | "IMAGE";
+        };
+        EventTiming: {
+            /**
+             * Format: date-time
+             * @description Cutoff as an ISO 8601 UTC instant. Defaults to startsAt without a valid explicit end. Null when unscheduled.
+             */
+            endsAt: string | null;
+            /**
+             * @description Computed at response time. UPCOMING before the start, IN_PROGRESS from the start until the cutoff, FINISHED at or after the cutoff. Clients can use the UTC instants to update cached views.
+             * @enum {string}
+             */
+            phase: "UNSCHEDULED" | "UPCOMING" | "IN_PROGRESS" | "FINISHED";
+            /**
+             * Format: date-time
+             * @description Start as an ISO 8601 UTC instant, or null when unscheduled.
+             */
+            startsAt: string | null;
         };
         EventTypeDefinition: components["schemas"]["EventTypeDefinitionInput"] & {
             code: string;
@@ -548,11 +945,56 @@ export interface components {
             locale: string;
             name: string;
         };
+        HostTakedown: {
+            active: boolean;
+            appeal: {
+                /** Format: date-time */
+                decidedAt: string | null;
+                decisionNote: string | null;
+                message: string | null;
+                /** @enum {string} */
+                status: "NONE" | "PENDING" | "ACCEPTED" | "REJECTED";
+            };
+            canAppeal: boolean;
+            element: components["schemas"]["ElementRef"] | null;
+            guidance: string | null;
+            /** Format: date-time */
+            hiddenAt: string;
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["ReportReason"];
+            /** Format: date-time */
+            restoredAt: string | null;
+            /** @enum {string} */
+            scope: "PAGE" | "ELEMENT";
+        };
         LocalDateTime: {
             date: string;
             time: string;
             timeZone: string;
             utcOffset: string;
+        };
+        ModerationAuditEntry: {
+            /** @enum {string} */
+            action: "REPORT_RECEIVED" | "REPORT_DISMISSED" | "ELEMENT_HIDDEN" | "PAGE_HIDDEN" | "APPEAL_FILED" | "APPEAL_ACCEPTED" | "APPEAL_REJECTED";
+            /** Format: uuid */
+            actorId: string | null;
+            /** @enum {string} */
+            actorKind: "ANONYMOUS" | "ADMIN" | "HOST";
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            celebrationId: string;
+            details: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            id: string;
+            reason: string | null;
+            /** Format: uuid */
+            reportId: string | null;
+            /** Format: uuid */
+            takedownId: string | null;
         };
         Problem: {
             code?: string;
@@ -574,12 +1016,16 @@ export interface components {
             availableLocales?: string[];
             /** Format: uuid */
             celebrationId?: string;
-            /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). */
+            /** @description Free content keyed by field. `eventDate` and keys ending in `At` are instants: send an offset (stored as is) or a wall clock YYYY-MM-DDTHH:mm (read in the celebration timeZone). Optional `hostContact` {email?, phone? (E.164), consentPublic: true} is validated; see info.description (1.1.0). Optional `locations` (points of the venues) is validated; see info.description (1.9.0). */
             content?: {
+                /** @description 1.13.0 (M7): present only when the language served has a translation of the design; the client prefers it over the design's text, block by block. */
+                blocks?: components["schemas"]["DesignBlockTranslations"];
+            } & {
                 [key: string]: unknown;
             };
             currency?: string;
             enabledSections?: string[];
+            eventTiming?: components["schemas"]["EventTiming"];
             eventType?: {
                 code?: string;
                 hostRoles?: {
@@ -588,8 +1034,11 @@ export interface components {
                 }[];
                 name?: string;
             };
+            /** @description F7: elements moderation hid. They are already removed from content and enabledSections; empty almost always. */
+            hiddenElements?: components["schemas"]["ElementRef"][];
             /** @description D-1: true only when the host allowed indexing; otherwise clients must send noindex. */
             indexable?: boolean;
+            /** @description Language served: `lang`, else the best Accept-Language match among availableLocales, else the default language. */
             locale?: string;
             localTimes?: {
                 [key: string]: components["schemas"]["LocalDateTime"];
@@ -599,18 +1048,30 @@ export interface components {
             slug?: string;
             templateId?: string | null;
             timeZone?: string;
+            /** @description 1.15.0 (L3): state of the machine translation of `locale`. */
+            translationStatus?: components["schemas"]["TranslationStatus"];
             version?: number;
         };
         PublicPageStatus: {
             /** Format: uuid */
             celebrationId: string;
+            /** @description The active decision that hides the whole page, or null. It stays reported while the page is unpublished, because republishing does not lift it. The host appeals it with POST /celebrations/{celebrationId}/takedowns/{takedownId}/appeal. */
+            moderation?: null | {
+                /** @description How to fix it, written by the moderator. */
+                guidance: string | null;
+                /** Format: date-time */
+                hiddenAt: string;
+                reason: components["schemas"]["ReportReason"];
+                /** Format: uuid */
+                takedownId: string;
+            };
             /** @description Celebration version the public page was built from; null without page */
             publicVersion: number | null;
             /**
-             * @description LIVE: published and the page exists. PUBLISHING: published, page not built yet. UNPUBLISHING: withdrawn, page still served. OFFLINE: not published and no page.
+             * @description LIVE: published and the page exists. PUBLISHING: published, page not built yet. UNPUBLISHING: withdrawn, page still served. OFFLINE: not published and no page. HIDDEN (F7): published, but moderation hides the whole page (guests get 404); see `moderation`.
              * @enum {string}
              */
-            state: "LIVE" | "PUBLISHING" | "UNPUBLISHING" | "OFFLINE";
+            state: "LIVE" | "PUBLISHING" | "UNPUBLISHING" | "OFFLINE" | "HIDDEN";
             /**
              * @description Publication decision (write model)
              * @enum {string}
@@ -636,6 +1097,58 @@ export interface components {
             status: string;
             version: number;
         };
+        ReceivedReport: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            status: "RECEIVED";
+        };
+        ReportDetail: {
+            audit: components["schemas"]["ModerationAuditEntry"][];
+            celebration: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                ownerId: string;
+                slug: string;
+                status: string;
+            };
+            distinctReportersForCelebration: number;
+            openReportsForCelebration: number;
+            report: components["schemas"]["AdminReport"];
+            takedowns: components["schemas"]["Takedown"][];
+        };
+        ReportInput: {
+            /** @description Plain text, stored exactly as sent (nothing is stripped): it is never HTML and every client that shows it, the admin queue first, must escape it. Control and direction characters are refused (422 INVALID_TEXT_CHARACTER); whitespace only counts as no comment. */
+            comment?: string | null;
+            element?: components["schemas"]["ElementRef"] | null;
+            reason: components["schemas"]["ReportReason"];
+        };
+        /**
+         * @description Closed list. SEXUAL_CONTENT, VIOLENCE_OR_HATE, SCAM_OR_IMPERSONATION, COPYRIGHT, PERSONAL_DATA, SPAM; OTHER requires a comment.
+         * @enum {string}
+         */
+        ReportReason: "SEXUAL_CONTENT" | "VIOLENCE_OR_HATE" | "SCAM_OR_IMPERSONATION" | "COPYRIGHT" | "PERSONAL_DATA" | "SPAM" | "OTHER";
+        /** @enum {string} */
+        ReportStatus: "OPEN" | "DISMISSED" | "ACTIONED";
+        Resolution: {
+            report: components["schemas"]["AdminReport"];
+            takedown: components["schemas"]["Takedown"] | null;
+        };
+        ResolveReport: {
+            /** @enum {string} */
+            action: "DISMISS" | "HIDE_ELEMENT" | "HIDE_PAGE";
+            /** @description HIDE_ELEMENT only; defaults to the element the report points at (422 ELEMENT_REQUIRED when neither exists). It must exist on the published page (422 ELEMENT_NOT_FOUND): nothing is hidden, audited or notified otherwise. */
+            element?: components["schemas"]["ElementRef"] | null;
+            /** @description How the host can fix it; sent to the host in celebration.moderation.content-hidden.v1. */
+            guidance?: string | null;
+            /** @description Internal note; kept in the audit log. */
+            note?: string | null;
+        };
+        RestorationInput: {
+            /** @description Shown to the host in the notice; stays in the audit. */
+            note?: string | null;
+        };
         SettingsPatch: {
             /** @enum {string} */
             externalGiftMode?: "AUTO_ACCEPT" | "RESTRICTED";
@@ -648,6 +1161,38 @@ export interface components {
             rsvpDeadline?: string | null;
             /** @enum {string} */
             unregisteredRsvpMode?: "AUTO_ACCEPT" | "RESTRICTED";
+        };
+        Takedown: {
+            /** Format: date-time */
+            appealDecidedAt?: string | null;
+            /** Format: uuid */
+            appealDecidedBy?: string | null;
+            appealDecisionNote?: string | null;
+            /** Format: date-time */
+            appealedAt?: string | null;
+            /** Format: uuid */
+            appealedBy?: string | null;
+            appealMessage?: string | null;
+            /** @enum {string} */
+            appealStatus: "NONE" | "PENDING" | "ACCEPTED" | "REJECTED";
+            /** Format: uuid */
+            celebrationId: string;
+            element: components["schemas"]["ElementRef"] | null;
+            guidance: string | null;
+            /** Format: date-time */
+            hiddenAt: string;
+            /** Format: uuid */
+            hiddenBy: string;
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["ReportReason"];
+            /** Format: uuid */
+            reportId: string;
+            /** Format: date-time */
+            restoredAt: string | null;
+            /** @enum {string} */
+            scope: "PAGE" | "ELEMENT";
+            slug: string;
         };
         TranslatedEventType: {
             code?: string;
@@ -662,12 +1207,19 @@ export interface components {
             name?: string;
             requiredFieldsForPublish?: string[];
         };
+        /**
+         * @description 1.15.0 (L3): state of the automatic translation of a language. ORIGINAL: the language the host wrote in. TRANSLATING: queued or running; texts not translated yet are in the original language. READY: every text `content` has now has its machine or hand-written translation (1.15.1: a text saved a moment ago, whose job is not queued yet, is TRANSLATING). UNAVAILABLE: no engine on the server, the job kept failing, or a language the engine does not write; texts without a hand-written translation are in the original language.
+         * @enum {string}
+         */
+        TranslationStatus: "ORIGINAL" | "TRANSLATING" | "READY" | "UNAVAILABLE";
     };
     responses: never;
     parameters: {
         CelebrationId: string;
         Limit: number;
         Offset: number;
+        ReportId: string;
+        TakedownId: string;
     };
     requestBodies: never;
     headers: never;
@@ -678,6 +1230,8 @@ export interface operations {
     listCelebrations: {
         parameters: {
             query?: {
+                /** @description false (default): active celebrations. true: only archived ones. Any other value is 400. */
+                archived?: "true" | "false";
                 limit?: components["parameters"]["Limit"];
                 offset?: components["parameters"]["Offset"];
             };
@@ -696,6 +1250,15 @@ export interface operations {
                     "application/json": {
                         items?: components["schemas"]["Celebration"][];
                     };
+                };
+            };
+            /** @description archived is not true or false */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Missing or invalid RS256 bearer token */
@@ -939,7 +1502,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Version being edited, e.g. "3". Missing → 428; stale → 409 VERSION_CONFLICT. */
+                /** @description Version being edited, e.g. "3". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged). */
                 "If-Match": string;
             };
             path: {
@@ -949,7 +1512,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ARCHIVED (terminal) */
+            /** @description ARCHIVED, with archivedAt and archivedFromStatus (also when it already was) */
             200: {
                 headers: {
                     /** @description Aggregate version, to send back in If-Match */
@@ -996,7 +1559,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Version conflict, invalid transition, slug taken or immutable */
+            /** @description Stale If-Match on a real change (VERSION_CONFLICT) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1066,6 +1629,48 @@ export interface operations {
                 };
             };
             /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAutoTranslations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the engine wrote, per language */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CelebrationAutoTranslations"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The celebration is not yours (never 403) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1265,6 +1870,152 @@ export interface operations {
             };
         };
     };
+    getDesignReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The published design version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignReference"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The celebration is not yours, it has no published design yet, or its published design was unpublished and the invitation uses the base template (never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    duplicateCelebration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Makes the request safe to retry. Scoped to the caller. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateCelebration"];
+            };
+        };
+        responses: {
+            /** @description Replay of an Idempotency-Key: the copy the first request made */
+            200: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description The new DRAFT (version 1) */
+            201: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description Body shape invalid (missing field, unknown field such as slug, wrong type) or Idempotency-Key malformed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Visible but read-only for this actor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Source is ARCHIVED (CELEBRATION_ARCHIVED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Body is not application/json */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description INVALID_TITLE (empty after trimming, or over 200 characters), INVALID_LOCAL_DATE_TIME / INVALID_INSTANT (not a date), EVENT_DATE_NOT_IN_FUTURE, SCHEDULE_START_NOT_IN_FUTURE, EVENT_TYPE_RETIRED, IDEMPOTENCY_KEY_REUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     assignEventType: {
         parameters: {
             query?: never;
@@ -1361,6 +2112,48 @@ export interface operations {
             };
         };
     };
+    getCelebrationModeration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Decisions for this celebration; never the reporter comment or origin */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["HostTakedown"][];
+                    };
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getPublicPageStatus: {
         parameters: {
             query?: never;
@@ -1372,7 +2165,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Publication decision and public page state */
+            /** @description Publication decision and public page state; HIDDEN with `moderation` while an administrator hides the page */
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";
@@ -1671,6 +2464,87 @@ export interface operations {
             };
         };
     };
+    appealTakedown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                takedownId: components["parameters"]["TakedownId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealInput"];
+            };
+        };
+        responses: {
+            /** @description Appeal filed; an administrator decides */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostTakedown"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Visible but read-only for this actor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours (cross-tenant is 404) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already appealed (APPEAL_ALREADY_USED) or no longer hidden (TAKEDOWN_NOT_ACTIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Empty or too long message */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     selectTemplate: {
         parameters: {
             query?: never;
@@ -1740,6 +2614,96 @@ export interface operations {
                 };
             };
             /** @description Version conflict, invalid transition, slug taken or immutable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Domain rule violated */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unarchiveCelebration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version being edited, e.g. "3". Missing → 428. Stale → 409 VERSION_CONFLICT, except when the celebration is already in the state this operation leads to (then 200, unchanged). */
+                "If-Match": string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back to its previous state, archivedAt and archivedFromStatus null (also when it was not archived) */
+            200: {
+                headers: {
+                    /** @description Aggregate version, to send back in If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celebration"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Visible but read-only for this actor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found or not yours (cross-tenant access is always 404, never 403) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale If-Match on a real change (VERSION_CONFLICT) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1855,6 +2819,101 @@ export interface operations {
             };
             /** @description If-Match required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCelebrationAccess: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 distinct UUIDs separated by commas */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible celebrations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CelebrationAccess"][];
+                    };
+                };
+            };
+            /** @description ids missing, empty, not UUIDs, repeated or more than 50 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminListAppeals: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Takedowns with a PENDING appeal, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Takedown"][];
+                    };
+                };
+            };
+            /** @description Limit outside 1-100 or a negative or non-numeric offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2042,6 +3101,188 @@ export interface operations {
             };
         };
     };
+    adminListReports: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                offset?: components["parameters"]["Offset"];
+                status?: components["schemas"]["ReportStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminReport"][];
+                    };
+                };
+            };
+            /** @description Unknown status, or a limit outside 1-100 or a negative or non-numeric offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminGetReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminResolveReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReport"];
+            };
+        };
+        responses: {
+            /** @description Resolved; hiding takes effect on the public page at once and the host is notified by event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resolution"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already resolved, also when two administrators resolve it at once (REPORT_ALREADY_RESOLVED), or that content is already hidden (TAKEDOWN_ALREADY_ACTIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Text too long (TEXT_TOO_LONG), control characters (INVALID_TEXT_CHARACTER), no element to hide (ELEMENT_REQUIRED), malformed element (INVALID_REPORT_ELEMENT) or an element the published page does not have (ELEMENT_NOT_FOUND) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminCelebrationSummary: {
         parameters: {
             query?: never;
@@ -2078,6 +3319,166 @@ export interface operations {
             };
             /** @description Not an admin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDecideAppeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takedownId: components["parameters"]["TakedownId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Decided */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Takedown"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description There is no pending appeal (NO_PENDING_APPEAL) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Note too long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRestoreTakedown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takedownId: components["parameters"]["TakedownId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestorationInput"];
+            };
+        };
+        responses: {
+            /** @description Restored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Takedown"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or invalid RS256 bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The content is no longer hidden (TAKEDOWN_NOT_ACTIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Note too long or with control characters */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2158,7 +3559,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Published, indexable slugs for the sitemap */
+            /** @description Published, indexable slugs for the sitemap; pages hidden by moderation are excluded before limit and offset, so a page is short only at the end */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2173,7 +3574,10 @@ export interface operations {
     };
     getPublicCelebration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 1.15.0 (L3): language to serve (es-BO, en-US, pt-BR). Wins over Accept-Language; a language the celebration does not have falls back to its default language. Longer than 35 characters is 400. */
+                lang?: string;
+            };
             header?: {
                 /** @description Best supported match wins; unsupported falls back to the default locale. */
                 "Accept-Language"?: string;
@@ -2188,8 +3592,10 @@ export interface operations {
             /** @description The whole public page in one read (read model) */
             200: {
                 headers: {
+                    /** @description public, max-age=60, stale-while-revalidate=300; public, max-age=5 while translationStatus is TRANSLATING */
+                    "Cache-Control"?: string;
                     "Content-Language"?: string;
-                    /** @description Aggregate version, to send back in If-Match */
+                    /** @description Weak tag of this representation, W/"<version>-<digest>" (1.15.1): changes with the language, the machine translation and moderation, not only with the projection version. For cache revalidation only; never an If-Match value */
                     ETag?: string;
                     [name: string]: unknown;
                 };
@@ -2197,9 +3603,91 @@ export interface operations {
                     "application/json": components["schemas"]["PublicCelebration"];
                 };
             };
+            /** @description `lang` longer than 35 characters (BAD_REQUEST) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Not published (reveals nothing) */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    submitPublicReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportInput"];
+            };
+        };
+        responses: {
+            /** @description Received; a moderator will review it */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedReport"];
+                };
+            };
+            /** @description Body shape invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not published, hidden or unknown (reveals nothing) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Send application/json */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Reason outside the closed list (INVALID_REPORT_REASON), comment too long (REPORT_COMMENT_TOO_LONG), OTHER without comment (REPORT_COMMENT_REQUIRED), control characters in the comment (INVALID_TEXT_CHARACTER), malformed element (INVALID_REPORT_ELEMENT) or an element the published page does not have (ELEMENT_NOT_FOUND) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many reports: per client (IPv6 counted per /64), per client and celebration, or in total for the celebration in the last hour. Retry-After says when. */
+            429: {
+                headers: {
+                    /** @description Seconds until the next report is accepted */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

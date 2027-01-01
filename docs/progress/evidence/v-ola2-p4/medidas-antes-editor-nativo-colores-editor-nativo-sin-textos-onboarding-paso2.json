@@ -1,0 +1,37 @@
+[
+ {
+  "shot": "onboarding-paso2",
+  "ids": "V59",
+  "variant": "390-claro",
+  "file": "onboarding-paso2--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": [],
+  "previewToggleHeight": 44
+ },
+ {
+  "shot": "editor-nativo-colores",
+  "ids": "V52",
+  "variant": "390-claro",
+  "file": "editor-nativo-colores--390-claro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": [
+   "aria-allowed-attr (10): <button aria-label=\"Marfil y oro, la pal...\" role=\"button\" aria-selected=\"true\" tabindex=\"0\" class=\"css-view-g5y9jx r-cu...\" data-testid=\"palette-marfil-oro\" ty"
+  ]
+ },
+ {
+  "shot": "editor-nativo-sin-textos",
+  "ids": "V54",
+  "variant": "390-oscuro",
+  "file": "editor-nativo-sin-textos--390-oscuro--antes.png",
+  "errors": [],
+  "uuids": [],
+  "rawKeys": [],
+  "axeBlocking": [
+   "color-contrast (1): <div dir=\"auto\" class=\"css-text-146c3p1\">Esta invitación no tiene textos propios que cambiar aquí.</div>"
+  ]
+ }
+]

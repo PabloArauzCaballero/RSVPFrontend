@@ -7,9 +7,9 @@ const MS_PER_SECOND = 1000;
 /** A token that expires within this window is treated as expired, so a request never leaves with a dying token. */
 export const EXPIRY_SKEW_SECONDS = 30;
 
-export interface AccessTokenClaims { readonly sub: string | null; readonly roles: Role[]; readonly organizationIds: string[]; readonly exp: number | null; }
+export interface AccessTokenClaims { readonly sub: string | null; readonly roles: Role[]; readonly organizationIds: string[]; readonly exp: number | null; readonly emailVerified: boolean | null; }
 
-const EMPTY: AccessTokenClaims = { sub: null, roles: [], organizationIds: [], exp: null };
+const EMPTY: AccessTokenClaims = { sub: null, roles: [], organizationIds: [], exp: null, emailVerified: null };
 
 function decodeBase64Url(value: string): string {
   const padded = value.replaceAll("-", "+").replaceAll("_", "/").padEnd(Math.ceil(value.length / BASE64_BLOCK) * BASE64_BLOCK, "=");
@@ -25,12 +25,13 @@ export function parseClaims(accessToken: string | null): AccessTokenClaims {
   const payload = accessToken?.split(".")[PAYLOAD_PART];
   if (!payload) return EMPTY;
   try {
-    const claims = JSON.parse(decodeBase64Url(payload)) as { sub?: unknown; roles?: unknown; organizationIds?: unknown; exp?: unknown };
+    const claims = JSON.parse(decodeBase64Url(payload)) as { sub?: unknown; roles?: unknown; organizationIds?: unknown; exp?: unknown; email_verified?: unknown };
     return {
       sub: typeof claims.sub === "string" ? claims.sub : null,
       roles: strings(claims.roles).filter((role): role is Role => (ROLES as readonly string[]).includes(role)),
       organizationIds: strings(claims.organizationIds),
-      exp: typeof claims.exp === "number" ? claims.exp : null
+      exp: typeof claims.exp === "number" ? claims.exp : null,
+      emailVerified: typeof claims.email_verified === "boolean" ? claims.email_verified : null
     };
   } catch {
     return EMPTY;
@@ -39,7 +40,7 @@ export function parseClaims(accessToken: string | null): AccessTokenClaims {
 
 export function sessionFromTokens(tokens: TokenPair): Session {
   const claims = parseClaims(tokens.accessToken);
-  return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken ?? "", expiresIn: tokens.expiresIn, userId: claims.sub ?? "", roles: claims.roles, organizationIds: claims.organizationIds };
+  return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken ?? "", expiresIn: tokens.expiresIn, userId: claims.sub ?? "", roles: claims.roles, organizationIds: claims.organizationIds, ...(claims.emailVerified === null ? {} : { emailVerified: claims.emailVerified }) };
 }
 
 export function isExpired(accessToken: string | null, nowMs: number = Date.now()): boolean {

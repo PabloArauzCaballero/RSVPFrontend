@@ -1,17 +1,25 @@
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import type { ApiClient } from "@rsvp/api-client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, type ApiClient } from "@rsvp/api-client";
 import { cachePolicy, retryTransient } from "../policy.js";
+import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
 import { invalidation } from "../invalidation.js";
+import { forgetSavedGuests } from "../offline/snapshot.js";
 import { usePublicCelebration } from "../celebration/index.js";
 import { guestAccessApi, hostGuestsApi, hostNotificationsApi } from "./api.js";
+import { GUEST_LIST_PAGE, readWholeGuestList } from "./whole-list.js";
 import { classifyRsvpError, tokenFingerprint } from "./rsvp-flow.js";
 import type { CompanionDecision, PublicCelebrationRef, RegisterGuestInput, RsvpResponse, RsvpState, UnregisteredConfirmation } from "./types.js";
 
+export * from "./import-keys.js";
 export * from "./types.js";
 export * from "./rsvp-flow.js";
 export * from "./api.js";
 export * from "./csv.js";
+export * from "./email-invitations.js";
+export * from "./message-templates.js";
+export * from "./whatsapp-invitations.js";
+export * from "./whole-list.js";
 
 const refetchAll = (queryClient: ReturnType<typeof useQueryClient>, keys: readonly (readonly unknown[])[]) => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
@@ -82,13 +90,37 @@ export interface GuestListFilters { readonly status?: "PENDING" | "CONFIRMED" | 
 
 const PROJECTION_REFRESH_MS = 2_000;
 
+/**
+ * While the next page or filter of the SAME celebration loads, the list keeps showing the previous one (`keepPreviousData`), so it
+ * does not flash empty. Never across celebrations: the previous data of another celebration is not a placeholder, it is another
+ * host's guests under this one's header (rendimiento móvil, M50).
+ */
+export function sameCelebrationQuery(celebrationId: string, previousQuery: { readonly queryKey: readonly unknown[] } | undefined): boolean {
+  return previousQuery?.queryKey[1] === celebrationId;
+}
+
 export function useGuestList(client: ApiClient, celebrationId: string, filters: GuestListFilters = {}) {
-  return useQuery({ queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: keepPreviousData, ...cachePolicy.guest,
+  const active = useScreenActive();
+  return useQuery({ subscribed: active, queryKey: queryKeys.guest.list(celebrationId, filters), queryFn: ({ signal }) => hostGuestsApi(client).list(celebrationId, filters, signal), enabled: Boolean(celebrationId), placeholderData: (previous, previousQuery) => (sameCelebrationQuery(celebrationId, previousQuery) ? previous : undefined), ...cachePolicy.guest,
     refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : false,
     refetchIntervalInBackground: false });
 }
+/**
+ * AN-2 · every guest of the celebration in one answer (`readWholeGuestList`), which the phone also keeps to open and search without internet.
+ * While the projection catches up it is read again every 2 s per page, so a long list does not ask more often than a short one.
+ */
+export function useWholeGuestList(client: ApiClient, celebrationId: string) {
+  const active = useScreenActive();
+  return useQuery({
+    subscribed: active, queryKey: queryKeys.guest.whole(celebrationId), enabled: Boolean(celebrationId), ...cachePolicy.guest,
+    queryFn: ({ signal }) => readWholeGuestList((page) => hostGuestsApi(client).list(celebrationId, page, signal)),
+    refetchInterval: (query) => !query.state.error && (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS * Math.max(1, Math.ceil((query.state.data?.total ?? 0) / GUEST_LIST_PAGE)) : false,
+    refetchIntervalInBackground: false
+  });
+}
 export function useGuestSummary(client: ApiClient, celebrationId: string) {
-  return useQuery({ queryKey: queryKeys.guest.summary(celebrationId), queryFn: () => hostGuestsApi(client).summary(celebrationId), enabled: Boolean(celebrationId), refetchInterval: (query) => (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : 30_000, refetchIntervalInBackground: false, ...cachePolicy.guest });
+  const active = useScreenActive();
+  return useQuery({ subscribed: active, queryKey: queryKeys.guest.summary(celebrationId), queryFn: () => hostGuestsApi(client).summary(celebrationId), enabled: Boolean(celebrationId), refetchInterval: (query) => (query.state.data?.freshness?.pendingEvents ?? 0) > 0 ? PROJECTION_REFRESH_MS : 30_000, refetchIntervalInBackground: false, ...cachePolicy.guest });
 }
 export function useHostRsvps(client: ApiClient, celebrationId: string) {
   return useQuery({ queryKey: queryKeys.guest.rsvps(celebrationId), queryFn: () => hostGuestsApi(client).rsvps(celebrationId, { limit: 1000, offset: 0 }), enabled: Boolean(celebrationId), ...cachePolicy.guest });
@@ -104,9 +136,10 @@ export function useRegisterGuest(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: (input: RegisterGuestInput) => hostGuestsApi(client).register(celebrationId, input), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
 }
+export interface ImportGuestsVariables { readonly csv: string; /** `createImportKeys().keyFor(csv)`: the same one on every retry of the same list. */ readonly idempotencyKey: string }
 export function useImportGuests(client: ApiClient, celebrationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (csv: string) => hostGuestsApi(client).importCsv(celebrationId, csv), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
+  return useMutation({ mutationFn: ({ csv, idempotencyKey }: ImportGuestsVariables) => hostGuestsApi(client).importCsv(celebrationId, csv, idempotencyKey), onSuccess: () => { syncRecipientsOnce(client, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); } });
 }
 
 /** POST /rsvp/resolve: legacy `/rsvp/{token}` links find their celebration (and slug) from the credential alone. */
@@ -126,6 +159,25 @@ export function useChangeGuestGroup(client: ApiClient, celebrationId: string) {
   return useMutation({
     mutationFn: ({ guestId, groupId }: { readonly guestId: string; readonly groupId: string | null }) => hostGuestsApi(client).changeGroup(celebrationId, guestId, groupId),
     onSuccess: (_saved, { guestId }) => refetchAll(queryClient, [...invalidation.guestsChanged(celebrationId), queryKeys.guest.detail(celebrationId, guestId)])
+  });
+}
+/**
+ * W6-8 · Adds or changes an existing guest's phone. The answer is the guest as now stored (the server normalizes the number), so the detail
+ * shows it at once; the list is a projection and is read again (its `whatsappStatus` of the previous number goes away), also after a 404. guest-rsvp itself
+ * refreshes Notification's copy of the contacts, so there is no recipients sync here.
+ */
+export function useChangeGuestPhone(client: ApiClient, celebrationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ guestId, phone }: { readonly guestId: string; readonly phone: string | null }) => hostGuestsApi(client).changePhone(celebrationId, guestId, phone),
+    onSuccess: (saved, { guestId }) => {
+      queryClient.setQueryData(queryKeys.guest.detail(celebrationId, guestId), saved);
+      return refetchAll(queryClient, invalidation.guestsChanged(celebrationId));
+    },
+    // 404: the guest was erased or never belonged here; the list and the detail are read again so neither keeps showing them.
+    onError: (error, { guestId }) => {
+      if (error instanceof ApiError && error.status === 404) void refetchAll(queryClient, [...invalidation.guestsChanged(celebrationId), queryKeys.guest.detail(celebrationId, guestId)]);
+    }
   });
 }
 export function useCreateGuestGroup(client: ApiClient, celebrationId: string) {
@@ -185,6 +237,6 @@ export function useEraseGuest(client: ApiClient, celebrationId: string) {
   return useMutation({
     mutationFn: (guestId: string) => hostGuestsApi(client).erase(celebrationId, guestId),
     // The detail query is left alone on purpose: refetching it would 404 and unmount the screen that is about to navigate away.
-    onSuccess: () => refetchAll(queryClient, invalidation.guestsChanged(celebrationId))
+    onSuccess: () => { forgetSavedGuests(queryClient, celebrationId); return refetchAll(queryClient, invalidation.guestsChanged(celebrationId)); }
   });
 }

@@ -1,0 +1,66 @@
+# Configuración de gitleaks del frontend (catálogo de bugs: L35, rama bugs/catalogo de RSVPBackend).
+#
+# Se usan las reglas por defecto de gitleaks y solo se excluyen 9 valores de prueba concretos que la regla
+# `generic-api-key` marca en la rama oficial (FE a022252e y 812d9c0a). Ninguno es un secreto: son tokens de
+# invitación inventados para el simulador de contratos, claves de almacenamiento local, un UUID hostil de una
+# prueba y una clave falsa en un caso de evaluación de una skill vendorizada.
+#
+# Cada excepción exige a la vez la ruta exacta del archivo Y el valor exacto (condition = "AND"). Un secreto
+# real nuevo en esos mismos archivos, u otro valor cualquiera, sigue saltando. Si un valor cambia, se borra su
+# línea aquí: no se amplía a comodines.
+#
+# `.gitleaksignore` sigue vigente para las huellas de commits viejos que ya no están en el árbol.
+
+[extend]
+useDefault = true
+
+# gitleaks 8.24.3 (la versión que usa la puerta) solo aplica estas excepciones dentro de la regla: las
+# `[[allowlists]]` globales con `targetRules` no tienen efecto en esa versión (comprobado el 2026-12-05).
+# Al extender la configuración por defecto, la regla conserva su patrón y suma estas excepciones.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Tokens de invitación inventados del simulador de contratos (no son credenciales; el simulador los acepta solo en pruebas)"
+condition = "AND"
+paths = ['''^packages/testing/src/contract-mock\.ts$''']
+regexes = [
+  '''^Zk3p9Qw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCcDdEe$''',
+  '''^Cn4o8Rx2Mk6Wy1Qt9Zb3Hd7Jf5Gs0Lp-_VvBbAaTtuU$''',
+]
+
+[[rules.allowlists]]
+description = "Token de invitado inventado que el recorrido e2e de RSVP agrega al simulador (mock.addGuest)"
+condition = "AND"
+paths = ['''^apps/seo-web/scripts/e2e-rsvp\.mjs$''']
+regexes = ['''^Fr3sh9Qw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCcDdE$''']
+
+[[rules.allowlists]]
+description = "Token de invitado inventado que el recorrido e2e de invitados agrega al simulador (mock.addGuest)"
+condition = "AND"
+paths = ['''^apps/universal/scripts/e2e-guests\.mjs$''']
+regexes = ['''^Ap9pT0k3nQw1Lm7Xv2Rt5Yb8Nc4Hd6Jf0Gs-_AaBbCc$''']
+
+[[rules.allowlists]]
+description = "Nombre de la clave de localStorage de los intentos de compra de regalos (no es un secreto)"
+condition = "AND"
+paths = ['''^apps/seo-web/tests/gifts-r5\.test\.tsx$''']
+regexes = ['''^rsvp\.gift\.purchase\.v1$''']
+
+[[rules.allowlists]]
+description = "Credencial de juguete de una prueba unitaria del marco de la invitación"
+condition = "AND"
+paths = ['''^apps/universal/test/invitation-preview\.test\.tsx$''']
+regexes = ['''^tok-1234567890abcdef$''']
+
+[[rules.allowlists]]
+description = "UUID mal formado que la prueba usa como identificador hostil (no es una contraseña)"
+condition = "AND"
+paths = ['''^packages/design-editor/src/test/fidelity\.test\.ts$''']
+regexes = ['''^0b9f6f4e-2d6c-4c0e-9a56-3f4d0f1f7a1$''']
+
+[[rules.allowlists]]
+description = "Clave falsa a propósito en un caso de evaluación de la skill vendorizada «video» (la evaluación comprueba que se rechace)"
+condition = "AND"
+paths = ['''^\.agents/skills/video/evals/evals\.json$''']
+regexes = ['''^sk_live_123abc$''']

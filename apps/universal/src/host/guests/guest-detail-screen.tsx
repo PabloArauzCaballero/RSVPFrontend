@@ -1,20 +1,36 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { Avatar, fonts } from "@rsvp/ui";
-import { formatCelebrationDate } from "@rsvp/i18n";
+import { formatCelebrationDate, type Translate } from "@rsvp/i18n";
 import { personalLinkPath } from "@rsvp/auth";
 import { ApiError } from "@rsvp/api-client";
-import { maskSecret, useCelebration, useChangeGuestGroup, useEraseGuest, useGuestDetail, useGuestGroups, useGuestLinkStatus, useGuestList, useIssueGuestToken, useRevokeGuestToken, type Celebration } from "@rsvp/query-hooks";
+import { isEmailVerificationRequired } from "@rsvp/auth";
+import { useEmailGate } from "../email-verification";
+import { loadFailed, maskSecret, retryTransient, useCelebration, useChangeGuestGroup, useEraseGuest, useGuestDetail, useGuestGroups, useGuestLinkStatus, useGuestList, useIssueGuestToken, useRevokeGuestToken, type Celebration } from "@rsvp/query-hooks";
 import { copyText } from "../../platform/clipboard";
 import { useApiClient, useLocale, useT } from "../../platform/providers";
 import { shareText } from "../../platform/share";
 import { siteOrigin } from "../../platform/site-origin";
+import { useUnreachable } from "../../offline/offline-context";
+import { ConnectionNeeded } from "../connection-needed";
 import { CelebrationScreen, type ScreenProps } from "../gate";
 import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, Celebrate, FilterSelect, ConfirmDialog, Notice, OverflowMenu, useStyles } from "../ui";
-import { FailureNotice, RetryNotice, StatusBadge, TextAction, BlockSkeleton } from "./parts";
+import { FailureNotice, RetryNotice, StatusBadge, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
+import { GuestPhoneEditor } from "./guest-phone-editor";
+import { GuestWhatsappPicker, WhatsappStatusLine, useSendProblemText, type SendProblem } from "./whatsapp-queue";
+import type { GuestListItem, HostMessageCase } from "@rsvp/query-hooks";
+
+/**
+ * V51 · «Español», not «es-BO»: a guest's language is one of the languages of the site (the import and the form only take those), said by
+ * its own name. Anything else stays as it came: Hermes has no Intl.DisplayNames to name it (guard in packages/i18n/test/list.test.ts).
+ */
+const KNOWN_LANGUAGES: readonly string[] = ["es-BO", "en-US", "pt-BR"];
+export function languageName(code: string, t: Translate): string {
+  return KNOWN_LANGUAGES.includes(code) ? t(`celebration.language.${code}`) : code;
+}
 
 /**
  * C23 · Guest detail and personal link. The secret exists only in this component's state, once, and is never
@@ -26,6 +42,8 @@ interface Issued { readonly url: string; readonly masked: string; readonly expir
 /** State and actions of the guest's link, shared by the link block (copy, share) and the "Más opciones" block (reissue, revoke). */
 function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   const t = useT();
+  // Decision 15: handing a guest their link needs a verified e-mail only when the server says so (403); the sheet explains it and the action repeats after the code.
+  const gate = useEmailGate();
   const client = useApiClient();
   const issue = useIssueGuestToken(client, celebration?.id ?? "");
   const revoke = useRevokeGuestToken(client, celebration?.id ?? "");
@@ -44,6 +62,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
     setMessage("");
     issue.mutate({ guestId, rotate }, {
       onSettled: flight.end,
+      onError: (error) => { gate.intercept(error, () => generate(rotate)); },
       // The backend's canonical URL when it sent one; otherwise the same format built here from the configured origin.
       onSuccess: (token) => {
         const slug = celebration?.slug ?? "";
@@ -69,7 +88,7 @@ function useGuestLink(celebration: Celebration | undefined, guestId: string) {
   };
   /** The primary action: a first link is generated at once; replacing a working one always asks first. */
   const start = (): void => { if (hasWorkingLink) setConfirm("reissue"); else generate(false); };
-  return { issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
+  return { gate, issue, revoke, issued, status, hasWorkingLink, confirm, setConfirm, message, generate, start, copy, share, confirmed, timeZone: celebration?.timeZone ?? "UTC" };
 }
 type GuestLink = ReturnType<typeof useGuestLink>;
 
@@ -97,7 +116,8 @@ function LinkSection({ link, name }: { readonly link: GuestLink; readonly name: 
       ) : link.status.isSuccess ? <Text style={styles.muted}>{t("guests.detail.link.none")}</Text>
         : link.status.isError ? <Text style={styles.muted}>{t("guests.detail.link.unknown")}</Text> : null}
       {message ? <Notice kind="success">{message}</Notice> : null}
-      <FailureNotice error={issue.error ?? revoke.error} />
+      <FailureNotice error={isEmailVerificationRequired(issue.error) ? revoke.error : issue.error ?? revoke.error} />
+      {link.gate.dialog}
       <ConfirmDialog visible={confirm !== null} danger title={confirm === "reissue" ? t("guests.detail.link.reissueTitle") : t("guests.detail.link.revokeTitle")} body={confirm === "reissue" ? t("guests.detail.link.reissueBody") : t("guests.detail.link.revokeBody")}
         confirmLabel={confirm === "reissue" ? t("guests.detail.link.reissue") : t("guests.detail.link.revoke")} onConfirm={link.confirmed} onCancel={() => link.setConfirm(null)} />
     </View>
@@ -139,20 +159,91 @@ function useEraseFlow(celebration: Celebration | undefined, guestId: string, onD
 }
 type EraseFlow = ReturnType<typeof useEraseFlow>;
 
-function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow; readonly onNavigate: (href: string) => void }): ReactNode {
+/**
+ * W6-1 and W6-6 · «Invitar por WhatsApp» and «Recordar por WhatsApp» from the host's own WhatsApp, with the guest's personal link, and the
+ * last chat opened («Abierto en WhatsApp el …», never «Enviado»). W6-8 (guest-rsvp 1.17.0): without a number the reason is said and
+ * «Agregar número» opens the phone field; with one, «Cambiar número» does. The result is announced (a success status) and the focus comes
+ * back to the button that opened the field, which is then «Cambiar número». READ collaborators see neither (contacts hidden; the server
+ * answers 403 anyway, PF-3).
+ */
+function WhatsappSection({ celebration, guest, row, onPublish }: { readonly celebration: Celebration; readonly guest: { readonly id: string; readonly name: string; readonly phone: string | null; readonly locale: string | null; readonly contactsHidden?: boolean }; readonly row: GuestListItem | undefined; readonly onPublish: () => void }): ReactNode {
+  const styles = useStyles();
+  const t = useT();
+  const [open, setOpen] = useState<HostMessageCase | null>(null);
+  const [problem, setProblem] = useState<SendProblem | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<"added" | "changed" | null>(null);
+  const [returnFocus, setReturnFocus] = useState<"add" | "change" | null>(null);
+  const phoneButton = useRef<View>(null);
+  const problemText = useSendProblemText();
+  const answered = row && row.status !== "PENDING";
+  // Closing the field puts the focus back on the phone button, once the right one is on screen: after a save the detail with the new number
+  // arrives a tick later (React Query notifies observers asynchronously), so «Agregar número» would get the focus and then disappear.
+  const hasPhone = Boolean(guest.phone);
+  useEffect(() => {
+    if (!returnFocus || editing || (returnFocus === "change") !== hasPhone) return;
+    setReturnFocus(null);
+    phoneButton.current?.focus();
+  }, [returnFocus, editing, hasPhone]);
+  const close = (outcome: "added" | "changed" | null): void => { setEditing(false); setSaved(outcome); setReturnFocus(outcome || hasPhone ? "change" : "add"); };
+  const phoneAction = guest.contactsHidden || editing ? null : (
+    <ActionButton buttonRef={phoneButton} icon={guest.phone ? "text" : "plus"} variant="secondary" label={t(guest.phone ? "hostMessages.phone.change" : "hostMessages.phone.add")}
+      accessibilityLabel={t(guest.phone ? "hostMessages.phone.changeFor" : "hostMessages.phone.addFor", { name: guest.name })}
+      onPress={() => { setSaved(null); setEditing(true); }} testID={guest.phone ? "whatsapp-change-phone" : "whatsapp-add-phone"} />
+  );
+  return (
+    <View style={[styles.card, { maxWidth: 720 }]} testID="guest-whatsapp">
+      <Text accessibilityRole="header" style={styles.subtitle}>{t("hostMessages.detail.title")}</Text>
+      {guest.contactsHidden ? <Text style={styles.body}>{t("hostMessages.detail.hidden")}</Text>
+        : !guest.phone ? (
+          <>
+            <Text style={styles.body} testID="guest-whatsapp-no-phone">{t("hostMessages.detail.noPhone", { name: guest.name })}</Text>
+            {phoneAction ? <View style={styles.row}>{phoneAction}</View> : null}
+          </>
+        )
+        : (
+          <>
+            <Text style={styles.body}>{t("hostMessages.detail.intro", { name: guest.name })}</Text>
+            {answered ? <Text style={styles.muted}>{t("hostMessages.detail.answered", { name: guest.name })}</Text> : null}
+            <View style={styles.row}>
+              <ActionButton icon="share" variant={answered ? "secondary" : "primary"} label={t("hostMessages.detail.invite")} onPress={() => setOpen("HOST_INVITATION")} testID="whatsapp-invite" />
+              {answered ? null : <ActionButton icon="share" variant="secondary" label={t("hostMessages.detail.remind")} onPress={() => setOpen("HOST_REMINDER")} testID="whatsapp-remind" />}
+              {phoneAction}
+            </View>
+          </>
+        )}
+      {editing ? (
+        <GuestPhoneEditor celebrationId={celebration.id} guest={guest} onSaved={(added) => close(added ? "added" : "changed")} onCancel={() => close(null)} />
+      ) : null}
+      {saved ? <Notice kind="success"><Text style={styles.body} testID="guest-phone-saved">{t(saved === "added" ? "hostMessages.phone.added" : "hostMessages.phone.changed", { name: guest.name })}</Text></Notice> : null}
+      <WhatsappStatusLine status={row?.whatsappStatus} timeZone={celebration.timeZone} testID="guest-whatsapp-status" />
+      {problem ? (
+        <Notice kind="error">
+          <Text accessibilityRole="alert" style={styles.body} testID="guest-whatsapp-problem">{problemText(problem)}</Text>
+          {problem === "notPublished" ? <ActionButton icon="arrow" variant="secondary" label={t("hostMessages.errors.goPublish")} onPress={onPublish} testID="guest-whatsapp-publish" /> : null}
+        </Notice>
+      ) : null}
+      {open && guest.phone ? <GuestWhatsappPicker celebrationId={celebration.id} guest={{ guestId: guest.id, name: guest.name, locale: guest.locale }} messageCase={open} visible onClose={() => setOpen(null)} onProblem={setProblem} /> : null}
+    </View>
+  );
+}
+
+function DetailBody({ celebration, guestId, guest, link, eraser, onPublish }: { readonly celebration: Celebration; readonly guestId: string; readonly guest: ReturnType<typeof useGuestDetail>; readonly link: GuestLink; readonly eraser: EraseFlow; readonly onPublish: () => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const locale = useLocale();
   const client = useApiClient();
+  const unreachable = useUnreachable();
   const status = useGuestList(client, celebration.id, { search: guest.data?.name ?? "", limit: 100 });
   if (guest.isPending) return <BlockSkeleton />;
   if (guest.isError && guest.error instanceof ApiError && guest.error.status === 404) {
-    return <View style={{ gap: spacing[2] }}><Notice kind="error">{t("guests.detail.missing")}</Notice><TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebration.id))} /></View>;
+    return <Notice kind="error">{t("guests.detail.missing")}</Notice>;
   }
-  if (guest.isError) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
+  if (loadFailed(guest) && unreachable && retryTransient(0, guest.error)) return <ConnectionNeeded error={guest.error} needs="guest" onRetry={() => { void guest.refetch(); }} />;
+  // With the detail on screen a passing failure is told by the frame: a phone half written in it stays.
+  if (loadFailed(guest) || !guest.data) return <RetryNotice error={guest.error} onRetry={() => { void guest.refetch(); }} />;
   const data = guest.data;
   const row = status.data?.items.find((item) => item.guestId === guestId);
-  const back = () => onNavigate(withCelebration(HOST_ROUTES.guests, celebration.id));
   return (
     <View style={{ gap: spacing[4] }}>
       <View style={[styles.card, { maxWidth: 720, flexDirection: "row", alignItems: "center", gap: spacing[4] }]}>
@@ -162,15 +253,15 @@ function DetailBody({ celebration, guestId, guest, link, eraser, onNavigate }: {
           {row ? <View style={{ alignSelf: "flex-start" }}><StatusBadge status={row.status} /></View> : null}
           {data.email ? <Text style={styles.body}>{t("guests.detail.email")}: {data.email}</Text> : null}
           {data.phone ? <Text style={styles.body}>{t("guests.detail.phone")}: {data.phone}</Text> : null}
-          <Text style={styles.muted}>{t("guests.detail.companions")}: {data.allowedCompanions} · {t("guests.detail.locale")}: {data.locale}</Text>
+          <Text style={styles.muted}>{t("guests.detail.companions")}: {data.allowedCompanions} · {t("guests.detail.locale")}: {languageName(data.locale, t)}</Text>
           <Text style={styles.muted}>{t("guests.detail.consent", { date: formatCelebrationDate(data.consentGivenAt, { locale, timeZone: celebration.timeZone }) })}</Text>
         </View>
       </View>
+      <WhatsappSection celebration={celebration} guest={{ id: data.id, name: data.name, phone: data.phone, locale: data.preferredLocale ?? data.locale, ...(data.contactsHidden ? { contactsHidden: true } : {}) }} row={row} onPublish={onPublish} />
       <LinkSection link={link} name={data.name} />
       <GroupSection celebrationId={celebration.id} guestId={guestId} groupId={data.groupId} />
       <FailureNotice error={eraser.erase.error} onRetry={() => eraser.setConfirm(true)} />
       <ConfirmDialog visible={eraser.confirm} danger title={t("guests.detail.erase.confirmTitle", { name: data.name })} body={t("guests.detail.erase.confirmBody")} confirmLabel={t("guests.detail.erase.confirm")} onConfirm={eraser.run} onCancel={() => eraser.setConfirm(false)} />
-      <TextAction label={t("guests.form.back")} onPress={back} />
     </View>
   );
 }
@@ -185,11 +276,12 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
   const link = useGuestLink(celebration, guestId);
   const eraser = useEraseFlow(celebration, guestId, () => props.onNavigate(withCelebration(HOST_ROUTES.guests, props.celebrationId)));
   const ready = Boolean(guest.data);
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
   const primary = link.issued
     ? <ActionButton icon="copy" label={t("guests.detail.link.copy")} onPress={() => { void link.copy(); }} testID="copy-link" />
     : <ActionButton icon="check" label={t(link.hasWorkingLink ? "guests.detail.link.issueNew" : "guests.detail.link.issue")} busy={link.issue.isPending || link.status.isPending} disabled={link.status.isPending} onPress={link.start} testID="issue-link" />;
   return (
-    <CelebrationScreen {...props} current="guests" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
+    <CelebrationScreen {...props} back={back} needs="guest" current="guests" art="hostGuestCard" title={t("guests.detail.title")} intro={t("guests.detail.intro")}
       actions={ready ? primary : undefined}
       menu={ready ? (
         <OverflowMenu label={t("guests.more")} testID="guest-more" items={[
@@ -198,7 +290,7 @@ export function GuestDetailScreen(props: ScreenProps & { readonly guestId?: stri
           { key: "erase", label: t("guests.detail.erase.action"), testID: "erase-guest", destructive: true, disabled: eraser.erase.isPending, onPress: () => eraser.setConfirm(true) }
         ]} />
       ) : undefined}>
-      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} onNavigate={props.onNavigate} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
+      {({ celebration: loaded }) => (props.guestId ? <DetailBody celebration={loaded} guestId={guestId} guest={guest} link={link} eraser={eraser} onPublish={() => props.onNavigate(withCelebration(HOST_ROUTES.publish, props.celebrationId))} /> : <Notice kind="error">{t("guests.detail.missing")}</Notice>)}
     </CelebrationScreen>
   );
 }

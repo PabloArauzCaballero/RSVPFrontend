@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContentEditorScreen } from "../src/host/content-editor";
 import { canUseHostWorkspace } from "../src/host/gate";
@@ -7,13 +7,14 @@ import { PublishScreen } from "../src/host/publish-checklist";
 import { SettingsScreen } from "../src/host/settings-screen";
 import { TemplatesScreen } from "../src/host/templates-screen";
 import { ANONYMOUS } from "../src/platform/session";
-import { ADMIN, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
+import { ADMIN, choose, chosenValue, baseHandlers, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, renderApp, TEMPLATES, pickTime, timeField } from "./support";
 
 /** Tests for requirements that had no proof: F13-01 save, F11-02 screens, F12-02/05/06, F13-05. */
 const navigate = vi.fn();
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 const type = (label: string, value: string): void => { fireEvent.change(field(label), { target: { value } }); };
 afterEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.useRealTimers());
 
 describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
   it("sends only one PATCH with languages, default language, zone and currency, with the loaded version as If-Match", async () => {
@@ -23,12 +24,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     await screen.findByTestId("save-settings");
     // Zone and currency are under «Más opciones», as selectors that already show the stored values.
     fireEvent.click(screen.getByTestId("more-settings"));
-    expect((screen.getByTestId("settings-time-zone") as HTMLSelectElement).value).toBe("America/La_Paz");
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("BOB");
+    expect(chosenValue("settings-time-zone")).toBe("America/La_Paz");
+    expect(chosenValue("settings-currency")).toBe("BOB");
     // Drop English, change zone and currency.
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
-    fireEvent.change(screen.getByTestId("settings-time-zone"), { target: { value: "America/Lima" } });
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "USD" } });
+    choose("settings-time-zone", "America/Lima");
+    choose("settings-currency", "USD");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     const patch = calls.find((call) => call.method === "PATCH");
@@ -43,12 +44,12 @@ describe("REQ-F13-01 · C17 saves languages, time zone and currency", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "English" }));
     fireEvent.click(screen.getByRole("radio", { name: "English" }));
     fireEvent.click(screen.getByTestId("more-settings"));
-    fireEvent.change(screen.getByTestId("settings-currency"), { target: { value: "EUR" } });
+    choose("settings-currency", "EUR");
     fireEvent.click(screen.getByTestId("save-settings"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ supportedLocales: ["es-BO", "en-US"], defaultLocale: "en-US", currency: "EUR" });
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
-    expect((screen.getByTestId("settings-currency") as HTMLSelectElement).value).toBe("EUR");
+    expect(chosenValue("settings-currency")).toBe("EUR");
   });
 });
 
@@ -70,33 +71,103 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     expect(venues[0]).toMatchObject({ name: "Iglesia San Francisco", address: "Plaza San Francisco", kind: "reception" });
   });
 
-  it("C10 schedule: rows in the celebration's wall clock, reorder, and an activity with a day but no time is refused before any request", async () => {
-    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+  it("C10 schedule: a one-day event asks for no date, reorder, and an activity with no time is refused before any request", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
+    const historical = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:27.145Z" };
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, schedule: [historical] } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => ({ ...stored, version: 4 }) });
     renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
     await screen.findByLabelText("Actividad 1");
     expect(field("Actividad").value).toBe("Ceremonia");
-    expect(screen.getByText(/America\/La_Paz/)).toBeTruthy();
+    // V50 · the zone by its city, never the IANA name.
+    expect(screen.getByText("Escribe las horas en la zona del evento: hora de Bolivia.")).toBeTruthy();
+    expect(screen.queryByText(/America\//)).toBeNull();
     fireEvent.click(screen.getByText("Agregar actividad"));
     const titles = screen.getAllByLabelText("Actividad");
     expect(titles).toHaveLength(2);
     fireEvent.change(titles[1] as HTMLElement, { target: { value: "Fiesta" } });
-    fireEvent.change(screen.getAllByLabelText("Fecha")[1] as HTMLElement, { target: { value: "2026-12-19" } });
-    // the clock control cannot hold "7pm": an activity with a day and no time is what is left to refuse
+    const newActivity = within(screen.getByLabelText("Actividad 2"));
+    expect(newActivity.queryByRole("button", { name: /^(Fecha|Día)/ })).toBeNull();
     expect(timeField("Hora", 1).getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.click(screen.getByTestId("save-content"));
-    expect(screen.getByRole("alert").textContent).toContain("Actividad 2");
+    expect(newActivity.getByRole("alert").textContent).toBe("Elige una fecha y una hora válidas para esta actividad.");
     expect(calls.some((call) => call.method === "PATCH")).toBe(false);
     pickTime("Hora", "23:30", 1);
     fireEvent.click(screen.getAllByRole("button", { name: /^Más opciones: Actividad/ })[1] as HTMLElement);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Subir" }));
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
-    const schedule = (calls.find((call) => call.method === "PATCH")?.body as { content: { schedule: { title: string; startsAt: string }[] } }).content.schedule;
-    expect(schedule.map((item) => [item.title, item.startsAt])).toEqual([["Fiesta", "2026-12-19T23:30"], ["Ceremonia", "2026-12-19T19:00"]]);
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { schedule: [
+      { id: expect.stringMatching(/^s-/), title: "Fiesta", startsAt: "2026-12-19T23:30" },
+      historical
+    ] } });
   });
 
-  it("C11 sections: dress code, FAQ and recommendations (with partner code) are saved together", async () => {
+  it("C10 schedule: «Dura más de un día» opens the last day, then each activity may pick its day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    pickTime("Hora de fin", "");
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T23:59" } }));
+  });
+
+  it("shows a previously saved end in the event zone and keeps the typed end after INVALID_EVENT_END", async () => {
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, eventEndsAt: "2026-12-21T21:40:21.500Z" } };
+    const { client, calls } = fakeClient({
+      ...baseHandlers(stored),
+      "PATCH /celebrations/c-1": () => new HttpFailure(422, {
+        code: "INVALID_EVENT_END", field: "content.eventEndsAt", title: "The event end is invalid"
+      })
+    });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    const end = await screen.findByTestId("field-event-end-time");
+    expect(end.getAttribute("aria-label")).toContain("5:40");
+    pickTime("Hora de fin", "18:25");
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect(await screen.findByText("Revisa la fecha y la hora de fin. El fin debe ser igual o posterior al inicio.")).toBeTruthy();
+    expect(end.getAttribute("aria-invalid")).toBe("true");
+    expect(end.getAttribute("aria-label")).toContain("6:25");
+    expect(screen.queryByText("The event end is invalid")).toBeNull();
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { eventEndsAt: "2026-12-21T18:25" } });
+    pickTime("Hora de fin", "18:30");
+    expect(end.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("C10 schedule: the last day cannot be before the first and the error sits by its field", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:00:00Z"));
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
+    renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("event-multi-day"));
+    fireEvent.click(screen.getByRole("button", { name: /^Último día:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-21"));
+    fireEvent.click(screen.getByRole("button", { name: /^Fecha:/ }));
+    fireEvent.click(screen.getByTestId("calendar-day-2026-12-22"));
+    expect(await screen.findByText("El último día no puede ser antes del primero.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("save-content"));
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    expect(screen.getAllByText("El último día no puede ser antes del primero.")).toHaveLength(1);
+  });
+
+  it("C10 schedule: a multi-day event shows the day of each activity", async () => {
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, eventEndsAt: "2026-12-21T23:59:00.000Z" },
+      localTimes: { ...CELEBRATION.localTimes, eventEndsAt: { date: "2026-12-21", time: "19:59", timeZone: "America/La_Paz", utcOffset: "-04:00" } } };
+    const { client } = fakeClient(baseHandlers(stored));
+    renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client);
+    const first = within(await screen.findByLabelText("Actividad 1"));
+    expect(first.getByRole("button", { name: /^Día \(opcional\):/ })).toBeTruthy();
+  });
+
+  it("C11 sections: dress code, FAQ and recommendations (with a DOne provider chosen from a list) are saved together", async () => {
+    // V49 · the provider is chosen among the city's DOne providers (provider-catalog `view=host`), never typed as a «partner code».
+    const hotel = { listingId: "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11", providerId: "p-1", providerSlug: "hotel-partner", providerName: "Hotel Partner", name: "Habitación doble", category: "LODGING", city: "La Paz", department: "La Paz", verified: true, sponsored: false, summary: null, priceFrom: null, imageUrl: null };
+    const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }), "GET /providers": () => ({ items: [hotel], total: 1, page: 1, pageSize: 12 }) });
     renderApp(<ContentEditorScreen section="secciones" celebrationId="c-1" onNavigate={navigate} />, client);
     type((await screen.findAllByLabelText("Código de vestimenta"))[0] ? "Código de vestimenta" : "", "Formal");
     fireEvent.click(screen.getByText("Agregar pregunta"));
@@ -104,7 +175,10 @@ describe("REQ-F11-02 · C8/C10/C11 screens: venues, schedule, extra sections", (
     type("Respuesta", "Sí.");
     fireEvent.click(screen.getByText("Agregar recomendación"));
     type("Nombre", "Hotel Partner");
-    type("Código de partner (opcional)", "7d1c1a34-5d4c-4a39-9a2e-0f4f2d3d7b11");
+    expect(screen.queryByLabelText("Código de partner (opcional)")).toBeNull();
+    const picker = screen.getByRole("combobox", { name: "Proveedor de DOne (opcional)" }) as HTMLSelectElement;
+    await waitFor(() => expect(Array.from(picker.options).map((option) => option.textContent)).toEqual(["Ninguno", "Hotel Partner · Habitación doble"]));
+    fireEvent.change(picker, { target: { value: hotel.listingId } });
     fireEvent.click(screen.getByRole("radio", { name: "Hospedaje" }));
     fireEvent.click(screen.getByTestId("save-content"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
@@ -207,6 +281,17 @@ describe("A18 · «publicada» only when the public page exists", () => {
     expect(await screen.findByText(/^Retirando tu invitación…/)).toBeTruthy();
   });
 
+  it("F7: a page hidden by moderation says so in both languages; it never says «Publicando…» nor offers the link", async () => {
+    for (const [locale, text] of [["es-BO", /oculta por una decisión de moderación/], ["en-US", /A moderation decision hides your invitation/]] as const) {
+      const { client } = fakeClient({ ...baseHandlers({ ...CELEBRATION, status: "PUBLISHED" }), "GET /celebrations/c-1/publish-check": () => ({ ready: true, missingFields: [], status: "PUBLISHED", version: 4 }), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /celebrations/c-1/public-page": () => page("HIDDEN") });
+      renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client, undefined, locale);
+      expect((await screen.findByTestId("public-page-hidden")).textContent).toMatch(text);
+      expect(screen.queryByTestId("public-page-pending")).toBeNull();
+      expect(screen.queryByTestId("copy-link")).toBeNull();
+      cleanup();
+    }
+  });
+
   it("if the state cannot be read, it never claims the page is visible and offers to retry", async () => {
     const { client } = fakeClient({ ...baseHandlers({ ...CELEBRATION, status: "PUBLISHED" }), "GET /celebrations/c-1/publish-check": () => ({ ready: true, missingFields: [], status: "PUBLISHED", version: 3 }), "GET /media/celebrations/c-1/assets": () => ({ items: [] }) });
     renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client);
@@ -243,7 +328,7 @@ describe("M10 · D-1 · search engines only when the host turns them on", () => 
     renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByTestId("search-indexing-switch"));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
-    await waitFor(() => expect(screen.getByTestId("search-indexing").textContent).toContain("Alguien guardó cambios mientras editabas"));
+    await waitFor(() => expect(screen.getByRole("group", { name: "Acciones" }).textContent).toContain("Alguien guardó cambios mientras editabas"));
     expect(screen.getByTestId("search-indexing-switch").getAttribute("aria-checked")).toBe("false");
   });
 });

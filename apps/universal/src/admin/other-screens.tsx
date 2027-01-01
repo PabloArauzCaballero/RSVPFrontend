@@ -10,7 +10,7 @@ import { ActionButton, ConfirmDialog, Notice, OverflowMenu, PageIntro, Section, 
 import { Figure, FigureGroup } from "../host/figures";
 import { AdminScreen } from "./admin-screen";
 import { observabilityLinks } from "./observability-links";
-import { AdminErrorNotice, Stack } from "./shared";
+import { AdminErrorNotice, Stack, useRoleName } from "./shared";
 import { useSingleMutation } from "../platform/single-flight";
 import { RowsSkeleton } from "../provider/parts";
 
@@ -57,6 +57,7 @@ export function DashboardScreen({ onNavigate }: Nav): ReactNode {
 /** E1 · Platform summary: one read per service (provider-catalog and identity). Each group fails on its own, so a missing service never blanks the page. */
 function PlatformSummary(): ReactNode {
   const t = useT();
+  const roleName = useRoleName();
   const client = useApiClient();
   const palette = useColors();
   const providers = useProviderSummary(client);
@@ -89,7 +90,7 @@ function PlatformSummary(): ReactNode {
         {identity.data ? (
           <>
             <Figure label={t("admin.dashboard.users")} value={identity.data.users.total} />
-            {Object.entries(identity.data.users.byRole).map(([role, count]) => <Figure key={role} label={t("admin.dashboard.usersByRole", { role })} value={count} />)}
+            {Object.entries(identity.data.users.byRole).map(([role, count]) => <Figure key={role} label={t("admin.dashboard.usersByRole", { role: roleName(role) })} value={count} />)}
             <Figure label={t("admin.dashboard.organizations")} value={identity.data.organizations.total} />
           </>
         ) : null}
@@ -98,7 +99,8 @@ function PlatformSummary(): ReactNode {
   );
 }
 
-const SERVICES = [{ name: "celebration-site-service", path: "/celebrations/health" }, { name: "template-media-service", path: "/media/health" }] as const;
+/** V91 · each service is named by what it serves, not by its container name. */
+const SERVICES = [{ key: "celebrations", path: "/celebrations/health" }, { key: "media", path: "/media/health" }] as const;
 
 /** E12 · Live health of lane B's services, the public-projection replay, and links to the observability stack. */
 export function OperationsScreen({ onNavigate }: Nav): ReactNode {
@@ -139,7 +141,7 @@ export function OperationsScreen({ onNavigate }: Nav): ReactNode {
             </View>
           </View>
         ) : null}
-        <Stagger>{(health.data ?? []).map((service) => <StateRow key={service.name} ok={service.up} text={`${service.name}: ${service.up ? t("admin.operations.healthy") : t("admin.operations.down")}`} />)}</Stagger>
+        <Stagger>{(health.data ?? []).map((service) => <StateRow key={service.key} ok={service.up} text={t("admin.operations.service", { name: t(`admin.operations.serviceNames.${service.key}`), state: service.up ? t("admin.operations.healthy") : t("admin.operations.down") })} />)}</Stagger>
       </Section>
       {replay.data ? <Notice kind="success">{t("admin.operations.replayDone", { count: replay.data.applied })}</Notice> : null}
       <AdminErrorNotice error={replay.error} onRetry={() => replayOnce()} />

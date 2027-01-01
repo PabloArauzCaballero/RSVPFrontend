@@ -1,7 +1,7 @@
 import type { Translate } from "@rsvp/i18n/server";
 import { CheckMark } from "./brand/check-mark";
-import { EmptyArt, OfflineArt } from "./brand/illustrations";
-import { Monogram } from "./brand/monogram";
+import { DirectoryArt, EmptyArt, OfflineArt } from "./brand/illustrations";
+import { ProviderImage } from "./brand/provider-image";
 import { ImpressionTracker } from "./impression-tracker";
 import { NearMeButton } from "./near-me";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "../lib/json-ld";
@@ -45,17 +45,20 @@ export function Breadcrumbs({ t, items }: { readonly t: Translate; readonly item
 }
 
 /** Plain heading block that opens every directory page: where you are, the one thing this page is about, and what to do. */
-export function PageTop({ t, items, title, lead }: { readonly t: Translate; readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string }) {
+export function PageTop({ t, items, title, lead, art = false }: { readonly t: Translate; readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string; /** C2 · the page's one drawing beside the title (inline SVG, decorative). Off when the page shows an empty or error state with its own drawing. */ readonly art?: boolean }) {
   return (
     <header className="top">
       <div className="top__inner">
         <Breadcrumbs t={t} items={items} />
-        <h1>{title}</h1>
+        {art ? <div className="top__head"><h1>{title}</h1><DirectoryArt className="top__art" /></div> : <h1>{title}</h1>}
         {lead ? <p className="top__lead">{lead}</p> : null}
       </div>
     </header>
   );
 }
+
+/** True when the results show providers, not the empty or unavailable state (which brings its own drawing). */
+export const resultsHaveProviders = (page: ProviderPage): boolean => page.available && page.items.length > 0;
 
 export function ProviderResults({ page, t, locale, path, query = "", summary, categoryNames = {} }: { readonly page: ProviderPage; readonly t: Translate; readonly locale: string; readonly path: string; readonly query?: string; readonly summary?: string; /** Published names for codes the translation does not know yet (`loadCategoryNames`). */ readonly categoryNames?: Readonly<Record<string, string>> }) {
   if (!page.available) {
@@ -93,7 +96,7 @@ export function ProviderResults({ page, t, locale, path, query = "", summary, ca
       <ul className="directory-results">
         {page.items.map((card) => (
           <li key={card.listingId} data-listing-id={card.listingId}>
-            <div className="result__thumb">{card.imageUrl ? <img src={card.imageUrl} alt="" width={320} height={240} loading="lazy" decoding="async" /> : <Monogram name={card.name} />}</div>
+            <div className="result__thumb"><ProviderImage src={card.imageUrl} alt="" name={card.name} width={320} height={240} loading="lazy" /></div>
             <div className="result__body">
               <h2><a href={providerHref(card)}>{card.name}</a></h2>
               <p className="result__meta">{categoryLabel(card.category, t, categoryNames)} · {card.city}</p>
@@ -158,6 +161,8 @@ function clearLocationHref(values: Readonly<Record<string, string>>): string {
 }
 
 export function SearchForm({ t, values }: { readonly t: Translate; readonly values: Readonly<Record<string, string>> }) {
+  /** Secondary filters stay folded until one is in use, so the main action is not pushed off a phone screen. */
+  const moreOpen = ["precioMax", "fecha", "verificado", "lat", "lng"].some((key) => Boolean(values[key]));
   return (
     <form action={`${DIRECTORY}/buscar`} method="get" className="directory-search">
       <fieldset>
@@ -174,6 +179,9 @@ export function SearchForm({ t, values }: { readonly t: Translate; readonly valu
             {PROVIDER_CITIES.map((city) => <option key={city.slug} value={city.slug}>{city.name}</option>)}
           </select>
         </label>
+        <details className="directory-more" open={moreOpen}>
+          <summary>{t("directory.filters.more")}</summary>
+          <div className="directory-more__body">
         <label>{t("directory.filters.maxPrice")}<input type="number" name="precioMax" min={0} step={1} inputMode="numeric" defaultValue={values["precioMax"] ?? ""} /></label>
         <label>{t("directory.filters.date")}<input type="date" name="fecha" defaultValue={values["fecha"] ?? ""} /></label>
         <label className="directory-check"><input type="checkbox" name="verificado" value="1" defaultChecked={values["verificado"] === "1"} />{t("directory.filters.verifiedOnly")}</label>
@@ -186,6 +194,8 @@ export function SearchForm({ t, values }: { readonly t: Translate; readonly valu
         <input type="hidden" name="lng" defaultValue={values["lng"] ?? ""} />
         <NearMeButton labels={{ use: t("search.nearMe.use"), locating: t("search.nearMe.locating"), denied: t("search.nearMe.denied") }} />
         {values["lat"] && values["lng"] ? <p className="directory-nearme-active" role="status">{t("search.nearMe.active", { km: values["radio"] || "25" })} <a href={clearLocationHref(values)}>{t("search.nearMe.clear")}</a></p> : null}
+          </div>
+        </details>
         <button type="submit" className="rsvp-button">{t("directory.filters.submit")}</button>
       </fieldset>
     </form>

@@ -15,3 +15,9 @@ export const retryTransient = (count: number, error: unknown): boolean => {
   if (error instanceof ApiError && error.status < 500 && error.status !== 429) return false;
   return count < 1;
 };
+
+/**
+ * Without network a browser makes React Query hold the request, so a tap spins until the connection comes back and the write happens then, when nobody
+ * expects it. With this the request fails at once, the screen says there is no connection and the person decides when to try again.
+ */
+export const answerNow = { networkMode: "always" } as const;

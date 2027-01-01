@@ -1,0 +1,154 @@
+[
+  {
+    "where": "inicio 390x844-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "lista 390x844-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "ficha 390x844-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "cotizar 390x844-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "mis-cotizaciones 390x844-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "envio 390x844-light",
+    "sent": true
+  },
+  {
+    "where": "vista-previa 390x844-light",
+    "browserButton": 0
+  },
+  {
+    "where": "inicio 390x844-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "lista 390x844-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "ficha 390x844-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "cotizar 390x844-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "mis-cotizaciones 390x844-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "envio 390x844-dark",
+    "sent": true
+  },
+  {
+    "where": "vista-previa 390x844-dark",
+    "browserButton": 0
+  },
+  {
+    "where": "inicio 375x667-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "lista 375x667-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "ficha 375x667-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "cotizar 375x667-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "mis-cotizaciones 375x667-light",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "envio 375x667-light",
+    "sent": true
+  },
+  {
+    "where": "vista-previa 375x667-light",
+    "browserButton": 0
+  },
+  {
+    "where": "inicio 375x667-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "lista 375x667-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "ficha 375x667-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "cotizar 375x667-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "mis-cotizaciones 375x667-dark",
+    "overflow": 0,
+    "small": [],
+    "serious": []
+  },
+  {
+    "where": "envio 375x667-dark",
+    "sent": true
+  },
+  {
+    "where": "vista-previa 375x667-dark",
+    "browserButton": 0
+  }
+]

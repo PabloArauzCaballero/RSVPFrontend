@@ -18,6 +18,22 @@ describe("CelebrationRenderer", () => {
     expect(renderWith(template, { colorScheme: "dark" })).toMatchSnapshot("dark");
   });
 
+  it("an SVG cover, which has no raster variants, is still painted on the cover", () => {
+    const drawing = { id: "s", width: null, height: null, isCover: true, variants: { svg: "https://media.test/d.svg" } };
+    render(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={VIEW} gallery={[drawing]} t={t} now={NOW} />);
+    expect(document.querySelector("img.celebration-hero-image")?.getAttribute("src")).toBe("https://media.test/d.svg");
+    expect(document.querySelector(".celebration-hero")?.getAttribute("data-has-image")).toBe("true");
+  });
+
+  it("a background, logo or illustration of the design is never drawn as a photo of the v1 gallery or cover", () => {
+    const background = { id: "bg", width: 100, height: 100, isCover: false, purpose: "background", variants: { thumb: "https://media.test/bg-thumb.webp", medium: "https://media.test/bg-medium.webp", full: "https://media.test/bg-full.webp" } };
+    const html = renderWith(TEMPLATES[0], { gallery: [background] });
+    expect(html).not.toContain("media.test/bg-");
+    const withPhotos = renderWith(TEMPLATES[0], { gallery: [background, ...GALLERY] });
+    expect(withPhotos).not.toContain("media.test/bg-");
+    expect(withPhotos).toBe(renderWith(TEMPLATES[0]));
+  });
+
   it("REQ-F09-05 · a brand-new template row changes the site without touching code", () => {
     const before = renderWith(TEMPLATES[0]);
     const inserted: TemplateDocument = { ...TEMPLATES[0], id: "t-new", name: "Nuevo", layout: "festive", theme: { palette: { canvas: "#000000", surface: "#111111", text: "#FAFAFA", accent: "#FFD700", muted: "#AAAAAA" }, typography: { heading: "Georgia, serif", body: "Arial, sans-serif" }, sectionStyle: "cards" }, sectionOrder: ["faq", "story"] };
@@ -32,7 +48,7 @@ describe("CelebrationRenderer", () => {
   it("sections in the template's order, and empty ones leave no hole", () => {
     const html = renderWith(TEMPLATES[1]);
     const order = [...html.matchAll(/data-section="(\w+)"/g)].map((match) => match[1]);
-    expect(order).toEqual(["schedule", "venues", "story", "gallery", "faq", "gifts", "rsvp"]);
+    expect(order).toEqual(["schedule", "venues", "story", "gallery", "faq", "rsvp"]);
     const noDressCode = renderToStaticMarkup(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, content: { ...VIEW.content, dressCode: "", faq: [] } }} t={t} now={NOW} />);
     expect(noDressCode).not.toContain('data-section="dressCode"');
     expect(noDressCode).not.toContain('data-section="faq"');
@@ -61,6 +77,53 @@ describe("CelebrationRenderer", () => {
     expect(screen.getByText("Saturday, December 19, 2026")).toBeTruthy();
   });
 
+  describe("F8 · itinerary as a timeline per day", () => {
+    const draw = (schedule: unknown[], venues: unknown[] = VIEW.content["venues"] as unknown[], locations?: unknown) => {
+      cleanup();
+      render(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, content: { ...VIEW.content, schedule, venues, ...(locations ? { locations } : {}) } }} t={t} now={NOW} />);
+    };
+    it("one day: no day heading, even when the UTC date changes inside the local day", () => {
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z" }, { id: "b", title: "Fiesta", startsAt: "2026-12-20T03:30:00.000Z" }]);
+      expect(document.querySelectorAll(".celebration-schedule-day-title")).toHaveLength(0);
+      expect(document.querySelectorAll(".celebration-schedule")).toHaveLength(1);
+      expect(document.querySelectorAll(".celebration-schedule li")).toHaveLength(2);
+    });
+    it("three days: one heading per day in the celebration zone, activities in time order inside each", () => {
+      draw([
+        { id: "c", title: "Domingo brunch", startsAt: "2026-12-20T15:00:00.000Z" },
+        { id: "a", title: "Viernes cena", startsAt: "2026-12-18T23:00:00.000Z" },
+        { id: "b", title: "Sábado boda", startsAt: "2026-12-19T22:00:00.000Z" },
+        { id: "b2", title: "Sábado fiesta", startsAt: "2026-12-20T02:00:00.000Z" }
+      ]);
+      const titles = [...document.querySelectorAll(".celebration-schedule-day-title")].map((node) => node.textContent);
+      expect(titles).toEqual(["Viernes, 18 de diciembre", "Sábado, 19 de diciembre", "Domingo, 20 de diciembre"]);
+      const perDay = [...document.querySelectorAll(".celebration-schedule-day")].map((day) => [...day.querySelectorAll("li strong")].map((node) => node.textContent));
+      expect(perDay).toEqual([["Viernes cena"], ["Sábado boda", "Sábado fiesta"], ["Domingo brunch"]]);
+      expect([...document.querySelectorAll(".celebration-schedule")].map((list) => list.getAttribute("aria-label"))).toEqual(titles);
+      expect(document.querySelectorAll("[id^=schedule-day]")).toHaveLength(0);
+    });
+    it("an unparseable start is left out instead of breaking the page; en-US writes the day in English", () => {
+      cleanup();
+      render(<CelebrationRenderer theme={themeFromTemplate(TEMPLATES[0], VIEW.enabledSections)} view={{ ...VIEW, locale: "en-US", content: { ...VIEW.content, schedule: [{ id: "x", title: "Bad", startsAt: "not-a-date" }, { id: "a", title: "Dinner", startsAt: "2026-12-18T23:00:00.000Z" }, { id: "b", title: "Wedding", startsAt: "2026-12-19T22:00:00.000Z" }] } }} t={t} now={NOW} />);
+      expect([...document.querySelectorAll(".celebration-schedule-day-title")].map((node) => node.textContent)).toEqual(["Friday, December 18", "Saturday, December 19"]);
+      expect(document.body.textContent).not.toContain("Bad");
+    });
+    it("each activity with a place names it and links «Cómo llegar» (point: directions; no point: address search)", () => {
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z", venueKey: "ceremony" }, { id: "b", title: "Brindis", startsAt: "2026-12-20T00:00:00.000Z" }],
+        VIEW.content["venues"] as unknown[]);
+      const searched = document.querySelectorAll(".celebration-schedule a.celebration-schedule-directions");
+      expect(searched).toHaveLength(1);
+      expect(searched[0]?.getAttribute("data-directions")).toBe("search");
+      expect(document.querySelector(".celebration-schedule-place")?.textContent).toContain("Iglesia San Francisco");
+      draw([{ id: "a", title: "Ceremonia", startsAt: "2026-12-19T23:00:00.000Z", venueKey: "ceremony" }], VIEW.content["venues"] as unknown[], { ceremony: { lat: -16.4955, lng: -68.1336, source: "pin", forName: "Iglesia San Francisco" } });
+      const pinned = document.querySelector<HTMLAnchorElement>(".celebration-schedule a.celebration-schedule-directions");
+      expect(pinned?.getAttribute("data-directions")).toBe("point");
+      expect(pinned?.href).toContain("openstreetmap.org/directions");
+      expect(pinned?.getAttribute("rel")).toContain("noopener");
+      expect(pinned?.getAttribute("target")).toBe("_blank");
+    });
+  });
+
   it("a single-section page shows only that section, with the hero replaced by a header", () => {
     const html = renderWith(TEMPLATES[0], { only: "faq" });
     expect([...html.matchAll(/data-section="(\w+)"/g)].map((match) => match[1])).toEqual(["faq"]);
@@ -68,9 +131,10 @@ describe("CelebrationRenderer", () => {
     expect(html).toContain('aria-current="page"');
   });
 
-  it("countdown says today on the day, and days before", () => {
+  it("countdown says today before the time on the same day and finished at the cut", () => {
     expect(renderWith(TEMPLATES[0])).toContain("celebration.hero.countdown {&quot;count&quot;:64}");
-    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-20T00:00:00.000Z") })).toContain("celebration.hero.today");
+    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-19T22:00:00.000Z") })).toContain("celebration.hero.today");
+    expect(renderWith(TEMPLATES[0], { now: new Date("2026-12-19T23:00:00.000Z") })).toContain("celebration.hero.finished");
   });
 });
 
@@ -84,8 +148,13 @@ describe("P22 · PL-A10 · the gifts button on every invitation", () => {
     const view = { ...VIEW, enabledSections: withoutGifts(WEDDING_SECTIONS) };
     for (const colorScheme of ["light", "dark"] as const) {
       const document = parse(renderToStaticMarkup(<CelebrationRenderer theme={themeFromTemplate(omitted, view.enabledSections)} view={view} gallery={GALLERY} t={t} now={NOW} basePath={BASE} colorScheme={colorScheme} />));
-      const section = document.querySelector('section[data-section="gifts"]');
-      expect(section?.querySelector("h2")?.textContent).toBe("celebration.sections.gifts");
+      // Decision 8: the gifts button is in the reply's block, not in a section of its own. The layouts that draw a section's art keep the gifts section (its drawing, PL-139-01) without a button.
+      const apart = document.querySelector('section[data-section="gifts"]');
+      expect(apart !== null).toBe(["classic", "festive", "corporate"].includes(template.layout));
+      expect(apart ? apart.querySelector("a") : null).toBeNull();
+      if (apart) expect(apart.querySelector('svg[data-art="regalo"]')).toBeTruthy();
+      const section = document.querySelector('section[data-section="rsvp"]');
+      expect(section?.querySelector("h2")?.textContent).toBe("celebration.actions.title");
       const button = section?.querySelector<HTMLAnchorElement>('a[data-action="gifts"]');
       expect(button?.getAttribute("href")).toBe(`${BASE}/regalos`);
       expect(button?.className).toBe("celebration-cta");
@@ -97,11 +166,13 @@ describe("P22 · PL-A10 · the gifts button on every invitation", () => {
     }
   });
 
-  it("goes where the template places it, otherwise right before the reply", () => {
+  it("the button goes in the reply's block; the gifts section stays where the template places it (when it has a drawing) without the button", () => {
     const placed = parse(renderWith(TEMPLATES[0]));
     expect([...placed.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"))).toEqual(["story", "schedule", "venues", "gallery", "dressCode", "gifts", "faq", "recommendations", "rsvp"]);
+    expect(placed.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action="gifts"]')).toBeTruthy();
     const corporate = parse(renderWith(TEMPLATES[4]));
     expect([...corporate.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"))).toEqual(["schedule", "venues", "faq", "recommendations", "gifts", "rsvp"]);
+    expect(corporate.querySelector('section[data-section="rsvp"] [data-actions-block] a[data-action="gifts"]')).toBeTruthy();
   });
 
   it("never carries the guest's personal link, even when the page knows it", () => {
@@ -112,15 +183,34 @@ describe("P22 · PL-A10 · the gifts button on every invitation", () => {
     expect(giftsPath("ana y luis")).toBe("/c/ana%20y%20luis/regalos");
   });
 
-  it.each(["OPEN", "EMPTY", "CLOSED"] as const)("giftsStatus %s keeps the button and, until rsvp-f1 adds its labels, says «Ver regalos»", (status: GiftsStatus) => {
+  it.each([["OPEN", "celebration.gifts.cta"], ["EMPTY", "celebration.gifts.ctaEmpty"], ["CLOSED", "celebration.gifts.ctaClosed"]] as const)("giftsStatus %s keeps the button on /regalos and says its own label", (status: GiftsStatus, label: string) => {
     const gifts = parse(renderWith(TEMPLATES[2], { giftsStatus: status })).querySelector('a[data-action="gifts"]');
-    expect(gifts?.textContent).toBe("celebration.gifts.cta");
+    expect(gifts?.textContent).toBe(label);
+    expect(gifts?.getAttribute("href")).toBe(giftsPath(VIEW.slug));
+    expect(gifts?.getAttribute("data-gifts-status")).toBe(status);
   });
 
-  it("is on the cover page; a section's own page keeps it in the navigation", () => {
+  it("is always in view (the dock), also on a section's own page, which keeps it in the navigation too", () => {
     const faqPage = parse(renderWith(TEMPLATES[0], { only: "faq" }));
-    expect(faqPage.querySelector('a[data-action="gifts"]')).toBeNull();
+    expect(faqPage.querySelector('.cdesign-dock a[data-action="gifts"]')?.getAttribute("href")).toBe(`${BASE}/regalos`);
+    expect(faqPage.querySelector('section a[data-action="gifts"]')).toBeNull();
     expect(faqPage.querySelector(`.celebration-nav a[href="${BASE}/regalos"]`)).toBeTruthy();
+  });
+});
+
+describe("M4 (revisión de F4 a) · el texto blanco sobre la foto de portada editorial", () => {
+  it("llega a 4.5:1 con la foto más clara posible (blanco puro)", () => {
+    const css = readFileSync(join(__dirname, "../styles.css"), "utf8");
+    const brightness = Number(/data-hero="overlay"\] \.celebration-hero-image \{[^}]*brightness\(([\d.]+)\)/.exec(css)?.[1]);
+    expect(brightness).toBeGreaterThan(0);
+    const level = Math.round(255 * brightness);
+    const hex = `#${level.toString(16).padStart(2, "0").repeat(3)}`;
+    expect(contrastRatio("#FFFFFF", hex)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+  });
+  it("B2 · los titulares van en tinta y el acento queda para filetes, iconos y botones", () => {
+    const css = readFileSync(join(__dirname, "../styles.css"), "utf8");
+    expect(css).toMatch(/\.celebration h2 \{[^}]*color: var\(--celebration-text\)/);
+    expect(css).not.toMatch(/border-bottom: [4-9]px solid var\(--celebration-accent\)|border-left: [4-9]px solid var\(--celebration-accent\)/);
   });
 });
 
@@ -156,12 +246,14 @@ describe("PL-A11 · the reply always leads somewhere", () => {
     const own = parse(renderWith(TEMPLATES[0], { rsvpHref: `${BASE}/rsvp/token-abcdefghijklmnop`, rsvpHelpHref: `${BASE}/rsvp`, rsvpAdaptive: true })).querySelector('section[data-section="rsvp"]');
     expect(own?.querySelector("[data-face]")).toBeNull();
     expect(own?.querySelector('a[data-action="rsvp"]')?.textContent).toBe("celebration.rsvp.cta");
-    expect(parse(renderWith(TEMPLATES[0], { rsvpAdaptive: true })).querySelector('section[data-section="rsvp"] a')).toBeNull();
+    expect(parse(renderWith(TEMPLATES[0], { rsvpAdaptive: true })).querySelector('section[data-section="rsvp"] a[data-action^="rsvp"]')).toBeNull();
   });
 
   it("negative: with no destination at all (a still preview) the section stays text, no dead link", () => {
     const section = parse(renderWith(TEMPLATES[0])).querySelector('section[data-section="rsvp"]');
-    expect(section?.querySelector("a")).toBeNull();
+    // The reply has nowhere to go, so it is not drawn; the gifts button is still there (it never depends on the guest).
+    expect(section?.querySelector('a[data-action^="rsvp"]')).toBeNull();
+    expect([...(section?.querySelectorAll("a") ?? [])].map((anchor) => anchor.getAttribute("data-action"))).toEqual(["gifts"]);
   });
 });
 
@@ -227,7 +319,8 @@ describe("content helpers", () => {
     expect(sectionForPath("itinerario")).toBe("schedule");
     expect(sectionForPath("admin")).toBeUndefined();
     expect(partnerHref("a b")).toBe("/r/a%20b");
-    expect(navigationHref({ name: "Iglesia", address: "Plaza" })).toBe("https://www.google.com/maps/search/?api=1&query=Iglesia%2C%20Plaza");
+    expect(navigationHref({ location: { lat: -16.5, lng: -68.15, source: "pin" } })).toBe("https://www.openstreetmap.org/directions?route=%3B-16.500000%2C-68.150000");
+    expect(navigationHref({})).toBeUndefined();
     expect(daysUntil(null, NOW)).toBeNull();
     expect(daysUntil("not a date", NOW)).toBeNull();
     expect(daysUntil("2026-10-01T00:00:00Z", NOW)).toBe(0);

@@ -6,7 +6,7 @@ import {
   categoryBySlug, categoryLabel, cityBySlug, createImpressionBatcher, DEFAULT_RADIUS_KM, pageCount, parseGeo, PROVIDER_CATEGORIES, PROVIDER_CITIES, RADIUS_OPTIONS_KM,
   recordImpressions, useDirectorySearch, useOfferCategories, type DirectoryCard, type DirectoryPage, type DirectoryQuery
 } from "@rsvp/query-hooks";
-import { Checkbox, DatePicker, EmptyState, Logo, Select, Skeleton, fonts, useColors } from "@rsvp/ui";
+import { ArtScope, Checkbox, DatePicker, EmptyState, FilterSelect, Logo, ScreenArt, Skeleton, fonts, useColors, useTheme, type IllustrationName } from "@rsvp/ui";
 import { LanguageSwitch } from "../auth/auth-ui";
 import { PARTNER_REQUEST_ROUTE } from "../auth/routes";
 import { ActionButton, Field, useStyles } from "../host/ui";
@@ -71,7 +71,7 @@ export function TextLink({ label, path, onNavigate, current = false }: { readonl
 }
 
 /** Where you are, the one thing this page is about, and what to do: the web's PageTop with its breadcrumbs. */
-export function PageTop({ items, title, lead, onNavigate }: { readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string } & DirectoryProps): ReactNode {
+export function PageTop({ items, title, lead, art, onNavigate }: { readonly items: readonly { readonly label: string; readonly href?: string }[]; readonly title: string; readonly lead?: string; /** C2 · the page's one decorative drawing, at the right of the title; it gives way to an empty state inside the same `ArtScope`. */ readonly art?: IllustrationName } & DirectoryProps): ReactNode {
   const t = useT();
   const s = useSearchStyles();
   const crumbs = [{ label: t("directory.breadcrumb.directory"), href: items.length ? DIRECTORY : undefined }, ...items];
@@ -86,17 +86,25 @@ export function PageTop({ items, title, lead, onNavigate }: { readonly items: re
           </View>
         ))}
       </View>
-      <Text accessibilityRole="header" aria-level={1} style={s.h1}>{title}</Text>
+      {art ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
+          <Text accessibilityRole="header" aria-level={1} style={[s.h1, { flex: 1, minWidth: 0 }]}>{title}</Text>
+          <ScreenArt name={art} />
+        </View>
+      ) : <Text accessibilityRole="header" aria-level={1} style={s.h1}>{title}</Text>}
       {lead ? <Text style={s.lead}>{lead}</Text> : null}
     </View>
   );
 }
 
+/** Where the platform can locate the person (the browser's geolocation). The app on a phone has none yet: the city is the way to search there. */
+const platformGeolocation = (): Geolocation | undefined => (globalThis as { navigator?: { geolocation?: Geolocation } }).navigator?.geolocation;
+
 /** The web's NearMeButton: only where the platform offers geolocation (the browser); the city stays the fallback. */
 function NearMe({ onLocated }: { readonly onLocated: (lat: string, lng: string) => void }): ReactNode {
   const t = useT();
   const [state, setState] = useState<"idle" | "locating" | "denied">("idle");
-  const geolocation = (globalThis as { navigator?: { geolocation?: Geolocation } }).navigator?.geolocation;
+  const geolocation = platformGeolocation();
   if (!geolocation) return null;
   const locate = (): void => {
     setState("locating");
@@ -121,15 +129,30 @@ export function SearchForm({ values, onNavigate }: { readonly values: SearchValu
   const set = (key: keyof SearchValues, value: string): void => setDraft((current) => ({ ...current, [key]: value }));
   const submit = (next: SearchValues = draft): void => onNavigate(searchPath({ ...next, page: "" }));
   const any = { label: t("directory.filters.any"), value: "" };
+  // The same label as the fields around them (Precio máximo, Disponible el), so the form reads as one.
+  const fieldLabel = useTheme().styles.label;
   return (
     <View accessibilityRole="search" aria-label={t("directory.filters.legend")} style={{ gap: spacing[4] }} testID="directory-search">
       <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("directory.filters.legend")}</Text>
-      <Select label={t("directory.filters.category")} value={draft.categoria ?? ""} onChange={(value) => set("categoria", value)} options={[any, ...PROVIDER_CATEGORIES.map((category) => ({ label: t(`directory.category.${category.code}`), value: category.slug }))]} />
-      <Select label={t("directory.filters.city")} value={draft.ciudad ?? ""} onChange={(value) => set("ciudad", value)} options={[any, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
+      {/* L6: a closed selector, full width (20+ categories as an open list of radios filled the whole phone screen). */}
+      <View style={{ gap: spacing[1] }}>
+        <Text aria-hidden style={fieldLabel}>{t("directory.filters.category")}</Text>
+        <FilterSelect testID="directory-category" label={t("directory.filters.category")} value={draft.categoria ?? ""} onChange={(value) => set("categoria", value)} options={[any, ...PROVIDER_CATEGORIES.map((category) => ({ label: t(`directory.category.${category.code}`), value: category.slug }))]} />
+      </View>
+      <View style={{ gap: spacing[1] }}>
+        <Text aria-hidden style={fieldLabel}>{t("directory.filters.city")}</Text>
+        <FilterSelect testID="directory-city" label={t("directory.filters.city")} value={draft.ciudad ?? ""} onChange={(value) => set("ciudad", value)} options={[any, ...PROVIDER_CITIES.map((city) => ({ label: city.name, value: city.slug }))]} />
+      </View>
       <Field label={t("directory.filters.maxPrice")} value={draft.precioMax ?? ""} onChange={(value) => set("precioMax", value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" testID="directory-max-price" />
       <DatePicker label={t("directory.filters.date")} value={draft.fecha ?? ""} onChange={(value: string) => set("fecha", value)} testID="directory-date" />
       <Checkbox label={t("directory.filters.verifiedOnly")} value={draft.verificado === "1"} onChange={(checked) => set("verificado", checked ? "1" : "")} />
-      <Select label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
+      {/* V75 · the radius only means something around a location: without «Usar mi ubicación» (the app on a phone) and no location in the search, it is not offered (PF-2). */}
+      {platformGeolocation() || (draft.lat && draft.lng) ? (
+        <View style={{ gap: spacing[1] }}>
+          <Text aria-hidden style={fieldLabel}>{t("search.radius")}</Text>
+          <FilterSelect testID="directory-radius" label={t("search.radius")} value={draft.radio || String(DEFAULT_RADIUS_KM)} onChange={(value) => set("radio", value)} options={RADIUS_OPTIONS_KM.map((km) => ({ label: t("search.radiusOption", { km }), value: String(km) }))} />
+        </View>
+      ) : null}
       <NearMe onLocated={(lat, lng) => submit({ ...draft, lat, lng })} />
       {draft.lat && draft.lng ? (
         <View role="status" style={{ gap: spacing[1] }}>
@@ -169,7 +192,7 @@ function ResultCard({ card, categoryNames, onNavigate }: { readonly card: Direct
 }
 
 /** Impressions as on the web: once per listing per page view, batched, best effort, nothing but ids and the surface. */
-function useImpressions(surface: string) {
+export function useImpressions(surface: string) {
   const client = useApiClient();
   const batcher = useMemo(() => createImpressionBatcher((body) => recordImpressions(client, body), surface), [client, surface]);
   return useRef(({ viewableItems }: { readonly viewableItems: readonly ViewToken[] }) => {
@@ -209,8 +232,8 @@ export function ResultsScreen({ query, title, lead, crumbs, path, values = {}, s
     onNavigate(params.toString() ? `${base}?${params.toString()}` : base);
   };
   const header = (
-    <View style={[s.column, { paddingBottom: spacing[4] }]}>
-      <PageTop items={crumbs} title={title} {...(lead ? { lead } : {})} onNavigate={onNavigate} />
+    <ArtScope><View style={[s.column, { paddingBottom: spacing[4] }]}>
+      <PageTop items={crumbs} title={title} {...(lead ? { lead } : {})} art="vendorMarket" onNavigate={onNavigate} />
       {showForm ? <SearchForm key={JSON.stringify(values)} values={values} onNavigate={onNavigate} /> : null}
       {search.isPending ? <View aria-busy accessibilityLabel={t("common.loading")} style={{ gap: spacing[3] }} testID="directory-loading">{[0, 1, 2].map((row) => <Skeleton key={row} width="100%" height={96} radius={12} />)}</View> : null}
       {search.isError ? (
@@ -226,7 +249,7 @@ export function ResultsScreen({ query, title, lead, crumbs, path, values = {}, s
         </View>
       ) : null}
       {page?.items.length ? <Text role="status" style={s.lead} testID="directory-count">{summary ? summary(page.total) : t("directory.results", { count: page.total })}</Text> : null}
-    </View>
+    </View></ArtScope>
   );
   const pagination = page && pages > 1 ? (
     <View role="navigation" aria-label={t("directory.pagination.label")} style={[s.column, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing[4], paddingVertical: spacing[4] }]} testID="directory-pagination">
@@ -278,7 +301,7 @@ export function DirectoryHomeScreen({ onNavigate }: DirectoryProps): ReactNode {
       renderItem={null}
       ListHeaderComponent={(
         <View style={[s.column, { paddingBottom: spacing[12] }]} testID="directory-home">
-          <PageTop items={[]} title={t("directory.title")} lead={t("directory.lead")} onNavigate={onNavigate} />
+          <PageTop items={[]} title={t("directory.title")} lead={t("directory.lead")} art="vendorMarket" onNavigate={onNavigate} />
           <SearchForm values={{}} onNavigate={onNavigate} />
           <View style={{ gap: spacing[2] }}><Text accessibilityRole="header" aria-level={2} style={s.h2}>{t("directory.categoriesHeading")}</Text><CategoryLinks onNavigate={onNavigate} /></View>
           <View style={{ gap: spacing[2] }}>

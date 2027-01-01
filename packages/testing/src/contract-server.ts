@@ -14,6 +14,8 @@ export function serveContractMock(mock: ContractMock, port: number): Promise<{ s
   const server = createServer((request, response) => {
     const origin = request.headers.origin ?? "*";
     const cors = { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-headers": ALLOWED_HEADERS, "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "x-correlation-id,retry-after" };
+    // Kong's `/health` route admits only GET and HEAD: its preflight answers 404, so a read of it with our own headers never leaves a browser.
+    if (request.method === "OPTIONS" && request.url?.split("?")[0] === "/health") { response.writeHead(404, cors).end(); return; }
     if (request.method === "OPTIONS") { response.writeHead(204, cors).end(); return; }
     if (request.url?.startsWith("/__mock/offline")) { offline = new URL(request.url, "http://x").searchParams.get("on") === "1"; response.writeHead(204, cors).end(); return; }
     if (offline) { request.destroy(); return; }

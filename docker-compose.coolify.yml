@@ -1,8 +1,8 @@
 # Despliegue web de RSVP en Coolify (TEST en Contabo y produccion; cada entorno con sus propias variables). Build context = raiz del repo; sin bind mounts (Coolify no los materializa).
 # Dos servicios publicos, cada uno con su dominio en Coolify: universal (app Expo web) y seo-web (sitio publico y enlaces de RSVP).
 # Las URLs son argumentos de build porque se incrustan en el JS: deben ser variables buildtime en Coolify.
-# universal: EXPO_PUBLIC_SITE_URL = dominio de seo-web (sirve /r/{listingId} y las paginas indexables; TEST: https://rsvp-web.161.97.85.216.sslip.io);
-#            EXPO_PUBLIC_RSVP_ORIGIN = dominio de los enlaces personales de RSVP (TEST: https://dev.done.arauzsoftware.com).
+# universal: EXPO_PUBLIC_SITE_URL = dominio de seo-web (sirve /r/{listingId} y las paginas indexables; p. ej. https://<dominio-publico>);
+#            EXPO_PUBLIC_RSVP_ORIGIN = dominio de los enlaces personales de RSVP (p. ej. https://<dominio-publico>; con un solo dominio basta una de las dos).
 #            Si la app y el sitio viven en dominios distintos, SITE_URL es obligatoria: sin ella los enlaces a proveedores irian al dominio de la app, que no tiene /r.
 name: rsvp-web
 services:
@@ -15,6 +15,20 @@ services:
         EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL}
         EXPO_PUBLIC_SITE_URL: ${EXPO_PUBLIC_SITE_URL}
         EXPO_PUBLIC_RSVP_ORIGIN: ${EXPO_PUBLIC_RSVP_ORIGIN}
+        # Opcional (OSM): plantilla https con {z}/{x}/{y}; vacia = tile.openstreetmap.org.
+        EXPO_PUBLIC_MAP_TILE_URL: ${EXPO_PUBLIC_MAP_TILE_URL:-}
+        EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF: ${EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF:-}
+        # Solo lo lee la entrada del anfitrion «Ver proveedores como mis invitados» (src/host/guest-providers-entry.tsx). El invitado ya no tiene
+        # marketplace (P3) y seo-web ya no lee GUEST_MARKETPLACE. Se quita cuando «Proveedores para tu evento» (P2) reemplace esa entrada.
+        # Ver docs/progress/p3-sin-marketplace-invitado.md.
+        EXPO_PUBLIC_GUEST_MARKETPLACE: ${GUEST_MARKETPLACE:-off}
+        # L5 · `production` en el entorno de produccion: el build falla si los textos legales tienen marcadores. Vacio = test.
+        RSVP_RELEASE_CHANNEL: ${RSVP_RELEASE_CHANNEL:-test}
+    environment:
+      # L6 · Same three variables as seo-web: the app domain (dev.doneapp.events) must serve /.well-known/* itself.
+      RSVP_APPLE_APP_ID: ${RSVP_APPLE_APP_ID:-}
+      RSVP_ANDROID_PACKAGE: ${RSVP_ANDROID_PACKAGE:-}
+      RSVP_ANDROID_SHA256_FINGERPRINTS: ${RSVP_ANDROID_SHA256_FINGERPRINTS:-}
     mem_limit: 128m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
@@ -30,16 +44,28 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        # U10 · Optional (empty = off): buildtime variables in Coolify.
+        NEXT_PUBLIC_OTLP_ENDPOINT: ${NEXT_PUBLIC_OTLP_ENDPOINT:-}
+        NEXT_PUBLIC_QUOTE_CAPTCHA_SITE_KEY: ${NEXT_PUBLIC_QUOTE_CAPTCHA_SITE_KEY:-}
+        # L5 · Igual que en universal: `production` exige textos legales sin marcadores.
+        RSVP_RELEASE_CHANNEL: ${RSVP_RELEASE_CHANNEL:-test}
+        # Lista explicita (separada por comas, sin comodines) de origenes ADICIONALES que pueden embeber /vista-previa, p. ej. el segundo
+        # dominio de la app (https://dev.doneapp.events). Opcional; vacio = solo NEXT_PUBLIC_APP_URL.
+        NEXT_PUBLIC_PREVIEW_EXTRA_ORIGINS: ${NEXT_PUBLIC_PREVIEW_EXTRA_ORIGINS:-}
     environment:
       # Server-side calls (/r) go to the gateway. RSVP_API_INTERNAL_URL (optional) points them at Kong over a shared Docker
       # network instead of the public domain, so no second Traefik hop can drop the visitor address (B1).
       RSVP_API_URL: ${RSVP_API_INTERNAL_URL:-${NEXT_PUBLIC_API_URL}}
-      # Proxies in front of seo-web whose X-Forwarded-For entry is trusted (Traefik = 1). The visitor address is forwarded to Kong.
+      # U10 · Server-side catalogue base (optional; without it the gateway URL is used, apps/seo-web/lib/catalog.ts).
+      RSVP_CATALOG_URL: ${RSVP_CATALOG_URL:-}
+      # Our own proxies in front of seo-web (Traefik = 1; 0 = none, nothing forwarded). From that entry of X-Forwarded-For
+      # leftwards, private and Cloudflare addresses (deploy/cloudflare-ips.txt, M30) are skipped: the first other one is the
+      # visitor, forwarded to Kong. Cloudflare hops are never counted here.
       SEO_WEB_TRUSTED_PROXY_HOPS: ${SEO_WEB_TRUSTED_PROXY_HOPS:-1}
       # Universal links / App Links (/.well-known/apple-app-site-association y assetlinks.json). Runtime, no build: sin las
       # tres, las dos rutas responden 404 a proposito (packages/auth/src/deep-links/verification.ts). Coolify solo entrega
       # al contenedor las variables declaradas aqui. RSVP_APPLE_APP_ID = <TEAM_ID>.com.arauzsoftware.done;
-      # RSVP_ANDROID_PACKAGE = com.arauzsoftware.done; RSVP_ANDROID_SHA256_FINGERPRINTS = huellas SHA-256 de la firma, por comas.
+      # RSVP_ANDROID_PACKAGE = com.arauzsoftware.done_mobile (paquete Android, distinto del bundle iOS); RSVP_ANDROID_SHA256_FINGERPRINTS = huellas SHA-256 de la firma, por comas.
       RSVP_APPLE_APP_ID: ${RSVP_APPLE_APP_ID:-}
       RSVP_ANDROID_PACKAGE: ${RSVP_ANDROID_PACKAGE:-}
       RSVP_ANDROID_SHA256_FINGERPRINTS: ${RSVP_ANDROID_SHA256_FINGERPRINTS:-}

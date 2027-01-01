@@ -4,6 +4,7 @@ import { ApiError } from "@rsvp/api-client";
 import { useAnswerInvitation, useMyInvitations, type InvitationDecision, type ReceivedInvitation } from "@rsvp/query-hooks";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { HOST_ROUTES, hostNav } from "../host/routes";
+import { useActiveCelebration } from "../host/active-celebration";
 import { ActionButton, ConfirmDialog, ErrorNotice, Loading, Notice, Screen, Section, errorMessage, useStyles } from "../host/ui";
 
 /**
@@ -79,6 +80,8 @@ function InvitationCard({ pending, onAnswered }: { readonly pending: Pending; re
 }
 
 export function InvitationsScreen({ onNavigate, invitationId, token }: { readonly onNavigate: (href: string) => void; readonly invitationId?: string; readonly token?: string }): ReactNode {
+  // The frame keeps the celebration the person is working on (host/active-celebration.tsx), so its tabs never lose it here.
+  const working = useActiveCelebration().celebrationId;
   const styles = useStyles();
   const t = useT();
   const mine = useMyInvitations(useApiClient());
@@ -91,7 +94,7 @@ export function InvitationsScreen({ onNavigate, invitationId, token }: { readonl
   if (link && !answered[link.id] && !items.some((item) => item.id === link.id)) pending.unshift({ id: link.id, invitation: null, ...(link.token ? { token: link.token } : {}) });
   const outcome = Object.values(answered).at(-1);
   return (
-    <Screen title={t("org.inbox.title")} nav={hostNav(t, undefined)} current="organizations" onNavigate={onNavigate}>
+    <Screen title={t("org.inbox.title")} nav={hostNav(t, working)} current="organizations" onNavigate={onNavigate}>
       <Text style={styles.body}>{t("org.inbox.intro")}</Text>
       {outcome === "accept" ? <><Notice kind="success">{t("org.inbox.accepted")}</Notice><ActionButton variant="secondary" label={t("org.inbox.goToTeams")} onPress={() => onNavigate(HOST_ROUTES.organizations)} testID="invitations-go-teams" /></> : null}
       {outcome === "decline" ? <Notice kind="success">{t("org.inbox.declined")}</Notice> : null}

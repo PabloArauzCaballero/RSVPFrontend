@@ -1,22 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { supportedLocales } from "@rsvp/i18n";
+import { guestLocales, timeZoneName } from "@rsvp/i18n";
 import { useEditCelebration, useUpdateSettings, type Celebration } from "@rsvp/query-hooks";
-import { useApiClient, useT } from "../platform/providers";
+import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { toWallClock, wallClockAt } from "./content-draft";
-import { CURRENCIES, TIME_ZONES } from "./onboarding";
+import { CURRENCIES, TIME_ZONES, zoneLabel } from "./onboarding";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
+import { useUnsavedChangesGuard } from "./leave-guard";
 import { AuditSection, EventTypeSection, TeamSection } from "./settings-extras";
 import { spacing } from "@rsvp/design-tokens";
+import { formatWallClock } from "@rsvp/ui";
 import { MoreOptions } from "./more-options";
 import { ActionButton, ChoiceGroup, DateInput, FilterSelect, Notice, Section, TimeInput, ToggleChip, useStyles } from "./ui";
-import { ThemeChoice } from "./theme-choice";
 
 /** C17 · Languages, time zone, currency and RSVP deadline, with a preview of the effect (REQ-F13-01/06). */
-
-const ZONE_NAME_PART = "timeZoneName";
 
 /** "Now" as the wall clock of the celebration zone (YYYY-MM-DDTHH:mm), formatted by Intl: no offset arithmetic. */
 export function nowInZone(timeZone: string, now: Date = new Date()): string {
@@ -40,13 +39,10 @@ export function deadlineClock(celebration: Pick<Celebration, "localTimes" | "set
   return { date, time };
 }
 
-function zoneName(timeZone: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((part) => part.type === ZONE_NAME_PART)?.value ?? timeZone;
-}
-
 function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: { readonly celebration: Celebration; readonly refetch: () => void; readonly onSaved: (message: string | null) => void; readonly moreOpen: boolean; readonly onMoreOpen: (open: boolean) => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
+  const locale = useLocale();
   const client = useApiClient();
   const once = useSingleFlight();
   const edit = useEditCelebration(client, celebration.id);
@@ -65,6 +61,8 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
     || [...languages].sort().join() !== [...celebration.supportedLocales].sort().join();
   const original = deadlineClock(celebration);
   const deadlineChanged = deadline.date !== original.date || deadline.time !== original.time;
+  // Closing the screen with changes not saved asks first.
+  useUnsavedChangesGuard(generalChanged || deadlineChanged);
 
   // One «Guardar» for the whole screen: the celebration (languages, zone, currency) and the deadline are two API calls, sent in turn
   // with the version the first one returned, and only the ones that changed.
@@ -91,14 +89,15 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
     once((release) => { settings.mutateAsync({ target: celebration, patch: { rsvpDeadline: null } }).then(() => { onSaved(t("host.settings.saved")); refetch(); }, () => undefined).finally(release); });
   };
   const busy = edit.isPending || settings.isPending;
-  useScreenHeader({ actions: <ActionButton label={busy ? t("host.common.saving") : t("host.common.save")} busy={busy} onPress={save} testID="save-settings" /> });
+  const failure = edit.error ?? settings.error;
+  useScreenHeader({ status: failure ? <CelebrationErrorNotice error={failure} onReload={refetch} /> : null, actions: <ActionButton label={busy ? t("host.common.saving") : t("host.common.save")} busy={busy} onPress={save} testID="save-settings" /> });
 
   return (
     <View style={{ gap: spacing[5] }}>
       <Section title={t("host.settings.general")}>
         <Text style={styles.label}>{t("host.settings.languages")}</Text>
         <View style={styles.row}>
-          {supportedLocales.map((code) => (
+          {guestLocales.map((code) => (
             <ToggleChip key={code} label={t(`celebration.language.${code}`)} on={languages.includes(code)}
               onPress={() => setLanguages((current) => (current.includes(code) ? current.filter((item) => item !== code || code === defaultLocale) : [...current, code]))} />
           ))}
@@ -110,20 +109,19 @@ function SettingsForm({ celebration, refetch, onSaved, moreOpen, onMoreOpen }: {
           <View style={{ flexGrow: 1 }}><DateInput label={t("host.settings.deadline.date")} value={deadline.date} onChange={(date) => setDeadline((current) => ({ ...current, date }))} testID="deadline-date" /></View>
           <View style={{ flexGrow: 1 }}><TimeInput label={t("host.settings.deadline.time")} value={deadline.time} onChange={(time) => setDeadline((current) => ({ ...current, time }))} testID="deadline-time" /></View>
         </View>
-        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone })}</Text>
-        {entered ? <Notice>{t("host.settings.deadline.effect", { date: entered.replace("T", " "), zone: zoneName(timeZone, celebration.defaultLocale) })}</Notice> : null}
+        {/* V50 · one name for the zone on the whole card (help and effect): the shared `timeZoneName` of @rsvp/i18n. */}
+        <Text style={styles.muted}>{t("host.settings.deadline.help", { timeZone: timeZoneName(timeZone, locale) })}</Text>
+        {entered ? <Notice>{t("host.settings.deadline.effect", { date: formatWallClock(entered, locale), zone: timeZoneName(timeZone, locale) })}</Notice> : null}
         {deadlinePassed(entered, timeZone) ? <Notice kind="error">{t("host.settings.deadline.past")}</Notice> : null}
         {invalid ? <Notice kind="error">{t("host.common.invalid", { detail: t("host.settings.deadline.label") })}</Notice> : null}
         {celebration.settings.rsvpDeadline ? <View style={styles.row}><ActionButton icon="close" variant="secondary" label={t("host.settings.deadline.clear")} onPress={clearDeadline} testID="clear-deadline" /></View> : null}
       </Section>
-      <CelebrationErrorNotice error={edit.error ?? settings.error} onReload={refetch} />
-      <Section title={t("theme.title")}><ThemeChoice /></Section>
       <MoreOptions label={t("host.settings.more")} testID="more-settings" open={moreOpen} onOpenChange={onMoreOpen}>
         <Section title={t("host.settings.format")}>
           <Text style={styles.muted}>{t("host.settings.formatHelp")}</Text>
           <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
             <Text style={styles.label}>{t("host.settings.timeZone")}</Text>
-            <FilterSelect label={t("host.settings.timeZone")} value={timeZone} onChange={setTimeZone} options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} testID="settings-time-zone" />
+            <FilterSelect label={t("host.settings.timeZone")} value={timeZone} onChange={setTimeZone} options={zones.map((zone) => ({ value: zone, label: zoneLabel(zone) }))} testID="settings-time-zone" />
           </View>
           <View style={{ gap: spacing[1], alignItems: "flex-start" }}>
             <Text style={styles.label}>{t("host.settings.currency")}</Text>
@@ -145,7 +143,7 @@ export function SettingsScreen({ celebrationId, onNavigate }: ScreenProps): Reac
   // The form restarts after every save; whether «Más opciones» is open must outlive that.
   const [moreOpen, setMoreOpen] = useState(false);
   return (
-    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="settings" editable title={t("host.settings.title")} intro={t("host.settings.intro")}>
+    <CelebrationScreen celebrationId={celebrationId} onNavigate={onNavigate} current="settings" editable art="hostSettings" title={t("host.settings.title")} intro={t("host.settings.intro")}>
       {({ celebration, refetch }) => <>{saved ? <Notice kind="success">{saved}</Notice> : null}<SettingsForm key={celebration.version} celebration={celebration} refetch={refetch} onSaved={setSaved} moreOpen={moreOpen} onMoreOpen={setMoreOpen} /></>}
     </CelebrationScreen>
   );

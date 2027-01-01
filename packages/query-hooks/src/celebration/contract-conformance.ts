@@ -1,7 +1,8 @@
 import type { CelebrationComponents, TemplateMediaComponents } from "@rsvp/contracts";
 import type {
   AccessLevel, ApprovalMode, AuditEntry, Celebration, CelebrationSettings, CelebrationStatus, Collaborator, CreateCelebrationInput,
-  LocalDateTime, MediaAsset, PublicPageStatus, PublishCheck, Template, TemplateInput, TranslatedEventType, UploadIntent
+  LocalDateTime, MediaAsset, PublicPageStatus, PublishCheck, Template, TemplateInput, TranslatedEventType, UploadIntent,
+  TranslationStatus, AutoTranslatedLocale, CelebrationAutoTranslations
 } from "./types.js";
 
 /**
@@ -17,6 +18,11 @@ type Expect<V extends true> = V;
 /** Every field the UI reads must exist in the contract schema. */
 type FieldsExist<Hand, Contract, Except extends PropertyKey = never> = Exclude<keyof Hand, keyof Contract | Except> extends never ? true : Exclude<keyof Hand, keyof Contract | Except>;
 
+/**
+ * L3/L7: `TranslationStatus`, `AutoTranslatedLocale` and `CelebrationAutoTranslations` were hand-written from Celebration 1.15.0 (BE #207)
+ * behind a tripwire while the lock stayed on an older contract. The lock now brings 1.15.1 (re-pinned with P1, BE #211 merged), so the
+ * tripwire is replaced by the real checks below, as it said it would be.
+ */
 export type ContractChecks = [
   Expect<Equal<CelebrationStatus, C["Celebration"]["status"]>>,
   Expect<Equal<ApprovalMode, C["CelebrationSettings"]["giftReservationMode"]>>,
@@ -35,5 +41,8 @@ export type ContractChecks = [
   Expect<FieldsExist<TemplateInput, T["TemplateInput"]>>,
   Expect<FieldsExist<UploadIntent, T["UploadIntent"]>>,
   Expect<Equal<MediaAsset["status"], NonNullable<T["MediaAsset"]["status"]>>>,
-  Expect<FieldsExist<MediaAsset, T["MediaAsset"]>>
+  Expect<FieldsExist<MediaAsset, T["MediaAsset"]>>,
+  Expect<Equal<TranslationStatus, C["TranslationStatus"]>>,
+  Expect<FieldsExist<AutoTranslatedLocale, C["AutoTranslatedLocale"]>>,
+  Expect<FieldsExist<CelebrationAutoTranslations, C["CelebrationAutoTranslations"]>>
 ];

@@ -4,4 +4,4 @@ import { useHostRoute } from '../../../src/platform/route';
 
 const ProvidersScreen = lazyScreen(loadHostScreens, (zone) => zone.ProvidersScreen);
 
-export default function Route() { const { celebrationId, onNavigate } = useHostRoute(); return <ProvidersScreen celebrationId={celebrationId} onNavigate={onNavigate} />; }
+export default function Route() { const { celebrationId, onNavigate, onChooseCelebration } = useHostRoute({ arrival: "choose" }); return <ProvidersScreen celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />; }

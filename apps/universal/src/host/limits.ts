@@ -1,3 +1,5 @@
+import type { EditorSection } from "./routes";
+
 /**
  * Input limits the host forms enforce before sending. The Celebration API accepts free content of any
  * length (verified: a 20 000 character title is stored), so the limits live here, where they protect the
@@ -29,6 +31,22 @@ export function contentOverLimit(draft: Readonly<Record<string, unknown>>, sched
   for (const item of asList(draft["recommendations"])) count += over(item["name"], LIMITS.recommendationName) + over(item["description"], LIMITS.recommendationDescription);
   for (const item of schedule) count += over(item.title, LIMITS.scheduleTitle) + over(item.description, LIMITS.scheduleDescription);
   return count;
+}
+
+/** The parts of the editor that hold a text over its limit, so the refusal can name where to look. */
+export function overLimitSections(draft: Readonly<Record<string, unknown>>, schedule: readonly { readonly title: string; readonly description: string }[] = [], extraFields: readonly string[] = []): EditorSection[] {
+  const hosts = draft["hosts"];
+  const hostsOver = typeof hosts === "object" && hosts !== null && Object.values(hosts).some((name) => over(name, LIMITS.hostName) > 0);
+  const venuesOver = asList(draft["venues"]).some((venue) => over(venue["name"], LIMITS.venueName) + over(venue["address"], LIMITS.venueAddress) > 0);
+  const checks: readonly (readonly [EditorSection, boolean])[] = [
+    ["general", over(draft["title"], LIMITS.title) + over(draft["subtitle"], LIMITS.subtitle) + over(draft["venueName"], LIMITS.venueName) + extraFields.reduce((sum, field) => sum + over(draft[field], LIMITS.extraField), 0) > 0],
+    ["anfitriones", hostsOver],
+    ["lugares", venuesOver],
+    ["historia", over(draft["story"], LIMITS.story) > 0],
+    ["itinerario", schedule.some((item) => over(item.title, LIMITS.scheduleTitle) + over(item.description, LIMITS.scheduleDescription) > 0)],
+    ["secciones", over(draft["dressCode"], LIMITS.dressCode) + asList(draft["faq"]).reduce((sum, item) => sum + over(item["question"], LIMITS.faqQuestion) + over(item["answer"], LIMITS.faqAnswer), 0) + asList(draft["recommendations"]).reduce((sum, item) => sum + over(item["name"], LIMITS.recommendationName) + over(item["description"], LIMITS.recommendationDescription), 0) > 0]
+  ];
+  return checks.filter(([, hasIssue]) => hasIssue).map(([section]) => section);
 }
 
 export type SlugProblem = "length" | "pattern" | null;

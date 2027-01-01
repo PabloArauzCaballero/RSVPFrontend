@@ -8,7 +8,7 @@ import { FailureNotice, MoreOptions, RetryNotice } from "../host/guests/parts";
 import { useSingleFlightGate } from "../platform/single-flight";
 import { HOST_ROUTES, withCelebration } from "../host/routes";
 import { BlockSkeleton } from "../host/guests/parts";
-import { ActionButton, EmptyState, ConfirmDialog, Notice, OverflowMenu, Section, useStyles } from "../host/ui";
+import { ActionButton, EmptyState, ConfirmDialog, Notice, Section, useStyles } from "../host/ui";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { currentPermission, enablePush, type PushOutcome, type PushPermission } from "./register";
 import { markRemoved, readRegistry, rememberDevice } from "./device-registry";
@@ -73,7 +73,7 @@ function Deliveries({ celebrationId, timeZone }: { readonly celebrationId: strin
             <View key={delivery.id} role="listitem" testID={`delivery-${delivery.id}`} style={{ gap: 2 }}>
               <Text style={styles.label}>{t(`guests.push.delivery.${delivery.status}`)}</Text>
               <Text style={styles.muted}>{t("guests.push.attempts", { count: delivery.attempts, date: formatCelebrationDate(delivery.availableAt, { locale, timeZone }) })}</Text>
-              {delivery.lastError ? <Text style={styles.muted}>{t("guests.push.lastError", { detail: delivery.lastError })}</Text> : null}
+              {delivery.lastError ? <Text style={styles.muted}>{t(deliveryProblem(delivery.lastError))}</Text> : null}
             </View>
           ))}
         </View>
@@ -83,9 +83,18 @@ function Deliveries({ celebrationId, timeZone }: { readonly celebrationId: strin
   );
 }
 
+/**
+ * V61 · what went wrong with a push, in the host's words. The push service's own error text («DeviceNotRegistered: "ExponentPushToken[…]"…»)
+ * is for support, never for the screen: a phone that is no longer registered says so, anything else gets one general sentence.
+ */
+export function deliveryProblem(lastError: string): string {
+  return /DeviceNotRegistered/i.test(lastError) ? "guests.push.problem.deviceGone" : "guests.push.problem.other";
+}
+
 /** Permission, registration and devices, lifted to the screen: the header owns the one action ("Activar avisos push" or "Abrir ajustes"), the body explains the state. */
 function usePushState(celebrationId: string | undefined) {
   const client = useApiClient();
+  const t = useT();
   const id = celebrationId ?? "";
   const register = useRegisterHostDevice(client, id);
   const devices = useHostDevices(client, id);
@@ -99,7 +108,7 @@ function usePushState(celebrationId: string | undefined) {
     if (!flight.begin()) return;
     setBusy(true);
     try {
-      const result = await enablePush(async (body) => { const device = await register.mutateAsync(body); await rememberDevice(id, device.id); });
+      const result = await enablePush(async (body) => { const device = await register.mutateAsync(body); await rememberDevice(id, device.id); }, t("guests.push.channelName"));
       setOutcome(result);
       setPermission(await currentPermission());
     } finally { setBusy(false); flight.end(); }
@@ -144,7 +153,8 @@ export function PushPermissionsScreen(props: ScreenProps): ReactNode {
     <CelebrationScreen {...props} current="preferences" title={t("guests.push.title")} intro={t("guests.push.intro")}
       actions={push.permission === "denied" ? <ActionButton icon="arrow" label={t("guests.push.openSettings")} onPress={() => { void Linking.openSettings(); }} />
         : canEnable ? <ActionButton testID="enable-push" label={push.busy ? t("guests.push.registering") : t("guests.push.enable")} busy={push.busy} onPress={() => { void push.enable(); }} /> : undefined}
-      menu={({ celebration }) => <OverflowMenu label={t("guests.more")} testID="push-menu" items={[{ key: "preferences", label: t("guests.push.preferences"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.preferences, celebration.id)) }]} />}>
+      // A screen under Preferencias: the way back is the standard control above the title (it used to be the only item of a «⋯» menu).
+      back={{ label: t("host.tabs.preferences"), accessibilityLabel: t("guests.push.back"), onPress: () => props.onNavigate(withCelebration(HOST_ROUTES.preferences, props.celebrationId)) }}>
       {({ celebration }) => <PermissionBody celebrationId={celebration.id} timeZone={celebration.timeZone} push={push} />}
     </CelebrationScreen>
   );

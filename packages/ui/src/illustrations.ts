@@ -1,4 +1,9 @@
 import { colors, illustrationTokens, ink, tones, type ToneName } from '@rsvp/design-tokens';
+import { GUEST_SET, GUEST_SET_GROUPS, type GuestSetName } from './illustrations-guest';
+import { HOST_SET, HOST_SET_GROUPS, type HostIllustrationName } from './illustrations-host';
+import { D, TAG, archCard, badge, calendarBody, capsule, check, circle, dShape, dTick, ellipse, gift, lens, lerp, poly, quad, rect, seal, stage, type Layer, type Pt, type Shape } from './illustration-kit';
+
+export { archCard, check, circle, dShape, ellipse, rect, type Layer, type Shape } from './illustration-kit';
 
 /**
  * Illustrations of DOne, drawn as small scenes: a stone disc, a flat contact shadow, the object as a filled ink figure and
@@ -23,7 +28,15 @@ export type IllustrationName =
   // Access and system
   | 'noAccess' | 'searching' | 'serverError' | 'maintenance' | 'notFound'
   // Public home (site and web app): the promise and the three taps
-  | 'landingSend' | 'landingCreate' | 'landingShare' | 'landingReplies';
+  | 'landingSend' | 'landingCreate' | 'landingShare' | 'landingReplies'
+  // Sign-up in four steps (MV-D4): one drawing per step, none with a face
+  | 'emailCode' | 'nameBadge' | 'cityPin' | 'accessKey'
+  // First-launch welcome (M5): the two ideas no other drawing already told
+  | 'templatePick' | 'giftsVendors'
+  // C2 · guest, provider, administrator and public pages, drawn in their own file (`illustrations-guest.ts`)
+  | GuestSetName
+  // C1 · host screens, drawn in their own file (`illustrations-host.ts`)
+  | HostIllustrationName;
 
 /**
  * Semantic tone, never a hex. `ink` draws dark ink on a light ground, `onDark` draws light ink on a dark ground and `auto`
@@ -31,10 +44,6 @@ export type IllustrationName =
  */
 export type IllustrationTone = 'auto' | 'ink' | 'onDark';
 export type ResolvedTone = Exclude<IllustrationTone, 'auto'>;
-/** `knockFill` is a small filled detail in the ground colour of its seal (the glyph inside a solid disc). */
-export type Layer = 'ground' | 'shadow' | 'stone' | 'soft' | 'line' | 'solid' | 'knock' | 'knockFill' | 'accent' | 'accentFill' | 'spark';
-/** `w` overrides the stroke width (small glyphs inside seals); `o` is the opacity (patterns). */
-export interface Shape { readonly d: string; readonly layer: Layer; readonly w?: number; readonly o?: number }
 
 export type IllustrationGroup = 'host' | 'guest' | 'provider' | 'admin' | 'access' | 'system';
 export const ILLUSTRATION_GROUPS: Record<IllustrationName, IllustrationGroup> = {
@@ -44,15 +53,24 @@ export const ILLUSTRATION_GROUPS: Record<IllustrationName, IllustrationGroup> = 
   noOffers: 'provider', offerPublished: 'provider', freeAgenda: 'provider', newClient: 'provider', verifying: 'provider', verified: 'provider', suspended: 'provider', welcomeProvider: 'provider',
   nothingPending: 'admin', importDone: 'admin',
   noAccess: 'access', searching: 'system', serverError: 'system', maintenance: 'system', notFound: 'system',
-  landingSend: 'guest', landingCreate: 'host', landingShare: 'guest', landingReplies: 'host'
+  landingSend: 'guest', landingCreate: 'host', landingShare: 'guest', landingReplies: 'host',
+  // The sign-up drawings (MV-D4): one piece of blue each.
+  emailCode: 'guest', nameBadge: 'guest', cityPin: 'guest', accessKey: 'guest',
+  // The vendors' drawing keeps the provider group's green; the template one is the host's.
+  templatePick: 'host', giftsVendors: 'provider',
+  ...GUEST_SET_GROUPS,
+  ...HOST_SET_GROUPS
 };
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_GROUPS) as IllustrationName[];
 export const ILLUSTRATION_VIEWBOX = 120;
 export const ILLUSTRATION_STROKE = 3.5;
 export const ILLUSTRATION_SIZES = { sm: 64, md: 104, lg: 148 } as const;
 
-/** The pastel of each group: the one hue an illustration carries. */
-export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'yellow', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
+/**
+ * The pastel of each group: the one hue an illustration carries. Never yellow (Pablo, 2026-11-21): the host group, once
+ * yellow, takes the blue of the existing tones; `identity.test.tsx` checks that no scene resolves to yellow.
+ */
+export const ILLUSTRATION_PASTEL: Record<IllustrationGroup, ToneName> = { host: 'blue', guest: 'blue', provider: 'green', admin: 'gray', access: 'red', system: 'gray' };
 
 /**
  * Colour per layer, all from DOne's tokens. `ground` is the stone disc behind the scene, `shadow` the flat contact shadow
@@ -76,84 +94,8 @@ export function illustrationColors(tone: ResolvedTone, pastel: ToneName): Illust
 export const isFillLayer = (layer: Layer): boolean => layer === 'ground' || layer === 'shadow' || layer === 'stone' || layer === 'soft' || layer === 'solid' || layer === 'accentFill' || layer === 'knockFill';
 export const resolveTone = (tone: IllustrationTone, scheme: 'light' | 'dark'): ResolvedTone => (tone === 'auto' ? (scheme === 'dark' ? 'onDark' : 'ink') : tone);
 
-const n = (value: number): string => String(Math.round(value * 100) / 100);
-export const circle = (cx: number, cy: number, r: number): string => `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
-export const ellipse = (cx: number, cy: number, rx: number, ry: number): string => `M${n(cx - rx)} ${n(cy)}a${n(rx)} ${n(ry)} 0 1 0 ${n(2 * rx)} 0a${n(rx)} ${n(ry)} 0 1 0 ${n(-2 * rx)} 0Z`;
-export const rect = (x: number, y: number, w: number, h: number, r: number): string =>
-  `M${n(x + r)} ${n(y)}H${n(x + w - r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(r)}V${n(y + h - r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(r)}H${n(x + r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(-r)}V${n(y + r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(-r)}Z`;
-type Pt = readonly [number, number];
-const poly = (points: readonly Pt[], close = false): string => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}${close ? 'Z' : ''}`;
-/** The D of the symbol: rounded left corners, a half circle on the right. 0.86 : 1 like the logo. */
-export const dShape = (x: number, y: number, h: number): string => {
-  const w = 0.86 * h; const r = 0.1 * h; const s = h / 2;
-  return `M${n(x + r)} ${n(y)}H${n(x + w - s)}a${n(s)} ${n(s)} 0 0 1 0 ${n(h)}H${n(x + r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(-r)}V${n(y + r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(-r)}Z`;
-};
-/** A card with an arched top (door, window, invitation). */
-export const archCard = (x: number, y: number, w: number, h: number, r = 12): string =>
-  `M${n(x)} ${n(y + h - r)}V${n(y + w / 2)}a${n(w / 2)} ${n(w / 2)} 0 0 1 ${n(w)} 0V${n(y + h - r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(r)}H${n(x + r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(-r)}Z`;
-/** The tick of the symbol, centred on (cx, cy); `k` scales it (the seal uses 15/15 = 1). */
-export const check = (cx: number, cy: number, k: number): string => poly([[cx - 7 * k, cy], [cx - 2 * k, cy + 5 * k], [cx + 7 * k, cy - 6 * k]]);
-/** A pill whose axis runs from (x1, y1) to (x2, y2): the rounded link of a chain. */
-const capsule = (x1: number, y1: number, x2: number, y2: number, r: number): string => {
-  const len = Math.hypot(x2 - x1, y2 - y1); const nx = ((y2 - y1) / len) * r; const ny = (-(x2 - x1) / len) * r;
-  return `M${n(x1 + nx)} ${n(y1 + ny)}L${n(x2 + nx)} ${n(y2 + ny)}A${n(r)} ${n(r)} 0 0 1 ${n(x2 - nx)} ${n(y2 - ny)}L${n(x1 - nx)} ${n(y1 - ny)}A${n(r)} ${n(r)} 0 0 1 ${n(x1 + nx)} ${n(y1 + ny)}Z`;
-};
-const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const quad = (a: Pt, b: Pt, c: Pt, t: number): Pt => lerp(lerp(a, b, t), lerp(b, c, t), t);
 
-/**
- * Every drawing is staged the same way (the grammar of the scene): a stone disc behind (`ground`), a flat contact shadow
- * under the object (`shadow`), the object as a filled ink figure (`solid`, details knocked out in the ground colour,
- * secondary pieces in `stone`) and ONE accent piece in the group pastel (`soft`). One idea per drawing; no outlines around
- * the figure, no gradients, no blur.
- */
-const stage = (shadowRx = 32, shadowY = 99): Shape[] => [
-  { layer: 'ground', d: circle(60, 56, 46) },
-  { layer: 'shadow', d: ellipse(60, shadowY, shadowRx, 5) }
-];
-/** A solid disc with the tick knocked out (the seal of the symbol), with a ground-coloured halo so it reads over the figure. */
-const seal = (cx: number, cy: number, r: number): Shape[] => [
-  { layer: 'knockFill', d: circle(cx, cy, r + 3) },
-  { layer: 'solid', d: circle(cx, cy, r) },
-  { layer: 'knock', w: 3.5, d: check(cx, cy, r / 15) }
-];
-/** The pastel badge with an ink tick: the accent of the "done" drawings. */
-const badge = (cx: number, cy: number, r: number): Shape[] => [
-  { layer: 'knockFill', d: circle(cx, cy, r + 3) },
-  { layer: 'soft', d: circle(cx, cy, r) },
-  { layer: 'line', w: 3, d: check(cx, cy, r / 14) }
-];
-/** The bow of the gift, moved `dx` to the side. */
-const bow = (dx: number): string => {
-  const x = (value: number): string => n(value + dx);
-  return `M${x(60)} 44C${x(52)} 26 ${x(36)} 30 ${x(42)} 40C${x(45)} 44 ${x(52)} 44 ${x(60)} 44ZM${x(60)} 44C${x(68)} 26 ${x(84)} 30 ${x(78)} 40C${x(75)} 44 ${x(68)} 44 ${x(60)} 44Z`;
-};
-/** The gift: an ink box and lid, the ribbon and bow are the pastel light. */
-const gift = (dx: number): Shape[] => [
-  { layer: 'solid', d: rect(30 + dx, 56, 60, 42, 8) },
-  { layer: 'solid', d: rect(26 + dx, 44, 68, 14, 6) },
-  { layer: 'knock', w: 2.5, d: `M${30 + dx} 58H${90 + dx}` },
-  { layer: 'soft', d: rect(55 + dx, 44, 10, 54, 2) + bow(dx) },
-  { layer: 'line', w: 2.5, d: bow(dx) }
-];
-const TAG = poly([[30, 30], [62, 30], [96, 64], [64, 96], [30, 62]], true);
-/** The calendar body shared by `calendar` and `freeAgenda`. */
-const calendarBody: Shape[] = [
-  { layer: 'solid', d: rect(28, 34, 64, 62, 10) },
-  { layer: 'line', w: 5, d: 'M44 26V40M76 26V40' },
-  { layer: 'knock', w: 3, d: 'M28 50H92' },
-  { layer: 'knockFill', d: [[40, 62], [52, 62], [64, 62], [76, 62], [40, 78], [52, 78]].map(([x, y]) => circle(x!, y!, 3.2)).join('') }
-];
-const D = { x: 32, y: 26, h: 68 };
-const dTick = (x: number, y: number, h: number, w = 6): Shape => ({ layer: 'knock', w, d: check(x + 0.43 * h, y + 0.5 * h, h / 28) });
-/** Magnifier: an ink ring with a pastel glass and a handle. */
-const lens: Shape[] = [
-  { layer: 'solid', d: capsule(68, 68, 88, 88, 6.5) },
-  { layer: 'solid', d: circle(52, 52, 26) },
-  { layer: 'soft', d: circle(52, 52, 18) }
-];
-
-const RAW: Record<IllustrationName, readonly Shape[]> = {
+const RAW: Record<Exclude<IllustrationName, GuestSetName | HostIllustrationName>, readonly Shape[]> = {
   /** An envelope with the card peeking out and a pastel wax seal. */
   invitation: [
     ...stage(),
@@ -459,8 +401,62 @@ const RAW: Record<IllustrationName, readonly Shape[]> = {
     { layer: 'stone', d: rect(46, 15, 28, 13, 5) },
     { layer: 'knock', w: 3, d: `${check(41, 46, 0.7)}${check(41, 64, 0.7)}M54 46H80M54 64H76M54 82H70` },
     { layer: 'soft', d: circle(41, 82, 5.5) }
+  ],
+
+  // ---- Sign-up in four steps (MV-D2, MV-D4): the envelope with the code, the name badge, the city pin and the key ------
+  /** Step one, e-mail and code: the open envelope whose card shows six marks, the code, on a pastel strip. */
+  emailCode: [
+    ...stage(),
+    { layer: 'stone', d: rect(30, 18, 60, 46, 6) },
+    { layer: 'soft', d: rect(34, 30, 52, 16, 6) },
+    { layer: 'line', w: 3, d: 'M39 38h3M47 38h3M55 38h3M63 38h3M71 38h3M79 38h3' },
+    { layer: 'solid', d: rect(24, 50, 72, 48, 8) },
+    { layer: 'knock', w: 3, d: 'M28 56L60 78L92 56' }
+  ],
+  /** Step two, account type and name: a name badge, its clip slot, the name as the pastel line and two lines of detail. No face. */
+  nameBadge: [
+    ...stage(30),
+    { layer: 'solid', d: rect(30, 20, 60, 78, 10) },
+    { layer: 'knockFill', d: rect(48, 28, 24, 8, 4) },
+    { layer: 'soft', d: rect(40, 50, 40, 13, 6.5) },
+    { layer: 'knock', w: 3, d: 'M42 77H78M50 87H70' }
+  ],
+  /** Step three, mobile and city: a folded map with its pastel pin. */
+  cityPin: [
+    ...stage(34),
+    { layer: 'solid', d: 'M18 42L44 34L76 46L102 38V86L76 94L44 82L18 90Z' },
+    { layer: 'knock', w: 2.5, d: 'M44 34V82M76 46V94' },
+    { layer: 'knockFill', d: 'M60 18C47 18 38 28 38 40C38 55 60 78 60 78C60 78 82 55 82 40C82 28 73 18 60 18Z' },
+    { layer: 'soft', d: 'M60 21C49 21 41 29.5 41 40C41 53 60 73 60 73C60 73 79 53 79 40C79 29.5 71 21 60 21Z' },
+    { layer: 'solid', d: circle(60, 40, 7) }
+  ],
+  /** Step four, password: a key, its bow pierced by a pastel hole. */
+  accessKey: [
+    ...stage(32),
+    { layer: 'solid', d: circle(38, 56, 24) },
+    { layer: 'knockFill', d: circle(38, 56, 12) },
+    { layer: 'soft', d: circle(38, 56, 8) },
+    { layer: 'solid', d: rect(58, 50, 48, 12, 4) },
+    { layer: 'solid', d: rect(84, 60, 8, 16, 2) + rect(96, 60, 8, 11, 2) }
+  ],
+
+  // ---- First-launch welcome (M5): one drawing per idea that the set did not have yet ------------------------------------
+  /** Pick a template and make it yours: a second design waits behind in stone, the chosen one in ink, and the pastel drop of colour. */
+  templatePick: [
+    ...stage(34),
+    { layer: 'stone', d: archCard(54, 16, 42, 64, 10) },
+    { layer: 'solid', d: archCard(22, 28, 50, 70, 10) },
+    { layer: 'knock', w: 3, d: `${circle(47, 56, 6)}M35 74H59M39 84H55` },
+    { layer: 'knockFill', d: 'M88 61C88 61 72 79 72 88a16 16 0 0 0 32 0C104 79 88 61 88 61Z' },
+    { layer: 'soft', d: 'M88 66C88 66 76 80 76 88a12 12 0 0 0 24 0C100 80 88 66 88 66Z' }
+  ],
+  /** Gifts and vendors: the gift in front with its pastel ribbon, a vendor's stall (awning and counter) waiting behind it in stone. */
+  giftsVendors: [
+    ...stage(38),
+    { layer: 'stone', d: 'M64 24H96L100 38a6 6 0 0 1-12 0a6 6 0 0 1-12 0a6 6 0 0 1-12 0Z' + rect(66, 48, 32, 50, 6) },
+    ...gift(-14)
   ]
 };
 
-/** The shapes of each illustration. */
-export const ILLUSTRATIONS = RAW;
+/** The shapes of each illustration: the original set and every set drawn in its own file. */
+export const ILLUSTRATIONS: Record<IllustrationName, readonly Shape[]> = { ...RAW, ...GUEST_SET, ...HOST_SET };

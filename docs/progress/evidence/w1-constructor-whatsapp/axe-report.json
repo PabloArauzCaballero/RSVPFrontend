@@ -1,0 +1,618 @@
+{
+  "date": "2026-12-05T06:50:46.032Z",
+  "viewport": [
+    [
+      390,
+      844
+    ],
+    [
+      360,
+      740
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1280,
+      800
+    ]
+  ],
+  "reducedMotion": "reduce",
+  "results": [
+    {
+      "name": "w1-picker-es-BO-light-390x844.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-es-BO-light-390x844.png",
+      "view": "edit",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-es-BO-light-390x844.png",
+      "view": "loading",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-es-BO-light-390x844.png",
+      "view": "error",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-es-BO-light-390x844.png",
+      "view": "empty",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-es-BO-light-390x844.png",
+      "view": "opened",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-light-390x844.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-en-US-light-390x844.png",
+      "view": "picker",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-en-US-light-390x844.png",
+      "view": "edit",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-en-US-light-390x844.png",
+      "view": "loading",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-en-US-light-390x844.png",
+      "view": "error",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-en-US-light-390x844.png",
+      "view": "empty",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-en-US-light-390x844.png",
+      "view": "opened",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-en-US-light-390x844.png",
+      "view": "failed",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-pt-BR-light-390x844.png",
+      "view": "picker",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-pt-BR-light-390x844.png",
+      "view": "edit",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-pt-BR-light-390x844.png",
+      "view": "loading",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-pt-BR-light-390x844.png",
+      "view": "error",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-pt-BR-light-390x844.png",
+      "view": "empty",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-pt-BR-light-390x844.png",
+      "view": "opened",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-pt-BR-light-390x844.png",
+      "view": "failed",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-dark-390x844.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-es-BO-dark-390x844.png",
+      "view": "edit",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-es-BO-dark-390x844.png",
+      "view": "loading",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-es-BO-dark-390x844.png",
+      "view": "error",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-es-BO-dark-390x844.png",
+      "view": "empty",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-es-BO-dark-390x844.png",
+      "view": "opened",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-dark-390x844.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-en-US-dark-390x844.png",
+      "view": "picker",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-en-US-dark-390x844.png",
+      "view": "edit",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-en-US-dark-390x844.png",
+      "view": "loading",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-en-US-dark-390x844.png",
+      "view": "error",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-en-US-dark-390x844.png",
+      "view": "empty",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-en-US-dark-390x844.png",
+      "view": "opened",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-en-US-dark-390x844.png",
+      "view": "failed",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-pt-BR-dark-390x844.png",
+      "view": "picker",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-edit-pt-BR-dark-390x844.png",
+      "view": "edit",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-loading-pt-BR-dark-390x844.png",
+      "view": "loading",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-error-pt-BR-dark-390x844.png",
+      "view": "error",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-empty-pt-BR-dark-390x844.png",
+      "view": "empty",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-opened-pt-BR-dark-390x844.png",
+      "view": "opened",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-pt-BR-dark-390x844.png",
+      "view": "failed",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-light-360x740.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 360,
+      "height": 740,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-light-360x740.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 360,
+      "height": 740,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-dark-360x740.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 360,
+      "height": 740,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-dark-360x740.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 360,
+      "height": 740,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-light-768x1024.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 768,
+      "height": 1024,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-light-768x1024.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 768,
+      "height": 1024,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-dark-768x1024.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 768,
+      "height": 1024,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-dark-768x1024.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 768,
+      "height": 1024,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-light-1280x800.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 800,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-light-1280x800.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 800,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-picker-es-BO-dark-1280x800.png",
+      "view": "picker",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 800,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w1-failed-es-BO-dark-1280x800.png",
+      "view": "failed",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 800,
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    }
+  ]
+}

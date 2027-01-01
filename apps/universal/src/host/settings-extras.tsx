@@ -1,17 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { useAssignEventType, useAuditLog, useEventTypes, useRemoveCollaborator, useSetCollaborator, type Celebration } from "@rsvp/query-hooks";
+import { useAssignEventType, useAuditLog, useEventTypes, useRemoveCollaborator, type Celebration } from "@rsvp/query-hooks";
 import { formatCelebrationDate, type Translate } from "@rsvp/i18n";
 import { useApiClient, useLocale, useT } from "../platform/providers";
 import { CelebrationErrorNotice } from "./celebration-errors";
-import { useSingleFlight } from "../platform/single-flight";
-import { isUserId } from "./limits";
-import { ActionButton, ChoiceGroup, ConfirmDialog, Field, Loading, Notice, Section, useStyles } from "./ui";
+import { ActionButton, ChoiceGroup, ConfirmDialog, Loading, Notice, Section, useStyles } from "./ui";
 
 /** C17 · Celebration type, team (collaborators) and change history. Each one is a real Celebration API operation. */
-
-const ROLES = ["CO_HOST", "VIEWER"] as const;
-type Role = (typeof ROLES)[number];
 
 export function EventTypeSection({ celebration, onSaved }: { readonly celebration: Celebration; readonly onSaved: (message: string | null) => void }): ReactNode {
   const styles = useStyles();
@@ -37,41 +32,40 @@ export function EventTypeSection({ celebration, onSaved }: { readonly celebratio
   );
 }
 
+/** Enough of the account code to tell two people apart before taking one's access away: the contract does not say their name or e-mail yet. */
+const CODE_END = 4;
+
+/**
+ * AN-11 (V45) · who already has access, and the way to take it away. Adding someone needs their e-mail, which the API cannot take yet (BE #239);
+ * until it does, the screen says so instead of asking for an account id nobody knows.
+ */
 export function TeamSection({ celebration, onSaved }: { readonly celebration: Celebration; readonly onSaved: (message: string | null) => void }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const client = useApiClient();
-  const once = useSingleFlight();
-  const set = useSetCollaborator(client, celebration.id);
   const remove = useRemoveCollaborator(client, celebration.id);
-  const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<Role>("VIEWER");
   const [removing, setRemoving] = useState<string | null>(null);
-  const trimmed = userId.trim().toLowerCase();
-  const invalid = trimmed !== "" && !isUserId(trimmed);
-  const add = (): void => {
-    if (!isUserId(trimmed)) return;
-    onSaved(null);
-    once((release) => { set.mutateAsync({ target: celebration, userId: trimmed, role }).then(() => onSaved(t("host.settingsExtra.team.added")), () => undefined).finally(release); });
+  const several = celebration.collaborators.length > 1;
+  const nameOf = (userId: string): string => {
+    const number = celebration.collaborators.findIndex((member) => member.userId === userId) + 1;
+    return several ? t("hostCelebration.team.memberCode", { number, code: userId.slice(-CODE_END) }) : t("hostCelebration.team.member");
   };
   return (
     <Section title={t("host.settingsExtra.team.title")}>
       <Text style={styles.muted}>{t("host.settingsExtra.team.help")}</Text>
-      {!celebration.collaborators.length ? <Notice>{t("host.settingsExtra.team.empty")}</Notice> : null}
+      {!celebration.collaborators.length ? <Text style={styles.body}>{t("host.settingsExtra.team.empty")}</Text> : null}
       {celebration.collaborators.map((member) => (
         <View key={member.userId} style={[styles.row, { justifyContent: "space-between" }]} testID={`member-${member.userId}`}>
           <View style={{ flex: 1 }}>
-            <Text selectable style={styles.body}>{member.userId}</Text>
+            <Text style={styles.body}>{nameOf(member.userId)}</Text>
             <Text style={styles.muted}>{t(`host.settingsExtra.team.roles.${member.role}`)}</Text>
           </View>
-          <ActionButton icon="close" variant="danger" label={t("host.settingsExtra.team.remove")} busy={remove.isPending && removing === member.userId} onPress={() => { remove.reset(); setRemoving(member.userId); }} testID={`remove-member-${member.userId}`} />
+          <ActionButton icon="close" variant="danger" label={t("host.settingsExtra.team.remove")} accessibilityLabel={`${t("host.settingsExtra.team.remove")}: ${nameOf(member.userId)}`} busy={remove.isPending && removing === member.userId} onPress={() => { remove.reset(); setRemoving(member.userId); }} testID={`remove-member-${member.userId}`} />
         </View>
       ))}
-      <Field label={t("host.settingsExtra.team.userId")} value={userId} onChange={setUserId} testID="member-user-id" {...(invalid ? { error: t("host.limits.userId") } : {})} />
-      <ChoiceGroup label={t("host.settingsExtra.team.role")} value={role} onChange={setRole} choices={ROLES.map((value) => ({ value, label: t(`host.settingsExtra.team.roles.${value}`) }))} />
-      <CelebrationErrorNotice error={set.error ?? remove.error} />
-      <ActionButton icon="plus" label={t("host.settingsExtra.team.add")} disabled={!isUserId(trimmed)} busy={set.isPending} onPress={add} testID="add-member" />
-      <ConfirmDialog visible={removing !== null && !remove.isPending} danger title={t("host.settingsExtra.team.removeTitle")} body={t("host.settingsExtra.team.removeBody")} confirmLabel={t("host.settingsExtra.team.remove")} onCancel={() => setRemoving(null)}
+      <Notice testID="team-soon"><Text style={styles.body}>{t("hostCelebration.team.soon")}</Text></Notice>
+      <CelebrationErrorNotice error={remove.error} />
+      <ConfirmDialog visible={removing !== null && !remove.isPending} danger title={t("host.settingsExtra.team.removeTitle")} body={`${removing ? `${nameOf(removing)}. ` : ""}${t("host.settingsExtra.team.removeBody")}`} confirmLabel={t("host.settingsExtra.team.remove")} onCancel={() => setRemoving(null)}
         onConfirm={() => { const target = removing; onSaved(null); if (target) remove.mutateAsync({ target: celebration, userId: target }).then(() => onSaved(t("host.settingsExtra.team.removed")), () => undefined).finally(() => setRemoving(null)); }} />
     </Section>
   );

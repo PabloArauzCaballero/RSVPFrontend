@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type P
 import { useClaims, useT } from "../platform/providers";
 import { ActionButton, Notice, OverflowMenu, Screen } from "../host/ui";
 import { adminNav, type AdminRoute } from "./routes";
+import { ADMIN_ART } from "./screen-art";
 
 /** Platform administration shell: only ADMIN gets past it (REQ-F14-06). */
 export { ADMIN_ROUTES, adminNav, type AdminRoute } from "./routes";
@@ -37,7 +38,7 @@ export function useHeaderSlot(slot: HeaderSlot): void {
   }, [signature, set]);
 }
 
-export function AdminScreen({ title, current, onNavigate, actions, menu, children }: PropsWithChildren<{ readonly title: string; readonly current: AdminRoute; readonly onNavigate: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode }>): ReactNode {
+export function AdminScreen({ title, current, onNavigate, actions, menu, status, children }: PropsWithChildren<{ readonly title: string; readonly current: AdminRoute; readonly onNavigate: (href: string) => void; readonly actions?: ReactNode; readonly menu?: ReactNode; /** What came of the last action: always in sight, above the fixed bar on a phone and in the fixed header from 960 px (`Screen.status`). */ readonly status?: ReactNode }>): ReactNode {
   const t = useT();
   const claims = useClaims();
   const [slot, setSlot] = useState<HeaderSlot | null>(null);
@@ -47,7 +48,7 @@ export function AdminScreen({ title, current, onNavigate, actions, menu, childre
   const shownActions = actions ?? slotActions;
   const shownMenu = menu ?? slotMenu;
   return (
-    <Screen title={title} nav={adminNav(t)} current={current} onNavigate={onNavigate} {...(shownActions ? { actions: shownActions } : {})} {...(shownMenu ? { menu: shownMenu } : {})}>
+    <Screen title={title} art={ADMIN_ART[current]} nav={adminNav(t)} current={current} onNavigate={onNavigate} {...(shownActions ? { actions: shownActions } : {})} {...(shownMenu ? { menu: shownMenu } : {})} {...(status ? { status } : {})}>
       <SlotContext.Provider value={setSlot}>{children}</SlotContext.Provider>
     </Screen>
   );

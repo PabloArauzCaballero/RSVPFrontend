@@ -249,12 +249,12 @@ await check("F17", "REQ-F17-01 resumen", "C6 shows the same numbers as GET /gues
 
 await check("F16", "REQ-F16-01 lista", "C19 lists the real guests with server paging and search", async () => {
   await hostGo("/invitados");
-  await hostPage.getByLabel("Abrir a Marta Invitada").waitFor({ timeout: 20000 });
+  await hostPage.getByRole("button", { name: /^Marta Invitada(\s|$)/ }).waitFor({ timeout: 20000 });
   await hostPage.getByTestId("guest-search").fill("beto");
-  await hostPage.getByLabel("Abrir a Marta Invitada").waitFor({ state: "detached", timeout: 15000 });
-  await hostPage.getByLabel("Abrir a Beto Pedidor").waitFor();
+  await hostPage.getByRole("button", { name: /^Marta Invitada(\s|$)/ }).waitFor({ state: "detached", timeout: 15000 });
+  await hostPage.getByRole("button", { name: /^Beto Pedidor(\s|$)/ }).waitFor();
   await hostPage.getByTestId("guest-search").fill("");
-  await hostPage.getByLabel("Abrir a Marta Invitada").waitFor();
+  await hostPage.getByRole("button", { name: /^Marta Invitada(\s|$)/ }).waitFor();
   await shotHost("F16", "C19-lista", WIDTHS);
   await axe("F16", hostPage, "C19-lista");
 });
@@ -279,6 +279,7 @@ await check("F16", "REQ-F16-02 alta + sync", "registering one guest in the UI sa
 
 await check("F16", "REQ-F16-03 importación + sync", "CSV import reports per row and calls the bulk PUT once", async () => {
   await hostGo("/invitados/importar");
+  await hostPage.getByTestId("use-csv").click({ timeout: 20000 });
   await hostPage.getByTestId("csv-input").waitFor({ timeout: 20000 });
   const before = syncCalls().length;
   await hostPage.getByTestId("csv-input").fill(["name,email,phone,locale,allowedCompanions", `Ana Importada,ana.imp.${stamp}@example.com,,es-BO,1`, `Beto Importado,beto.imp.${stamp}@example.com,,es-BO,0`, ",sinnombre@example.com,,es-BO,0"].join("\n"));

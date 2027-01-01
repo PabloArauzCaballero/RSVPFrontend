@@ -4,9 +4,8 @@ import { spacing } from "@rsvp/design-tokens";
 import { useConfigureGuestRetention, useGuestDefaults, useGuestRetention, useSetGuestDefaults, type RetentionSettings } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../../platform/providers";
 import { CelebrationScreen, type ScreenProps } from "../gate";
-import { HOST_ROUTES, withCelebration } from "../routes";
 import { ActionButton, ConfirmDialog, Field, Notice, Section, useStyles } from "../ui";
-import { FailureNotice, MoreOptions, RetryNotice, TextAction, BlockSkeleton } from "./parts";
+import { FailureNotice, MoreOptions, RetryNotice, BlockSkeleton, useGuestsBack } from "./parts";
 import { useSingleFlightGate } from "../../platform/single-flight";
 import { parseCompanions, parseRetentionDays } from "./settings-input";
 
@@ -89,18 +88,18 @@ function RetentionSection({ celebrationId }: { readonly celebrationId: string })
   );
 }
 
-function SettingsBody({ celebrationId, onNavigate }: { readonly celebrationId: string; readonly onNavigate: (href: string) => void }): ReactNode {
+function SettingsBody({ celebrationId }: { readonly celebrationId: string }): ReactNode {
   const t = useT();
   return (
     <View style={{ gap: spacing[4] }}>
       <DefaultsSection celebrationId={celebrationId} />
       <MoreOptions label={t("guests.more")} testID="settings-more"><RetentionSection celebrationId={celebrationId} /></MoreOptions>
-      <TextAction label={t("guests.form.back")} onPress={() => onNavigate(withCelebration(HOST_ROUTES.guests, celebrationId))} />
     </View>
   );
 }
 
 export function GuestSettingsScreen(props: ScreenProps): ReactNode {
   const t = useT();
-  return <CelebrationScreen {...props} current="guests" title={t("guests.settings.title")} intro={t("guests.settings.intro")}>{({ celebration }) => <SettingsBody celebrationId={celebration.id} onNavigate={props.onNavigate} />}</CelebrationScreen>;
+  const back = useGuestsBack(props.celebrationId, props.onNavigate);
+  return <CelebrationScreen {...props} back={back} current="guests" title={t("guests.settings.title")} intro={t("guests.settings.intro")}>{({ celebration }) => <SettingsBody celebrationId={celebration.id} />}</CelebrationScreen>;
 }

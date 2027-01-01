@@ -15,6 +15,12 @@ describe('REQ-F26-01 · quote form carries items, date, guests and budget as the
     expect(toMinor('')).toBeUndefined();
     expect(codes({ ...base, budget: 'abc' })).toEqual(['budget:budget']);
   });
+  it('V1: the optional phone is empty or a complete E.164 number from the phone field', () => {
+    expect(codes({ ...base, phone: '' })).toEqual([]);
+    expect(codes({ ...base, phone: '+59177377232' })).toEqual([]);
+    expect(codes({ ...base, phone: '+5917737723' })).toEqual(['phone:phone']);
+    expect(codes({ ...base, phone: '+591' })).toEqual(['phone:phone']);
+  });
   it('compares event dates as calendar dates', () => {
     expect(isFutureDate('2027-03-10', '2027-03-10')).toBe(true);
     expect(isFutureDate('2027-03-09', '2027-03-10')).toBe(false);

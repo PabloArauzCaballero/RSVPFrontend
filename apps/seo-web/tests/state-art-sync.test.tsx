@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // Test-only reach into the app's drawing data (the boundary test scans app/, components/ and lib/, never tests/): seo-web
 // copies the paths because it cannot import `@rsvp/ui`, and this is what keeps the copy honest.
 import { ILLUSTRATION_GROUPS, ILLUSTRATION_PASTEL, ILLUSTRATIONS, type IllustrationName, type Layer } from "../../../packages/ui/src/illustrations";
-import { DeadlineClosedArt, EmptyArt, GiftReservedArt, LinkExpiredArt, LostArt, NoAccessArt, NoGiftsArt, OfflineArt, WelcomeGuestArt } from "../components/brand/illustrations";
+import { AgendaArt, DeadlineClosedArt, DirectoryArt, EmptyArt, GiftReservedArt, LegalArt, LinkExpiredArt, LostArt, NoAccessArt, NoGiftsArt, OfflineArt, OffersArt, QuoteArt, WelcomeGuestArt } from "../components/brand/illustrations";
 
 /** The CSS class of each layer of the app's scene grammar (globals.css `.art__*`). */
 const LAYER_CLASS: Partial<Record<Layer, string>> = { ground: "art__ground", shadow: "art__shadow", solid: "art__solid", stone: "art__stone", line: "art__ink", knock: "art__knock", knockFill: "art__knock-fill", soft: "art__pastel" };
@@ -13,7 +13,9 @@ const STATE_ART: Record<string, ReactElement> = {
   notFound: <LostArt />, offline: <OfflineArt />, emptySearch: <EmptyArt />,
   linkExpired: <LinkExpiredArt />, noAccess: <NoAccessArt />, deadlineClosed: <DeadlineClosedArt />,
   // M21 · the guest journey (declined, reserved, empty list) draws the same scenes as the app.
-  welcomeGuest: <WelcomeGuestArt />, giftReserved: <GiftReservedArt />, noGifts: <NoGiftsArt />
+  welcomeGuest: <WelcomeGuestArt />, giftReserved: <GiftReservedArt />, noGifts: <NoGiftsArt />,
+  // C2 · the header drawings of the public pages: directory, a provider's offers, agenda and quote, privacy and terms.
+  vendorMarket: <DirectoryArt />, productBox: <OffersArt />, freeAgenda: <AgendaArt />, quoteNote: <QuoteArt />, legalDoc: <LegalArt />
 };
 
 const paths = (html: string) => [...html.matchAll(/<path class="([^"]+)"(?: stroke-width="([^"]+)")? d="([^"]+)"/g)].map(([, cls, width, d]) => ({ cls, width: width ? Number(width) : undefined, d }));

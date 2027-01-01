@@ -5,4 +5,4 @@ import { useHostRoute } from '../../src/platform/route';
 const DevicePreviewScreen = lazyScreen(loadHostScreens, (zone) => zone.DevicePreviewScreen);
 
 /** C15 · Vista previa por dispositivo. */
-export default function PreviewRoute() { const { celebrationId, onNavigate } = useHostRoute(); return <DevicePreviewScreen celebrationId={celebrationId} onNavigate={onNavigate} />; }
+export default function PreviewRoute() { const { celebrationId, onNavigate, onChooseCelebration } = useHostRoute({ arrival: "choose" }); return <DevicePreviewScreen celebrationId={celebrationId} onNavigate={onNavigate} onChooseCelebration={onChooseCelebration} />; }

@@ -1,0 +1,33 @@
+$ node docs/progress/evidence/l7-idiomas/recorrido/capture-ronda2.cjs docs/progress/evidence/l7-idiomas/capturas   (2026-12-01, Chromium, 375×667)
+PASS 375-light: main chip reads «Español · principal»
+PASS 375-light: main chip is not greyed out (opacity 1)
+PASS 375-light: «Traducción automática» starts above the fold (y=470)
+PASS 375-light: no horizontal scroll
+PASS 375-light: axe critical/serious []
+PASS 375-light: nothing is sent before confirming the main language
+PASS 375-light: confirm button 44 px tall, inside the screen
+PASS 375-light: «Dejarlo como está» sends nothing
+PASS 375-light: «Nombre» starts with the machine's text («Ana and Luis»)
+PASS 375-light: «Seguir corrigiendo» keeps what was typed
+PASS 375-light: «Salir sin guardar» goes back without saving
+PASS 375-dark: main chip reads «Español · principal»
+PASS 375-dark: main chip is not greyed out (opacity 1)
+PASS 375-dark: «Traducción automática» starts above the fold (y=470)
+PASS 375-dark: no horizontal scroll
+PASS 375-dark: axe critical/serious []
+PASS 375-dark: nothing is sent before confirming the main language
+PASS 375-dark: confirm button 44 px tall, inside the screen
+PASS 375-dark: «Dejarlo como está» sends nothing
+PASS 375-dark: «Nombre» starts with the machine's text («Ana and Luis»)
+PASS 375-dark: «Seguir corrigiendo» keeps what was typed
+PASS 375-dark: «Salir sin guardar» goes back without saving
+PASS public-375-light-pt-BR: <html lang="pt-BR">
+PASS public-375-light-pt-BR: footer in Portuguese
+PASS public-375-light-pt-BR: content in Portuguese
+PASS public-375-light-pt-BR: no horizontal scroll
+PASS public-375-light-pt-BR: axe critical/serious []
+PASS public-375-dark-pt-BR: <html lang="pt-BR">
+PASS public-375-dark-pt-BR: footer in Portuguese
+PASS public-375-dark-pt-BR: content in Portuguese
+PASS public-375-dark-pt-BR: no horizontal scroll
+PASS public-375-dark-pt-BR: axe critical/serious []

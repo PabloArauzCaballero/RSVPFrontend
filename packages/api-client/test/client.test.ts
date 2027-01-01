@@ -37,6 +37,14 @@ describe("createApiClient", () => {
     expect(new Headers(fetchFn.mock.calls[1][1].headers).get("authorization")).toBe("Bearer new");
   });
 
+  it("withoutPreflight sends nothing a browser would ask permission for, and an error still has a correlation id", async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(new Response("{}", { status: 200 })).mockResolvedValueOnce(new Response("", { status: 503 }));
+    const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => "secret", getRefreshToken: async () => null, setTokens: vi.fn(), clear: vi.fn() }, refreshSession: { refresh: vi.fn() }, fetchFn, createCorrelationId: () => "cid" });
+    await client.request("/health", { auth: false, withoutPreflight: true });
+    expect([...new Headers(fetchFn.mock.calls[0]?.[1]?.headers).keys()]).toEqual(["accept"]);
+    await expect(client.request("/health", { auth: false, withoutPreflight: true })).rejects.toMatchObject({ status: 503, correlationId: "cid" });
+  });
+
   it("propagates a correlation id", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: async () => {}, clear: async () => {} }, refreshSession: { refresh: vi.fn() }, fetchFn, createCorrelationId: () => "correlation-42" });
@@ -50,5 +58,19 @@ describe("bodiless success responses", () => {
     const fetchFn = vi.fn(async () => new Response(null, { status: 202, headers: { "content-length": "0" } })) as unknown as typeof fetch;
     const client = createApiClient({ baseUrl: "http://x", tokenStore: { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined }, refreshSession: { refresh: async () => { throw new Error("unused"); } }, fetchFn });
     await expect(client.request("/identity/auth/password-recovery", { method: "POST", body: { email: "a@b.co" }, auth: false })).resolves.toBeUndefined();
+  });
+
+  it("returns the body as text and asks for text/csv with responseType text, without parsing it as JSON", async () => {
+    const csv = "proveedor,producto\r\nDulce Sol,Torta\r\n";
+    const fetchFn = vi.fn().mockResolvedValue(new Response(csv, { status: 200, headers: { "content-type": "text/csv" } }));
+    const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => "t", getRefreshToken: async () => null, setTokens: vi.fn(), clear: vi.fn() }, refreshSession: { refresh: vi.fn() }, fetchFn });
+    await expect(client.request<string>("/providers/admin/leads/report.csv?month=2026-11", { responseType: "text" })).resolves.toBe(csv);
+    expect(new Headers(fetchFn.mock.calls[0][1].headers).get("accept")).toContain("text/csv");
+  });
+  it("keeps JSON as the default answer and Accept", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response('{"a":1}', { status: 200 }));
+    const client = createApiClient({ baseUrl: "https://api.test", tokenStore: { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: vi.fn(), clear: vi.fn() }, refreshSession: { refresh: vi.fn() }, fetchFn });
+    await expect(client.request("/x", { auth: false })).resolves.toEqual({ a: 1 });
+    expect(new Headers(fetchFn.mock.calls[0][1].headers).get("accept")).toBe("application/json");
   });
 });

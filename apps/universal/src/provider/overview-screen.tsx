@@ -3,20 +3,20 @@ import { Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { radius, spacing } from "@rsvp/design-tokens";
 import { AvatarMark, Chip, Enter, Stagger, fonts, useColors } from "@rsvp/ui";
-import { ApiError } from "@rsvp/api-client";
-import { MAX_PROVIDER_NAME, providerService, useMetrics, useOwnListings, useRegisterProviderAccount, useSubmitProvider, useUpdateProvider, type Provider } from "@rsvp/query-hooks";
-import { createApiClientForPublicRead } from "./public-client";
+import { MAX_PROVIDER_NAME, useMetrics, useOwnListings, useRegisterProviderAccount, useSubmitProvider, useUpdateProvider, type Provider } from "@rsvp/query-hooks";
+import { isOrganizer } from "@rsvp/auth";
+import { timeZoneName, type Translate } from "@rsvp/i18n";
 import { useApiClient, useClaims, useLocale, useT } from "../platform/providers";
 import { ActionButton, Celebrate, CheckMark, EmptyState, Field, Illustration, Notice, PageIntro, useStyles } from "../host/ui";
 import { Button } from "@rsvp/ui";
 import { PortalErrorNotice as ErrorNotice } from "./errors";
 import { PORTAL_ROUTES, PortalScreen, usePortalHeader, useProviderId } from "./frame";
+import { CLIENT_EVENTS_ROUTE } from "./routes";
 import { lastDays } from "./metrics-screen";
 import { useSingleMutation } from "../platform/single-flight";
 import { Moment, useFirstTime } from "./parts";
 import { Figure, FigureGroup } from "../host/figures";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Rename the business (PATCH /providers/{id}); opened from the "⋯" menu of the header. The plan is admin-only and is not offered. */
 function RenameProvider({ provider, open, onClose }: { readonly provider: Provider; readonly open: boolean; readonly onClose: () => void }): ReactNode {
@@ -92,6 +92,7 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
   const range = lastDays(30, provider.timeZone);
   const metrics = useMetrics(client, provider.id, range.from, range.to);
   const [renaming, setRenaming] = useState(false);
+  const organizer = isOrganizer(useClaims().roles);
   const hasListing = (listings.data?.items.length ?? 0) > 0;
   const resubmittable = provider.status === "DRAFT" || provider.status === "REJECTED";
   const sent = !resubmittable;
@@ -127,6 +128,7 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
           </Stagger>
         </View>
       )}
+      {organizer ? <ClientEvents onOpen={() => router.push(CLIENT_EVENTS_ROUTE as Href)} /> : null}
       {totals && provider.status === "VERIFIED" ? (
         <FigureGroup title={t("portal.home.last30Title")} testID="home-last30">
           <Figure label={t("portal.metrics.validLeads")} value={totals.validLeads} />
@@ -140,9 +142,28 @@ function Overview({ provider, refetch }: { readonly provider: Provider; readonly
   );
 }
 
+/** P1: an organizer runs its clients' celebrations too; the portal home says where they are, with one clear way there. */
+function ClientEvents({ onOpen }: { readonly onOpen: () => void }): ReactNode {
+  const t = useT();
+  const styles = useStyles();
+  const palette = useColors();
+  return (
+    <View testID="client-events" role="region" aria-label={t("portal.home.clientEvents.title")} style={{ gap: spacing[3], padding: spacing[5], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+      <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.home.clientEvents.title")}</Text>
+      <Text style={styles.muted}>{t("portal.home.clientEvents.body")}</Text>
+      <View style={{ alignItems: "flex-start" }}><ActionButton variant="secondary" icon="arrow" label={t("portal.home.clientEvents.action")} onPress={onOpen} testID="client-events-open" /></View>
+    </View>
+  );
+}
+
+/** V69 · the plans the catalog sells, named in the person's language («Plan gratuito»); an unknown one keeps its code. */
+const PLANS = ["FREE", "FEATURED", "PREMIUM"] as const;
+export const planLabel = (plan: string, t: Translate): string => ((PLANS as readonly string[]).includes(plan) ? t(`portal.home.plans.${plan}`) : t("portal.home.plan", { plan }));
+
 /** "Ready to sell": the business, its state and how far the path has come, on a plain card with a 1 px edge (no colour field). */
 function ReadyHeader({ provider, tone, doneCount, celebrating = false }: { readonly provider: Provider; readonly tone: "yes" | "maybe" | "wait" | "no"; readonly doneCount: number; readonly celebrating?: boolean }): ReactNode {
   const t = useT();
+  const locale = useLocale();
   const styles = useStyles();
   const palette = useColors();
   return (
@@ -150,8 +171,8 @@ function ReadyHeader({ provider, tone, doneCount, celebrating = false }: { reado
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[4] }}>
         <AvatarMark name={provider.name} size={52} />
         <View style={{ flex: 1, gap: spacing[1] }}>
-          <Text accessibilityRole="header" style={[styles.subtitle, { fontSize: 28, lineHeight: 31, letterSpacing: -0.8 }]}>{t("portal.home.journey.title")}</Text>
-          <Text numberOfLines={2} style={styles.muted}>{provider.name} · {t("portal.home.plan", { plan: provider.plan })} · {provider.timeZone}</Text>
+          <Text accessibilityRole="header" aria-level={2} style={[styles.subtitle, { fontSize: 28, lineHeight: 31, letterSpacing: -0.8 }]}>{t("portal.home.journey.title")}</Text>
+          <Text numberOfLines={2} style={styles.muted} testID="provider-facts">{provider.name} · {planLabel(provider.plan, t)} · {timeZoneName(provider.timeZone, locale)}</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2], flexWrap: "wrap" }} testID="provider-status"><Chip tone={tone}>{t(`portal.status.${provider.status}.label`)}</Chip></View>
@@ -175,54 +196,51 @@ export function OverviewScreen(): ReactNode {
 /** D1 · Sign-up of the business and connecting an existing profile. The primary action («Crear mi ficha») sits in the header. */
 export function OnboardingScreen({ onDone }: { readonly onDone: () => void }): ReactNode {
   const t = useT();
-  return <PortalScreen title={t("portal.onboarding.title")} current="home" requireProvider={false}>{() => <OnboardingBody onDone={onDone} />}</PortalScreen>;
+  const organizer = isOrganizer(useClaims().roles);
+  return <PortalScreen title={t(organizer ? "portal.onboarding.organizerTitle" : "portal.onboarding.title")} current="home" requireProvider={false}>{() => <OnboardingBody onDone={onDone} organizer={organizer} />}</PortalScreen>;
 }
 
-function OnboardingBody({ onDone }: { readonly onDone: () => void }): ReactNode {
+/** P1: the category an organizer's business is filed under («Organizadores de eventos»). */
+export const ORGANIZER_CATEGORY = "WEDDING_PLANNER";
+
+function OnboardingBody({ onDone, organizer }: { readonly onDone: () => void; /** P1: an organizer files its business under «Organizadores de eventos». */ readonly organizer: boolean }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
   const client = useApiClient();
-  const { remember } = useProviderId();
-  const claims = useClaims();
+  const { remember, providers } = useProviderId();
   const register = useRegisterProviderAccount(client);
   const registerOnce = useSingleMutation(register);
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
   const create = (): void => {
     if (!name.trim()) return setError(t("portal.onboarding.required"));
     if (name.trim().length > MAX_PROVIDER_NAME) return setError(t("portal.onboarding.tooLong"));
     setError(null);
-    registerOnce({ name: name.trim() }, { onSuccess: (provider) => { void remember(provider.id).then(onDone); } });
+    registerOnce({ name: name.trim(), ...(organizer ? { categoryCode: ORGANIZER_CATEGORY } : {}) }, { onSuccess: (provider) => { void remember(provider.id).then(onDone); } });
   };
-  const connect = async (): Promise<void> => {
-    if (!UUID.test(code.trim())) return setError(t("portal.onboarding.invalidId"));
-    setError(null); setConnecting(true);
-    try {
-      const provider = await createApiClientForPublicRead(client).get(code.trim());
-      // GET /providers/{id} is public for VERIFIED providers and hides ownerId from other accounts, so ownership is checked against the
-      // caller's own list; an older gateway without /providers/mine falls back to the ownerId the owner's read carries.
-      const owned = await providerService(client).mine().then((mine) => mine.items.some((item) => item.id === provider.id), () => null);
-      if (owned === false || (owned === null && provider.ownerId !== undefined && claims.userId && provider.ownerId !== claims.userId)) { setError(t("portal.onboarding.notOwner")); return; }
-      await remember(provider.id); onDone();
-    } catch (failure) { setError(failure instanceof ApiError && failure.status === 404 ? t("portal.onboarding.notFound") : t("portal.errors.generic")); } finally { setConnecting(false); }
-  };
+  /** V71 · a business of this account is opened by name from its own list (GET /providers/mine), never by pasting a 36-character code. */
+  const open = (id: string): void => { void remember(id).then(onDone); };
   usePortalHeader({ icon: "plus", label: register.isPending ? t("portal.onboarding.creating") : t("portal.onboarding.submit"), busy: register.isPending, disabled: register.isPending, onPress: create, testID: "provider-create" });
   return (
     <View style={{ gap: spacing[4] }}>
-      <View style={[styles.row, { gap: spacing[4], flexWrap: "nowrap" }]}><Illustration name="welcomeProvider" tone="auto" size="md" /><View style={{ flex: 1 }}><PageIntro>{t("portal.onboarding.intro")}</PageIntro></View></View>
+      <View style={[styles.row, { gap: spacing[4], flexWrap: "nowrap" }]}><Illustration name="welcomeProvider" tone="auto" size="md" /><View style={{ flex: 1 }}><PageIntro>{t(organizer ? "portal.onboarding.organizerIntro" : "portal.onboarding.intro")}</PageIntro></View></View>
       <View style={{ gap: spacing[3], maxWidth: 560 }}>
-        <Field label={t("portal.onboarding.name")} value={name} onChange={setName} help={t("portal.onboarding.nameHelp")} testID="provider-name" />
+        {organizer ? <View style={{ flexDirection: "row" }} testID="provider-category"><Chip tone="maybe">{t("portal.onboarding.organizerCategory")}</Chip></View> : null}
+        <Field label={t("portal.onboarding.name")} value={name} onChange={setName} help={t(organizer ? "portal.onboarding.organizerNameHelp" : "portal.onboarding.nameHelp")} testID="provider-name" />
         {error ? <Notice kind="error">{error}</Notice> : null}
         <ErrorNotice error={register.error} onRetry={create} />
       </View>
       <View style={{ gap: spacing[3], maxWidth: 560, paddingTop: spacing[4], borderTopWidth: 1, borderTopColor: palette.border }}>
-        <Text accessibilityRole="header" style={styles.subtitle}>{t("portal.onboarding.existingTitle")}</Text>
-        <Text style={styles.body}>{t("portal.onboarding.existingBody")}</Text>
-        <Field label={t("portal.onboarding.existingId")} value={code} onChange={setCode} testID="provider-code" />
-        <ActionButton icon="check" variant="secondary" label={t("portal.onboarding.connect")} busy={connecting} disabled={connecting} onPress={() => { void connect(); }} testID="provider-connect" />
+        <Text accessibilityRole="header" aria-level={2} style={styles.subtitle}>{t("portal.onboarding.existingTitle")}</Text>
+        {providers.length ? (
+          <>
+            <Text style={styles.body}>{t("portal.onboarding.existingMine")}</Text>
+            <View role="list" style={{ gap: spacing[2] }} testID="provider-mine">
+              {providers.map((item) => <View key={item.id} role="listitem" style={{ alignItems: "flex-start" }}><ActionButton icon="arrow" variant="secondary" label={t("portal.onboarding.open", { name: item.name })} onPress={() => open(item.id)} testID={`provider-open-${item.id}`} /></View>)}
+            </View>
+          </>
+        ) : <Text style={styles.body} testID="provider-existing-help">{t("portal.onboarding.existingBody")}</Text>}
       </View>
     </View>
   );

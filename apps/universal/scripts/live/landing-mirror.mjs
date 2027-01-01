@@ -1,5 +1,5 @@
 // Portada en la web: the app's `/` without a session against the public site's home, Chrome real.
-//   APP=http://localhost:8340 SITE=https://rsvp-web.161.97.85.216.sslip.io CHROMIUM_PATH=... node apps/universal/scripts/live/landing-mirror.mjs
+//   APP=http://localhost:8340 SITE=https://<dominio-publico> CHROMIUM_PATH=... node apps/universal/scripts/live/landing-mirror.mjs
 // Writes side-by-side screenshots and landing-results.json to docs/progress/evidence/espejo-web-movil/.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,8 @@ import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
 const APP = process.env.APP ?? "http://localhost:8340";
-const SITE = process.env.SITE ?? "https://rsvp-web.161.97.85.216.sslip.io";
+const required = (name) => { const value = process.env[name]?.trim(); if (!value) { console.error(`Falta la variable ${name} (ver la linea de uso al inicio de este archivo).`); process.exit(2); } return value; };
+const SITE = required("SITE");
 const OUT = fileURLToPath(new URL("../../../../docs/progress/evidence/espejo-web-movil/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
 const results = [];

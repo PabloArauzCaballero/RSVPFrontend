@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Dimensions } from 'react-native';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FILTER_SELECT_THRESHOLD, FilterSelect, OverflowMenu, UiProvider, stringsFor } from './index';
@@ -128,5 +129,110 @@ describe('FilterSelect', () => {
     dark.unmount();
     expect(render(<FilterSelect label="x" options={[]} value="" onChange={() => undefined} />).container.textContent).toBe('');
     expect(FILTER_SELECT_THRESHOLD).toBe(3);
+  });
+});
+
+describe('FilterSelect with search (more than 8 options)', () => {
+  const cities = ['La Paz', 'El Alto', 'Santa Cruz', 'Cochabamba', 'Sucre', 'Oruro', 'Potosí', 'Tarija', 'Trinidad', 'Cobija'].map((name) => ({ value: name, label: name }));
+  const withOther = [...cities, { value: 'other', label: 'Otra ciudad', pinned: true }];
+  const open = (onChange = vi.fn(), locale: 'es-BO' | 'en-US' = 'es-BO') => {
+    render(<UiProvider strings={stringsFor(locale)}><FilterSelect label="Ciudad" options={withOther} value="La Paz" onChange={onChange} testID="city" /></UiProvider>);
+    fireEvent.click(screen.getByRole('combobox'));
+    return onChange;
+  };
+  const labels = () => screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'));
+
+  it('shows a search field and every option once opened', () => {
+    open();
+    expect(screen.getByRole('textbox', { name: /Buscar/ })).toBeTruthy();
+    expect(labels()).toHaveLength(11);
+  });
+
+  it('filters while typing, ignoring case and accents, and keeps "Otra ciudad"', () => {
+    open();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'POTOSI' } });
+    expect(labels()).toEqual(['Potosí', 'Otra ciudad']);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'cochabamba' } });
+    expect(labels()).toEqual(['Cochabamba', 'Otra ciudad']);
+  });
+
+  it('says "Sin resultados" (es-BO) or "No results" (en-US) and still offers "Otra ciudad"', () => {
+    const onChange = open();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Sin resultados')).toBeTruthy();
+    expect(labels()).toEqual(['Otra ciudad']);
+    fireEvent.click(screen.getByRole('radio', { name: 'Otra ciudad' }));
+    expect(onChange).toHaveBeenCalledWith('other');
+    cleanup();
+    open(vi.fn(), 'en-US');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'zzz' } });
+    expect(screen.getByText('No results')).toBeTruthy();
+  });
+
+  it('hands over what was written with a pinned option only when there is something written and somebody asks for it', () => {
+    const [onChange, onPickPinned] = [vi.fn(), vi.fn()];
+    render(<UiProvider strings={stringsFor('es-BO')}><FilterSelect label="Ciudad" options={withOther} value="La Paz" onChange={onChange} onPickPinned={onPickPinned} /></UiProvider>);
+    const search = (value: string) => { fireEvent.click(screen.getByRole('combobox')); fireEvent.change(screen.getByRole('textbox'), { target: { value } }); };
+    search('  Uyuni ');
+    fireEvent.click(screen.getByRole('radio', { name: 'Otra ciudad' }));
+    expect(onPickPinned.mock.calls).toEqual([['other', 'Uyuni']]);
+    expect(onChange).not.toHaveBeenCalled();
+    search('potosi');
+    fireEvent.click(screen.getByRole('radio', { name: 'Potosí' }));
+    search(' ');
+    fireEvent.click(screen.getByRole('radio', { name: 'Otra ciudad' }));
+    expect(onChange.mock.calls.map(([value]) => value)).toEqual(['Potosí', 'other']);
+    expect(onPickPinned).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the plain select with 8 options and searches from 9', () => {
+    const { unmount } = render(<UiProvider><FilterSelect label="Ciudad" options={cities.slice(0, 8)} value="La Paz" onChange={() => undefined} /></UiProvider>);
+    expect(screen.getByRole('combobox').tagName).toBe('SELECT');
+    unmount();
+    render(<UiProvider><FilterSelect label="Ciudad" options={cities.slice(0, 9)} value="La Paz" onChange={() => undefined} /></UiProvider>);
+    expect(screen.getByRole('combobox').tagName).not.toBe('SELECT');
+  });
+
+  it('focuses the search field on open and returns the focus to the trigger on close', async () => {
+    open();
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(document.activeElement).toBe(screen.getByRole('combobox'));
+  });
+
+  it('returns focus to the trigger when closed with Escape and caps the panel width when compactOnDesktop is set on desktop', async () => {
+    const spy = vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 1280, height: 900, scale: 1, fontScale: 1 });
+    try {
+      render(<UiProvider strings={stringsFor('es-BO')}><FilterSelect compactOnDesktop label="Ciudad" options={withOther} value="La Paz" onChange={() => undefined} testID="city-desktop" /></UiProvider>);
+      const trigger = screen.getByTestId('city-desktop');
+      fireEvent.click(trigger);
+      const panel = screen.getByTestId('city-desktop-panel');
+      expect(panel.style.maxWidth).toBe('480px');
+      fireEvent.keyUp(document, { key: 'Escape' });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('a blank query lists everything', () => {
+    open();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '   ' } });
+    expect(labels()).toHaveLength(11);
+  });
+
+  it('is accessible and the search is cleared when it closes', async () => {
+    open();
+    // react-native-web's Modal wrapper carries aria-modal on a role-less div; audit the trigger and the sheet's own controls.
+    for (const target of [screen.getByRole('combobox'), screen.getByRole('textbox'), screen.getByRole('radiogroup')]) {
+      const result = await axe.run(target as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+      expect(result.violations.map((violation) => violation.id)).toEqual([]);
+    }
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'sucre' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sucre' }));
+    fireEvent.click(screen.getByRole('combobox'));
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('');
   });
 });

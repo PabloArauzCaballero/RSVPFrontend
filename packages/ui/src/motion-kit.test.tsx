@@ -338,6 +338,22 @@ describe('ScreenTransition', () => {
     expect(document.activeElement?.tagName).toBe('H1');
   });
 
+  it('focuses the heading of its own screen, not the hidden one an earlier screen left first in the document', async () => {
+    matchMedia(true);
+    vi.stubGlobal('scrollTo', vi.fn());
+    const Stacked = ({ top }: { top: boolean }) => (
+      <>
+        <section style={{ display: 'none' }}><h1>Anterior</h1></section>
+        <section><h1>Actual</h1><ScreenTransition routeKey={top ? 'b' : 'a'} groupKey="g">x</ScreenTransition></section>
+      </>
+    );
+    const { rerender } = render(<Stacked top={false} />);
+    await frames(10);
+    rerender(<Stacked top />);
+    await frames(10);
+    expect(document.activeElement?.textContent).toBe('Actual');
+  });
+
   it('can opt out of focus and scroll', async () => {
     matchMedia(false);
     const { rerender } = render(<Page routeKey="a" group="g" />);
@@ -353,5 +369,13 @@ describe('ScreenTransition', () => {
     const { container } = render(<main><Page routeKey="a" group="g" /></main>);
     const result = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+describe('BUG-18: overlays open without platform animation', () => {
+  it('overlayAnimation is none for sheets and dialogs', async () => {
+    const { overlayAnimation } = await import('./index');
+    expect(overlayAnimation('slide')).toBe('none');
+    expect(overlayAnimation('fade')).toBe('none');
   });
 });

@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@rsvp/api-client";
 import { cachePolicy } from "../policy.js";
+import { useScreenActive } from "../screen-activity.js";
 import { queryKeys } from "../keys.js";
+import { shownBy } from "../offline/connection.js";
 import { hostNotificationsApi } from "../guest/api.js";
 import { newIdempotencyKey } from "../guest/rsvp-flow.js";
 import type { DeviceRegistration, HostNotification, NotificationPreferences, NotificationPreferencesPatch } from "../guest/types.js";
 
 /** GET /notifications/celebrations/{id}/notifications: delivery records addressed to the host; `readAt` is the server's read state (contract 1.4.0). */
 export function useHostNotifications(client: ApiClient, celebrationId: string) {
-  return useQuery({ queryKey: queryKeys.notification.inbox(celebrationId), queryFn: () => hostNotificationsApi(client).inbox(celebrationId), enabled: Boolean(celebrationId), refetchInterval: 30_000, ...cachePolicy.notification });
+  const active = useScreenActive();
+  return useQuery({ subscribed: active, queryKey: queryKeys.notification.inbox(celebrationId), queryFn: () => hostNotificationsApi(client).inbox(celebrationId), enabled: Boolean(celebrationId), refetchInterval: 30_000, ...cachePolicy.notification });
 }
 
 export function useHostNotificationPreferences(client: ApiClient, celebrationId: string) {
@@ -23,6 +26,7 @@ export function useUpdateHostNotificationPreferences(client: ApiClient, celebrat
   const queryClient = useQueryClient();
   const key = queryKeys.notification.preferences(celebrationId);
   return useMutation({
+    ...shownBy(key),
     mutationFn: (body: NotificationPreferencesPatch) => hostNotificationsApi(client).updatePreferences(celebrationId, body),
     onMutate: async (body) => {
       await queryClient.cancelQueries({ queryKey: key });

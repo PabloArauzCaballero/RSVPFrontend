@@ -622,17 +622,15 @@ await check("P6-eventtype", "ajustes: cambiar tipo (borrador) con confirmacion; 
   await text(/Configuración guardada/).waitFor();
   assert.notEqual((await get(st.id)).eventTypeCode, "WEDDING", picked.join());
 });
-await check("P6-team", "ajustes equipo: UUID invalido bloqueado; dar acceso (GET confirma); quitar con ConfirmDialog (GET confirma)", async () => {
+await check("P6-team", "ajustes equipo: no pide UUID; quitar a quien ya tiene acceso con ConfirmDialog (GET confirma)", async () => {
+  const user = "11111111-1111-4111-8111-" + String(Date.now()).padStart(12, "0").slice(-12);
+  const added = await http("PUT", `/celebrations/${st.id}/collaborators/${user}`, { token: await token(), version: (await get(st.id)).version, body: { role: "CO_HOST" } });
+  assert.ok(added.status < 300, `PUT collaborator ${added.status}`);
   await open("/configuracion", st.id);
   await page.getByTestId("more-settings").click();
-  const user = "11111111-1111-4111-8111-" + String(Date.now()).padStart(12, "0").slice(-12);
-  await field("Identificador de la persona (UUID)").fill("no-es-uuid");
-  await text(/identificador de usuario válido/).waitFor();
-  assert.equal(await page.getByTestId("add-member").first().getAttribute("aria-disabled"), "true");
-  await field("Identificador de la persona (UUID)").fill(user);
-  await page.getByRole("radio", { name: "Coanfitrión" }).click();
-  await page.getByTestId("add-member").click();
-  await text(/Acceso guardado/).waitFor();
+  await page.getByTestId("team-soon").waitFor();
+  assert.equal(await page.getByTestId("member-user-id").count(), 0);
+  assert.ok(!(await page.evaluate(() => document.body.innerText)).includes(user), "the account id is not shown");
   assert.deepEqual((await get(st.id)).collaborators.find((m) => m.userId === user)?.role, "CO_HOST");
   await page.getByTestId(`remove-member-${user}`).click();
   await btn("Cancelar").click();
@@ -717,7 +715,7 @@ await check("P8-gallery-real502", "galeria: /media/.../assets devuelve 502 real 
 await check("P8-gallery-limits", "galeria: archivo no imagen y >10 MB se rechazan localmente sin ninguna peticion", async () => {
   await open("/editor/galeria", gl.id);
   const before = requests.filter((line) => line.includes("/media/uploads")).length;
-  for (const [name, mimeType, size, message] of [["x.pdf", "application/pdf", 10, /no es una imagen JPG, PNG o WebP/], ["big.png", "image/png", 10_485_761, /supera los 10 MB/]]) {
+  for (const [name, mimeType, size, message] of [["x.pdf", "application/pdf", 10, /x\.pdf: este tipo de archivo no se puede subir/], ["big.png", "image/png", 10_485_761, /big\.png es demasiado grande/]]) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("add-photo").click()]);
     await chooser.setFiles({ name, mimeType, buffer: Buffer.alloc(size, 1) });
     await text(message).waitFor();

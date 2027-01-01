@@ -1,0 +1,30 @@
+{
+ "insets": {
+  "top": 47,
+  "bottom": 34,
+  "left": 0,
+  "right": 0
+ },
+ "report": [
+  {
+   "screen": "host-resumen",
+   "part": "tabs",
+   "envBottom": 34,
+   "found": true,
+   "barBottom": 810,
+   "barPaddingBottom": "34px",
+   "emptyUnderContent": 68,
+   "emptyUnderBar": 34
+  },
+  {
+   "screen": "host-invitado-nuevo",
+   "part": "sticky",
+   "envBottom": 34,
+   "found": true,
+   "barBottom": 711,
+   "barPaddingBottom": "34px",
+   "emptyUnderContent": 167,
+   "emptyUnderBar": 133
+  }
+ ]
+}

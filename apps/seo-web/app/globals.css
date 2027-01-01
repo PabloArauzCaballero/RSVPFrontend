@@ -26,7 +26,9 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--text); background: var(--canvas); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+/* V34 · The viewport is `viewport-fit=cover` (app/layout.tsx), so the page reaches the rounded corners and the notch in landscape: the side
+   insets keep the content clear of them (0 in portrait and on every screen without a notch); fixed layers handle their own insets. */
+body { margin: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); color: var(--text); background: var(--canvas); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 600; letter-spacing: -.03em; text-wrap: balance; line-height: 1.1; }
 h3 { letter-spacing: -.02em; line-height: 1.2; }
 p { text-wrap: pretty; }
@@ -43,9 +45,9 @@ button, input, select, textarea { font: inherit; }
 .tag, .directory-verified, .gift-badge, .guest-chip, .guest-countdown { display: inline-flex; align-items: center; gap: .4rem; width: fit-content; max-width: 100%; padding: .2rem .65rem; border-radius: 9999px; background: var(--tone-gray-bg); color: var(--tone-gray-fg); font-family: var(--font-mono); font-size: .72rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; line-height: 1.5; }
 
 /* ===== Drawings (empty states only) and the check ===== */
-.art { display: block; width: 100%; height: auto; overflow: visible; --art-pastel: var(--pastel-yellow-bg); --art-edge: var(--pastel-yellow-fg); }
+.art { display: block; width: 100%; height: auto; overflow: visible; --art-pastel: var(--pastel-blue-bg); --art-edge: var(--pastel-blue-fg); }
 /* The same pastel pair as the app's illustrations (`tones`), with the same faint edge so a pale piece keeps its outline. */
-.art--yellow { --art-pastel: var(--pastel-yellow-bg); --art-edge: var(--pastel-yellow-fg); } .art--green { --art-pastel: var(--pastel-green-bg); --art-edge: var(--pastel-green-fg); }
+.art--green { --art-pastel: var(--pastel-green-bg); --art-edge: var(--pastel-green-fg); }
 .art--red { --art-pastel: var(--pastel-red-bg); --art-edge: var(--pastel-red-fg); } .art--gray { --art-pastel: var(--pastel-gray-bg); --art-edge: var(--pastel-gray-fg); } .art--blue { --art-pastel: var(--pastel-blue-bg); --art-edge: var(--pastel-blue-fg); }
 .art__ground { fill: var(--primary-muted); } .art__shadow { fill: var(--border); } .art__solid { fill: var(--text); } .art__stone { fill: var(--field-border); }
 .art__ink { fill: none; stroke: var(--text); } .art__knock { fill: none; stroke: var(--canvas); } .art__knock-fill { fill: var(--canvas); }
@@ -78,17 +80,26 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 /* ===== Site chrome ===== */
 .site-skip { position: absolute; left: -999px; top: .5rem; z-index: 50; padding: .6rem 1rem; background: var(--primary); color: var(--on-primary); border-radius: var(--radius-button); font-weight: 500; }
 .site-skip:focus { left: .75rem; }
-.site-header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--canvas) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.site-header { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top); background: color-mix(in srgb, var(--canvas) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 .site-header__bar { width: var(--wrap); margin: 0 auto; min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .site-logo { color: var(--text); text-decoration: none; margin: 0; display: inline-flex; align-items: center; }
 .site-logo svg { display: block; height: 1.5rem; width: auto; }
-.site-header .site-logo { min-height: 44px; min-width: 44px; }
+.site-header .site-logo { flex: none; min-height: 44px; min-width: 44px; }
 .site-nav { display: flex; align-items: center; gap: .25rem; }
 .site-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 .85rem; color: var(--text); text-decoration: none; font-size: .95rem; font-weight: 500; border-radius: var(--radius-button); transition: background-color .2s var(--ease-out); }
 .site-nav a:hover { background: var(--surface-muted); }
 .site-nav .site-nav__cta { background: var(--primary); color: var(--on-primary); margin-left: .5rem; padding: 0 1.1rem; }
 .site-nav .site-nav__cta:hover { background: color-mix(in srgb, var(--primary) 86%, var(--canvas)); }
-@media (max-width: 40rem) { .site-nav a:not(.site-nav__cta) { display: none; } .site-nav a.site-nav__cta { font-size: .9rem; } }
+/* V33 · Rule: the phone keeps «Ingresar» in the bar (a host who comes back has no other way in); only «Proveedores» leaves, it stays in the footer.
+   One row from 360 px in es-BO, en-US and pt-BR; with large text (or under 360 px) the links move to a second row instead of leaving the screen. */
+@media (max-width: 40rem) {
+  .site-header__bar { gap: 0 .5rem; flex-wrap: wrap; padding-block: .25rem; }
+  .site-nav { gap: 0; margin-left: auto; }
+  .site-nav a.site-nav__secondary { display: none; }
+  .site-nav a.site-nav__signin { padding: 0 .6rem; white-space: nowrap; }
+  .site-nav a.site-nav__cta { margin-left: .25rem; padding: .35rem .75rem; font-size: .9rem; line-height: 1.2; text-align: center; }
+}
+@media (max-width: 24rem) { .site-header .site-logo svg { height: 1.25rem; } }
 .site-footer { margin-top: var(--section); border-top: 1px solid var(--border); background: var(--canvas); }
 .site-footer__inner { width: var(--wrap); margin: 0 auto; padding: clamp(3rem, 7vw, 5rem) 0 2.5rem; display: grid; gap: 3rem; }
 .site-footer__line { margin: 0; font-family: var(--font-head); font-weight: 500; letter-spacing: -.025em; line-height: 1.1; font-size: clamp(1.9rem, 5vw, 3.25rem); max-width: 18ch; }
@@ -303,6 +314,12 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .top__inner { width: var(--wrap); margin: 0 auto; padding: 1rem 0 clamp(2.5rem, 6vw, 4rem); display: grid; gap: .75rem; }
 .top h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.25rem); line-height: 1.04; letter-spacing: -.03em; max-width: 18ch; }
 .top__lead { margin: .5rem 0 0; max-width: 38rem; font-size: clamp(1.05rem, 2vw, 1.2rem); color: var(--text-muted); }
+/* C2 · the page's one drawing beside its title: decorative (aria-hidden), small enough never to push the content down, inline SVG (no request, no effect on LCP).
+   64 px on a phone and 72 px from 960 px, like the app's `ScreenArt` (`SCREEN_ART_SIZE`): 64 is the minimum for a scene (identidad-visual.md §5). */
+.top__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.top__head h1 { min-width: 0; }
+.top__art { width: 4rem; flex: none; }
+@media (min-width: 960px) { .top__art { width: 4.5rem; } }
 .dir-page, .partner-page { min-height: 60vh; }
 .dir-body, .partner-body { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; display: grid; gap: clamp(3rem, 7vw, 5rem); align-content: start; }
 .dir-body > section { display: grid; gap: 1.25rem; }
@@ -335,7 +352,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .partner-section .directory-results li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "body" "side"; }
 .directory-results li:hover h2 a, .directory-results li:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 .result__thumb { grid-area: thumb; width: 5rem; height: 5rem; border-radius: var(--radius-inner); overflow: hidden; background: var(--surface-muted); border: 1px solid var(--border); }
-.result__thumb img, .partner-hero__media img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.72) sepia(.14) contrast(.98); }
+.result__thumb img, .partner-hero__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.result__thumb img, .partner-hero__media img:not(.partner-logo) { filter: saturate(.72) sepia(.14) contrast(.98); }
 .result__body { grid-area: body; display: grid; gap: .15rem; min-width: 0; }
 .result__side { grid-area: side; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
 .directory-results h2, .directory-results h3 { margin: 0; font-size: 1.45rem; letter-spacing: -.02em; }
@@ -371,6 +389,29 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .directory-search .directory-check { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 400; }
 .directory-search .directory-check input { min-height: auto; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }
 .directory-search .rsvp-button { justify-self: start; }
+.directory-more { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: .25rem; }
+.directory-more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; }
+.directory-more > summary { list-style: none; justify-content: space-between; gap: .5rem; }
+.directory-more > summary::-webkit-details-marker { display: none; }
+.directory-more > summary::after { content: ""; width: .55rem; height: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: none; }
+.directory-more[open] > summary::after { transform: rotate(-135deg); }
+.directory-more > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Desktop: the folded filters stay in view (only where the browser can show a closed <details> body). */
+@supports selector(::details-content) {
+  @media (min-width: 768px) {
+    .directory-more { display: contents; }
+    .directory-more::details-content { content-visibility: visible; display: contents; }
+    .directory-more > summary { display: none; }
+    .directory-more__body { grid-column: 1 / -1; }
+  }
+}
+.directory-more__body { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; padding: .5rem 0 .25rem; }
+/* Teléfono: lo que se busca más (categorías y ciudades) va antes que el formulario de filtros, y «Buscar» ocupa el ancho. */
+@media (max-width: 767px) {
+  .dir-body--home .directory-search { order: 2; }
+  .dir-body--home > :last-child { order: 3; }
+  .dir-body--home .directory-search .rsvp-button { justify-self: stretch; width: 100%; min-height: 44px; }
+}
 .directory-nearme { display: grid; gap: .35rem; align-self: end; }
 .directory-nearme-status:empty { display: none; }
 .directory-nearme-status, .directory-nearme-active { margin: 0; color: var(--text-muted); font-size: .9rem; }
@@ -386,11 +427,21 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .quote-steps h3 { margin: 0; font-size: 1.35rem; } .quote-steps p { margin: 0; color: var(--text-muted); }
 .quote-steps__trust { max-width: 46rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--text-muted); }
 @media (min-width: 52rem) { .quote-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .quote-steps li { grid-template-columns: 2rem 1fr; column-gap: .75rem; padding: 1rem; }
+  .quote-steps li::before { grid-row: 1 / span 2; margin-bottom: 0; }
+}
 
 /* ===== Partner microsite ===== */
 .partner-top .top__inner { padding-bottom: clamp(2.5rem, 6vw, 4rem); }
+/* The way back to the invitation (only for a guest who came from its vendors tab): a 44 px target, an underlined text link, never a button. */
+.partner-back { margin: 0 0 .25rem; }
+.partner-back a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .partner-hero { display: grid; gap: 2rem; align-items: center; }
+.partner-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.partner-gallery img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: var(--radius-cell); border: 1px solid var(--border); background: var(--surface-muted); }
 .partner-hero__media { border-radius: var(--radius-cell); overflow: hidden; border: 1px solid var(--border); background: var(--surface-muted); aspect-ratio: 16 / 10; }
+.partner-hero__media .partner-logo { object-fit: contain; padding: clamp(1rem, 4vw, 2rem); }
 .partner-hero__media .monogram { font-size: clamp(3.5rem, 12vw, 6rem); }
 .partner-hero__text { display: grid; gap: .75rem; justify-items: start; }
 .partner-hero h1 { margin: 0; font-size: clamp(2.2rem, 5.5vw, 3.75rem); }
@@ -425,6 +476,9 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .celebration-languages { display: flex; justify-content: flex-end; gap: 1rem; padding: .5rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border); font-size: .9rem; }
 .celebration-languages a { min-height: 44px; display: inline-flex; align-items: center; color: var(--text); }
 .celebration-languages a[aria-current="true"] { font-weight: 600; text-decoration-thickness: 2px; }
+.celebration-languages { flex-wrap: wrap; row-gap: 0; }
+/* L7: «Some texts are still being translated» under the switcher; quiet, never covers the invitation. */
+.celebration-languages__note { margin: 0; padding: .5rem 1.25rem; background: var(--surface-muted); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: .85rem; text-align: end; }
 
 /* ===== RSVP by personal link: a calm task surface for a phone in one hand ===== */
 .rsvp-shell, .rsvp-status { width: min(100% - 2.5rem, 38rem); margin: 0 auto; padding: clamp(2rem, 7vw, 4.5rem) 0 clamp(3rem, 8vw, 5rem); display: grid; gap: 1rem; align-content: start; position: relative; }
@@ -474,6 +528,11 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 .guest-intro > p { margin: 0; }
 .guest-actions { justify-content: center; }
 .guest-actions .rsvp-button { flex: 1 1 14rem; max-width: 22rem; }
+/* Phone: the main action stays pinned to the bottom of the screen while the form scrolls, above the safe area. */
+@media (max-width: 640px) {
+  .rsvp-form .guest-actions { position: sticky; bottom: 0; z-index: 5; flex-direction: column-reverse; align-items: stretch; margin-inline: -1.5rem; padding: .75rem 1.5rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .rsvp-form .guest-actions .rsvp-button { flex: 0 0 auto; max-width: none; width: 100%; min-height: 48px; }
+}
 /* "Voy" / "No puedo": two large choices. Both fill with ink when chosen; the mark (a drawn tick or a ring) tells them apart, never the colour. */
 .answer-choice { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .5rem; }
 .answer-choice__options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
@@ -531,29 +590,79 @@ html:has(.rsvp-shell, .rsvp-status) body { overflow-x: clip; }
 .directory-pagination a, main > a:not([class]), .gifts h3 a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .quote-item { min-height: 44px; }
 .celebration-nav a { min-width: 44px; justify-content: center; }
+/* The section bar scrolls sideways on a phone (celebration-theme/styles.css) and NavScroll sets data-overflow. The fade is an alpha mask, not paint: it only says
+   «there are more tabs» on the edge that hides some, follows light and dark by itself and goes away at the end of the row. It lives here because the theme's stylesheet
+   paints no gradient (index.test.ts, F4). */
+@media (max-width: 56.1875rem) {
+  .celebration-nav[data-overflow="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .celebration-nav[data-overflow="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+  .celebration-nav[data-overflow="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+}
 
 /* Reduced motion: nothing moves, everything is still there. */
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .check__stroke { stroke-dashoffset: 0 !important; } }
 
 /* Dark scheme: images sit back a little so a bright photo does not outshine the page. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .result__thumb img, :root:not([data-theme="light"]) .partner-hero__media img { filter: saturate(.65) sepia(.14) brightness(.88); } }
-[data-theme="dark"] .result__thumb img, [data-theme="dark"] .partner-hero__media img { filter: saturate(.65) sepia(.14) brightness(.88); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .result__thumb img, :root:not([data-theme="light"]) .partner-hero__media img:not(.partner-logo) { filter: saturate(.65) sepia(.14) brightness(.88); } }
+[data-theme="dark"] .result__thumb img, [data-theme="dark"] .partner-hero__media img:not(.partner-logo) { filter: saturate(.65) sepia(.14) brightness(.88); }
 
 /* Invitation pages: no sales navigation or pitch around a guest's invitation; the logo and the footer link stay. */
+/* The invitation's own bar (gifts and reply, sticky on the desktop) takes the top: the site header scrolls away instead of sharing it. */
+body:has(.cdesign-dock) .site-header { position: static; }
 body:has([data-quiet-chrome]) .site-nav, body:has([data-quiet-chrome]) .site-footer__line { display: none; }
+/* The preview an editor frames (payload `chrome: "bare"`): the invitation alone, with no site header or footer taking the little room a phone has. */
+body:has([data-bare-chrome]) .site-header, body:has([data-bare-chrome]) .site-footer { display: none; }
+/* Same preview: the guest's bar (P22, «Busca tu enlace personal · Ver regalos») stays, as the guest sees it (decision 4; integrator,
+   FE #288, 2026-12-07). It is fixed to the foot of the preview's own viewport, which is the editor's frame, so it never reaches the
+   editor's tool bar under the frame nor the screen. That frame never touches the device's edge: the home-indicator inset belongs to
+   the editor's own bar, not to the preview, so the bar and the room the page keeps for it do not grow by it (iPhone build 38). The
+   content still ends above the bar; from 900 px the bar is the theme's sticky top bar, inside the frame too. */
+@media not all and (min-width: 56.25rem) {
+  body:has([data-bare-chrome]) .celebration .cdesign-dock { padding-bottom: .5rem; }
+  html body:has([data-bare-chrome]) { padding-bottom: 5.5rem; }
+  html:root:has([data-bare-chrome]) { scroll-padding-bottom: 6rem; }
+}
 
 /* B6 · Legal pages: one readable column, the draft notice first. */
-.legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2.5rem, 6vw, 4rem) 0 0; }
-.legal-doc { max-width: 68ch; display: grid; gap: 1rem; }
-.legal-doc h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
-.legal-doc h2 { margin: 1.5rem 0 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); }
-.legal-doc p, .legal-doc li { margin: 0; line-height: 1.6; }
-.legal-doc ul, .legal-doc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .4rem; }
-.legal-doc section { display: grid; gap: .75rem; scroll-margin-top: 5rem; }
-.legal-draft { padding: .85rem 1rem; border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: .5rem; background: var(--canvas); font-weight: 600; }
-.legal-version { color: var(--text-muted); font-size: .9rem; }
-.legal-lead { font-size: 1.1rem; }
-.legal-toc { padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: .5rem; }
-.legal-toc a, .legal-other a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; }
+.legal-page { width: var(--wrap); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0 clamp(3rem, 8vw, 5rem); }
+.legal-doc { max-width: 68ch; margin: 0 auto; display: grid; gap: 2rem; font-size: 1.0625rem; }
+.legal-header { display: grid; gap: .85rem; }
+.legal-doc h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.75rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.legal-doc h2 { margin: 0; font-size: clamp(1.25rem, 2.6vw, 1.5rem); line-height: 1.25; text-wrap: balance; }
+.legal-doc h3 { margin: .75rem 0 0; font-size: 1.0625rem; line-height: 1.35; }
+.legal-doc p, .legal-doc li { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.legal-doc ul, .legal-doc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; }
+.legal-doc ul { list-style: disc; }
+.legal-doc li::marker { color: var(--text-muted); }
+.legal-section { display: grid; gap: .85rem; padding-top: 2rem; border-top: 1px solid var(--border); scroll-margin-top: 5rem; }
+.legal-alias { display: block; scroll-margin-top: 5rem; }
+.legal-num { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: .15em; }
+.legal-version { color: var(--text-muted); font-size: .9375rem; }
+.legal-lead { font-size: 1.1875rem; }
+.legal-placeholder { padding: 0 .25em; border-radius: .25rem; background: var(--accent-muted); color: var(--text); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.legal-toc { padding: 1.25rem 1.25rem 1.25rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-cell); background: var(--surface); scroll-margin-top: 5rem; }
+.legal-doc .legal-toc-title { margin: 0 0 .5rem .25rem; font-size: 1rem; }
+.legal-toc ol { gap: 0; padding-left: 0; list-style: none; counter-reset: legal-toc; }
+.legal-toc li { counter-increment: legal-toc; display: grid; grid-template-columns: 2rem minmax(0, 1fr); line-height: 1.4; }
+.legal-toc li::before { content: counter(legal-toc) "."; padding: .6rem 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.legal-toc a { display: block; padding: .6rem 0; min-height: 44px; box-sizing: border-box; }
+@media (min-width: 48rem) { .legal-toc ol { display: block; columns: 2; column-gap: 2.5rem; } .legal-toc li { break-inside: avoid; } }
+.legal-toc a, .legal-footer a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: .2em; }
+.legal-toc a:hover, .legal-footer a:hover { text-decoration-color: currentColor; }
+.legal-footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.legal-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .rsvp-legal { margin: -.25rem 0 0; font-size: .95rem; }
 .rsvp-legal a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; min-height: 44px; display: inline-flex; align-items: center; }
+
+/*
+ * The map page of the native app (`/mapa/incrustado`): the whole web view is the map, with the pin fixed in the middle.
+ * V12: the canvas also carries `.celebration-map`, whose height is the invitation's (clamp(14rem, 55vw, 20rem)); with the same weight the
+ * stylesheet loaded last won, the map painted only its top part and the pin (the middle of the page) was not over the centre the app
+ * saves. The two-class selector wins whatever the order, so the canvas always fills the page.
+ */
+.map-embed { position: fixed; inset: 0; z-index: 50; background: #e8e6e1; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.map-embed > .map-embed-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
+/* V15: the invitation's pin (`.celebration-map-pin`, 22 × 32 px); its tip, the bottom of the stem, is exactly the middle of the map. */
+.map-embed > .map-embed-pin { position: absolute; left: 50%; top: 50%; z-index: 1000; width: 22px; height: 32px; margin: -32px 0 0 -11px; pointer-events: none; }
+/* The place of a partner is drawn by the invitation's LocationView, which reads --celebration-* tokens; outside an invitation they come from the site's own. */
+.partner-location { --celebration-accent: var(--text); --celebration-surface: var(--surface); --celebration-text: var(--text); --celebration-muted: var(--text-muted); --celebration-radius: var(--radius-cell, 12px); }

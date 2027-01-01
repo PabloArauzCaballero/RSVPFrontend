@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Linking, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "@rsvp/api-client";
-import { nativeMagicLink, personalLinkOrigin, personalLinkUrl } from "@rsvp/auth";
-import { guestCover, readContent, type HostContact, type PublicCelebrationView } from "@rsvp/celebration-theme";
+import { nativeMagicLink, personalLinkUrl } from "@rsvp/auth";
+import { siteOrigin } from "../platform/site-origin";
+import { guestCover, readContent, type HostContact, type PublicCelebrationView } from "@rsvp/celebration-theme/model";
 import { spacing } from "@rsvp/design-tokens";
 import { Celebrate, Checkbox, CheckMark, Chip, Enter, Skeleton, StickyActions, useColors } from "@rsvp/ui";
 import { rsvpSchema, unregisteredRsvpSchema } from "@rsvp/forms";
-import { formatCelebrationDate, type AppLocale, type Translate } from "@rsvp/i18n";
+import { joinList, formatCelebrationDate, timeZoneName, type GuestLocale, type Translate } from "@rsvp/i18n";
 import {
   classifyRsvpError, guestVisible, nearCountdown, newIdempotencyKey, rsvpFailureNotice, rsvpIssueKeys, rsvpScreenFor, rsvpSubmitKey, useCelebrationBySlug, useGiftList, useGuestResource, useGuestRsvp, usePublicRegistrationSettings, useRegisterUnregistered, useSaveGuestRsvp,
   type Countdown as CountdownValue, type RsvpFailure, type RsvpState
@@ -16,10 +17,14 @@ import { AttendanceChoice, CompanionsStepper, ExtrasFields, type Attendance } fr
 import { GuestFrame, type GuestFrameProps } from "./frame";
 import { InvalidLink, LinkState, OfflineState } from "./link-states";
 import { ActionButton, Field, Notice, useStyles } from "../host/ui";
-import { useApiClient, useLocale, useT } from "../platform/providers";
+import { useApiClient, useT } from "../platform/providers";
+import { useGuestLocale } from "./guest-language";
 import { useSingleFlightGate } from "../platform/single-flight";
 import { copyText } from "../platform/clipboard";
 import { saveGiftCredential } from "./gift-credential";
+import { guestToHostMessage } from "@rsvp/query-hooks";
+import { openWhatsapp, type WhatsappOpenResult } from "../platform/whatsapp";
+import { WhatsappFallback } from "../platform/whatsapp-fallback";
 
 /**
  * The guest's whole journey in one place (F21-04, mode Persuade): the invitation on the cover, the answer under it
@@ -35,12 +40,14 @@ type Saved = "first" | "edit" | null;
 function issueMessages(issues: readonly { path: (string | number)[]; message: string }[], t: Translate): Errors {
   return Object.fromEntries(Object.entries(rsvpIssueKeys(issues)).map(([field, key]) => [field, t(key)])) as Errors;
 }
+/** The privacy link is one line of body text (26 pt): 9 pt above and below make a 44 pt target, and the same negative margin keeps the column rhythm. */
+const PRIVACY_PAD = 9;
 const initialDraft = (state: RsvpState): Draft => ({ status: state.status === "PENDING" ? "" : state.status, requestedCompanions: String(state.requestedCompanions), dietaryNotes: state.dietaryNotes ?? "", message: state.message ?? "" });
 
-function hostList(hosts: readonly string[], locale: string): string { return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(hosts); }
+function hostList(hosts: readonly string[], locale: string): string { return joinList(hosts, locale); }
 
 /** The invitation as it sits on the cover (`guestCover`, shared with the public site): title, who invites, when and where. */
-function coverFor(view: PublicCelebrationView, locale: AppLocale, t: Translate): GuestFrameProps {
+function coverFor(view: PublicCelebrationView, locale: GuestLocale, t: Translate): GuestFrameProps {
   return guestCover(view, { locale, t, formatDate: (iso) => formatCelebrationDate(iso, { locale, timeZone: view.timeZone }, { dateStyle: "full" }) });
 }
 
@@ -81,15 +88,15 @@ function CountdownLine({ deadline }: { readonly deadline: string | null }): Reac
 function DeadlineLine({ state }: { readonly state: RsvpState }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   if (!state.deadline) return <Text style={styles.muted}>{t("rsvp.invite.deadlineNone")}</Text>;
-  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), timeZone: state.timeZone })}</Text>;
+  return <Text style={styles.muted}>{t("rsvp.invite.deadlineOpen", { date: formatCelebrationDate(state.deadline, { locale, timeZone: state.timeZone }), zone: timeZoneName(state.timeZone, locale) })}</Text>;
 }
 
 function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const waiting = state.status === "CONFIRMED" ? Math.max(0, state.requestedCompanions - state.approvedCompanions) : 0;
   return (
     <View accessibilityLabel={t("rsvp.invite.summaryLabel")} style={{ gap: spacing[1] }}>
@@ -103,16 +110,30 @@ function AnswerSummary({ state }: { readonly state: RsvpState }): ReactNode {
   );
 }
 
-/** "Who to write to": the published `hostContact` (only with the hosts' consent) plus the host names. */
-function HostContactLines({ hosts, contact }: { readonly hosts: readonly string[]; readonly contact?: HostContact | undefined }): ReactNode {
+/** "Who to write to": the published `hostContact` (only with the hosts' consent) plus the host names, and W6-5's WhatsApp to the host. */
+function HostContactLines({ hosts, contact, title }: { readonly hosts: readonly string[]; readonly contact?: HostContact | undefined; readonly title: string }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
+  const whatsapp = guestToHostMessage(contact?.phone, title, locale);
+  const [fallback, setFallback] = useState<WhatsappOpenResult | null>(null);
+  const writeOnWhatsapp = async (): Promise<void> => {
+    if (!whatsapp) return;
+    const result = await openWhatsapp(whatsapp.url, { phoneE164: whatsapp.phoneE164, text: whatsapp.text });
+    setFallback(result.outcome === "failed" ? result : null);
+  };
+  const names = hosts.length ? hostList(hosts, locale) : "";
   return (
     <View style={{ gap: spacing[1], alignItems: "center" }}>
       <Text style={[styles.body, { textAlign: "center" }]}>{hosts.length ? t("rsvp.invite.contact", { hosts: hostList(hosts, locale) }) : t("rsvp.invite.contactGeneric")}</Text>
       {contact?.email ? <Text testID="host-contact-email" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => { void Linking.openURL(`mailto:${contact.email}`); }}>{t("rsvp.invite.contactEmail")} {contact.email}</Text> : null}
       {contact?.phone ? <Text testID="host-contact-phone" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => { void Linking.openURL(`tel:${contact.phone}`); }}>{t("rsvp.invite.contactPhone")} {contact.phone}</Text> : null}
+      {whatsapp ? (
+        <View style={{ alignSelf: "stretch", alignItems: "center", paddingTop: spacing[2] }}>
+          <ActionButton icon="share" variant="secondary" label={t("hostMessages.guestToHost.action")} accessibilityLabel={names ? t("hostMessages.guestToHost.actionFor", { hosts: names }) : t("hostMessages.guestToHost.action")} onPress={() => { void writeOnWhatsapp(); }} testID="host-contact-whatsapp" />
+        </View>
+      ) : null}
+      {fallback ? <WhatsappFallback visible onClose={() => setFallback(null)} outcome="failed" text={fallback.text} phoneE164={fallback.phoneE164 ?? null} onRetry={() => { void writeOnWhatsapp(); }} testID="host-contact-whatsapp-fallback" /> : null}
     </View>
   );
 }
@@ -121,14 +142,14 @@ function HostContactLines({ hosts, contact }: { readonly hosts: readonly string[
 function Closed({ info, state, cover, hosts, contact, children }: { readonly info: ClosedInfo; readonly state: RsvpState | null; readonly cover: GuestFrameProps; readonly hosts: readonly string[]; readonly contact?: HostContact | undefined; readonly children?: ReactNode }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const deadline = info.deadline ?? state?.deadline ?? undefined;
   const timeZone = info.timeZone ?? state?.timeZone;
   const when = info.deadlineLocal ?? (deadline && timeZone ? formatCelebrationDate(deadline, { locale, timeZone }) : undefined);
-  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, timeZone }) : t("rsvp.invite.closedGeneric");
+  const lead = when && timeZone ? t("rsvp.invite.closedOn", { date: when, zone: timeZoneName(timeZone, locale) }) : t("rsvp.invite.closedGeneric");
   return (
     <LinkState illustration="deadlineClosed" frame={cover} title={t("rsvp.invite.closedTitle")} body={`${lead} ${t("rsvp.invite.closedHelp")}`}>
-      <HostContactLines hosts={hosts} contact={contact} />
+      <HostContactLines hosts={hosts} contact={contact} title={cover.heading ?? ""} />
       {state && state.status !== "PENDING" ? <View style={{ alignSelf: "stretch", gap: spacing[2], marginTop: spacing[3] }}><Text style={styles.muted}>{t("rsvp.invite.yourAnswer")}</Text><AnswerSummary state={state} /></View> : null}
       {children}
     </LinkState>
@@ -148,17 +169,21 @@ function FailureNotice({ failure, onRetry, busy }: { readonly failure: RsvpFailu
   );
 }
 
-/** One tap to the gift list, shown only when the list has something to give (or could not be checked). */
+/**
+ * One tap to the gift list, shown only when the list has something to give (or could not be checked). The line under it
+ * invites to reserve only when the list is known to be open; closed by hand it says so (the guest can still see their own).
+ */
 function GiftsLink({ client, celebrationId, slug, token }: { readonly client: ReturnType<typeof useApiClient>; readonly celebrationId: string; readonly slug: string; readonly token: string }): ReactNode {
   const styles = useStyles();
   const t = useT();
   const list = useGiftList(client, celebrationId, token);
   const empty = list.isSuccess && guestVisible(list.data.items).length === 0;
   if (empty) return null;
+  const hint = !list.isSuccess ? null : list.data.closed ? "rsvp.invite.giftsClosedHint" : "rsvp.invite.giftsHint";
   return (
     <Enter from="down"><View style={{ alignSelf: "stretch", gap: spacing[2] }}>
       <ActionButton icon="arrow" label={t("rsvp.invite.giftsCta")} onPress={() => { saveGiftCredential(slug, token); router.push(`/c/${encodeURIComponent(slug)}/regalos` as never); }} testID="open-gifts" />
-      <Text style={[styles.muted, { textAlign: "center" }]}>{t("rsvp.invite.giftsHint")}</Text>
+      {hint ? <Text style={[styles.muted, { textAlign: "center" }]}>{t(hint)}</Text> : null}
     </View></Enter>
   );
 }
@@ -177,7 +202,7 @@ export function GuestRsvpScreen({ slug, token }: GuestRsvpScreenProps): ReactNod
   const [revoked, setRevoked] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<Saved>(null);
-  const locale = useLocale();
+  const locale = useGuestLocale();
 
   if (!slug || revoked || (celebration.error instanceof ApiError && celebration.error.status === 404)) return <InvalidLink />;
   if (celebration.isError) return <OfflineState onRetry={() => { void celebration.refetch(); }} />;
@@ -205,7 +230,7 @@ export function GuestRsvpScreen({ slug, token }: GuestRsvpScreenProps): ReactNod
   );
   if (screen === "guest") {
     return (
-      <GuestFrame {...cover}>
+      <GuestFrame {...cover} art="rsvpAnswer">
         <View style={{ gap: spacing[2] }}>
           <Question>{t("rsvp.invite.question")}</Question>
           <Text style={styles.body}>{t("rsvp.invite.lead")}</Text>
@@ -289,8 +314,7 @@ function AnswerForm({ celebrationId, token, state, allowed, mode, onSaved, onClo
       {draft.status === "CONFIRMED" ? <CompanionsStepper value={draft.requestedCompanions} onChange={(requestedCompanions) => change({ requestedCompanions })} allowed={allowed} error={errors.requestedCompanions} /> : null}
       {draft.status ? <ExtrasFields dietaryNotes={draft.dietaryNotes} message={draft.message} onChange={change} errors={errors} /> : null}
       {Object.keys(errors).length ? <Text accessibilityRole="alert" style={[styles.muted, { color: palette.danger }]}>{t("rsvp.invite.errors.summary")}</Text> : null}
-      {failure ? <FailureNotice failure={failure} busy={busy} onRetry={() => { void submit(); }} /> : null}
-      <StickyActions>
+      <StickyActions label={t("common.actions")} summary={failure ? <FailureNotice failure={failure} busy={busy} onRetry={() => { void submit(); }} /> : undefined}>
         <ActionButton testID="rsvp-submit" label={label} busy={busy} onPress={() => { void submit(); }} />
         {onCancel ? <ActionButton icon="close" variant="secondary" label={t("rsvp.invite.cancelEdit")} disabled={busy} onPress={onCancel} testID="rsvp-cancel-edit" /> : null}
       </StickyActions>
@@ -312,7 +336,7 @@ function RestrictedNotice({ cover, hosts, contact }: { readonly cover: GuestFram
   const t = useT();
   return (
     <LinkState illustration="noAccess" frame={cover} title={t("rsvp.invite.open.restrictedTitle")} body={t("rsvp.invite.open.restrictedBody")}>
-      <HostContactLines hosts={hosts} contact={contact} />
+      <HostContactLines hosts={hosts} contact={contact} title={cover.heading ?? ""} />
     </LinkState>
   );
 }
@@ -320,7 +344,7 @@ function RestrictedNotice({ cover, hosts, contact }: { readonly cover: GuestFram
 function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonly view: PublicCelebrationView; readonly slug: string; readonly cover: GuestFrameProps; readonly hosts: readonly string[]; readonly contact: HostContact | undefined }): ReactNode {
   const styles = useStyles();
   const t = useT();
-  const locale = useLocale();
+  const locale = useGuestLocale();
   const client = useApiClient();
   const palette = useColors();
   const register = useRegisterUnregistered(client, view.celebrationId);
@@ -343,7 +367,7 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
     try {
       const response = await register.mutateAsync({ input, idempotencyKey: attempt.current.key });
       setFailure(null);
-      setReceipt({ link: response.accessToken ? personalLinkUrl(personalLinkOrigin({ EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL, RSVP_PUBLIC_ORIGIN: process.env.EXPO_PUBLIC_RSVP_ORIGIN }), slug, response.accessToken.token).url : null });
+      setReceipt({ link: response.accessToken ? personalLinkUrl(siteOrigin(), slug, response.accessToken.token).url : null });
     } catch (error) { setFailure(classifyRsvpError(error)); } finally { flight.end(); }
   }
 
@@ -356,7 +380,8 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
         </View>
         {receipt.link ? (
           <View style={{ gap: spacing[3] }}>
-            <Field label={t("rsvp.invite.open.linkLabel")} value={receipt.link} onChange={() => undefined} />
+            {/* V31: the link is to keep, not to type: read only (the web uses `readOnly`), in the face for data. */}
+            <Field label={t("rsvp.invite.open.linkLabel")} value={receipt.link} onChange={() => undefined} editable={false} mono testID="rsvp-personal-link" />
             <ActionButton icon="copy" label={t("rsvp.invite.open.copyLink")} onPress={() => { void copyText(receipt.link ?? "").then(setCopied); }} testID="rsvp-copy-link" />
             {copied ? <Notice kind="success">{t("rsvp.invite.open.copied")}</Notice> : null}
           </View>
@@ -368,21 +393,21 @@ function PublicRegistrationForm({ view, slug, cover, hosts, contact }: { readonl
   const busy = register.isPending;
   const change = (patch: Partial<typeof draft>): void => { setDraft((current) => ({ ...current, ...patch })); setErrors({}); };
   return (
-    <GuestFrame {...cover}>
+    <GuestFrame {...cover} art="rsvpAnswer">
       <View style={{ gap: spacing[2] }}>
         <Question>{t("rsvp.invite.open.title")}</Question>
         <Text style={styles.body}>{t("rsvp.invite.open.lead")}</Text>
       </View>
       <View style={{ gap: spacing[5] }}>
-        <Field label={t("rsvp.invite.open.name")} value={draft.name} onChange={(name) => change({ name })} error={errors.name} testID="rsvp-name" />
-        <Field label={t("rsvp.invite.open.email")} keyboardType="email-address" help={t("rsvp.invite.open.emailHelp")} value={draft.email} onChange={(email) => change({ email })} error={errors.email} testID="rsvp-email" />
+        <Field label={t("rsvp.invite.open.name")} value={draft.name} onChange={(name) => change({ name })} error={errors.name} autoComplete="name" textContentType="name" autoCapitalize="words" testID="rsvp-name" />
+        <Field label={t("rsvp.invite.open.email")} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" help={t("rsvp.invite.open.emailHelp")} value={draft.email} onChange={(email) => change({ email })} error={errors.email} testID="rsvp-email" />
         <CompanionsStepper value={draft.requestedCompanions} onChange={(requestedCompanions) => change({ requestedCompanions })} allowed={undefined} error={errors.requestedCompanions} />
         <ExtrasFields dietaryNotes={draft.dietaryNotes} message={draft.message} onChange={change} errors={errors} />
         <Checkbox label={t("rsvp.invite.open.consent")} value={draft.consent} onChange={(consent) => change({ consent })} />
-        <Text testID="rsvp-privacy-link" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline" }]} onPress={() => router.push("/privacidad")}>{t("legal.links.privacy")}</Text>
+        <Text testID="rsvp-privacy-link" accessibilityRole="link" style={[styles.body, { fontWeight: "600", textDecorationLine: "underline", alignSelf: "flex-start", paddingVertical: PRIVACY_PAD, marginVertical: -PRIVACY_PAD }]} onPress={() => router.push("/privacidad")}>{t("legal.links.privacy")}</Text>
         {errors.consent ? <Text accessibilityRole="alert" style={[styles.muted, { color: palette.danger }]}>{errors.consent}</Text> : null}
         {Object.keys(errors).length ? <Text accessibilityRole="alert" style={[styles.muted, { color: palette.danger }]}>{t("rsvp.invite.errors.summary")}</Text> : null}
-        <StickyActions summary={failure ? <FailureNotice failure={failure} busy={busy} onRetry={() => { void submit(); }} /> : undefined}>
+        <StickyActions label={t("common.actions")} summary={failure ? <FailureNotice failure={failure} busy={busy} onRetry={() => { void submit(); }} /> : undefined}>
           <ActionButton testID="rsvp-register" label={busy ? t("rsvp.invite.submitting") : t("rsvp.invite.open.submit")} busy={busy} onPress={() => { void submit(); }} />
         </StickyActions>
       </View>

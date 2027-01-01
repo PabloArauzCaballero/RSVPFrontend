@@ -1,0 +1,136 @@
+// P1 · capturas antes/después: Expo web export (Chromium real de Playwright) con la API respondida por rutas de Playwright
+// (TEST no es accesible desde este entorno). Uso: node walk.cjs <before|after> <port> <outDir>
+const { chromium } = require('playwright');
+const fs = require('fs');
+const axeSource = fs.readFileSync('/home/user/RSVPFrontend/node_modules/axe-core/axe.min.js', 'utf8');
+const [variant, port, out] = [process.argv[2], process.argv[3], process.argv[4]];
+const APP = `http://localhost:${port}`;
+fs.mkdirSync(out, { recursive: true });
+const log = [];
+const check = (ok, what) => { log.push(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) process.exitCode = 1; };
+
+const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+const jwt = (roles) => `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ sub: '0a1b2c3d-0000-4000-8000-000000000001', roles, organizationIds: ['0a1b2c3d-0000-4000-8000-0000000000aa'], memberships: [], email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+const PROVIDER = { id: '11111111-2222-4333-8444-555555555555', ownerId: '0a1b2c3d-0000-4000-8000-000000000001', slug: 'bodas-illimani-111111', name: 'Bodas Illimani', status: 'DRAFT', plan: 'FREE', currency: 'BOB', timeZone: 'America/La_Paz', version: 1 };
+
+async function context(browser, { width, height, scheme, roles, hasProvider = false, enrolled = null, enrollFailure = null }) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, locale: 'es-BO', deviceScaleFactor: 2 });
+  let currentRoles = roles;
+  await ctx.route('**/api/**', async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const p = url.pathname.replace(/^\/api/, ''); const m = req.method();
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
+    if (p === '/identity/auth/logout') { currentRoles = null; return route.fulfill({ status: 204, body: '' }); }
+    if (p === '/identity/auth/refresh') return currentRoles ? json(200, { accessToken: jwt(currentRoles), tokenType: 'Bearer', expiresIn: 3600 }) : json(401, { title: 'Unauthorized', status: 401 });
+    if (p === '/identity/users/me/provider-enrollment' && m === 'POST' && enrollFailure) return json(enrollFailure.status, { type: enrollFailure.type, title: 'Refused', status: enrollFailure.status, ...(enrollFailure.code ? { code: enrollFailure.code } : {}) });
+    if (p === '/identity/users/me/provider-enrollment' && m === 'POST') { currentRoles = enrolled ?? currentRoles; return json(200, { roles: currentRoles, accessToken: jwt(currentRoles), tokenType: 'Bearer', expiresIn: 900 }); }
+    if (p === '/identity/auth/registration/email-code' && m === 'POST') return route.fulfill({ status: 202, body: '' });
+    if (p === '/identity/auth/registration/email-code/verify') return json(200, { proof: 'p'.repeat(43), expiresAt: new Date(Date.now() + 1800000).toISOString() });
+    if (p === '/identity/users/me') return json(200, { id: '0a1b2c3d-0000-4000-8000-000000000001', email: 'org@example.test', roles: currentRoles ?? [], emailVerified: true, profile: { givenName: 'Ana', familyName: 'Rojas', country: 'BO', city: 'La Paz', locale: 'es-BO', timeZone: 'America/La_Paz', marketingOptIn: false } });
+    if (p === '/providers/mine') return json(200, { items: hasProvider ? [PROVIDER] : [] });
+    if (p === `/providers/${PROVIDER.id}`) return json(200, PROVIDER);
+    if (p.startsWith(`/providers/${PROVIDER.id}/metrics`)) return json(200, { totals: { impressions: 0, clicks: 0, validLeads: 0, invalidLeads: 0 }, days: [] });
+    if (m === 'GET') return json(200, { items: [], total: 0, page: 1, pageSize: 20 });
+    return json(404, { title: 'Not Found', status: 404 });
+  });
+  const page = await ctx.newPage();
+  return { ctx, page };
+}
+async function axe(page, label) {
+  await page.addScriptTag({ content: axeSource });
+  const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.filter((x) => x.impact === 'critical' || x.impact === 'serious').map((x) => `${x.id}(${x.nodes.length})`));
+  check(v.length === 0, `axe ${label}: sin críticos/serios ${JSON.stringify(v)}`);
+}
+async function overflow(page, label) {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check(!wide, `${label}: sin desborde horizontal`);
+}
+async function smallTargets(page, label) {
+  const small = await page.evaluate(() => [...document.querySelectorAll('[role="button"],button,[role="radio"],a[href],[role="link"]')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44 && getComputedStyle(el).visibility !== 'hidden'; }).map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)));
+  log.push(`NOTE ${label}: objetivos < 44 px de alto: ${JSON.stringify(small)}`);
+}
+
+async function registro(browser, size, scheme) {
+  const { ctx, page } = await context(browser, { ...size, scheme, roles: null });
+  await page.goto(`${APP}/registro`);
+  await page.getByTestId('register-email').fill('org@example.test');
+  await page.getByRole('button', { name: /Enviar código/ }).click();
+  await page.getByTestId('register-code-email').waitFor({ timeout: 20000 });
+  await page.keyboard.type('123456');
+  await page.getByRole('radio', { name: /Ayudo a organizar/ }).waitFor({ timeout: 20000 });
+  await page.getByRole('radio', { name: /Ayudo a organizar/ }).click();
+  await page.waitForTimeout(500);
+  if (variant === 'after') await page.getByTestId('register-planner-notice').scrollIntoViewIfNeeded();
+  else await page.getByLabel('Nombre de tu empresa o equipo').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const name = `registro-organizador-${size.width}x${size.height}-${scheme}`;
+  await page.screenshot({ path: `${out}/${name}.png` });
+  const text = await page.locator('body').innerText();
+  if (variant === 'after') {
+    check(text.includes('Ofrezco organización de eventos como servicio profesional: aparezco en el marketplace'), `${name}: la opción dice que es un servicio profesional del marketplace`);
+    check(text.includes('Tu ficha en «Organizadores de eventos» pasa por la revisión del equipo de DOne'), `${name}: aviso visible al elegir «Ayudo a organizar»`);
+  }
+  await overflow(page, name); await smallTargets(page, name); await axe(page, name);
+  await ctx.close();
+}
+
+async function shot(browser, size, scheme, opts, path, name, wait) {
+  const { ctx, page } = await context(browser, { ...size, scheme, ...opts });
+  await page.goto(`${APP}${path}`);
+  await wait(page);
+  await page.waitForTimeout(600);
+  const fullName = `${name}-${size.width}x${size.height}-${scheme}`;
+  await page.screenshot({ path: `${out}/${fullName}.png`, fullPage: true });
+  await overflow(page, fullName); await smallTargets(page, fullName); await axe(page, fullName);
+  const landed = new URL(page.url()).pathname;
+  await ctx.close();
+  return landed;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const sizes = [{ width: 390, height: 844 }, { width: 375, height: 667 }];
+  for (const size of sizes) for (const scheme of ['light', 'dark']) {
+    await registro(browser, size, scheme);
+    if (variant === 'before') {
+      // Antes: un organizador (PLANNER) entra al inicio del anfitrión y no tiene portal de proveedor.
+      const landed = await shot(browser, size, scheme, { roles: ['PLANNER'] }, '/', 'inicio-organizador', (p) => p.getByText('Mis celebraciones').first().waitFor({ timeout: 30000 }));
+      check(landed === '/celebraciones', `antes: un PLANNER aterriza en ${landed}`);
+    } else {
+      const landed = await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/', 'portal-organizador', (p) => p.getByText('Eventos de mis clientes').first().waitFor({ timeout: 30000 }));
+      check(landed === '/portal', `después: un organizador (PLANNER + PROVIDER) aterriza en ${landed}`);
+      await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/portal', 'portal-acceso-eventos-clientes', async (p) => { await p.getByTestId('client-events').scrollIntoViewIfNeeded({ timeout: 30000 }); });
+      await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/portal', 'portal-menu-mas', async (p) => { await p.getByRole('button', { name: 'Más' }).click({ timeout: 30000 }); await p.getByText('Eventos de mis clientes').last().waitFor(); });
+      await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'] }, '/portal/alta', 'alta-ficha-organizador', (p) => p.getByText('Categoría: Organizadores de eventos').first().waitFor({ timeout: 30000 }));
+      await shot(browser, size, scheme, { roles: ['PLANNER', 'PROVIDER'], hasProvider: true }, '/celebraciones', 'eventos-de-mis-clientes', (p) => p.getByText('Tu portal de proveedor').first().waitFor({ timeout: 30000 }));
+      await shot(browser, size, scheme, { roles: ['PLANNER'], enrollFailure: { status: 403, type: 'https://rsvp.local/problems/forbidden' } }, '/celebraciones', 'organizador-bloqueado-por-admin', async (p) => { await p.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click({ timeout: 30000 }); await p.getByTestId('organizer-enroll-refused').waitFor({ timeout: 30000 }); await p.getByRole('button', { name: 'Escribir a soporte' }).waitFor({ timeout: 30000 }); });
+      await shot(browser, size, scheme, { roles: ['PLANNER'], enrollFailure: { status: 403, type: 'https://rsvp.local/problems/provider-enrollment-closed', code: 'PROVIDER_ENROLLMENT_CLOSED' } }, '/celebraciones', 'organizador-en-revision', async (p) => { await p.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click({ timeout: 30000 }); await p.getByTestId('organizer-enroll-review').waitFor({ timeout: 30000 }); });
+      await shot(browser, size, scheme, { roles: ['PLANNER'], enrolled: ['PLANNER', 'PROVIDER'] }, '/celebraciones', 'organizador-antiguo-oferta', (p) => p.getByText('Aparece en el marketplace como organizador').first().waitFor({ timeout: 30000 }));
+    }
+  }
+  if (variant === 'after') {
+    // Recorrido de migración: un PLANNER antiguo toca el botón, recibe PROVIDER y abre el alta de su ficha.
+    const { ctx, page } = await context(browser, { width: 390, height: 844, scheme: 'light', roles: ['PLANNER'], enrolled: ['PLANNER', 'PROVIDER'] });
+    await page.goto(`${APP}/celebraciones`);
+    await page.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click();
+    await page.getByText('Categoría: Organizadores de eventos').first().waitFor({ timeout: 30000 });
+    check(new URL(page.url()).pathname === '/portal/alta', `migración: tras el botón abre ${new URL(page.url()).pathname}`);
+    await ctx.close();
+    // Sesión terminada: Identity responde 401 aun después de renovar, y la persona llega de verdad al inicio de sesión (la guarda real no la devuelve).
+    for (const [failure, label] of [[{ status: 401, type: 'https://rsvp.local/problems/unauthorized' }, '401 final'], [{ status: 403, type: 'https://rsvp.local/problems/account-suspended' }, 'cuenta suspendida']]) {
+      const ended = await context(browser, { width: 375, height: 667, scheme: 'light', roles: ['PLANNER'], enrollFailure: failure });
+      await ended.page.goto(`${APP}/celebraciones`);
+      await ended.page.getByRole('button', { name: 'Crear mi ficha de proveedor' }).click();
+      await ended.page.waitForURL(/\/login/, { timeout: 30000 }); await ended.page.getByRole('button', { name: 'Entrar', exact: true }).waitFor({ timeout: 30000 });
+      const url = new URL(ended.page.url());
+      check(url.pathname === '/login' && url.searchParams.get('returnTo') === '/celebraciones', `${label}: llega a ${url.pathname}${url.search} con el formulario de inicio de sesión («Entra a DOne»)`);
+      const history = await ended.page.evaluate(() => window.history.length);
+      check(history <= 2, `${label}: el historial no apila otro /login (length=${history})`);
+      await ended.page.waitForTimeout(900);
+      await ended.page.screenshot({ path: `${out}/sesion-terminada-${label.replace(/ /g, '-')}-375x667-light.png` });
+      await ended.ctx.close();
+    }
+  }
+  await browser.close();
+  fs.writeFileSync(`${out}/walk-${variant}.log`, log.join('\n') + '\n');
+  console.log(log.join('\n'));
+})().catch((error) => { console.error(error); process.exit(1); });

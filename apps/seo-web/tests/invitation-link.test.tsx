@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createApiClient } from "@rsvp/api-client";
 import { createContractMock, MOCK_VALID_TOKEN } from "@rsvp/testing/contract-mock";
-import { appleAssociation, magicLinkUrl, personalLinkUrl } from "@rsvp/auth";
+import { APP_LINK_PATHS, appleAssociation, magicLinkUrl, personalLinkUrl } from "@rsvp/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const accept = vi.hoisted(() => ({ value: "es-BO" as string | null }));
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useParams: () => ({}), useRouter: () => ({ r
 afterEach(cleanup);
 
 import { LegacyInvitation } from "../components/rsvp/legacy-invitation";
-import { metadata } from "../app/rsvp/[token]/page";
+import { generateMetadata } from "../app/rsvp/[token]/page";
 import robots from "../app/robots";
 import { GET as appleRoute } from "../app/.well-known/apple-app-site-association/route";
 import { GET as androidRoute } from "../app/.well-known/assetlinks.json/route";
@@ -34,7 +34,7 @@ describe("REQ-F05-05 / REQ-F15-01 · legacy link /rsvp/{token} resolved with POS
     expect(existsSync(join(process.cwd(), "app/rsvp/[token]/page.tsx"))).toBe(true);
     expect(existsSync(join(process.cwd(), "../universal/app/(guest)/rsvp/[token].tsx"))).toBe(true);
     expect(existsSync(join(process.cwd(), "../universal/app/(guest)/c/[slug]/rsvp/[token].tsx"))).toBe(true);
-    expect(JSON.parse(appleAssociation({ appleAppId: "T.app", androidPackageName: "p", androidSha256CertFingerprints: [] })).applinks.details[0].paths).toEqual(["/c/*/rsvp/*", "/rsvp/*"]);
+    expect(JSON.parse(appleAssociation({ appleAppId: "T.app", androidPackageName: "p", androidSha256CertFingerprints: [] })).applinks.details[0].paths).toEqual([...APP_LINK_PATHS]);
   });
 
   it("resolves the credential (Bearer only, no ?c=) and moves to the canonical page", async () => {
@@ -75,7 +75,8 @@ describe("REQ-F05-05 / REQ-F15-01 · legacy link /rsvp/{token} resolved with POS
     expect(screen.getByRole("link").getAttribute("href")).toBe('rsvp://rsvp/a%20b%2Fc');
   });
 
-  it("is private: noindex, and robots keeps /rsvp/ out of crawls", () => {
+  it("is private: noindex, and robots keeps /rsvp/ out of crawls", async () => {
+    const metadata = await generateMetadata({ params: Promise.resolve({ token: "t" }), searchParams: Promise.resolve({}) });
     expect(metadata.robots).toEqual({ index: false, follow: false, nocache: true });
     expect(metadata.referrer).toBe("no-referrer");
     const rules = robots().rules; const disallow = (Array.isArray(rules) ? rules[0] : rules)?.disallow;
@@ -93,7 +94,7 @@ describe("REQ-F05-04 · verification files", () => {
     vi.stubEnv("RSVP_APPLE_APP_ID", "TEAM123.bo.rsvp.app"); vi.stubEnv("RSVP_ANDROID_PACKAGE", "bo.rsvp.app"); vi.stubEnv("RSVP_ANDROID_SHA256_FINGERPRINTS", "AA:BB");
     const apple = appleRoute(); const android = androidRoute();
     expect(apple.headers.get("content-type")).toBe("application/json");
-    expect((await apple.json()).applinks.details[0]).toEqual({ appID: "TEAM123.bo.rsvp.app", paths: ["/c/*/rsvp/*", "/rsvp/*"] });
+    expect((await apple.json()).applinks.details[0]).toEqual({ appID: "TEAM123.bo.rsvp.app", paths: [...APP_LINK_PATHS] });
     expect((await android.json())[0].target.sha256_cert_fingerprints).toEqual(["AA:BB"]);
     vi.unstubAllEnvs();
   });

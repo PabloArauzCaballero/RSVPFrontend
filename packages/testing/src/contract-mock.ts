@@ -20,7 +20,47 @@ export interface MockOptions {
   readonly rateLimitAfter?: number;
   /** Web origin the backend would put in the canonical invitation `url` when issuing a token. */
   readonly webOrigin?: string;
+  /**
+   * W6-7 · guest-rsvp 1.16.0 (WhatsApp from the host): the shared core the real service uses (`@rsvp/platform-whatsapp`, ported as
+   * `@rsvp/forms/whatsapp`). Passed in rather than copied, so the simulator renders and links with the very code the parity test pins.
+   * Without it the WhatsApp routes answer 503, like a backend without the feature.
+   */
+  readonly whatsapp?: WhatsappMockEngine;
+  /**
+   * W4-7: DOne's provider templates the catalog serves (provider-catalog 3.19.0 `LibraryMessageTemplate`). The caller passes the shared
+   * core's library (`@rsvp/forms/whatsapp` LIBRARY), so this package needs no new dependency and cannot hold a drifting copy of the texts.
+   */
+  readonly providerLibrary?: readonly MockLibraryTemplate[];
 }
+
+/** The parts of `@rsvp/forms/whatsapp` the WhatsApp routes need (LIBRARY, caseVariables, renderMessage and whatsappLink). */
+export interface WhatsappMockEngine {
+  readonly library: readonly { readonly id: string; readonly version: number; readonly case: string; readonly default: boolean; readonly name: Readonly<Record<string, string>>; readonly text: Readonly<Record<string, string>> }[];
+  readonly variables: (messageCase: never) => readonly string[];
+  readonly render: (template: string, values: Readonly<Record<string, string>>, messageCase: never) => string;
+  readonly link: (input: { readonly phone: string | null; readonly text?: string | null }) => string;
+}
+
+export interface MockHostTemplate { id: string; case: string; name: string; texts: Record<string, string>; version: number; createdAt: string; updatedAt: string }
+
+export interface MockGuest { id: string; name: string; email: string | null; phone: string | null; respondedAt: string | null; locale: string; allowedCompanions: number; groupId: string | null; status: "PENDING" | "CONFIRMED" | "DECLINED"; requestedCompanions: number; approvedCompanions: number; dietaryNotes: string | null; message: string | null; version: number; updatedAt: string | null; token: string | null; tokenExpiresAt: string | null; whatsappStatus?: { status: "OPENED_IN_WHATSAPP"; lastCase: string; openedAt: string } }
+
+/** W4-7 · provider-catalog 3.19.0 shapes the provider routes answer (generated `OwnMessageTemplate` / `LibraryMessageTemplate`). */
+export type MockProviderCase = "PROVIDER_INBOUND_PRODUCT" | "PROVIDER_INBOUND_SERVICE" | "PROVIDER_INBOUND_GENERAL" | "PROVIDER_REPLY_QUOTE" | "PROVIDER_REPLY_AVAILABILITY" | "PROVIDER_REPLY_THANKS";
+export interface MockLibraryTemplate { readonly id: string; readonly version: number; readonly case: string; readonly default: boolean; readonly name: Readonly<Record<string, string>>; readonly text: Readonly<Record<string, string>> }
+export interface MockOwnTemplate { id: string; templateRef: string; case: MockProviderCase; name: string; texts: Record<string, string>; offerToClients: boolean; version: number; createdAt: string; updatedAt: string }
+export interface MockQuote { id: string; providerId: string; status: "REQUESTED"; eventDate: string; guestCount: number; budget: { amountMinor: number; currency: string } | null; eventCity: string | null; listingIds: string[]; locale: string; contactName: string | null; hasMessage: boolean; createdAt: string; contact: { name: string; email: string; phone: string | null; whatsapp: string | null }; message: string | null; leadId: string | null }
+/** §2.2: the variables of each provider case (the shared core's `MESSAGE_CASES`; a test keeps both equal). */
+export const PROVIDER_CASE_VARIABLES: Readonly<Record<MockProviderCase, readonly string[]>> = {
+  PROVIDER_INBOUND_PRODUCT: ["producto", "version", "precio", "cantidad", "celebracion", "fecha", "ciudad", "entrega", "proveedor"],
+  PROVIDER_INBOUND_SERVICE: ["proveedor", "servicio", "precio", "celebracion", "fecha", "ciudad"],
+  PROVIDER_INBOUND_GENERAL: ["proveedor", "celebracion", "fecha", "ciudad"],
+  PROVIDER_REPLY_QUOTE: ["cliente", "proveedor", "oferta", "fecha", "ciudad", "invitados"],
+  PROVIDER_REPLY_AVAILABILITY: ["cliente", "proveedor", "oferta", "fecha"],
+  PROVIDER_REPLY_THANKS: ["cliente", "proveedor"]
+};
+export const MOCK_PROVIDER_ID = "4f0f2d3d-0000-4000-8000-0000000000bb";
+export const MOCK_PROVIDER_SLUG = "dulce-sol";
 
 export interface MockGuest { id: string; name: string; email: string | null; phone: string | null; respondedAt: string | null; locale: string; allowedCompanions: number; groupId: string | null; status: "PENDING" | "CONFIRMED" | "DECLINED"; requestedCompanions: number; approvedCompanions: number; dietaryNotes: string | null; message: string | null; version: number; updatedAt: string | null; token: string | null; tokenExpiresAt: string | null }
 export interface MockCompanionRequest { id: string; guestId: string; requestedCompanions: number; allowedCompanions: number; status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED"; createdAt: string; resolvedAt: string | null }
@@ -53,6 +93,8 @@ export function createContractMock(options: MockOptions = {}) {
     groups: new Map<string, { id: string; name: string; memberIds: string[] }>(),
     requests: new Map<string, MockCompanionRequest>(),
     idempotent: new Map<string, { fingerprint: string; response: MockResponse }>(),
+    /** guest-rsvp 1.18.0 (V4-d): guest imports by Idempotency-Key. */
+    imports: new Map<string, { csv: string; answer: MockResponse }>(),
     preferences: { EMAIL: true, SMS: false, WHATSAPP: false, PUSH: true } as Record<string, boolean>,
     eventTypes: {} as Record<string, boolean>,
     quietHours: null as { start: number; end: number } | null,
@@ -60,7 +102,39 @@ export function createContractMock(options: MockOptions = {}) {
     notifications: [] as unknown[],
     devices: [] as unknown[],
     failNext: [] as MockResponse[],
-    log: [] as MockRequest[]
+    log: [] as MockRequest[],
+    /** W4-7: the provider's own WhatsApp templates and defaults (provider-catalog 3.19.0), and its quotes with `contact.whatsapp`. */
+    provider: { templates: new Map<string, MockOwnTemplate>(), defaults: {} as Partial<Record<MockProviderCase, string>>, library: options.providerLibrary ?? [], quotes: new Map<string, MockQuote>(), created: 0 },
+    /**
+     * Invitation by e-mail (decisions 14/15), written from the AGREED contract (backend OpenAPI not published yet): preview/send/status under
+     * `/guests/celebrations/{id}/invitations/email` (guest-rsvp 1.14.0). Its shapes are checked against the real OpenAPI operations
+     * (`fixtures/invitation-email.openapi.json`) by the contract test. Only SEND answers 403 EMAIL_VERIFICATION_REQUIRED (the token's `email_verified`).
+     */
+    email: {
+      /** Used for bearers that are not a JWT; a JWT bearer is judged by its own `email_verified` claim, like the real service. */
+      verified: true, published: true,
+      /** The feature is OFF on this deployment: guest-rsvp answers 503 (problem code DependencyUnavailable, how it fails closed without its link key) or, on an older backend, 404. */
+      off: null as null | "503" | "404",
+      /** REQUIRE_VERIFIED_EMAIL_FOR_PUBLISH: when false the server never asks for the verified claim (the default in TEST). */
+      claimRequired: true,
+      perCelebrationRemaining: 500, perDayRemaining: 100, resendCooldownSeconds: 600,
+      status: new Map<string, { status: string; lastSentAt: string | null; sendCount: number }>(),
+      unsubscribed: new Set<string>(), bounced: new Set<string>(),
+      sends: new Map<string, { fingerprint: string; answer: { queued: number; batchId: string } }>(), batches: 0
+    },
+    /** W6-7 · guest-rsvp 1.16.0: the host's own templates (per account, P-4), defaults, link batches by Idempotency-Key and sends. */
+    whatsapp: {
+      published: true,
+      templates: new Map<string, MockHostTemplate>(),
+      defaults: {} as Record<string, string>,
+      batches: new Map<string, { fingerprint: string; answer: unknown }>(),
+      sends: new Map<string, { guestId: string; case: string; expiresAt: string; openedAt: string | null }>(),
+      optedOut: new Set<string>(),
+      /** Guests the per-guest cap (or the pause after an opened chat) leaves out: answered LIMIT. */
+      limited: new Set<string>(),
+      linkTtlMs: 7 * 86_400_000,
+      counter: 0
+    }
   };
 
   const addGuest = (partial: Partial<MockGuest> & { name: string }): MockGuest => {
@@ -79,7 +153,7 @@ export function createContractMock(options: MockOptions = {}) {
     editable: !dueClosed(), requestedCompanions: guest.requestedCompanions, approvedCompanions: guest.approvedCompanions, respondedAt: guest.respondedAt
   });
   const freshness = () => ({ updatedAt: now().toISOString(), lastEventAt: now().toISOString(), pendingEvents: state.pendingEvents, oldestPendingAt: state.pendingEvents ? new Date(now().getTime() - (state.stale ? 12_000 : 1_000)).toISOString() : null, stale: state.stale, consistencyWindowSeconds: 5 });
-  const listItem = (guest: MockGuest) => ({ guestId: guest.id, celebrationId, name: guest.name, email: guest.email, phone: guest.phone, locale: guest.locale, groupId: guest.groupId, status: guest.status, allowedCompanions: guest.allowedCompanions, requestedCompanions: guest.requestedCompanions, approvedCompanions: guest.approvedCompanions });
+  const listItem = (guest: MockGuest) => ({ guestId: guest.id, celebrationId, name: guest.name, email: guest.email, phone: guest.phone, locale: guest.locale, groupId: guest.groupId, status: guest.status, allowedCompanions: guest.allowedCompanions, requestedCompanions: guest.requestedCompanions, approvedCompanions: guest.approvedCompanions, ...(guest.whatsappStatus ? { whatsappStatus: guest.whatsappStatus } : {}) });
   const guestBody = (guest: MockGuest) => ({
     id: guest.id, celebrationId, name: guest.name, email: guest.email, phone: guest.phone, locale: guest.locale, allowedCompanions: guest.allowedCompanions, groupId: guest.groupId, consentGivenAt: "2026-10-20T12:00:00.000Z", preferredLocale: null,
     consent: { source: "HOST_RECORDED", channel: "HOST_FORM", recordedBy: "host-1", givenAt: "2026-10-20T12:00:00.000Z" }
@@ -134,6 +208,302 @@ export function createContractMock(options: MockOptions = {}) {
     return json(200, { mode: "partial", totalRows: lines.length, importedCount: imported.length, failedCount: errors.length, imported, errors });
   }
 
+  // ---- W6-7 · guest-rsvp 1.16.0: WhatsApp from the host (plan WhatsApp 04-12 §2.5) ----
+  const HOST_CASES = ["HOST_INVITATION", "HOST_REMINDER", "HOST_THANKS"];
+  const MESSAGE_LOCALES = ["es-BO", "en-US", "pt-BR"];
+  const NO_STORE = { "cache-control": "no-store" };
+  const featureOff = (): MockResponse => ({ status: 503, headers: { "content-type": "application/problem+json" }, body: { type: "https://rsvp.example/problems/DependencyUnavailable", title: "Service temporarily unavailable", status: 503, code: "DependencyUnavailable" } });
+  const hostLibrary = (engine: WhatsappMockEngine, messageCase?: string | null, locale?: string | null) => engine.library
+    .filter((entry) => HOST_CASES.includes(entry.case) && (!messageCase || entry.case === messageCase))
+    .sort((a, b) => Number(b.default) - Number(a.default))
+    .map((entry) => ({ templateRef: `done:${entry.id}`, id: entry.id, version: entry.version, case: entry.case, default: entry.default, name: entry.name, text: locale ? { [locale]: entry.text[locale] } : entry.text }));
+  const templateView = (template: MockHostTemplate) => ({ id: template.id, templateRef: `own:${template.id}`, case: template.case, name: template.name, texts: template.texts, version: template.version, createdAt: template.createdAt, updatedAt: template.updatedAt });
+  /** Name and texts like the service: 1-60 characters, at least one language, each 1-600 with only the case's variables. */
+  const checkTemplate = (engine: WhatsappMockEngine, messageCase: string, body: Record<string, unknown>): MockResponse | { name: string; texts: Record<string, string> } => {
+    const name = body["name"];
+    if (typeof name !== "string" || name.trim().length < 1 || name.length > 60) return problem(422, "name: 1 to 60 characters", { code: "VALIDATION_FAILED", field: "name" });
+    const texts = body["texts"];
+    if (!texts || typeof texts !== "object" || Array.isArray(texts) || Object.keys(texts).length === 0) return problem(422, "texts: at least one language", { code: "VALIDATION_FAILED", field: "texts" });
+    for (const [locale, text] of Object.entries(texts as Record<string, unknown>)) {
+      const problemText = checkText(engine, messageCase, text, `texts.${locale}`);
+      if (!MESSAGE_LOCALES.includes(locale)) return problem(422, `unknown language ${locale}`, { code: "VALIDATION_FAILED", field: `texts.${locale}` });
+      if (problemText) return problemText;
+    }
+    return { name: name.trim(), texts: texts as Record<string, string> };
+  };
+  const checkText = (engine: WhatsappMockEngine, messageCase: string, text: unknown, field: string): MockResponse | undefined => {
+    if (typeof text !== "string" || !text.trim() || text.length > 600) return problem(422, `${field}: 1 to 600 characters`, { code: "VALIDATION_FAILED", field });
+    const allowed = engine.variables(messageCase as never);
+    for (const match of text.matchAll(/\{([^{}]*)\}/gu)) if (!allowed.includes(match[1] ?? "")) return problem(422, `unknown variable {${match[1]}}`, { code: "UNKNOWN_TEMPLATE_VARIABLE", field, variable: `{${match[1]}}`, allowed: allowed.map((v) => `{${v}}`) });
+    return undefined;
+  };
+  /** The template a send uses: the ref asked, else the account's default of the case, else DOne's default. */
+  const resolveHostTemplate = (engine: WhatsappMockEngine, messageCase: string, ref: unknown): { ref: string; version: number; texts: Record<string, string> } | undefined => {
+    const wanted = typeof ref === "string" ? ref : state.whatsapp.defaults[messageCase] ?? `done:${engine.library.find((entry) => entry.case === messageCase && entry.default)?.id ?? ""}`;
+    if (wanted.startsWith("done:")) { const entry = engine.library.find((item) => item.id === wanted.slice(5) && item.case === messageCase); return entry ? { ref: wanted, version: entry.version, texts: { ...entry.text } } : undefined; }
+    if (wanted.startsWith("own:")) { const own = state.whatsapp.templates.get(wanted.slice(4)); return own && own.case === messageCase ? { ref: wanted, version: own.version, texts: own.texts } : undefined; }
+    return undefined;
+  };
+  const guestLocale = (guest: MockGuest): string => (MESSAGE_LOCALES.includes(guest.locale) ? guest.locale : "es-BO");
+  const messageValues = (guest: MockGuest | undefined, locale: string, link: string): Record<string, string> => {
+    const date = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date("2026-12-19T23:00:00.000Z"));
+    return {
+      nombre: guest?.name ?? "", anfitrion: "Ana y Luis", celebracion: "Ana y Luis", fecha: date({ day: "numeric", month: "long", year: "numeric" }), hora: date({ hour: "2-digit", minute: "2-digit", hour12: false }), lugar: "Hacienda El Prado",
+      fechaLimite: state.deadline ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone }).format(new Date(state.deadline)) : "", enlace: link
+    };
+  };
+  const textFor = (engine: WhatsappMockEngine, messageCase: string, template: { texts: Record<string, string> } | undefined, edited: string | undefined, locale: string, values: Record<string, string>): string => {
+    const source = edited ?? template?.texts[locale] ?? MESSAGE_LOCALES.map((other) => template?.texts[other]).find(Boolean) ?? "";
+    return engine.render(source, values, messageCase as never);
+  };
+
+  function whatsappAccountRoutes(request: MockRequest, path: string, query: URLSearchParams, method: string, body: Record<string, unknown>): MockResponse | undefined {
+    if (path !== "/guests/message-library" && !path.startsWith("/guests/me/message-templates")) return undefined;
+    const engine = options.whatsapp;
+    if (!engine) return featureOff();
+    if (path === "/guests/message-library") {
+      if (method !== "GET") return problem(405, "Method not allowed");
+      const messageCase = query.get("case"); const locale = query.get("locale");
+      if (messageCase && !HOST_CASES.includes(messageCase)) return problem(422, "case must be a HOST_* case", { code: "VALIDATION_FAILED", field: "case" });
+      if (locale && !MESSAGE_LOCALES.includes(locale)) return problem(422, "locale must be es-BO, en-US or pt-BR", { code: "VALIDATION_FAILED", field: "locale" });
+      return json(200, { items: hostLibrary(engine, messageCase, locale) }, { "cache-control": "public, max-age=300" });
+    }
+    if (!isHostBearer(request.headers["authorization"])) return problem(401, "Unauthorized");
+    const rest = path.slice("/guests/me/message-templates".length);
+    const all = [...state.whatsapp.templates.values()];
+    if (rest === "" && method === "GET") {
+      const messageCase = query.get("case");
+      if (messageCase && !HOST_CASES.includes(messageCase)) return problem(422, "case must be a HOST_* case", { code: "VALIDATION_FAILED", field: "case" });
+      return json(200, { items: all.filter((t) => !messageCase || t.case === messageCase).map(templateView), defaults: { ...state.whatsapp.defaults }, library: hostLibrary(engine, messageCase) });
+    }
+    if (rest === "" && method === "POST") {
+      const messageCase = body["case"];
+      if (typeof messageCase !== "string" || !HOST_CASES.includes(messageCase)) return problem(422, "case must be a HOST_* case", { code: "VALIDATION_FAILED", field: "case" });
+      const checked = checkTemplate(engine, messageCase, body);
+      if ("status" in checked) return checked;
+      if (all.filter((t) => t.case === messageCase).length >= 10) return problem(422, "At most 10 templates per case", { code: "TEMPLATE_LIMIT", max: 10 });
+      state.whatsapp.counter += 1;
+      const at = now().toISOString();
+      const template: MockHostTemplate = { id: uuid(3000 + state.whatsapp.counter), case: messageCase, name: checked.name, texts: checked.texts, version: 1, createdAt: at, updatedAt: at };
+      state.whatsapp.templates.set(template.id, template);
+      return json(201, templateView(template));
+    }
+    const defaults = /^\/defaults\/([A-Z_]+)$/.exec(rest);
+    if (defaults && method === "PUT") {
+      const messageCase = defaults[1] ?? "";
+      if (!HOST_CASES.includes(messageCase)) return problem(422, "case must be a HOST_* case", { code: "VALIDATION_FAILED", field: "case" });
+      const ref = body["templateRef"];
+      if (ref === null) { delete state.whatsapp.defaults[messageCase]; return json(200, { case: messageCase, templateRef: null }); }
+      if (!resolveHostTemplate(engine, messageCase, ref)) return problem(422, "Unknown template for this case", { code: "UNKNOWN_TEMPLATE", field: "templateRef" });
+      state.whatsapp.defaults[messageCase] = ref as string;
+      return json(200, { case: messageCase, templateRef: ref });
+    }
+    const one = /^\/([^/]+)$/.exec(rest);
+    const template = one ? state.whatsapp.templates.get(one[1] ?? "") : undefined;
+    if (!one) return problem(404, "Not found");
+    if (!template) return problem(404, "Not found");
+    if (method === "DELETE") {
+      state.whatsapp.templates.delete(template.id);
+      for (const [messageCase, ref] of Object.entries(state.whatsapp.defaults)) if (ref === `own:${template.id}`) delete state.whatsapp.defaults[messageCase];
+      return { status: 204 };
+    }
+    if (method === "PUT") {
+      const ifMatch = request.headers["if-match"];
+      if (!ifMatch) return problem(428, "If-Match is required", { code: "IF_MATCH_REQUIRED" });
+      if (Number(ifMatch.replace(/^W\//, "").replace(/"/g, "")) !== template.version) return problem(412, "The template changed since it was read", { code: "TEMPLATE_VERSION_MISMATCH", currentVersion: template.version });
+      const checked = checkTemplate(engine, template.case, body);
+      if ("status" in checked) return checked;
+      Object.assign(template, { name: checked.name, texts: checked.texts, version: template.version + 1, updatedAt: now().toISOString() });
+      return json(200, templateView(template));
+    }
+    return problem(405, "Method not allowed");
+  }
+
+  /**
+   * W6-8 · PUT /guests/celebrations/{id}/guests/{guestId}/phone (guest-rsvp 1.17.0, `changeGuestPhone`) with the server's rules: E.164 after
+   * stripping spaces, dots, dashes and parentheses (422 `field: "phone"`), a blank string or an extra field is 422, null removes the phone
+   * unless it is the only contact (422 `CONTACT_REQUIRED`), the same number again changes nothing. A real change closes the chats built on
+   * the previous number: the list loses its `whatsappStatus`, and unopened sends are no longer reused.
+   */
+  function changePhone(guest: MockGuest, method: string, body: Record<string, unknown>): MockResponse {
+    if (method !== "PUT") return problem(405, "Method not allowed");
+    if (Object.keys(body).some((key) => key !== "phone") || !("phone" in body)) return problem(422, "Only phone is accepted", { code: "VALIDATION_FAILED", field: "phone" });
+    const raw = body["phone"];
+    if (raw !== null && typeof raw !== "string") return problem(422, "phone must be E.164 or null", { code: "VALIDATION_FAILED", field: "phone" });
+    const phone = raw === null ? null : raw.replace(/[\s.()-]/g, "");
+    if (phone !== null && !/^\+[1-9][0-9]{7,14}$/.test(phone)) return problem(422, "phone must be E.164", { code: "VALIDATION_FAILED", field: "phone" });
+    if (phone === null && !guest.email) return problem(422, "A guest without e-mail keeps a phone: provide another phone instead", { code: "CONTACT_REQUIRED", field: "phone" });
+    if (guest.phone !== phone) {
+      guest.phone = phone;
+      delete (guest as { whatsappStatus?: unknown }).whatsappStatus;
+      for (const [sendId, send] of state.whatsapp.sends) if (send.guestId === guest.id) state.whatsapp.sends.delete(sendId);
+    }
+    return json(200, guestBody(guest), NO_STORE);
+  }
+
+  function whatsappCelebrationRoutes(request: MockRequest, rest: string, method: string, body: Record<string, unknown>): MockResponse | undefined {
+    const route = /^invitations\/whatsapp\/(preview|links|sends\/([^/]+)\/opened)$/.exec(rest);
+    if (!route) return undefined;
+    const engine = options.whatsapp;
+    if (!engine) return featureOff();
+    if (method !== "POST") return problem(405, "Method not allowed");
+    const wa = state.whatsapp;
+    if (route[2]) {
+      const send = wa.sends.get(route[2]);
+      if (!send) return problem(404, "Not found");
+      const guest = state.guests.get(send.guestId);
+      if (!send.openedAt) { send.openedAt = now().toISOString(); if (guest) guest.whatsappStatus = { status: "OPENED_IN_WHATSAPP", lastCase: send.case, openedAt: send.openedAt }; }
+      return { status: 204, headers: NO_STORE };
+    }
+    const messageCase = body["case"];
+    if (typeof messageCase !== "string" || !HOST_CASES.includes(messageCase)) return problem(422, "case must be a HOST_* case", { code: "VALIDATION_FAILED", field: "case" });
+    const ref = body["templateRef"]; const edited = body["text"];
+    if (ref !== undefined && ref !== null && edited !== undefined && edited !== null) return problem(422, "templateRef or text, not both", { code: "VALIDATION_FAILED", field: "text" });
+    if (typeof edited === "string") { const bad = checkText(engine, messageCase, edited, "text"); if (bad) return bad; }
+    const template = typeof edited === "string" ? undefined : resolveHostTemplate(engine, messageCase, ref ?? undefined);
+    if (typeof edited !== "string" && !template) return problem(422, "Unknown template for this case", { code: "UNKNOWN_TEMPLATE", field: "templateRef" });
+    const origin = options.webOrigin ?? "http://localhost:3000";
+    if (route[1] === "preview") {
+      const guestId = body["guestId"];
+      const guest = typeof guestId === "string" ? state.guests.get(guestId) : undefined;
+      if (typeof guestId === "string" && !guest) return problem(404, "Not found");
+      const locale = guest ? guestLocale(guest) : "es-BO";
+      const text = textFor(engine, messageCase, template, typeof edited === "string" ? edited : undefined, locale, messageValues(guest, locale, `${origin}/c/${slug}/rsvp/•••`));
+      return json(200, { case: messageCase, text, locale, templateRef: template?.ref ?? null, templateVersion: template?.version ?? null }, NO_STORE);
+    }
+    const key = request.headers["idempotency-key"];
+    if (!key || !/^[!-~]{1,128}$/.test(key)) return problem(422, "Idempotency-Key is required", { code: "VALIDATION_FAILED", field: "Idempotency-Key" });
+    const audience = body["audience"]; const ids = body["guestIds"];
+    if (audience !== "ALL" && audience !== "PENDING" && audience !== "SELECTED") return problem(422, "audience must be ALL, PENDING or SELECTED", { code: "VALIDATION_FAILED", field: "audience" });
+    if (audience === "SELECTED" && (!Array.isArray(ids) || ids.length < 1 || ids.length > 500)) return problem(422, "guestIds: 1 to 500, required with SELECTED", { code: "VALIDATION_FAILED", field: "guestIds" });
+    if (audience !== "SELECTED" && ids !== undefined) return problem(422, "guestIds is only for SELECTED", { code: "VALIDATION_FAILED", field: "guestIds" });
+    if (audience === "SELECTED" && (ids as string[]).some((id) => !state.guests.has(id))) return problem(404, "Not found");
+    const fingerprint = JSON.stringify([messageCase, ref ?? null, edited ?? null, audience, [...((ids as string[] | undefined) ?? [])].sort()]);
+    const replay = wa.batches.get(key);
+    if (replay) return replay.fingerprint === fingerprint ? json(200, replay.answer, NO_STORE) : problem(409, "The Idempotency-Key was used for another request", { code: "IDEMPOTENCY_KEY_REUSED" });
+    if (!wa.published) return problem(409, "The invitation is not published", { code: "CELEBRATION_NOT_PUBLISHED" });
+    const candidates = [...state.guests.values()].filter((g) => audience === "ALL" || (audience === "PENDING" ? g.status === "PENDING" : (ids as string[]).includes(g.id)));
+    const expiresAt = new Date(now().getTime() + wa.linkTtlMs).toISOString();
+    const items = candidates.map((guest) => {
+      const locale = guestLocale(guest);
+      const reason = !guest.phone ? "NO_PHONE" : wa.optedOut.has(guest.id) ? "OPTED_OUT" : wa.limited.has(guest.id) ? "LIMIT" : undefined;
+      if (reason) return { guestId: guest.id, sendId: null, displayName: guest.name, locale, whatsappUrl: null, expiresAt: null, reason };
+      // A guest with an unopened link of the case gets the same send again (the server's rule); otherwise a new send and credential.
+      const reuse = [...wa.sends.entries()].find(([, send]) => send.guestId === guest.id && send.case === messageCase && !send.openedAt && Date.parse(send.expiresAt) > now().getTime());
+      wa.counter += 1;
+      const sendId = reuse?.[0] ?? uuid(4000 + wa.counter);
+      if (!reuse) wa.sends.set(sendId, { guestId: guest.id, case: messageCase, expiresAt, openedAt: null });
+      const credential = `w6c${String(wa.counter).padStart(40, "0")}`;
+      const text = textFor(engine, messageCase, template, typeof edited === "string" ? edited : undefined, locale, messageValues(guest, locale, `${origin}/c/${slug}/rsvp/${credential}`));
+      return { guestId: guest.id, sendId, displayName: guest.name, locale, whatsappUrl: engine.link({ phone: guest.phone, text }), expiresAt: reuse?.[1].expiresAt ?? expiresAt };
+    });
+    if (items.length > 0 && items.every((item) => item.reason === "LIMIT")) return problem(429, "Invitation limit reached", { code: "INVITATION_LIMIT_REACHED" });
+    const expiries = items.flatMap((item) => (item.expiresAt ? [item.expiresAt] : [])).sort();
+    wa.counter += 1;
+    const answer = { batchId: uuid(5000 + wa.counter), case: messageCase, templateRef: template?.ref ?? null, templateVersion: template?.version ?? null, items, expiresAt: expiries[0] ?? null };
+    wa.batches.set(key, { fingerprint, answer });
+    return json(200, answer, NO_STORE);
+  }
+
+  /**
+   * W4-7 · provider-catalog 3.19.0 routes of the provider portal, from the contract and the service's observable rules: owner only (a host
+   * JWT here; no bearer is 401), If-Match on PUT (428 without it, 412 TEMPLATE_VERSION_CONFLICT with a stale one), 422 UNKNOWN_TEMPLATE_VARIABLE
+   * with `allowed`, CONTACT_IN_TEXT, TEMPLATE_LIMIT (10 per case) and TEMPLATE_OFFER_LIMIT (3 offered per case), and DELETE of the default
+   * going back to DOne's. Answers never carry a phone or a link; the quote detail carries `contact.whatsapp` in E.164 or null.
+   */
+  function providerRoutes(request: MockRequest, method: string, path: string, query: URLSearchParams, bodyOf: () => Record<string, unknown>): MockResponse | undefined {
+    const provider = state.provider;
+    const cases = Object.keys(PROVIDER_CASE_VARIABLES) as MockProviderCase[];
+    const isCase = (value: unknown): value is MockProviderCase => typeof value === "string" && (cases as string[]).includes(value);
+    const libraryView = (item: MockLibraryTemplate, locale?: string) => ({
+      templateRef: `done:${item.id}`, id: item.id, version: item.version, case: item.case, default: item.default,
+      name: locale ? { [locale]: item.name[locale] ?? "" } : item.name, text: locale ? { [locale]: item.text[locale] ?? "" } : item.text
+    });
+    if (method === "GET" && path === "/providers/message-library") {
+      const messageCase = query.get("case"); const locale = query.get("locale") ?? undefined;
+      if ((messageCase !== null && !isCase(messageCase)) || (locale !== undefined && !["es-BO", "en-US", "pt-BR"].includes(locale))) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      return json(200, { items: provider.library.filter((item) => isCase(item.case) && (messageCase === null || item.case === messageCase)).map((item) => libraryView(item, locale)) }, { "cache-control": "public, max-age=300" });
+    }
+    if (method === "GET" && path === `/providers/${MOCK_PROVIDER_SLUG}/contact-templates`) {
+      const messageCase = query.get("messageCase") ?? "PROVIDER_INBOUND_PRODUCT"; const locale = query.get("locale") ?? "es-BO";
+      if (!messageCase.startsWith("PROVIDER_INBOUND_") || !isCase(messageCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      const done = provider.library.find((item) => item.case === messageCase && item.default);
+      const offered = [...provider.templates.values()].filter((item) => item.case === messageCase && item.offerToClients);
+      const pick = (texts: Readonly<Record<string, string>>): string => texts[locale] ?? Object.values(texts)[0] ?? "";
+      const items = [...offered.map((item) => ({ templateRef: item.templateRef, source: "own", name: item.name, text: pick(item.texts) })), ...(done ? [{ templateRef: `done:${done.id}`, source: "done", name: pick(done.name), text: pick(done.text) }] : [])];
+      const chosen = provider.defaults[messageCase];
+      const defaultText = items.find((item) => item.templateRef === chosen)?.text ?? (done ? pick(done.text) : "");
+      return json(200, { messageCase, locale, default: { templateRef: chosen ?? (done ? `done:${done.id}` : null), text: defaultText }, items });
+    }
+    const base = `/providers/${MOCK_PROVIDER_ID}`;
+    if (!path.startsWith(`${base}/message-templates`) && !path.startsWith(`${base}/quotes`)) return undefined;
+    if (!isHostBearer(request.headers["authorization"])) return problem(401, "Unauthorized", { code: "UNAUTHENTICATED" });
+    const list = () => ({ items: [...provider.templates.values()], defaults: { ...provider.defaults }, library: provider.library.filter((item) => isCase(item.case)).map((item) => libraryView(item)) });
+    if (method === "GET" && path === `${base}/quotes`) return json(200, { items: [...provider.quotes.values()].map(({ contact: _contact, message: _message, leadId: _leadId, ...summary }) => summary), nextCursor: null });
+    const quote = /^\/providers\/[^/]+\/quotes\/([^/]+)$/.exec(path)?.[1];
+    if (method === "GET" && quote) { const found = provider.quotes.get(quote); return found ? json(200, found, { "cache-control": "no-store" }) : problem(404, "Not found", { code: "QUOTE_NOT_FOUND" }); }
+    if (method === "GET" && path === `${base}/message-templates`) return json(200, list());
+    const validate = (body: Record<string, unknown>, messageCase: MockProviderCase, ownId?: string): MockResponse | undefined => {
+      const name = body["name"]; const texts = body["texts"]; const offer = body["offerToClients"] ?? false;
+      if (typeof name !== "string" || name.trim() === "" || name.length > 60) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "name" } });
+      if (!texts || typeof texts !== "object" || Object.keys(texts).length === 0) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "texts" } });
+      for (const [locale, text] of Object.entries(texts as Record<string, unknown>)) {
+        const field = `texts.${locale}`;
+        if (!["es-BO", "en-US", "pt-BR"].includes(locale) || typeof text !== "string" || text.trim() === "" || text.length > 600) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field } });
+        const allowed = PROVIDER_CASE_VARIABLES[messageCase];
+        const unknown = [...text.matchAll(/\{([^{}]*)\}/gu)].map((match) => match[1] ?? "").find((variable) => !allowed.includes(variable));
+        if (unknown !== undefined) return problem(422, "Unknown template variable", { code: "UNKNOWN_TEMPLATE_VARIABLE", details: { field, variable: `{${unknown}}`, allowed: allowed.map((variable) => `{${variable}}`) } });
+        const contact = /(?:\+?\d[\d\s-]{6,}\d)|(?:https?:\/\/|www\.)\S+/u.exec(text.replace(/\{[^{}]*\}/gu, " "))?.[0];
+        if (contact) return problem(422, "Contact in text", { code: "CONTACT_IN_TEXT", details: { field, fragment: contact } });
+      }
+      if (typeof offer !== "boolean" || (offer && !messageCase.startsWith("PROVIDER_INBOUND_"))) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "offerToClients" } });
+      if (offer && [...provider.templates.values()].filter((item) => item.case === messageCase && item.offerToClients && item.id !== ownId).length >= 3) return problem(422, "Offer limit", { code: "TEMPLATE_OFFER_LIMIT" });
+      return undefined;
+    };
+    if (method === "POST" && path === `${base}/message-templates`) {
+      const body = bodyOf(); const messageCase = body["case"];
+      if (!isCase(messageCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "case" } });
+      const refused = validate(body, messageCase); if (refused) return refused;
+      if ([...provider.templates.values()].filter((item) => item.case === messageCase).length >= 10) return problem(422, "Template limit", { code: "TEMPLATE_LIMIT" });
+      provider.created += 1;
+      const id = `00000000-0000-4000-8000-${String(700 + provider.created).padStart(12, "0")}`; const at = now().toISOString();
+      const created: MockOwnTemplate = { id, templateRef: `own:${id}`, case: messageCase, name: String(body["name"]).trim(), texts: Object.fromEntries(Object.entries(body["texts"] as Record<string, string>).map(([key, value]) => [key, value.trim()])), offerToClients: body["offerToClients"] === true, version: 1, createdAt: at, updatedAt: at };
+      provider.templates.set(id, created);
+      return json(201, created);
+    }
+    const defaultCase = /^\/providers\/[^/]+\/message-templates\/defaults\/([^/]+)$/.exec(path)?.[1];
+    if (method === "PUT" && defaultCase) {
+      if (!isCase(defaultCase)) return problem(422, "Validation failed", { code: "VALIDATION_FAILED" });
+      const ref = bodyOf()["templateRef"];
+      if (ref === null) { delete provider.defaults[defaultCase]; return json(200, { case: defaultCase, templateRef: null }); }
+      const own = typeof ref === "string" && ref.startsWith("own:") ? provider.templates.get(ref.slice(4)) : undefined;
+      const done = typeof ref === "string" && ref.startsWith("done:") ? provider.library.find((item) => `done:${item.id}` === ref) : undefined;
+      if ((own?.case ?? done?.case) !== defaultCase) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "templateRef" } });
+      provider.defaults[defaultCase] = ref as string;
+      return json(200, { case: defaultCase, templateRef: ref });
+    }
+    const templateId = /^\/providers\/[^/]+\/message-templates\/([^/]+)$/.exec(path)?.[1];
+    if (templateId && (method === "PUT" || method === "DELETE")) {
+      const found = provider.templates.get(templateId);
+      if (!found) return problem(404, "Not found", { code: "TEMPLATE_NOT_FOUND" });
+      if (method === "DELETE") {
+        provider.templates.delete(templateId);
+        if (provider.defaults[found.case] === found.templateRef) delete provider.defaults[found.case];
+        return { status: 204 };
+      }
+      const match = request.headers["if-match"];
+      if (!match) return problem(428, "If-Match required", { code: "IF_MATCH_REQUIRED" });
+      if (match.replace(/"/gu, "") !== String(found.version)) return problem(412, "Version conflict", { code: "TEMPLATE_VERSION_CONFLICT", details: { currentVersion: found.version } });
+      const body = bodyOf();
+      if (body["case"] !== undefined && body["case"] !== found.case) return problem(422, "Validation failed", { code: "VALIDATION_FAILED", details: { field: "case" } });
+      const refused = validate(body, found.case, found.id); if (refused) return refused;
+      const next: MockOwnTemplate = { ...found, name: String(body["name"]).trim(), texts: { ...(body["texts"] as Record<string, string>) }, offerToClients: body["offerToClients"] === true, version: found.version + 1, updatedAt: now().toISOString() };
+      provider.templates.set(found.id, next);
+      return json(200, next);
+    }
+    return problem(404, "Not found");
+  }
+
   function handle(request: MockRequest): MockResponse {
     state.log.push(request);
     const url = new URL(request.path, "http://gateway.test");
@@ -143,6 +513,10 @@ export function createContractMock(options: MockOptions = {}) {
     const forced = state.failNext.shift();
     if (forced) return forced;
     const bodyOf = (): Record<string, unknown> => (request.body && typeof request.body === "object" ? request.body as Record<string, unknown> : {});
+
+    // ---- provider-catalog 3.19.0 (W4-7): the provider's WhatsApp templates, DOne's library, contact-templates and contact.whatsapp ----
+    const providerReply = providerRoutes(request, method, path, query, bodyOf);
+    if (providerReply) return providerReply;
 
     // ---- public celebration read (celebration-site-service) ----
     if (method === "GET" && path === `/celebrations/public/${slug}`) {
@@ -168,9 +542,28 @@ export function createContractMock(options: MockOptions = {}) {
       return json(200, path === "/celebrations" ? { items: [celebration] } : celebration);
     }
 
-    // Contract 1.3.0 (A18): the demo celebration is PUBLISHED and its public page (/celebrations/public/{slug}, above) exists, so it is LIVE.
+    // provider-catalog 3.6.0 (R3, §5.5): what the host assistant of «Agregar regalo» reads. No photo (null) so a visual run never leaves the machine.
+    if (method === "GET" && path === "/providers/geo") return json(200, { country: "BO", items: [{ slug: "santa-cruz", name: "Santa Cruz de la Sierra", department: "Santa Cruz", departmentCode: "SC", capital: true }, { slug: "la-paz", name: "La Paz", department: "La Paz", departmentCode: "LP", capital: true }] });
+    if (method === "GET" && path === "/providers/gift-ideas") {
+      const idea = (code: string, es: string, en: string) => ({ code, name: es, names: { "es-BO": es, "en-US": en }, categories: [], eventTypes: [], priceHintMinor: null, active: true });
+      return json(200, { items: [idea("DINNERWARE_SET", "Juego de vajilla", "Dinnerware set"), idea("CAKE", "Torta o repostería", "Cake or pastries")] }, { "cache-control": "public, max-age=300" });
+    }
+    // provider-catalog 3.22.0 (D-11): the products a gift can be, and the ideas that are shortcuts to them. The same three products in both.
+    const giftCard = (listingId: string, title: string, amountMinor: number) => ({ listingId, title, photo: null, price: { amountMinor, currency: "BOB" }, stock: "AVAILABLE", variants: [], provider: { name: "Dulce Sol", slug: "dulce-sol", verified: true }, deliversToCity: true, leadTimeDays: 3, shippingCostMinor: 0, destinations: ["PRODUCT_PAGE", "WHATSAPP"], featured: false });
+    const plates = [giftCard("00000000-0000-4000-8000-0000000000a1", "Juego de platos dorados", 30_000), giftCard("00000000-0000-4000-8000-0000000000a2", "Vajilla de porcelana", 90_000)];
+    const cakes = [giftCard("00000000-0000-4000-8000-0000000000a3", "Torta de bodas", 45_000)];
+    if (method === "GET" && path === "/listings/gift-catalog") {
+      const items = [...plates.map((card) => ({ ...card, category: "TABLEWARE", giftIdeas: ["DINNERWARE_SET"] })), ...cakes.map((card) => ({ ...card, category: "PASTRY", giftIdeas: ["CAKE"] }))];
+      return json(200, { items, total: items.length, nextCursor: null }, { "cache-control": "public, max-age=30" });
+    }
+    if (method === "GET" && path === "/providers/gift-ideas/recommendations") {
+      const idea = (code: string, name: string, products: typeof plates) => ({ idea: { code, name }, productCount: products.length, priceRange: { minMinor: Math.min(...products.map((item) => item.price.amountMinor)), maxMinor: Math.max(...products.map((item) => item.price.amountMinor)), currency: "BOB" }, products, nextOffset: null });
+      return json(200, { eventType: "WEDDING", city: null, scope: "EVENT_TYPE", items: [idea("DINNERWARE_SET", "Juego de vajilla", plates), idea("CAKE", "Torta o repostería", cakes)] }, { "cache-control": "public, max-age=60" });
+    }
+
+    // Contract 1.3.0 (A18): the demo celebration is PUBLISHED and its public page (/celebrations/public/{slug}, above) exists, so it is LIVE (and not hidden by moderation: `moderation` is null, contract 1.6.0).
     if (method === "GET" && path === `/celebrations/${celebrationId}/public-page`) {
-      return json(200, { celebrationId, status: "PUBLISHED", state: "LIVE", version: 3, publicVersion: 3 }, { "cache-control": "no-store" });
+      return json(200, { celebrationId, status: "PUBLISHED", state: "LIVE", version: 3, publicVersion: 3, moderation: null }, { "cache-control": "no-store" });
     }
 
     // ---- guest surface: opaque token as Bearer ----
@@ -233,6 +626,8 @@ export function createContractMock(options: MockOptions = {}) {
     }
 
     // ---- host surface (JWT) ----
+    const account = whatsappAccountRoutes(request, path, query, method, bodyOf());
+    if (account) return account;
     const hostMatch = /^\/guests\/celebrations\/([^/]+)\/(.+)$/.exec(path);
     const notifMatch = /^\/notifications\/celebrations\/([^/]+)\/(.+)$/.exec(path);
     if (hostMatch || notifMatch) {
@@ -264,6 +659,70 @@ export function createContractMock(options: MockOptions = {}) {
         if (rest === "devices" && method === "POST") { const device = { id: uuid(700 + state.devices.length), installationId: bodyOf()["installationId"], projectId: uuid(1), platform: bodyOf()["platform"], version: 1, status: "ACTIVE", createdAt: now().toISOString(), updatedAt: now().toISOString() }; state.devices.push(device); return json(201, device); }
         return problem(404, "Not found");
       }
+      const whatsappRoute = hostMatch ? whatsappCelebrationRoutes(request, rest, method, bodyOf()) : undefined;
+      if (whatsappRoute) return whatsappRoute;
+      const emailRoute = /^invitations\/email\/(preview|send|status)$/.exec(rest);
+      if (hostMatch && emailRoute) {
+        const mail = state.email;
+        const op = emailRoute[1];
+        if (mail.off === "404") return problem(404, "Not found");
+        // Same body the service builds for a 5xx: generic title, the domain error code.
+        if (mail.off === "503") return { status: 503, headers: { "content-type": "application/problem+json" }, body: { type: "https://rsvp.example/problems/DependencyUnavailable", title: "Service temporarily unavailable", status: 503, code: "DependencyUnavailable" } };
+        if (op === "status") {
+          if (method !== "GET") return problem(405, "Method not allowed");
+          const limit = Number(query.get("limit") ?? 1000); const offset = Number(query.get("offset") ?? 0);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 5000 || !Number.isInteger(offset) || offset < 0) return problem(422, "limit 1-5000, offset >= 0", { field: "limit" });
+          // One entry per live guest ordered by guestId, NONE included.
+          const rows = [...state.guests.values()].sort((x, y) => x.id.localeCompare(y.id)).map((g) => ({ guestId: g.id, ...(mail.status.get(g.id) ?? { status: "NONE", lastSentAt: null, sendCount: 0 }) }));
+          return json(200, rows.slice(offset, offset + limit));
+        }
+        if (method !== "POST") return problem(405, "Method not allowed");
+        const body = bodyOf();
+        const extra = Object.keys(body).filter((key) => !["audience", "guestIds", ...(op === "send" ? ["idempotencyKey"] : [])].includes(key));
+        const audience = body["audience"];
+        if (extra.length > 0) return problem(422, `unknown field ${extra[0]}`, { field: extra[0] });
+        if (audience !== "ALL" && audience !== "PENDING" && audience !== "SELECTED") return problem(422, "audience must be ALL, PENDING or SELECTED", { field: "audience" });
+        const ids = body["guestIds"];
+        const uuidV = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (audience === "SELECTED" && (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !uuidV.test(id)))) return problem(422, "guestIds: 1 to 500 unique uuids, required with SELECTED", { field: "guestIds" });
+        if (audience !== "SELECTED" && ids !== undefined) return problem(422, "guestIds is only for SELECTED", { field: "guestIds" });
+        if (audience === "SELECTED" && (ids as string[]).some((id) => !state.guests.has(id))) return problem(404, "Not found");
+        // The plan is computed like the service: audience, then address, unsubscribed, bounced, cooldown, and the quota cut.
+        const candidates = [...state.guests.values()].filter((g) => audience === "ALL" || (audience === "PENDING" ? g.status === "PENDING" : (ids as string[]).includes(g.id)));
+        const skipped = { noEmail: 0, unsubscribed: 0, bounced: 0, limitReached: 0, alreadySentRecently: 0 };
+        const eligible: MockGuest[] = [];
+        const room = Math.max(0, Math.min(mail.perDayRemaining, mail.perCelebrationRemaining));
+        for (const guest of candidates) {
+          const row = mail.status.get(guest.id);
+          const recently = row?.lastSentAt && now().getTime() - Date.parse(row.lastSentAt) < mail.resendCooldownSeconds * 1000 && ["QUEUED", "SENT", "DELIVERED"].includes(row.status);
+          if (!guest.email) skipped.noEmail += 1;
+          else if (mail.unsubscribed.has(guest.id)) skipped.unsubscribed += 1;
+          else if (mail.bounced.has(guest.id) || row?.status === "BOUNCED") skipped.bounced += 1;
+          else if (recently) skipped.alreadySentRecently += 1;
+          else if (eligible.length >= room) skipped.limitReached += 1;
+          else eligible.push(guest);
+        }
+        if (op === "preview") {
+          const masked = (email: string): string => { const [local = "", host = ""] = email.split("@"); const dot = host.indexOf("."); return `${local.slice(0, 1)}\u2022\u2022\u2022@${host.slice(0, 1)}\u2022\u2022\u2022${dot >= 0 ? host.slice(dot) : ""}`; };
+          return json(200, { total: candidates.length, eligible: eligible.length, skipped, recipients: eligible.slice(0, 500).map((g) => ({ guestId: g.id, displayName: g.name, emailMasked: masked(g.email ?? "") })), limits: { perCelebrationRemaining: mail.perCelebrationRemaining, perDayRemaining: mail.perDayRemaining, resendCooldownSeconds: Math.max(60, mail.resendCooldownSeconds) } });
+        }
+        // Send: the claim of the access token decides, so a token issued before verifying stays refused until it is refreshed.
+        const claim = (() => { const raw = (request.headers["authorization"] ?? "").replace(/^Bearer /, "").split("."); if (raw.length !== 3) return mail.verified; try { return JSON.parse(Buffer.from(raw[1] ?? "", "base64url").toString("utf8"))["email_verified"] === true; } catch { return false; } })();
+        if (mail.claimRequired && !claim) return problem(403, "Verify your email before sending invitations", { code: "EMAIL_VERIFICATION_REQUIRED" });
+        if (!mail.published) return problem(409, "The invitation is not published", { code: "CELEBRATION_NOT_PUBLISHED" });
+        const key = body["idempotencyKey"];
+        if (typeof key !== "string" || !/^[!-~]{8,128}$/.test(key)) return problem(422, "idempotencyKey: 8-128 printable characters", { field: "idempotencyKey" });
+        const fingerprint = JSON.stringify([audience, [...((ids as string[] | undefined) ?? [])].sort()]);
+        const replay = mail.sends.get(key);
+        if (replay) return replay.fingerprint === fingerprint ? json(202, replay.answer) : problem(409, "The idempotencyKey was used for another request", { code: "IDEMPOTENCY_KEY_REUSED" });
+        if (eligible.length === 0 && skipped.limitReached > 0) return problem(429, "Invitation limit reached", { code: "INVITATION_LIMIT_REACHED" });
+        mail.batches += 1;
+        const accepted = { batchId: uuid(800 + mail.batches), queued: eligible.length };
+        for (const guest of eligible) { const row = mail.status.get(guest.id); mail.status.set(guest.id, { status: "QUEUED", lastSentAt: now().toISOString(), sendCount: (row?.sendCount ?? 0) + 1 }); }
+        mail.perDayRemaining -= eligible.length; mail.perCelebrationRemaining -= eligible.length;
+        mail.sends.set(key, { fingerprint, answer: accepted });
+        return json(202, accepted);
+      }
       if (rest === "guest-summary" && method === "GET") {
         const all = [...state.guests.values()];
         return json(200, { celebrationId, total: all.length, confirmed: all.filter((g) => g.status === "CONFIRMED").length, declined: all.filter((g) => g.status === "DECLINED").length, pending: all.filter((g) => g.status === "PENDING").length, companions: all.reduce((sum, g) => sum + g.approvedCompanions, 0), freshness: freshness(), openCompanionRequests: [...state.requests.values()].filter((r) => r.status === "PENDING_REVIEW").length });
@@ -292,11 +751,21 @@ export function createContractMock(options: MockOptions = {}) {
         if (guest.groupId) state.groups.get(guest.groupId)?.memberIds.push(guest.id);
         return json(201, guestBody(guest));
       }
-      if (rest === "guests/import" && method === "POST") return csvImport(String(bodyOf()["csv"] ?? ""));
-      const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token))?$/.exec(rest);
+      if (rest === "guests/import" && method === "POST") {
+        // guest-rsvp 1.18.0 (V4-d): with a key, the same list answers the first report; another list is a 409.
+        const csv = String(bodyOf()["csv"] ?? "");
+        const key = request.headers["idempotency-key"];
+        const first = key === undefined ? undefined : state.imports.get(key);
+        if (first) return first.csv === csv ? first.answer : problem(409, "Idempotency-Key was used for another request", { code: "IdempotencyConflict" });
+        const answer = csvImport(csv);
+        if (key !== undefined) state.imports.set(key, { csv, answer });
+        return answer;
+      }
+      const guestRouteMatch = /^guests\/([^/]+)(?:\/(access-token|phone))?$/.exec(rest);
       if (guestRouteMatch) {
         const guest = state.guests.get(guestRouteMatch[1]!);
         if (!guest) return problem(404, "Not found");
+        if (guestRouteMatch[2] === "phone") return changePhone(guest, method, bodyOf());
         if (guestRouteMatch[2]) {
           // Guest/RSVP 1.12.0 (A11): a working link is replaced only with rotate: true; GET tells whether one works.
           const working = guest.token !== null && (!guest.tokenExpiresAt || new Date(guest.tokenExpiresAt) > now());
@@ -368,6 +837,13 @@ export function createContractMock(options: MockOptions = {}) {
 
   return {
     state, handle, addGuest, listGuests: () => [...state.guests.values()],
+    /** What the delivery provider would report later: QUEUED → SENT → DELIVERED (or BOUNCED for the given guests). */
+    advanceEmails: (to: "SENT" | "DELIVERED", bounce: readonly string[] = []): void => {
+      for (const [guestId, row] of state.email.status) {
+        if (bounce.includes(guestId)) { state.email.status.set(guestId, { ...row, status: "BOUNCED" }); state.email.bounced.add(guestId); }
+        else if (row.status === "QUEUED" || (to === "DELIVERED" && row.status === "SENT")) state.email.status.set(guestId, { ...row, status: to });
+      }
+    },
     /** A `fetch` that answers from the mock; plug it into createApiClient({ fetchFn }). */
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => dispatch(input, init)) as typeof fetch,
     /** Same, but after a delay and with an optional network cut (`offline`) to exercise retries. */

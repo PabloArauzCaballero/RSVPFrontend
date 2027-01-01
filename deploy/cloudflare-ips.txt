@@ -1,0 +1,32 @@
+# Cloudflare edge ranges (IPv4 and IPv6) trusted to append the real visitor to X-Forwarded-For (M30, FE follow-up of BE #217).
+# Same list as RSVPBackend infra/kong/cloudflare-ips.txt (Kong) and Traefik's forwardedHeaders.trustedIPs in Coolify.
+# Source: https://api.cloudflare.com/client/v4/ips (same list as https://www.cloudflare.com/ips-v4 and /ips-v6).
+# Pinned 2026-12-02, etag 38f79d050aa027e3be3865e495dcc9bc.
+# This file is the only source: deploy/nginx-real-ip.conf (web app nginx) and apps/seo-web/lib/trusted-proxies.generated.ts
+# (seo-web) are generated from it. Refresh:
+#   node deploy/trusted-proxies.mjs --check-live   compare with the live list (exit 1 if they differ)
+#   node deploy/trusted-proxies.mjs --pin-live     pin the live list here and regenerate both files
+#   node deploy/trusted-proxies.mjs --write        regenerate both files after editing this one by hand
+# then commit, deploy both apps, and update the backend (Kong) and Traefik with the same list.
+173.245.48.0/20
+103.21.244.0/22
+103.22.200.0/22
+103.31.4.0/22
+141.101.64.0/18
+108.162.192.0/18
+190.93.240.0/20
+188.114.96.0/20
+197.234.240.0/22
+198.41.128.0/17
+162.158.0.0/15
+104.16.0.0/13
+104.24.0.0/14
+172.64.0.0/13
+131.0.72.0/22
+2400:cb00::/32
+2606:4700::/32
+2803:f800::/32
+2405:b500::/32
+2405:8100::/32
+2a06:98c0::/29
+2c0f:f248::/32

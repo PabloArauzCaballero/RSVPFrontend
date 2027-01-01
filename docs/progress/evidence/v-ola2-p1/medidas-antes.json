@@ -1,0 +1,443 @@
+[
+ {
+  "shot": "host-resumen",
+  "variant": "390-claro",
+  "file": "host-resumen--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-resumen",
+  "variant": "390-oscuro",
+  "file": "host-resumen--390-oscuro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-resumen",
+  "variant": "390-letra-grande",
+  "file": "host-resumen--390-letra-grande--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 687,
+  "bottomBarHeight": 84,
+  "topBarHeight": 73,
+  "stickyHeight": 89,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": true
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-resumen",
+  "variant": "375-claro",
+  "file": "host-resumen--375-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 667,
+  "mainHeight": 546,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-resumen-proveedores",
+  "variant": "390-claro",
+  "file": "host-resumen-proveedores--390-claro--antes.png",
+  "errors": [
+   "scrollTo home-providers-row: TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('home-"
+  ],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitado-nuevo",
+  "variant": "390-claro",
+  "file": "host-invitado-nuevo--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitado-nuevo",
+  "variant": "390-oscuro",
+  "file": "host-invitado-nuevo--390-oscuro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitado-nuevo",
+  "variant": "390-letra-grande",
+  "file": "host-invitado-nuevo--390-letra-grande--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 687,
+  "bottomBarHeight": 84,
+  "topBarHeight": 73,
+  "stickyHeight": 89,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": true
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitado-nuevo",
+  "variant": "375-claro",
+  "file": "host-invitado-nuevo--375-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 667,
+  "mainHeight": 546,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitados",
+  "variant": "390-claro",
+  "file": "host-invitados--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": 723,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "host-invitados",
+  "variant": "375-claro",
+  "file": "host-invitados--375-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 667,
+  "mainHeight": 546,
+  "bottomBarHeight": 65,
+  "topBarHeight": 56,
+  "stickyHeight": 69,
+  "tabLabels": [
+   {
+    "text": "Inicio",
+    "clipped": false
+   },
+   {
+    "text": "Invitados",
+    "clipped": false
+   },
+   {
+    "text": "Regalos",
+    "clipped": false
+   },
+   {
+    "text": "Mi invitación",
+    "clipped": false
+   },
+   {
+    "text": "Perfil",
+    "clipped": false
+   }
+  ],
+  "rawKeys": [],
+  "errorScreen": false,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "portal-metricas",
+  "variant": "390-claro",
+  "file": "portal-metricas--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": null,
+  "bottomBarHeight": 0,
+  "topBarHeight": null,
+  "stickyHeight": 0,
+  "tabLabels": [],
+  "rawKeys": [],
+  "errorScreen": true,
+  "lang": "es-BO",
+  "axeBlocking": []
+ },
+ {
+  "shot": "admin-productos",
+  "variant": "390-claro",
+  "file": "admin-productos--390-claro--antes.png",
+  "errors": [],
+  "viewportHeight": 844,
+  "mainHeight": null,
+  "bottomBarHeight": 0,
+  "topBarHeight": null,
+  "stickyHeight": 0,
+  "tabLabels": [],
+  "rawKeys": [],
+  "errorScreen": true,
+  "lang": "es-BO",
+  "axeBlocking": []
+ }
+]

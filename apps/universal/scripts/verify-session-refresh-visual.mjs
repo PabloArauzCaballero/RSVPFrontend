@@ -8,7 +8,8 @@ import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 
 const APP = process.env.APP ?? "http://localhost:8340";
-const BASELINE = process.env.BASELINE_ORIGIN ?? "https://dev.done.arauzsoftware.com";
+const BASELINE = process.env.BASELINE_ORIGIN?.trim();
+if (!BASELINE) { console.error("Falta la variable BASELINE_ORIGIN (origen https://<dominio-app> de la linea base)."); process.exit(2); }
 const OUT = resolve(process.env.EVIDENCE_DIR ?? "docs/progress/evidence/session-refresh/publication-audit/visual");
 assert.ok(process.env.CHROMIUM_PATH, "Set CHROMIUM_PATH to the installed Chrome executable");
 mkdirSync(OUT, { recursive: true });

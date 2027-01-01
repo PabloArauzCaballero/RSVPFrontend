@@ -24,6 +24,6 @@ export default async function QuotePage({ params, searchParams }: Props) {
   if (context.state === "not-found") notFound();
   if (context.state === "unavailable") return <main className="directory partner"><h1>{t("partner.unavailable.title")}</h1><p role="status">{t("quote.unavailable")}</p></main>;
   const { partner, providerId, profile } = context;
-  const offers = partner.listings.map((listing) => ({ listingId: listing.listingId, title: listing.summary ?? listing.name, ...(listing.priceFrom ? { priceFrom: listing.priceFrom } : {}), ...(listing.fulfillment ? { fulfillment: { responsible: listing.fulfillment.responsible, coverageZones: listing.fulfillment.coverageZones, leadTimeDays: listing.fulfillment.leadTimeDays } } : {}) }));
+  const offers = partner.listings.map((listing) => ({ listingId: listing.listingId, title: listing.name, ...(listing.priceFrom ? { priceFrom: listing.priceFrom } : {}), ...(listing.fulfillment ? { fulfillment: { responsible: listing.fulfillment.responsible, coverageZones: listing.fulfillment.coverageZones, leadTimeDays: listing.fulfillment.leadTimeDays } } : {}) }));
   return <QuoteCart slug={slug} providerId={providerId} providerName={partner.name} timeZone={profile.timeZone} offers={offers} {...(l ? { preselected: l } : {})} locale={locale} today={todayIn(profile.timeZone).date} cities={PROVIDER_CITIES.map(({ slug: citySlug, name }) => ({ slug: citySlug, name }))} />;
 }

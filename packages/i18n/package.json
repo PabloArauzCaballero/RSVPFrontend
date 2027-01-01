@@ -13,6 +13,7 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check:legal-release": "vitest run --config vitest.release.config.ts",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {

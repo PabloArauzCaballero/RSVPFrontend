@@ -3,17 +3,22 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { createSessionQueryCache } from "@rsvp/query-hooks";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { createApiClient, type ApiClient } from "@rsvp/api-client";
-import { IdentityClient, SessionManager, browserCoordinator, inProcessCoordinator } from "@rsvp/auth";
+import { IdentityClient, SessionManager, browserCoordinator, createMemorySessionStore, inProcessCoordinator, sessionFromTokens } from "@rsvp/auth";
 import { createI18n, resolveLocale, supportedLocales, type AppLocale, type Translate } from "@rsvp/i18n";
 import { UiProvider, stringsFor } from "@rsvp/ui";
 import { AuthProvider, StaticAuthProvider, useAuth } from "../auth/auth-context";
 import { SignOutProvider } from "../auth/sign-out";
+import { LeaveGuardProvider } from "../host/leave-guard";
+import { useAppStateFocus } from "./app-focus";
 import { PushLifecycle } from "../push/lifecycle";
 import { deviceLanguages } from "./device-languages";
 import { readLocalePreference, writeLocalePreference } from "./preferences";
+import { embeddedAccessToken, embeddedIdentity } from "./embedded-session";
 import { createAppSessionStore, type SessionClaims } from "./session";
 import { secureStorage } from "./secure-storage";
 import { useScheme, useThemeHydration } from "./theme";
+import { createOfflineRuntime, OfflineProvider, useOfflineRuntime } from "../offline/offline-context";
+import { offlineVault } from "../offline/vault";
 
 /**
  * Everything a screen needs from the platform, through context: the API client, the session
@@ -24,7 +29,7 @@ import { useScheme, useThemeHydration } from "./theme";
 const DEVELOPMENT_API_URL = "http://localhost:8000";
 
 /**
- * The gateway the app talks to (A8). A release build must carry `EXPO_PUBLIC_API_URL` (eas.json `env`, the Docker build
+ * The gateway the app talks to (A8). A release build must carry `EXPO_PUBLIC_API_URL` (an EAS environment variable of the build profile, the Docker build
  * arg on web), and it must be https or same-origin (`/api` behind the web image's nginx): a store build that silently
  * pointed at localhost, or sent tokens over plain http, would look installed and fail on every screen. So it fails at boot.
  */
@@ -32,7 +37,7 @@ export function resolveApiUrl(value: string | undefined, development: boolean): 
   const url = value?.trim();
   if (!url) {
     if (development) return DEVELOPMENT_API_URL;
-    throw new Error("EXPO_PUBLIC_API_URL is not set: a release build needs the gateway URL (eas.json env or the Docker build arg).");
+    throw new Error("EXPO_PUBLIC_API_URL is not set: a release build needs the gateway URL (an EAS environment variable or the Docker build arg).");
   }
   if (!development && !url.startsWith("/") && !url.startsWith("https://")) throw new Error(`EXPO_PUBLIC_API_URL must be https or same-origin in a release build, got ${url}.`);
   return url.replace(/\/$/, "");
@@ -64,12 +69,19 @@ export interface AppRuntime {
 
 const NO_TOKENS = { getAccessToken: async () => null, getRefreshToken: async () => null, setTokens: async () => undefined, clear: async () => undefined };
 
+/** Where the API gateway is: the base of the few public addresses a screen draws by itself (a photo), like the client's. */
+export const publicApiUrl = (): string => resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, isDevelopmentRun());
+
 /** The real session wiring: stored tokens → SessionManager → api-client with refresh and logout (REQ-F05-01/02/06). */
-export function createAppRuntime(baseUrl = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, isDevelopmentRun())): AppRuntime {
+export function createAppRuntime(baseUrl = publicApiUrl()): AppRuntime {
   const identityClient = createApiClient({ baseUrl, tokenStore: NO_TOKENS, refreshSession: { refresh: async () => { throw new Error("Identity calls are anonymous"); } } });
+  // Inside the app's web view (the design editor): the app is the one signed in; this page borrows its short-lived token and asks it to renew.
+  const embedded = embeddedAccessToken();
   // Web: every tab shares the refresh cookie, so rotations are serialised across tabs (A21). Native: one context.
-  const manager = new SessionManager(createAppSessionStore(), new IdentityClient(identityClient, secureStorage ? "body" : "cookie"),
-    secureStorage ? inProcessCoordinator() : browserCoordinator());
+  const manager = embedded
+    ? new SessionManager(createMemorySessionStore(sessionFromTokens({ accessToken: embedded, refreshToken: "", expiresIn: 0 })), embeddedIdentity, inProcessCoordinator())
+    : new SessionManager(createAppSessionStore(), new IdentityClient(identityClient, secureStorage ? "body" : "cookie"),
+      secureStorage ? inProcessCoordinator() : browserCoordinator());
   const client = createApiClient({ baseUrl, tokenStore: manager.tokenStore, refreshSession: manager.refreshSession });
   return { manager, client, identityClient };
 }
@@ -86,7 +98,11 @@ export interface AppProvidersProps {
   readonly queryClient?: QueryClient;
 }
 
-const QUERY_DEFAULTS = { queries: { retry: 1 } } as const;
+/**
+ * `networkMode: "always"`: a request is tried and fails even when the browser says it is offline. The default pauses it instead, and a paused
+ * mutation is sent by itself when the network returns: a queue of changes nobody confirmed, with the button spinning meanwhile.
+ */
+const QUERY_DEFAULTS = { queries: { retry: 1, networkMode: "always", refetchOnReconnect: true }, mutations: { networkMode: "always" } } as const;
 
 /**
  * B12: the query cache follows the signed-in person. Entries are hashed under `claims.userId`, and when it changes (sign-out, another
@@ -94,11 +110,14 @@ const QUERY_DEFAULTS = { queries: { retry: 1 } } as const;
  * child of the new session can read or fetch; it is idempotent (a repeated render with the same user is a no-op) and React Query
  * notifies its listeners asynchronously, so no other component is updated while this one renders.
  */
-function SessionQueryProvider({ queryClient, children }: PropsWithChildren<{ readonly queryClient?: QueryClient }>): ReactNode {
-  const userId = useAuth().claims.userId;
+function SessionQueryProvider({ queryClient, api, keep, children }: PropsWithChildren<{ readonly queryClient?: QueryClient; readonly api: ApiClient; /** The app with its real session keeps copies on the phone; a fixed session (tests, previews) does not. */ readonly keep: boolean }>): ReactNode {
+  const { claims: { userId }, state } = useAuth();
+  useAppStateFocus();
   const [cache] = useState(() => createSessionQueryCache({ client: queryClient, defaults: QUERY_DEFAULTS, userId }));
+  const offline = useOfflineRuntime(() => createOfflineRuntime(cache.client, api, keep ? offlineVault : null));
+  offline.select(userId);
   cache.switchUser(userId);
-  return <QueryClientProvider client={cache.client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={cache.client}><OfflineProvider runtime={offline} status={state.status} userId={userId}>{children}</OfflineProvider></QueryClientProvider>;
 }
 
 const ANONYMOUS_CLAIMS: SessionClaims = { userId: null, roles: [], organizationIds: [] };
@@ -116,7 +135,7 @@ export function AppProviders({ children, client, claims, runtime, locale, queryC
   // The scheme is the person's choice or the system's. Style sheets are chosen per scheme at render time, so a change remounts the tree once (rare, and the stored choice makes it a start-up event on native).
   const scheme = useScheme();
   useThemeHydration();
-  const body = <SessionQueryProvider queryClient={queryClient}><PlatformContext.Provider value={platform}><UiProvider scheme={scheme} strings={stringsFor(resolvedLocale)}><SignOutProvider><PushLifecycle client={platform.client} /><Fragment key={scheme}>{children}</Fragment></SignOutProvider></UiProvider></PlatformContext.Provider></SessionQueryProvider>;
+  const body = <SessionQueryProvider queryClient={queryClient} api={platform.client} keep={app !== null}><PlatformContext.Provider value={platform}><UiProvider scheme={scheme} strings={stringsFor(resolvedLocale)}><SignOutProvider><LeaveGuardProvider><PushLifecycle client={platform.client} /><Fragment key={scheme}>{children}</Fragment></LeaveGuardProvider></SignOutProvider></UiProvider></PlatformContext.Provider></SessionQueryProvider>;
   return (
     <I18nextProvider i18n={i18n}>
       {app ? <AuthProvider manager={app.manager} identityClient={app.identityClient}>{body}</AuthProvider> : <StaticAuthProvider claims={claims ?? ANONYMOUS_CLAIMS}>{body}</StaticAuthProvider>}
@@ -139,8 +158,8 @@ export const useLocalePreference = (): { readonly locale: AppLocale; readonly se
   return { locale, setLocale, options: supportedLocales };
 };
 
-/** `t` with the same signature everywhere (screens, theme engine). */
+/** `t` with the same signature everywhere (screens, theme engine). The same function until the language changes, so a memoized row can take it. */
 export function useT(): Translate {
   const { t } = useTranslation();
-  return (key, values) => t(key, values ?? {});
+  return useCallback((key, values) => t(key, values ?? {}), [t]);
 }

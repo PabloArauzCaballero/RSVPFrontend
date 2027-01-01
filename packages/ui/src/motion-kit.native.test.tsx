@@ -35,12 +35,24 @@ describe('native motion', () => {
     expect(motion.staggerDelay(8)).toBeUndefined();
   });
 
-  it('Enter shows its content and is in its final state under Reduce Motion', async () => {
-    await load(true);
+  it.each([false, true])('Enter shows its content at once, opaque and without transform (Reduce Motion = %s)', async (reduced) => {
+    await load(reduced);
     const { Enter } = await import('./enter.native');
-    render(<Enter testID="e">hola</Enter>);
+    const onDone = vi.fn();
+    render(<Enter testID="e" from="down" delay={500} onDone={onDone}>hola</Enter>);
     expect(screen.getByText('hola')).toBeTruthy();
-    expect((screen.getByTestId('e') as HTMLElement).style.opacity).toBe('1');
+    const style = (screen.getByTestId('e') as HTMLElement).style;
+    expect(style.opacity === '' || style.opacity === '1').toBe(true);
+    expect(style.transform === '' || style.transform === 'none').toBe(true);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('native files no longer use Animated or the native driver for anything that shows content', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['enter', 'step-transition', 'screen-transition', 'press-feedback', 'check-mark', 'skeleton']) {
+      const source = readFileSync(`${process.cwd()}/src/${file}.native.tsx`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(source, file).not.toMatch(/\bAnimated\b|useNativeDriver|Reanimated|LayoutAnimation/);
+    }
   });
 
   it('PressFeedback keeps the 44 point target and the button role', async () => {
@@ -76,5 +88,17 @@ describe('native motion', () => {
     expect(rn.AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
     rerender(<ScreenTransition routeKey="b" groupKey="g" title="Invitados">y</ScreenTransition>);
     expect(rn.AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Invitados');
+  });
+
+  it('moveScreenFocus gives VoiceOver/TalkBack the node, and reads the title aloud when there is none', async () => {
+    const { rn } = await load(true);
+    const { moveScreenFocus } = await import('./screen-transition.native');
+    const focus = vi.spyOn(rn.AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined);
+    vi.spyOn(rn, 'findNodeHandle').mockReturnValue(7);
+    const node = {};
+    expect(moveScreenFocus(node, 'Invitados')).toBe(node);
+    expect(focus).toHaveBeenCalledWith(7);
+    expect(moveScreenFocus(null, 'Regalos')).toBeNull();
+    expect(rn.AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Regalos');
   });
 });

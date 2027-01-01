@@ -24,6 +24,28 @@ export function fromAcceptLanguage(header: string | null | undefined): SiteLocal
   return "es-BO";
 }
 
+/**
+ * L7 · the languages a guest page (`/c/`, `/rsvp/`) can be read in. pt-BR is a guest language only: the rest of the site stays es-BO/en-US,
+ * but around a Portuguese invitation the document (`<html lang>`) and its frame follow the invitation's language.
+ */
+export type GuestPageLocale = SiteLocale | "pt-BR";
+export const GUEST_PAGE_LOCALES: readonly GuestPageLocale[] = [...SITE_LOCALES, "pt-BR"];
+
+export function isGuestPageLocale(value: string | null | undefined): value is GuestPageLocale {
+  return Boolean(value) && (GUEST_PAGE_LOCALES as readonly string[]).includes(value as string);
+}
+
+/** `fromAcceptLanguage` for a guest page: a Portuguese browser (pt, pt-BR, pt-PT…) reads it in pt-BR. */
+export function guestFromAcceptLanguage(header: string | null | undefined): GuestPageLocale {
+  for (const part of (header ?? "").split(",")) {
+    const language = (part.split(";")[0] ?? "").trim().toLowerCase();
+    if (language.startsWith("pt")) return "pt-BR";
+    if (language.startsWith("en")) return "en-US";
+    if (language.startsWith("es")) return "es-BO";
+  }
+  return "es-BO";
+}
+
 /** Celebration and RSVP pages negotiate their own content language (the host's languages), so the cookie must not leak into them. */
 export const OWN_LANGUAGE_PREFIXES = ["/c/", "/rsvp/"] as const;
 

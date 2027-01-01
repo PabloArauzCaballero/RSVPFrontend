@@ -4,7 +4,7 @@ import "@rsvp/design-tokens/tokens.css";
 import "@rsvp/celebration-theme/styles.css";
 import "./globals.css";
 import { siteUrl } from "../lib/metadata";
-import { siteI18n, siteRequestPath } from "../lib/site-locale";
+import { siteDocument, siteI18n, siteRequestPath } from "../lib/site-locale";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
 
 /** Invitation paper: one sans (Geist) for headlines and the interface, a mono for metadata. */
@@ -26,17 +26,21 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light dark" };
+/**
+ * V34 · `viewport-fit=cover`: without it iOS reports every `env(safe-area-inset-*)` as 0, so the fixed dock of the invitation and the pinned
+ * RSVP buttons could sit on the home indicator. With it the page draws edge to edge and globals.css keeps the frame inside the safe area.
+ */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", colorScheme: "light dark" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { t, locale } = await siteI18n();
+  const { t, lang } = await siteDocument();
   const path = await siteRequestPath();
   return (
-    <html lang={locale} className={`${text.variable} ${mono.variable} ${serif.variable}`}>
+    <html lang={lang} className={`${text.variable} ${mono.variable} ${serif.variable}`}>
       <body>
         <SiteHeader t={t} />
         <div id="contenido">{children}</div>
-        <SiteFooter t={t} locale={locale} path={path} />
+        <SiteFooter t={t} locale={lang} path={path} />
       </body>
     </html>
   );

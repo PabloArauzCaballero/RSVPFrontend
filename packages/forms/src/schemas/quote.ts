@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPhone } from '../phone.js';
 
 /** QuoteInput of provider-catalog 2.0.0 (POST /providers/{id}/quotes). Messages are codes the screen translates. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -10,7 +11,8 @@ export const quoteSchema = z.object({
   eventCity: z.string().trim().max(120).optional(),
   name: z.string().trim().min(1, 'name').max(200),
   email: z.string().trim().min(1, 'email').email('email').max(254),
-  phone: z.string().trim().max(40).optional(),
+  /** Optional; when given it is the phone field's E.164 (V1), which the catalog accepts (`^\+?[0-9 ()-]{6,24}$`). */
+  phone: z.string().trim().max(40).refine((value) => value === '' || isValidPhone(value), 'phone').optional(),
   message: z.string().trim().max(2000).optional()
 });
 export type QuoteFormInput = z.infer<typeof quoteSchema>;

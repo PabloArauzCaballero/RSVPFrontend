@@ -250,12 +250,13 @@ async function flowsSuite() {
     await flow("host adds an external gift", width, async () => {
       const title = uniq("External flow");
       const { page, context, errors } = await newSession({ ...ctx, signedIn: true });
-      await open(page, `/regalos/externo${HC}`, '[data-testid="external-title"]');
-      await page.getByTestId("external-title").fill(title);
-      await page.getByTestId("external-url").fill("https://shop.example/flow");
-      await page.getByTestId("external-price").fill("42.50");
-      await page.getByTestId("external-submit").click();
-      await page.waitForFunction(() => document.querySelector('[data-testid="external-title"]')?.value === "");
+      await open(page, `/regalos/externo${HC}`, '[data-testid="own-name"]');
+      await page.getByTestId("own-name").fill(title);
+      await page.getByTestId("own-more").click();
+      await page.getByTestId("own-url").fill("https://shop.example/flow");
+      await page.getByTestId("own-price").fill("42.50");
+      await page.getByTestId("own-save").click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="own-name"]')?.value === "");
       const found = (await items()).find((i) => i.title === title);
       assert.ok(found, "gift present in GET /items");
       assert.equal(found.price.amountMinor, 4250);

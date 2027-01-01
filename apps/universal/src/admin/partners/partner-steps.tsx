@@ -7,6 +7,7 @@ import type { GeoCity } from "@rsvp/query-hooks/admin";
 import { useT } from "../../platform/providers";
 import { ChoiceGroup, DateInput, Field, FilterSelect, ToggleChip, useStyles } from "../../host/ui";
 import { PERSON_TYPE_VALUES, PLAN_VALUES, withName, type PartnerForm } from "./model";
+import { PhoneField } from "../../platform/phone-field";
 
 /** The fields of each step of the partner dialog. Pure inputs: the dialog owns the state, the requests and the validation. */
 
@@ -80,8 +81,8 @@ export function ContactStep({ form, setForm, errors }: StepProps): ReactNode {
   return (
     <>
       <Pair>
-        <Half><Field label={t("admin.partners.fields.whatsapp")} help={t("admin.partners.fields.phoneHelp")} value={c.whatsapp} onChange={(whatsapp) => set({ whatsapp })} keyboardType="phone-pad" testID="partner-whatsapp" {...err("contact.whatsapp")} /></Half>
-        <Half><Field label={t("admin.partners.fields.phone")} value={c.phone} onChange={(phone) => set({ phone })} keyboardType="phone-pad" testID="partner-phone" {...err("contact.phone")} /></Half>
+        <Half><PhoneField label={t("admin.partners.fields.whatsapp")} help={t("admin.partners.fields.phoneHelp")} value={c.whatsapp} onChange={(whatsapp) => set({ whatsapp })} testID="partner-whatsapp" {...err("contact.whatsapp")} /></Half>
+        <Half><PhoneField label={t("admin.partners.fields.phone")} value={c.phone} onChange={(phone) => set({ phone })} testID="partner-phone" {...err("contact.phone")} /></Half>
       </Pair>
       <Field label={t("admin.partners.fields.publicEmail")} value={c.publicEmail} onChange={(publicEmail) => set({ publicEmail })} keyboardType="email-address" testID="partner-public-email" {...err("contact.publicEmail")} />
       <Field label={t("admin.partners.fields.website")} help={t("admin.partners.fields.websiteHelp")} value={c.website} onChange={(website) => set({ website })} keyboardType="url" testID="partner-website" {...err("contact.website")} />

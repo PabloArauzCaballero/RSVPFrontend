@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPhone } from '../phone.js';
 
 /**
  * The administrator's "create partner" form (provider-catalog 2.5.0, A24). Each schema mirrors the server rules of
@@ -25,6 +26,8 @@ const ACCOUNT = /^\d{6,20}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const PHONE = /^\+?[0-9][0-9 ]{6,19}$/;
+/** The server's rule, and (V1) a number with its `+` must be a complete E.164 one: the phone field always sends the code, so «+591 70012» is caught here. */
+const phoneOk = (text: string): boolean => PHONE.test(text) && (!text.startsWith('+') || isValidPhone(text.replace(/\s/g, '')));
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** What the server sends back instead of a sensitive number (`****1234`); sending it again keeps the stored value. */
 export const isMaskedValue = (value: string | undefined): boolean => typeof value === 'string' && value.startsWith('****');
@@ -62,8 +65,8 @@ export const partnerContactSchema = z.object({
   whatsapp: optionalText, phone: optionalText, publicEmail: optionalText, website: optionalText,
   social: z.object({ instagram: optionalText, facebook: optionalText, tiktok: optionalText }).optional()
 }).superRefine((value, ctx) => {
-  if (present(value.whatsapp) && !PHONE.test(value.whatsapp.trim())) flag(ctx, 'whatsapp', 'INVALID_PHONE');
-  if (present(value.phone) && !PHONE.test(value.phone.trim())) flag(ctx, 'phone', 'INVALID_PHONE');
+  if (present(value.whatsapp) && !phoneOk(value.whatsapp.trim())) flag(ctx, 'whatsapp', 'INVALID_PHONE');
+  if (present(value.phone) && !phoneOk(value.phone.trim())) flag(ctx, 'phone', 'INVALID_PHONE');
   if (present(value.publicEmail) && !EMAIL.test(value.publicEmail.trim())) flag(ctx, 'publicEmail', 'INVALID_EMAIL');
   if (present(value.website) && !httpUrl(value.website.trim())) flag(ctx, 'website', 'INVALID_URL');
   for (const network of ['instagram', 'facebook', 'tiktok'] as const) {

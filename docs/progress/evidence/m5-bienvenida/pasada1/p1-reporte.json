@@ -1,0 +1,34 @@
+[
+  {
+    "route": "/bienvenida",
+    "w": 390,
+    "scheme": "light",
+    "file": "p1-bienvenida-390-light.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 1280,
+    "scheme": "light",
+    "file": "p1-bienvenida-1280-light.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 390,
+    "scheme": "dark",
+    "file": "p1-bienvenida-390-dark.png",
+    "url": "/bienvenida",
+    "errors": []
+  },
+  {
+    "route": "/bienvenida",
+    "w": 1280,
+    "scheme": "dark",
+    "file": "p1-bienvenida-1280-dark.png",
+    "url": "/bienvenida",
+    "errors": []
+  }
+]

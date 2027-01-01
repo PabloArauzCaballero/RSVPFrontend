@@ -180,7 +180,8 @@ describe("REQ-F15-03 · A11 fuera de plazo", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "El plazo para responder terminó" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Ana y Luis" })).toBeTruthy();
     expect(document.querySelector('[data-art="deadlineClosed"]')).toBeTruthy(); // the app's drawing for this state
-    expect(screen.getByText(/Las respuestas cerraron el .*30 nov.*America\/La_Paz/s)).toBeTruthy();
+    // V25: the zone as people read it, never the IANA id.
+    expect(screen.getByText(/Las respuestas cerraron el .*30 nov.*\(hora de Bolivia\)/s).textContent).not.toContain("America/La_Paz");
     expect(screen.getByText("¿Necesitas cambiar algo? Escríbele a Ana y Luis.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Enviar|Guardar|Cambiar|Confirmar/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Ver la lista de regalos" })).toBeTruthy();
@@ -243,7 +244,7 @@ describe("REQ-F15-05 · A13 RSVP de no registrado", () => {
     expect(screen.getAllByText("Falta este dato.")).toHaveLength(2);
     expect(mock.state.log.some((call) => call.method === "POST")).toBe(false);
     fill();
-    fireEvent.click(screen.getByLabelText(/Acepto que quienes me invitan/));
+    fireEvent.click(screen.getByLabelText(/Acepto que mis anfitriones guarden/));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar que voy" }));
     expect(await screen.findByRole("heading", { name: "Listo, estás dentro." })).toBeTruthy();
     expect(screen.getByTestId("rsvp-email-notice").textContent).toContain("Quizá no llegue un correo");
@@ -280,7 +281,7 @@ describe("REQ-F15-05 · A13 RSVP de no registrado", () => {
     await screen.findByRole("heading", { name: "Confirma que vienes" });
     mock.state.unregisteredMode = "RESTRICTED";
     fill();
-    fireEvent.click(screen.getByLabelText(/Acepto que quienes me invitan/));
+    fireEvent.click(screen.getByLabelText(/Acepto que mis anfitriones guarden/));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar que voy" }));
     expect(await screen.findByRole("heading", { name: "Esta celebración solo recibe respuestas con enlace personal" })).toBeTruthy();
     expect(mock.listGuests()).toHaveLength(0);
@@ -437,5 +438,22 @@ describe("PL-114-R6 · «Confirmar asistencia» abre la respuesta del invitado, 
     expect(await screen.findByRole("heading", { name: "Confirma que vienes" })).toBeTruthy();
     expect(screen.getByTestId("rsvp-register")).toBeTruthy();
     expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
+describe("REG-01 · after replying, the line under the gift list invites to reserve only while it is open", () => {
+  const withGifts = (mock: ContractMock, closed: boolean): typeof fetch => (input, init) => (/\/gifts\/celebrations\/[^/]+\/items/.test(String(input))
+    ? Promise.resolve(new Response(JSON.stringify({ items: [{ id: "g-1", status: "AVAILABLE", source: "EXTERNAL", title: "Torta", price: { amountMinor: 100, currency: "BOB" } }], partnerPriorityEnabled: true, closed }), { status: 200, headers: { "content-type": "application/json" } }))
+    : mock.fetch(input, init));
+  const INVITE = "¿Quieres regalar algo? Reserva uno en un toque.";
+  const CLOSED = "La lista de regalos está cerrada: ya no se pueden reservar.";
+
+  it.each([[true, CLOSED, INVITE], [false, INVITE, CLOSED]] as const)("closed=%s", async (closed, shown, hidden) => {
+    const mock = seeded({ status: "CONFIRMED", version: 1 });
+    open(mock, MOCK_VALID_TOKEN, withGifts(mock, closed));
+    expect(await screen.findByText(shown)).toBeTruthy();
+    expect(screen.queryByText(hidden)).toBeNull();
+    // The way into the list stays: the guest can still see, and cancel, what they reserved.
+    expect(screen.getByRole("button", { name: "Ver la lista de regalos" })).toBeTruthy();
   });
 });

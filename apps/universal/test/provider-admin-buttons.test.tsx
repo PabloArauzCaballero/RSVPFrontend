@@ -83,6 +83,9 @@ describe("pure rules", () => {
     expect(merged.hours?.weekly).toHaveLength(2);
     expect(merged.address).toEqual({ line: "Calle 2", city: "la-paz", latitude: -16.5, longitude: -68.1 });
     expect(mergeMicrosite({ hours: { weekly: [] } }, loaded).hours?.weekly).toEqual([]);
+    // MAP: a point marked on the map replaces the coordinates, and `null` (the owner took the pin off) removes them, keeping the city
+    expect(mergeMicrosite({ address: { line: "Calle 2" } }, loaded, { lat: -17.8, lng: -63.2 }).address).toEqual({ line: "Calle 2", city: "la-paz", latitude: -17.8, longitude: -63.2 });
+    expect(mergeMicrosite({ address: { line: "Calle 2" } }, loaded, null).address).toEqual({ line: "Calle 2", city: "la-paz" });
   });
 });
 
@@ -230,7 +233,7 @@ describe("provider · leads pagination", () => {
     fireEvent.click(screen.getByTestId("leads-more"));
     await waitFor(() => expect(screen.getByTestId("leads-shown").textContent).toBe("Mostrando 60 de 60"));
     expect(screen.queryByTestId("leads-more")).toBeNull();
-    expect(paths.filter((path) => path.includes("/leads"))).toEqual([`GET /providers/${PID}/leads?limit=50&offset=0`, `GET /providers/${PID}/leads?limit=50&offset=50`]);
+    expect(paths.filter((path) => path.includes("/leads"))).toEqual([`GET /providers/${PID}/leads?limit=50&offset=0&locale=es-BO`, `GET /providers/${PID}/leads?limit=50&offset=50&locale=es-BO`]);
   });
   it("an empty list says so and a 429 tells how long to wait and can be retried", async () => {
     await withProvider();
@@ -302,9 +305,9 @@ describe("admin · users grant role", () => {
     expect((screen.getByTestId("users-prev") as HTMLElement).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByTestId("grant-PLANNER-u-1"));
-    const dialog = (await screen.findByText("¿Dar el rol PLANNER a ana@example.com?")).closest("[role=alert]") as HTMLElement;
+    const dialog = (await screen.findByText("¿Dar el rol de Organizador a ana@example.com?")).closest("[role=alert]") as HTMLElement;
     expect(seen().some((path) => path.startsWith("PUT"))).toBe(false);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Dar rol PLANNER" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar el rol de Organizador" }));
     expect(await screen.findByText("Rol otorgado.")).toBeTruthy();
     expect(seen().filter((path) => path.startsWith("PUT"))).toHaveLength(1);
     fireEvent.click(screen.getByTestId("users-next"));
@@ -315,8 +318,8 @@ describe("admin · users grant role", () => {
     renderApp(<UsersScreen onNavigate={navigate} />, client, ADMIN);
     fireEvent.click(await screen.findByRole("button", { name: "Otras acciones" }));
     fireEvent.click(await screen.findByTestId("grant-ADMIN-u-1"));
-    const dialog = (await screen.findByText("¿Dar el rol ADMIN a ana@example.com?")).closest("[role=alert]") as HTMLElement;
-    fireEvent.click(within(dialog).getByRole("button", { name: "Dar rol ADMIN" }));
+    const dialog = (await screen.findByText("¿Dar el rol de Administrador a ana@example.com?")).closest("[role=alert]") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar el rol de Administrador" }));
     expect(await screen.findByText(/no tiene permiso para esta operación/)).toBeTruthy();
     const before = calls.length;
     type("Buscar usuario", "a".repeat(121)); fireEvent.click(screen.getByTestId("users-search-go"));
@@ -424,5 +427,27 @@ describe("provider · microsite moderation (A20)", () => {
     await screen.findByTestId("microsite-desc-es");
     expect(screen.queryByTestId("microsite-moderation-rejected")).toBeNull();
     expect(screen.queryByTestId("microsite-moderation-held")).toBeNull();
+  });
+});
+
+describe("provider · microsite location (MAP)", () => {
+  const withPin = { providerId: PID, version: 3, descriptions: { "es-BO": "Hola" }, gallery: [], hours: { weekly: [] }, social: {}, address: { line: "Calle 1", city: "la-paz", latitude: -16.5, longitude: -68.1 } };
+  it("the address can carry a point: it is shown as marked, kept on save, warned when the address text changes, and removable; no link is ever asked for", async () => {
+    await withProvider();
+    const { client, calls } = fakeClient(portal({ [`GET /providers/${PID}/microsite`]: () => withPin, [`PUT /providers/${PID}/microsite`]: () => ({ ...withPin, version: 4 }) }));
+    renderApp(<MicrositeScreen />, client, HOST);
+    await screen.findByTestId("microsite-address");
+    expect(screen.getByText(/Punto marcado\. Tus clientes verán el mapa/)).toBeTruthy();
+    expect(screen.queryByText(/Enlace/)).toBeNull();
+    type("Dirección", "Calle 2");
+    expect(screen.getByText(/Cambiaste la dirección/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("microsite-pin-remove"));
+    expect(screen.getByText(/Sin punto en el mapa/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("microsite-save"));
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+    expect((calls.find((call) => call.method === "PUT")?.body as { input?: { address?: unknown }; address?: unknown })).toBeTruthy();
+    const body = JSON.stringify(calls.find((call) => call.method === "PUT")?.body);
+    expect(body).toContain("Calle 2");
+    expect(body).not.toContain("latitude");
   });
 });

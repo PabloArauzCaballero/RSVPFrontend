@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, type RenderResult } from "@testing-library/react";
+import { vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { createApiClient, toApiError, type ApiClient, type RequestOptions } from "@rsvp/api-client";
 import { MOCK_HOST_JWT, type ContractMock } from "@rsvp/testing/contract-mock";
@@ -32,12 +33,13 @@ export function fakeClient(handlers: Readonly<Record<string, Handler>>): { reado
   return { client, calls };
 }
 
+/** A guest row of the host's lists by its accessible name, which is its visible text and starts with the guest's name (W6-10). */
+export const guestRowName = (name: string): RegExp => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`);
 export const HOST: SessionClaims = { userId: "u-host", roles: ["HOST"], organizationIds: [] };
 export const ADMIN: SessionClaims = { userId: "u-admin", roles: ["ADMIN"], organizationIds: [] };
 export const GUEST: SessionClaims = { userId: "u-guest", roles: ["GUEST"], organizationIds: [] };
 
-export function renderApp(ui: ReactNode, client: ApiClient, claims: SessionClaims = HOST, locale: "es-BO" | "en-US" = "es-BO"): RenderResult {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+export function renderApp(ui: ReactNode, client: ApiClient, claims: SessionClaims = HOST, locale: "es-BO" | "en-US" = "es-BO", queryClient: QueryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })): RenderResult {
   return render(<AppProviders client={client} claims={claims} locale={locale} queryClient={queryClient}>{ui}</AppProviders>);
 }
 
@@ -125,4 +127,42 @@ export function pickTime(label: string, value: string, index = 0): void {
   fireEvent.click(screen.getByTestId(`time-minute-${two(minutes)}`));
   fireEvent.click(screen.getByTestId(hours >= 12 ? "time-pm" : "time-am"));
   fireEvent.click(screen.getByTestId("time-done"));
+}
+
+/**
+ * Picks `value` in a FilterSelect: a native `<select>` (up to 8 options) takes a change; a searchable one (more than 8)
+ * opens its sheet and presses the option, found by its test id (`<testID>-option-<value>`) or, failing that, by its name.
+ */
+export function choose(target: HTMLElement | string, value: string, name: string = value): void {
+  const element = typeof target === "string" ? screen.getByTestId(target) : target;
+  if (element instanceof HTMLSelectElement) { fireEvent.change(element, { target: { value } }); return; }
+  fireEvent.click(element);
+  const id = element.getAttribute("data-testid");
+  fireEvent.click((id ? screen.queryByTestId(`${id}-option-${value}`) : null) ?? screen.getByRole("radio", { name }));
+}
+
+/** The value a FilterSelect shows, whichever kind it is (a searchable one is opened and closed again to read it). */
+export function chosenValue(target: HTMLElement | string): string {
+  const element = typeof target === "string" ? screen.getByTestId(target) : target;
+  if (element instanceof HTMLSelectElement) return element.value;
+  fireEvent.click(element);
+  const prefix = `${element.getAttribute("data-testid") ?? ""}-option-`;
+  const checked = screen.getAllByRole("radio").find((radio) => radio.getAttribute("aria-checked") === "true" && (radio.getAttribute("data-testid") ?? "").startsWith(prefix));
+  const value = (checked?.getAttribute("data-testid") ?? prefix).slice(prefix.length);
+  fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1) as HTMLElement);
+  return value;
+}
+
+/** AN-1 · every way to invite is behind «Invitar»: opens it and chooses one (`send-email`, `whatsapp-queue-invite`…). */
+export async function pickInvite(testID: string): Promise<void> {
+  fireEvent.click(await screen.findByTestId("invite"));
+  fireEvent.click(await screen.findByTestId(testID));
+}
+
+/** jsdom gives every element a box of 0 at 0, so a windowed list draws all its rows. This lays the stretches of rows one under the other, `height` px each. */
+export function layOutRows(height = 1000): void {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box(this: HTMLElement) {
+    const place = [...document.querySelectorAll("[data-testid='rows-drawn'], [data-testid='rows-waiting']")].indexOf(this);
+    return (place < 0 ? { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 } : { top: place * height, bottom: (place + 1) * height, left: 0, right: 390, width: 390, height }) as DOMRect;
+  });
 }

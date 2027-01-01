@@ -5,6 +5,7 @@ import { avatars, chips, radius, spacing, typography } from '@rsvp/design-tokens
 import { fonts } from './fonts';
 import { useTheme } from './theme';
 import { ButtonAlignContext, pressVisual } from './press-visual';
+import { ActionDockContext } from './action-dock-shared';
 import { Enter } from './enter';
 import { NavIcon } from './nav-icon';
 import { useReducedMotion, MOTION } from './motion';
@@ -17,17 +18,24 @@ export { CheckMark, type CheckMarkProps } from './scheme-check';
 export { NoticeMark, type NoticeMarkProps, type NoticeMarkTone } from './notice-mark';
 export { NavIcon, type NavIconProps } from './nav-icon';
 export { Illustration, type IllustrationProps } from './illustration';
-export { ILLUSTRATION_NAMES, type IllustrationName, type IllustrationTone } from './illustrations';
+export { ArtScope, useArtClaimed } from './art-scope';
+export { SCREEN_ART_SIZE, ScreenArt, type ScreenArtProps } from './screen-art';
+export { ILLUSTRATION_GROUPS, ILLUSTRATION_NAMES, ILLUSTRATION_PASTEL, type IllustrationName, type IllustrationTone } from './illustrations';
 export * from './identity';
 export { fonts } from './fonts';
 export { EmptyState, PageIntro, SuccessNote, Celebrate, type EmptyStateProps } from './personality';
 export { StickyActions, type StickyActionsProps } from './sticky-actions';
+export { ActionDock } from './action-dock';
 export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from './overflow-menu';
-export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps } from './filter-select';
+export { FilterSelect, FILTER_SELECT_THRESHOLD, type FilterOption, type FilterSelectProps, type SearchableSelectProps } from './filter-select';
+export { SearchableSelect } from './searchable-select';
+export { sheetMaxHeight, useSheetBottom, type SheetBottomOptions } from './sheet-room';
 export { ButtonAlignContext, pressVisual } from './press-visual';
+export { StatefulPressable, type PressStyle, type StatefulPressableProps } from './stateful-pressable';
 export { useReducedMotion, MOTION } from './motion';
 export * from './motion-kit';
 export { defaultStrings, stringsFor, type UiStrings } from './strings';
+export { formatClock, formatDay, formatWallClock } from './date-format';
 
 export type State = 'default' | 'loading' | 'error' | 'empty' | 'disabled';
 export const componentStates: State[] = ['default', 'loading', 'error', 'empty', 'disabled'];
@@ -61,7 +69,11 @@ const hoverLift = (variant: ButtonVariant, scheme: 'light' | 'dark'): ViewStyle 
 );
 
 /** Full width on a phone (a thumb target), content width from 640 px up, unless `block`. */
-export function Button({ children, onPress, variant = 'primary', state = 'default', accessibilityLabel, className, testID, block = false, icon }: PropsWithChildren<{ icon?: string; onPress?: () => void; variant?: ButtonVariant; state?: State; accessibilityLabel?: string; className?: string; testID?: string; block?: boolean }>) {
+/** A long label breaks into two lines before it leaves the screen (200 % of zoom, a large system font). */
+const SHRINKABLE = { maxWidth: '100%' } as const;
+const SHRINKABLE_LABEL = { flexShrink: 1 } as const;
+
+export function Button({ children, onPress, variant = 'primary', state = 'default', accessibilityLabel, testID, block = false, icon, buttonRef }: PropsWithChildren<{ /** The pressable itself, for a screen that has to put the focus back on it. */ buttonRef?: React.Ref<View> | undefined; icon?: string; onPress?: () => void; variant?: ButtonVariant; state?: State; accessibilityLabel?: string; testID?: string; block?: boolean }>) {
   const { palette, styles, strings, scheme } = useTheme();
   const { width } = useWindowDimensions();
   const align = useContext(ButtonAlignContext);
@@ -76,6 +88,7 @@ export function Button({ children, onPress, variant = 'primary', state = 'defaul
   const place = width >= WIDE_BUTTONS && !block ? { alignSelf: align === 'center' ? 'center' : 'flex-start' } as const : undefined;
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (typeof children === 'string' ? children : strings.action)}
       accessibilityState={{ disabled, busy: state === 'loading' }}
@@ -85,12 +98,11 @@ export function Button({ children, onPress, variant = 'primary', state = 'defaul
       onPressOut={() => setPressed(false)}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      className={className}
       testID={testID}
-      style={place}
+      style={[SHRINKABLE, place]}
     >
       <View style={[styles.button, variantStyle, disabled && styles.buttonDisabled, pressVisual(pressed && !disabled, reduced), hovered && !pressed && !disabled && !reduced && variant !== 'ghost' ? hoverLift(variant, scheme) : null]}>
-        {state === 'loading' ? <ActivityIndicator color={spinner} accessibilityLabel={strings.loading} /> : <><NavIcon name={icon ?? VARIANT_ICON[variant]} size={18} color={iconColor} /><Text style={[styles.buttonText, textStyle]}>{children}</Text></>}
+        {state === 'loading' ? <ActivityIndicator color={spinner} accessibilityLabel={strings.loading} /> : <><NavIcon name={icon ?? VARIANT_ICON[variant]} size={18} color={iconColor} /><Text style={[SHRINKABLE_LABEL, styles.buttonText, textStyle]}>{children}</Text></>}
       </View>
     </Pressable>
   );
@@ -179,16 +191,17 @@ export function SwitchRow({ label, hint, value, onChange, disabled = false, test
   );
 }
 
-export function Card({ children, state = 'default', style, className }: PropsWithChildren<{ state?: State; style?: ViewStyle; className?: string }>) {
+export function Card({ children, state = 'default', style }: PropsWithChildren<{ state?: State; style?: ViewStyle }>) {
   const { styles } = useTheme();
-  return <View accessibilityRole="summary" className={className} style={[styles.card, style]}><StateHint state={state} />{state === 'default' || state === 'disabled' ? children : null}</View>;
+  return <View accessibilityRole="summary" style={[styles.card, style]}><StateHint state={state} />{state === 'default' || state === 'disabled' ? children : null}</View>;
 }
 
 /**
  * Web draws the opening with `Enter` (opacity + a short rise, reduced-motion aware) and turns the platform animation off;
- * native keeps its own (slide for a sheet, fade for a dialog), which already follows the system's Reduce Motion.
+ * native has NO opening motion either (user decision after BUG-18): the sheet or dialog appears at once. The argument is kept
+ * so call sites still say what the overlay is.
  */
-export const overlayAnimation = (native: 'slide' | 'fade'): 'none' | 'slide' | 'fade' => (Platform.OS === 'web' ? 'none' : native);
+export const overlayAnimation = (_native: 'slide' | 'fade'): 'none' => 'none';
 
 /** Opening motion of a sheet or dialog on web; a plain wrapper on native. Keeps the width of a sheet (full) and of a dialog (centred). */
 export function OverlayEnter({ from, children }: PropsWithChildren<{ from: 'down' | 'none' }>) {
@@ -202,14 +215,14 @@ export function Sheet({ visible, onClose, title, children, state = 'default' }: 
   const { styles, strings } = useTheme();
   return (
     <NativeModal visible={visible} transparent animationType={overlayAnimation('slide')} onRequestClose={onClose}>
-      <Pressable accessibilityLabel={strings.close} style={styles.overlay} onPress={onClose}>
+      <ActionDockContext.Provider value={null}><Pressable accessibilityLabel={strings.close} style={styles.overlay} onPress={onClose}>
         <OverlayEnter from="down">
           <Pressable accessibilityViewIsModal style={styles.sheet} onPress={(event) => event.stopPropagation()}>
             <Text accessibilityRole="header" style={styles.title}>{title}</Text><StateHint state={state} />{state === 'default' && children}
             <Button variant="secondary" onPress={onClose}>{strings.close}</Button>
           </Pressable>
         </OverlayEnter>
-      </Pressable>
+      </Pressable></ActionDockContext.Provider>
     </NativeModal>
   );
 }
@@ -218,10 +231,10 @@ export function Modal({ visible, onClose, title, children, state = 'default' }: 
   const { styles, strings } = useTheme();
   return (
     <NativeModal visible={visible} transparent animationType={overlayAnimation('fade')} onRequestClose={onClose}>
-      <View style={styles.overlay}><OverlayEnter from="none"><View accessibilityViewIsModal style={styles.modal}>
+      <ActionDockContext.Provider value={null}><View style={styles.overlay}><OverlayEnter from="none"><View accessibilityViewIsModal style={styles.modal}>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text><StateHint state={state} />{state === 'default' && children}
         <Button variant="secondary" onPress={onClose}>{strings.close}</Button>
-      </View></OverlayEnter></View>
+      </View></OverlayEnter></View></ActionDockContext.Provider>
     </NativeModal>
   );
 }
@@ -302,11 +315,15 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const grounds = avatars[scheme];
   const c = grounds[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % grounds.length]!;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+    // Decorative: the name is always written next to it. `aria-hidden` is the web's switch (react-native-web ignores the other two), so the
+    // initials never lead a row's accessible name («AP Ana Pérez», W6-10).
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: c.fg, fontFamily: fonts.sans, fontSize: Math.round(size * 0.36), fontWeight: '600' }}>{initials(name)}</Text>
     </View>
   );
 }
+
+const catalogRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] };
 
 export function ComponentCatalog() {
   const { styles, palette, strings: t } = useTheme();
@@ -317,14 +334,14 @@ export function ComponentCatalog() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text accessibilityRole="header" style={styles.title}>{t.catalogTitle}</Text>
-      {/* NativeWind classes carry the shape; the colours come from the active theme so text and surface always flip together (light, dark). */}
-      <View testID="nw-probe" className="rounded-lg border p-4" style={{ backgroundColor: palette.surfaceMuted, borderColor: palette.border }}><Text style={styles.body}>{t.catalogIntro}</Text></View>
-      <View className="flex-row flex-wrap gap-3">
+      {/* The colours come from the active theme so text and surface always flip together (light, dark). */}
+      <View testID="intro-panel" style={{ borderRadius: radius.lg, borderWidth: 1, padding: spacing[4], backgroundColor: palette.surfaceMuted, borderColor: palette.border }}><Text style={styles.body}>{t.catalogIntro}</Text></View>
+      <View style={catalogRow}>
         {(['primary', 'secondary', 'ghost', 'danger'] as const).map((variant) => <Button key={variant} variant={variant} onPress={() => setToast(true)}>{variant}</Button>)}
       </View>
-      <View className="flex-row flex-wrap gap-3"><Button variant="secondary" onPress={() => setModal(true)}>{t.catalogOpenDialog}</Button><Button variant="secondary" onPress={() => setSheet(true)}>{t.catalogOpenPanel}</Button></View>
+      <View style={catalogRow}><Button variant="secondary" onPress={() => setModal(true)}>{t.catalogOpenDialog}</Button><Button variant="secondary" onPress={() => setSheet(true)}>{t.catalogOpenPanel}</Button></View>
       {componentStates.map((state) => (
-        <View key={state} className="gap-3" accessibilityLabel={`${t.catalogState} ${state}`}>
+        <View key={state} style={{ gap: spacing[3] }} accessibilityLabel={`${t.catalogState} ${state}`}>
           <Text accessibilityRole="header" style={styles.title}>{t.catalogState} {state}</Text>
           <Button state={state}>{t.action}</Button>
           <Input label={t.catalogName} placeholder={t.catalogNamePlaceholder} state={state} error={state === 'error' ? t.catalogNameError : undefined} />

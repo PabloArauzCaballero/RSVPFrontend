@@ -39,9 +39,12 @@ export function hostGuestsApi(client: ApiClient) {
     summary: (celebrationId: string) => api.get("/celebrations/{celebrationId}/guest-summary", { path: { celebrationId } }),
     detail: (celebrationId: string, guestId: string) => api.get("/celebrations/{celebrationId}/guests/{guestId}", { path: { celebrationId, guestId } }),
     register: (celebrationId: string, body: RegisterGuestInput) => api.post("/celebrations/{celebrationId}/guests", { path: { celebrationId }, body }),
-    importCsv: (celebrationId: string, csv: string) => api.post("/celebrations/{celebrationId}/guests/import", { path: { celebrationId }, body: { csv } }),
+    /** guest-rsvp 1.18.0: the same key and list answers the first report and saves nobody again. A server before it ignores the header. */
+    importCsv: (celebrationId: string, csv: string, key: string) => api.post("/celebrations/{celebrationId}/guests/import", { path: { celebrationId }, body: { csv }, headers: idempotency(key) }),
     groups: (celebrationId: string) => api.get("/celebrations/{celebrationId}/groups", { path: { celebrationId }, query: { limit: 1000 } }),
     changeGroup: (celebrationId: string, guestId: string, groupId: string | null) => api.patch("/celebrations/{celebrationId}/guests/{guestId}", { path: { celebrationId, guestId }, body: { groupId } }),
+    /** W6-8 (guest-rsvp 1.17.0) PUT .../guests/{id}/phone: adds or replaces the guest's phone (E.164), or removes it with null. Idempotent: the same number again changes nothing. */
+    changePhone: (celebrationId: string, guestId: string, phone: string | null) => api.put("/celebrations/{celebrationId}/guests/{guestId}/phone", { path: { celebrationId, guestId }, body: { phone } }),
     catering: (celebrationId: string, query: { readonly status?: "PENDING" | "CONFIRMED" | "DECLINED"; readonly withNotesOnly?: boolean; readonly includeMessage?: boolean; readonly limit?: number; readonly cursor?: string }) =>
       api.get("/celebrations/{celebrationId}/catering-report", { path: { celebrationId }, query }),
     createGroup: (celebrationId: string, name: string) => api.post("/celebrations/{celebrationId}/groups", { path: { celebrationId }, body: { name } }),

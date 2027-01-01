@@ -1,11 +1,11 @@
 import { ApiError, createApiClient, type ApiClient } from "@rsvp/api-client";
+import { serverApiUrl } from "./api-url";
 
 /**
  * Server-side client for public, unauthenticated reads through the gateway. Pages never call
  * fetch themselves: they use the loaders in lib/celebration.ts and lib/providers.ts.
  */
 
-const DEFAULT_API_URL = "http://localhost:8000";
 export const REVALIDATE_SECONDS = 60;
 const NOT_FOUND = 404;
 
@@ -17,7 +17,7 @@ const anonymous = {
 };
 
 export function apiBaseUrl(): string {
-  return process.env.RSVP_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
+  return serverApiUrl();
 }
 
 /** Next.js data cache: each response is reused for REVALIDATE_SECONDS (ISR for the data, per URL and language). */

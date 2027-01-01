@@ -8,6 +8,17 @@ export interface RequestOptions<TBody = unknown> {
   signal?: AbortSignal;
   /** Authentication is disabled only for public or identity bootstrap routes. */
   auth?: boolean;
+  /**
+   * Leaves out every header a browser asks permission for (the correlation id), so a public GET goes out without an `OPTIONS` before it.
+   * For a gateway route that answers only `GET`, like `/health`: Kong answers 404 to its preflight and the browser never sends the read.
+   */
+  withoutPreflight?: boolean;
+  /** `text` returns the body untouched (a CSV export) and asks for `text/csv`; the default parses JSON. */
+  responseType?: "json" | "text";
+  /** `no-store` for answers that must never be reused (a single-use challenge); the default follows the browser. */
+  cache?: RequestCache;
+  /** Deadline of this request in ms, instead of the client's default for its kind (`DEFAULT_TIMEOUTS`); 0 waits without one. */
+  timeoutMs?: number;
 }
 
 export interface TokenPair {

@@ -26,9 +26,24 @@ export type GuardDecision =
   | { readonly type: "login" }
   | { readonly type: "forbidden"; readonly home: RouteGroup | null };
 
-/** The group a signed-in person lands in, in priority order. */
+/**
+ * P1 (decision of 2026-12-01): an event organizer is a professional provider who also runs their clients' celebrations. Identity 2.6.0
+ * gives the organizer account PLANNER and PROVIDER; an account with both is an organizer, whatever else it has.
+ */
+export function isOrganizer(roles: readonly Role[]): boolean { return roles.includes("PLANNER") && roles.includes("PROVIDER"); }
+
+/**
+ * P1: an organizer created before Identity 2.6.0 has PLANNER only. It may add PROVIDER to itself (POST /identity/users/me/provider-enrollment),
+ * which the app offers; nobody else can.
+ */
+export function mayBecomeOrganizerProvider(roles: readonly Role[]): boolean { return roles.includes("PLANNER") && !roles.includes("PROVIDER"); }
+
+/**
+ * The group a signed-in person lands in, in priority order. An organizer (P1) lands in the provider portal, where its business lives
+ * and from where «Eventos de mis clientes» opens the host screens; an ADMIN still lands in the back office.
+ */
 export function homeGroupFor(roles: readonly Role[]): RouteGroup | null {
-  const order: readonly RouteGroup[] = ["admin", "host", "provider"];
+  const order: readonly RouteGroup[] = isOrganizer(roles) ? ["admin", "provider", "host"] : ["admin", "host", "provider"];
   return order.find((group) => canAccessRoute(roles, group)) ?? null;
 }
 

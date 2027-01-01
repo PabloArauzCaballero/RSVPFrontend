@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { ScreenProps } from "../gate";
-import { AddGiftScreen } from "./add-screen";
+import { CatalogScreen } from "./catalog-screen";
 
-/** /regalos/proveedores: the add-a-gift flow opened on its «De un proveedor» origin (REQ-F23-05). The panel lives in `providers-panel.tsx`. */
+/** /regalos/proveedores: kept so old links still land somewhere useful. A provider is not an origin of gifts (A28), so it opens the product catalog. */
 export function ProvidersScreen(props: ScreenProps): ReactNode {
-  return <AddGiftScreen {...props} initial="provider" />;
+  return <CatalogScreen {...props} />;
 }

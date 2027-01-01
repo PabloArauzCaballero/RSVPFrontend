@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-06T02:26:26.719Z",
+  "source": "fixture (scripts/fixture-api.mjs + tests/w6-visual/fixture.mjs), production build",
+  "reducedMotion": "reduce",
+  "results": [
+    {
+      "name": "w6-web-rsvp-guest-to-host-es-BO-light-390x844.png",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escribir por WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-es-BO-dark-390x844.png",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escribir por WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-en-US-light-390x844.png",
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Write on WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-en-US-dark-390x844.png",
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Write on WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-pt-BR-light-390x844.png",
+      "locale": "pt-BR",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escrever pelo WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-pt-BR-dark-390x844.png",
+      "locale": "pt-BR",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escrever pelo WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-es-BO-light-360x740.png",
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 360,
+      "height": 740,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escribir por WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "w6-web-rsvp-guest-to-host-es-BO-dark-360x740.png",
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 360,
+      "height": 740,
+      "link": {
+        "href": "https://wa.me/59171234567?text=…",
+        "target": "_blank",
+        "rel": "noopener noreferrer",
+        "referrerpolicy": "no-referrer",
+        "text": "Escribir por WhatsApp",
+        "fits": true,
+        "height": 44
+      },
+      "violations": [],
+      "seriousOrCritical": 0,
+      "pageErrors": []
+    }
+  ]
+}

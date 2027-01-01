@@ -1,0 +1,122 @@
+{"name":"bandera off: sin pestaña en /c/ana-y-luis","ok":true,"detail":""}
+{"name":"bandera off: sin el bloque viejo del pie","ok":true,"detail":""}
+{"name":"bandera off: sin pestaña en /c/ana-y-luis/historia","ok":true,"detail":""}
+{"name":"bandera off: sin el bloque viejo del pie","ok":true,"detail":""}
+{"name":"catálogo vacío: sin pestaña en /c/ana-y-luis","ok":true,"detail":""}
+{"name":"catálogo vacío: sin el bloque viejo del pie","ok":true,"detail":""}
+{"name":"catálogo vacío: sin pestaña en /c/ana-y-luis/historia","ok":true,"detail":""}
+{"name":"catálogo vacío: sin el bloque viejo del pie","ok":true,"detail":""}
+{"name":"360px light portada: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px light portada: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px light portada: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px light portada: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis\"]"}
+{"name":"360px light portada: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px light portada: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":55.171875}"}
+{"name":"360px light portada: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":55.171875,\"left\":0,\"right\":360,\"cur\":{\"left\":16,\"right\":71.171875}}"}
+{"name":"360px light portada: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px light portada: con desborde hay indicio en el borde derecho","ok":true,"detail":"{\"overflow\":\"end\",\"mask\":\"linear-gradient(90deg, rgb(0, 0, 0) calc(100% - 40px), rgba(0, 0, 0, 0))\"}"}
+{"name":"360px light portada: al llegar al final el indicio derecho desaparece y la pestaña se ve entera","ok":true,"detail":"{\"after\":{\"overflow\":\"start\",\"mask\":\"linear-gradient(270deg, rgb(0, 0, 0) calc(100% - 40px), rgba(0, 0, 0, 0))\"},\"box\":{\"x\":141.28125,\"y\":639.46875,\"width\":202.6875,\"height\":44},\"bar\":{\"x\":0,\"y\":626.46875,\"width\":360,\"height\":70}}"}
+{"name":"360px light portada: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":16,\"right\":71.171875},\"nav\":[0,360]}"}
+{"name":"360px light historia: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px light historia: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px light historia: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px light historia: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"360px light historia: la actual es la sección y la pestaña no","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"360px light historia: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px light historia: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":52.8125}"}
+{"name":"360px light historia: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":52.8125,\"left\":0,\"right\":360,\"cur\":{\"left\":72.8125,\"right\":201.53125}}"}
+{"name":"360px light historia: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px light historia: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":72.8125,\"right\":201.53125},\"nav\":[0,360]}"}
+{"name":"360px light proveedores: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px light proveedores: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px light proveedores: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px light proveedores: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/proveedores?lang=es-BO\"]"}
+{"name":"360px light proveedores: la actual es la pestaña","ok":true,"detail":""}
+{"name":"360px light proveedores: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px light proveedores: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":54.859375}"}
+{"name":"360px light proveedores: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":54.859375,\"left\":20,\"right\":340,\"cur\":{\"left\":94.859375,\"right\":329.046875}}"}
+{"name":"360px light proveedores: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px light proveedores: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":94.859375,\"right\":329.046875},\"nav\":[20,340]}"}
+{"name":"360px light: tocar la pestaña abre /proveedores","ok":true,"detail":"http://127.0.0.1:3201/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px dark portada: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px dark portada: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px dark portada: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px dark portada: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis\"]"}
+{"name":"360px dark portada: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px dark portada: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":55.171875}"}
+{"name":"360px dark portada: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":55.171875,\"left\":0,\"right\":360,\"cur\":{\"left\":16,\"right\":71.171875}}"}
+{"name":"360px dark portada: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px dark portada: con desborde hay indicio en el borde derecho","ok":true,"detail":"{\"overflow\":\"end\",\"mask\":\"linear-gradient(90deg, rgb(0, 0, 0) calc(100% - 40px), rgba(0, 0, 0, 0))\"}"}
+{"name":"360px dark portada: al llegar al final el indicio derecho desaparece y la pestaña se ve entera","ok":true,"detail":"{\"after\":{\"overflow\":\"start\",\"mask\":\"linear-gradient(270deg, rgb(0, 0, 0) calc(100% - 40px), rgba(0, 0, 0, 0))\"},\"box\":{\"x\":141.28125,\"y\":639.46875,\"width\":202.6875,\"height\":44},\"bar\":{\"x\":0,\"y\":626.46875,\"width\":360,\"height\":70}}"}
+{"name":"360px dark portada: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":16,\"right\":71.171875},\"nav\":[0,360]}"}
+{"name":"360px dark historia: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px dark historia: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px dark historia: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px dark historia: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"360px dark historia: la actual es la sección y la pestaña no","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"360px dark historia: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px dark historia: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":52.8125}"}
+{"name":"360px dark historia: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":52.8125,\"left\":0,\"right\":360,\"cur\":{\"left\":72.8125,\"right\":201.53125}}"}
+{"name":"360px dark historia: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px dark historia: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":72.8125,\"right\":201.53125},\"nav\":[0,360]}"}
+{"name":"360px dark proveedores: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"360px dark proveedores: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"360px dark proveedores: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"360px dark proveedores: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/proveedores?lang=es-BO\"]"}
+{"name":"360px dark proveedores: la actual es la pestaña","ok":true,"detail":""}
+{"name":"360px dark proveedores: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"360px dark proveedores: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":54.859375}"}
+{"name":"360px dark proveedores: la barra tiene overflow-x:auto y desplaza (true)","ok":true,"detail":"{\"overflowX\":\"auto\",\"scrolls\":true,\"scrollbar\":0,\"minH\":44,\"minW\":54.859375,\"left\":20,\"right\":340,\"cur\":{\"left\":94.859375,\"right\":329.046875}}"}
+{"name":"360px dark proveedores: sin barra de desplazamiento visible","ok":true,"detail":"0"}
+{"name":"360px dark proveedores: la pestaña actual queda visible en la barra","ok":true,"detail":"{\"cur\":{\"left\":94.859375,\"right\":329.046875},\"nav\":[20,340]}"}
+{"name":"360px dark: tocar la pestaña abre /proveedores","ok":true,"detail":"http://127.0.0.1:3201/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px light portada: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px light portada: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px light portada: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px light portada: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis\"]"}
+{"name":"1280px light portada: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px light portada: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px light portada: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px light historia: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px light historia: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px light historia: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px light historia: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"1280px light historia: la actual es la sección y la pestaña no","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"1280px light historia: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px light historia: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px light historia: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px light proveedores: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px light proveedores: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px light proveedores: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px light proveedores: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/proveedores?lang=es-BO\"]"}
+{"name":"1280px light proveedores: la actual es la pestaña","ok":true,"detail":""}
+{"name":"1280px light proveedores: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px light proveedores: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px light proveedores: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px light: tocar la pestaña abre /proveedores","ok":true,"detail":"http://127.0.0.1:3201/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px dark portada: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px dark portada: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px dark portada: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px dark portada: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis\"]"}
+{"name":"1280px dark portada: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px dark portada: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px dark portada: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px dark historia: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px dark historia: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px dark historia: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px dark historia: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"1280px dark historia: la actual es la sección y la pestaña no","ok":true,"detail":"[\"/c/ana-y-luis/historia\"]"}
+{"name":"1280px dark historia: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px dark historia: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px dark historia: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px dark proveedores: la pestaña está en la barra","ok":true,"detail":""}
+{"name":"1280px dark proveedores: el texto es «Proveedores para mi evento»","ok":true,"detail":"Proveedores para mi evento"}
+{"name":"1280px dark proveedores: el enlace va a /c/ana-y-luis/proveedores?lang=es-BO","ok":true,"detail":"/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"1280px dark proveedores: una sola página actual","ok":true,"detail":"[\"/c/ana-y-luis/proveedores?lang=es-BO\"]"}
+{"name":"1280px dark proveedores: la actual es la pestaña","ok":true,"detail":""}
+{"name":"1280px dark proveedores: la página no desplaza de lado","ok":true,"detail":""}
+{"name":"1280px dark proveedores: áreas táctiles ≥ 44 px","ok":true,"detail":"{\"minH\":44,\"minW\":44}"}
+{"name":"1280px dark proveedores: en escritorio no hay indicio de desborde","ok":true,"detail":""}
+{"name":"1280px dark: tocar la pestaña abre /proveedores","ok":true,"detail":"http://127.0.0.1:3201/c/ana-y-luis/proveedores?lang=es-BO"}
+{"name":"en-US: la pestaña dice «Vendors for my event»","ok":true,"detail":"Vendors for my event"}
+{"checks":121,"failed":0}

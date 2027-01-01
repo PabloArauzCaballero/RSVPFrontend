@@ -60,12 +60,31 @@ Escena de un objeto sobre una rejilla de 120: disco de piedra, sombra de contact
 ```tsx
 <Illustration name="invitation" />                       // auto: tinta en claro, tinta clara en oscuro; 104 px
 <Illustration name="gift" size="sm" />                   // sm 64 · md 104 · lg 148 · o un número
-<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | yellow | gray)
+<Illustration name="gift" pastel="blue" />               // cambia el pastel del grupo (red | blue | green | gray; nunca yellow)
 <Illustration name="offline" tone="onDark" size={120} /> // fuerza tinta clara (fondo oscuro fijo)
 <Illustration name="success" label="Listo" />            // con label deja de ser decorativa
 ```
 
-Nombres (32): los 8 originales (`invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `emptySearch`, `success`) y 24 por situación (`guestsEmpty`, `firstReply`, `noGifts`, `giftReserved`, `published`, `deadlineClosed`, `welcomeHost`, `linkExpired`, `welcomeGuest`, `noOffers`, `offerPublished`, `freeAgenda`, `newClient`, `verifying`, `verified`, `suspended`, `welcomeProvider`, `nothingPending`, `importDone`, `noAccess`, `searching`, `serverError`, `maintenance`, `notFound`). Tonos: `auto` (por defecto; úsalo en las pantallas), `ink`, `onDark`. El pastel sale del grupo (`ILLUSTRATION_PASTEL`: anfitrión amarillo, invitado azul, proveedor verde, admin y sistema gris, acceso rojo). Las formas viven en `packages/ui/src/illustrations.ts`; una nueva lleva exactamente una capa `soft`, el resto `line`/`solid` (tinta).
+Nombres (32): los 8 originales (`invitation`, `gift`, `calendar`, `table`, `provider`, `offline`, `emptySearch`, `success`) y 24 por situación (`guestsEmpty`, `firstReply`, `noGifts`, `giftReserved`, `published`, `deadlineClosed`, `welcomeHost`, `linkExpired`, `welcomeGuest`, `noOffers`, `offerPublished`, `freeAgenda`, `newClient`, `verifying`, `verified`, `suspended`, `welcomeProvider`, `nothingPending`, `importDone`, `noAccess`, `searching`, `serverError`, `maintenance`, `notFound`). Tonos: `auto` (por defecto; úsalo en las pantallas), `ink`, `onDark`. El pastel sale del grupo (`ILLUSTRATION_PASTEL`: anfitrión e invitado azul, proveedor verde, admin y sistema gris, acceso rojo; **nunca amarillo**: el anfitrión dejó el amarillo el 2026-12-07 por la regla de Pablo del 2026-11-21). Las formas viven en `packages/ui/src/illustrations.ts`; una nueva lleva exactamente una capa `soft`, el resto `line`/`solid` (tinta).
+
+C2 (2026-12-07) suma 21 escenas para invitado, proveedor, administración y web pública, en su propio archivo `packages/ui/src/illustrations-guest.ts` (registrado en el índice): `rsvpAnswer`, `giftList`, `productBox`, `quoteNote`, `deliveryTruck`, `routeMap`, `documentStack`, `growthChart`, `openSign`, `vendorMarket`, `adminPanel`, `peopleGroup`, `orgBuilding`, `tagPair`, `shapesGrid`, `cardFan`, `globePin`, `flagReport`, `shieldCheck`, `gaugeDial` y `legalDoc`. Ninguna es del grupo anfitrión (sus escenas son de C1) y ninguna usa amarillo. Los ayudantes de dibujo (`stage`, `seal`, `badge`, `rect`, `circle`, `archCard`…) viven en `illustration-kit.ts`, así cada set importa el kit y nunca el índice.
+
+## ScreenArt y ArtScope
+
+El único dibujo de cabecera del producto (anfitrión, invitado, proveedor, administración y directorio), junto al título. Mide 64 px en el teléfono y 72 px desde 960 px (`SCREEN_ART_SIZE`, identidad-visual.md §5: 64 es el mínimo de escena); se mide solo con el ancho de la ventana, así ningún marco puede dibujarlo más chico. `Screen` (`art`), `PortalScreen` y `AdminScreen` (por ruta: `PORTAL_ART`, `ADMIN_ART`), `GuestFrame` (`art`) y el `PageTop` del directorio ya lo dibujan; no se pone a mano en una tarjeta ni en una fila.
+
+```tsx
+<Screen title="Cotizaciones" art="quoteNote">…</Screen>   // 64 px en el teléfono, 72 px desde 960 px
+<ArtScope><ScreenArt name="vendorMarket" />…</ArtScope>
+```
+
+**Un dibujo por pantalla.** El marco envuelve la página en `ArtScope`; cualquier otra `Illustration` montada dentro (un `EmptyState`, un error, una bienvenida) lo reclama y `ScreenArt` se retira hasta que se desmonta. El dibujo de cabecera usa `placement="header"` y no reclama. Decorativo (`aria-hidden`, `accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`, sin `pointerEvents`), sin animación.
+
+C1 (anfitrión) usa este mismo `ScreenArt`, sin componente propio: `CelebrationScreen` acepta `art` y lo pasa a `Screen`; `AccountProfileScreen` lo pasa solo cuando es el anfitrión. Sus 9 escenas viven en `packages/ui/src/illustrations-host.ts` (`hostHome`, `hostGuests`, `hostGuestCard`, `hostMessages`, `hostGifts`, `hostVendors`, `hostChecklist`, `hostSettings`, `hostAccount`): las de personas, celebración, configuración y cuenta en el grupo `host`, las de mensajes, regalos y proveedores en `provider`.
+
+```tsx
+<CelebrationScreen {...props} current="guests" art="hostGuests" title={t("guests.list.title")} intro={t("guests.list.intro")}>…</CelebrationScreen>
+```
 
 ## EmptyState
 
@@ -80,7 +99,7 @@ Una pantalla vacía responde tres preguntas: qué es esto, por qué importa, cu�
 />
 ```
 
-`action` es un solo botón primario (la acción única de la pantalla). Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
+`action` es un solo botón primario (la acción única de la pantalla). Como toda `Illustration`, su dibujo reclama el `ArtScope` y el de cabecera (`ScreenArt`) se aparta. Errores amables (sin conexión): `illustration="offline"` con el texto «Sin conexión por ahora» y `action` «Reintentar».
 
 ## PageIntro y la prop `intro` de Screen
 
@@ -120,7 +139,7 @@ Barra inferior móvil: caben cinco espacios. Si destinos + «Más» (con sesión
 
 - `actions?: ReactNode`: la acción primaria única de la pantalla (un solo botón). `menu?: ReactNode`: las secundarias (`OverflowMenu`).
 - Desde 768 px: `[⋯][acción primaria]` arriba a la derecha de la cabecera, alineados con el título (`headRow`/`headActions` en shell.tsx). El título y la intro ocupan el resto y envuelven sin chocar.
-- Menos de 768 px: el `⋯` queda arriba a la derecha junto al título y la acción primaria pasa a `StickyActions` al pie del contenido (`testID="screen-sticky-actions"`). No pongas tu propio `StickyActions` además de `actions`.
+- Menos de 768 px: el `⋯` queda arriba a la derecha junto al título y la acción primaria pasa a `StickyActions` fija al pie de la pantalla (`testID="screen-sticky-actions"`). No pongas tu propio `StickyActions` además de `actions`.
 - Formularios con su propio «Guardar»: no pases `actions`; siguen usando `StickyActions` como antes. Sin `actions` ni `menu` la cabecera no cambia.
 
 - `status?: ReactNode`: una línea sobre el trabajo en curso («Tienes cambios sin guardar», «Cambios guardados»). Desde 768 px va arriba del contenido; en móvil, sobre la barra fija.
@@ -212,15 +231,18 @@ Barra de acción fija al pie para formularios largos en móvil. Un botón primar
 
 ```tsx
 import { ActionButton, StickyActions } from "../host/ui";
-<StickyActions summary={<Text style={styles.muted}>{t("guests.form.unsaved")}</Text>}>
+<StickyActions label={t("common.actions")} summary={<Text style={styles.muted}>{t("guests.form.unsaved")}</Text>}>
   <ActionButton label={t("common.save")} onPress={save} busy={saving} />
   <ActionButton variant="secondary" label={t("common.cancel")} onPress={back} />
 </StickyActions>
 ```
 
+- `label` es obligatorio: el nombre accesible del grupo (`aria-label`, «Acciones»/«Actions» con `common.actions`), tanto en la barra en el flujo como en la acoplada.
 - Web: `position: sticky; bottom: 0` dentro del área que hace scroll, `padding-bottom: max(12px, env(safe-area-inset-bottom))` (respeta la barra de inicio), borde superior y superficie opaca. Ocupa su propio espacio en el flujo: no tapa el último campo ni el teclado del navegador.
-- Nativo: va en el flujo tras el formulario con el mismo estilo; el teclado lo gestiona el `ScrollView` de la pantalla (`keyboardShouldPersistTaps="handled"`). No hay barra flotante nativa todavía.
-- Ponla como último hijo del formulario, fuera de cualquier `Section`. No la uses en pantallas cortas: allí el botón va tras el último campo.
+- Nativo (decisión MV-D1: la acción siempre fija abajo, el contenido se desplaza): el contenedor de scroll de la pantalla va envuelto en `ActionDock` (`@rsvp/ui`). Un `StickyActions` que encuentra un dock encima **no se dibuja donde está**: publica su barra y el dock la pinta bajo el área de scroll, a todo el ancho (relleno 16 px, contenido hasta 560 px), sobre el borde seguro que ya reserva `SafeFrame`. El scroll termina donde empieza la barra, así que nada queda tapado. El teclado sube el dock lo que cubre su borde inferior (medido en coordenadas de ventana), de modo que la barra viaja encima del teclado (también si ya estaba abierto al montar el dock, y al girar). **No** hace scroll hasta el campo enfocado: con el teclado abierto el área de scroll se acorta y un campo bajo puede quedar fuera de la parte visible hasta que la persona desplace; sin verificar en dispositivo (seguimiento: scroll al campo enfocado, o `automaticallyAdjustKeyboardInsets` si la prueba en iPhone lo justifica).
+- Los tres contenedores que ya llevan `ActionDock`: `Screen` (`host/shell.tsx`, móvil; cubre host, proveedor y admin), `AuthLayout` (`auth/auth-ui.tsx`) y `GuestFrame` (`guest/frame.tsx`). Una pantalla nueva con su propio `ScrollView` y un `StickyActions` debe envolver ese `ScrollView` en `ActionDock`; sin dock la barra vuelve al flujo (comportamiento anterior).
+- Si hay varias barras montadas bajo un dock manda la de mayor `priority` y, a igualdad, la montada más tarde: la acción de cabecera de `Screen` usa `priority={0}`, así el «Crear» de un formulario abierto la reemplaza y, al cerrarlo, vuelve. `Sheet` y `Modal` de `@rsvp/ui` cortan el dock para su contenido (la barra se queda dentro de la hoja); los diálogos propios con `Modal` de react-native deben llevar su pie y no usar `StickyActions`. El relleno horizontal de la barra es el `inset` del dock, igual al margen de la pantalla (`Screen` 20 px, `AuthLayout` 24 px, `GuestFrame` 16 px). Mientras un formulario ocupa la barra, el `status` de `Screen` (que viaja con la acción de cabecera) no se muestra en móvil; vuelve al cerrar el formulario. Los contextos de React que un formulario provea entre el dock y su `StickyActions` no llegan a los botones docked.
+- Ponla como último hijo del formulario, fuera de cualquier `Section` (`NewOffer` del portal lo cumple desde MV-A2). No la uses en pantallas cortas: allí el botón va tras el último campo.
 
 ### Botón, centrado y feedback
 

@@ -20,7 +20,9 @@
   },
   "dependencies": {
     "@rsvp/api-client": "workspace:*",
-    "@rsvp/contracts": "workspace:*"
+    "@rsvp/celebration-theme": "workspace:*",
+    "@rsvp/contracts": "workspace:*",
+    "@rsvp/forms": "workspace:*"
   },
   "devDependencies": {
     "@rsvp/config-ts": "workspace:*",

@@ -1,7 +1,7 @@
-import { homeGroupFor, safeReturnTo, canAccessRoute, type Role, type RouteGroup } from "@rsvp/auth";
+import { homeGroupFor, isOrganizer, safeReturnTo, canAccessRoute, type Role, type RouteGroup } from "@rsvp/auth";
 
 /** Public URLs of the auth group and the landing page of every private group (expo-router groups are not part of the path). */
-export const AUTH_ROUTES = { login: "/login", register: "/registro", recover: "/recuperar" } as const;
+export const AUTH_ROUTES = { login: "/login", register: "/registro", recover: "/recuperar", welcome: "/bienvenida" } as const;
 /**
  * The (account) group: pages for ANY signed-in account, whatever its roles. `/cuenta/solicitud-partner` is the partner request
  * form (DPA-10): after DPA-1 a provider without a partner has no PROVIDER role, so the form cannot live under `/portal`.
@@ -21,9 +21,9 @@ const PROVIDER_PREFIX = "/portal";
 const ACCOUNT_PREFIX = "/cuenta";
 /**
  * The public group: no sign-in. `/c/{slug}/rsvp/{token}` is the canonical personal link and `/rsvp/{token}` the legacy one;
- * `/proveedores` and `/p/{slug}` mirror the public site's directory and partner microsites.
+ * `/proveedores` and `/p/{slug}` mirror the public site's directory and partner microsites; `/r/{listingId}` hands a partner link to its redirector.
  */
-const GUEST_PREFIXES = ["/invitacion", "/rsvp", "/c", "/proveedores", "/p", ACCOUNT_LINK_ROUTES.reset, ACCOUNT_LINK_ROUTES.verifyEmail] as const;
+const GUEST_PREFIXES = ["/invitacion", "/rsvp", "/c", "/proveedores", "/p", "/r", ACCOUNT_LINK_ROUTES.reset, ACCOUNT_LINK_ROUTES.verifyEmail] as const;
 const AUTH_PATHS: readonly string[] = Object.values(AUTH_ROUTES);
 
 function startsWithSegment(path: string, prefix: string): boolean { return path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`); }
@@ -57,11 +57,16 @@ export function loginHref(returnTo: string | null): string {
   return safe && groupOfPath(safe) !== "auth" ? `${AUTH_ROUTES.login}?returnTo=${encodeURIComponent(safe)}` : AUTH_ROUTES.login;
 }
 
+/** P1: the first step of a new organizer, the sign-up of its provider profile in «Organizadores de eventos». */
+export const ORGANIZER_FIRST_STEP = "/portal/alta";
+
 /**
- * Where a brand-new account lands: the next best step for its role. Hosts and planners start the invitation (the
- * three-step setup), providers open their portal. Anyone else goes to their usual home.
+ * Where a brand-new account lands: the next best step for its role. Hosts start the invitation (the three-step setup),
+ * organizers (PLANNER + PROVIDER, P1) create their provider profile, providers open their portal. A planner without
+ * PROVIDER (an Identity older than 2.6.0) still starts the invitation, as before. Anyone else goes to their usual home.
  */
 export function firstStepFor(roles: readonly Role[]): string | null {
+  if (isOrganizer(roles)) return ORGANIZER_FIRST_STEP;
   const group = homeGroupFor(roles);
   if (group === "host") return "/onboarding/1";
   return group ? HOME_BY_GROUP[group] : null;

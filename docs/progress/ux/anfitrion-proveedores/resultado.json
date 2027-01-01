@@ -1,0 +1,7 @@
+{
+  "pantalla": "Vista previa del anfitrión (/preview?c=c-1), entrada «Ver proveedores como mis invitados»",
+  "fuente": "export web de apps/universal (EXPO_PUBLIC_GUEST_MARKETPLACE=on, EXPO_PUBLIC_SITE_URL=https://sitio-publico.example) en Chromium 1243 con API simulada por rutas de Playwright (datos de muestra, no backend real); locale del navegador en-US",
+  "capturas": ["360-light-acceso.png", "360-dark-acceso.png", "1280-light-acceso.png", "1280-dark-acceso.png"],
+  "medido": { "alturaBoton": 44, "desbordeHorizontal": false, "urlAbierta": "https://sitio-publico.example/c/ana-y-luis/proveedores (nueva pestaña, sin query ni token)" },
+  "noVerificado": ["iOS", "Android", "navegador del sistema en nativo (Linking.openURL), igual que «Abrir mi invitación publicada»", "backend real"]
+}

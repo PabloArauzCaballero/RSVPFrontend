@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contractVersions, type CelebrationComponents, type CelebrationPaths } from "../src/index.js";
 
@@ -8,6 +8,7 @@ const root = join(__dirname, "..");
 const specs = readdirSync(join(root, "specs")).filter((f) => f.endsWith(".openapi.json"));
 const lock = JSON.parse(readFileSync(join(root, "backend.lock.json"), "utf8")) as {
   repository: string; path: string; ref: string; specs: Record<string, { version: string; sha256: string }>;
+  fixtures: Record<string, { path: string; version: number; sha256: string }>;
 };
 /** No backend source at all: neither a token nor a clone (CI without the secret, or a laptop without the backend). */
 const isolated = Object.fromEntries(Object.entries(process.env).filter(([key]) => !["RSVP_BACKEND_REPO", "RSVP_BACKEND_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"].includes(key)));
@@ -18,7 +19,7 @@ const run = (cwd: string, args: string[], env: NodeJS.ProcessEnv = isolated) => 
 /** A throwaway copy of this package (inside it, so openapi-typescript still resolves). */
 function copyPackage() {
   const dir = mkdtempSync(join(root, ".tmp-contracts-"));
-  for (const entry of ["scripts", "specs", "src", "package.json", "backend.lock.json"]) cpSync(join(root, entry), join(dir, entry), { recursive: true });
+  for (const entry of ["scripts", "specs", "fixtures", "src", "package.json", "backend.lock.json"]) cpSync(join(root, entry), join(dir, entry), { recursive: true });
   return dir;
 }
 /** A throwaway backend repository: commit A holds the pinned specs, commit B (HEAD) changes one of them. */
@@ -28,6 +29,11 @@ function fakeBackend() {
   git("init", "-q");
   mkdirSync(join(repo, lock.path), { recursive: true });
   for (const file of specs) cpSync(join(root, "specs", file), join(repo, lock.path, file));
+  // W1-4: the pinned commit also holds the shared fixtures that backend.lock.json pins next to the specs.
+  for (const [name, fixture] of Object.entries(lock.fixtures)) {
+    mkdirSync(join(repo, dirname(fixture.path)), { recursive: true });
+    cpSync(join(root, "fixtures", `${name}.json`), join(repo, fixture.path));
+  }
   git("add", "-A"); git("commit", "-q", "-m", "pinned");
   const pinned = git("rev-parse", "HEAD");
   const file = join(repo, lock.path, "celebration.openapi.json");

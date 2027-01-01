@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { StatefulPressable } from "@rsvp/ui";
 import { I18nContext } from "react-i18next";
 import { usePathname, useRouter } from "expo-router";
 import { colors, radius, spacing, typography, type ColorTheme } from "@rsvp/design-tokens";
@@ -90,12 +91,12 @@ export function RouteErrorScreen({ error, retry, boundary }: RouteErrorProps & {
         <Text style={styles.body}>{t("errorBoundary.body")}</Text>
         {__DEV__ ? <Text style={styles.detail} testID="route-error-detail">{`${error.name}: ${error.message}`}</Text> : null}
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" disabled={retrying} accessibilityState={{ disabled: retrying, busy: retrying }} onPress={onRetry} testID="route-error-retry" style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
+          <StatefulPressable accessibilityRole="button" disabled={retrying} accessibilityState={{ disabled: retrying, busy: retrying }} onPress={onRetry} testID="route-error-retry" style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
             <Text style={styles.primaryText}>{t("errorBoundary.retry")}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" onPress={goHome} testID="route-error-home" style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+          </StatefulPressable>
+          <StatefulPressable accessibilityRole="link" onPress={goHome} testID="route-error-home" style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
             <Text style={styles.linkText}>{t("errorBoundary.home")}</Text>
-          </Pressable>
+          </StatefulPressable>
         </View>
       </View>
     </View>

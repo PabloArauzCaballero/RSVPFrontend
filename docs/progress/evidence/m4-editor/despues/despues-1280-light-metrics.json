@@ -1,0 +1,72 @@
+{
+  "loadMs": 9076,
+  "steps": {
+    "open": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Plantilla": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Colores": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "colourChanged": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Letras": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Fotos": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Textos": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Secciones": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Estilo": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    },
+    "Publicar": {
+      "top": 129,
+      "bottom": 788,
+      "h": 659,
+      "visible": true
+    }
+  },
+  "status1": "Cambios sin guardar…",
+  "status": "Borrador guardado.",
+  "saves": 1,
+  "scrollOverflow": 0,
+  "hScroll": 0,
+  "small": [],
+  "errors": []
+}

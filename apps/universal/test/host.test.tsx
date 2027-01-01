@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Linking } from "react-native";
 import { ContentEditorScreen } from "../src/host/content-editor";
-import { contentPatch, scheduleContent, slugify, toWallClock } from "../src/host/content-draft";
-import { CelebrationsScreen, forgetAutoOpen } from "../src/host/celebrations";
-import { GalleryEditorScreen, imageProblem } from "../src/host/gallery-editor";
+import { contentPatch, scheduleContent, scheduleDraft, slugify, toWallClock } from "../src/host/content-draft";
+import { CelebrationsScreen } from "../src/host/celebrations";
+import { GalleryEditorScreen } from "../src/host/gallery-editor";
 import { ModesScreen } from "../src/host/modes-screen";
 import { defaultCurrency, OnboardingScreen, suggestedTitle, zoneLabel } from "../src/host/onboarding";
 import { PublishScreen, taskFor } from "../src/host/publish-checklist";
@@ -12,7 +13,9 @@ import { TemplatesScreen } from "../src/host/templates-screen";
 import { TranslationEditorScreen } from "../src/host/translation-editor";
 import { DevicePreviewScreen } from "../src/host/device-preview";
 import { createTranslator } from "@rsvp/i18n";
-import { baseHandlers, BAUTIZO, CELEBRATION, fakeClient, GUEST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { toApiError } from "@rsvp/api-client";
+import { baseHandlers, choose, BAUTIZO, CELEBRATION, fakeClient, GUEST, HOST, HttpFailure, QUINCE, renderApp, TEMPLATES, WEDDING, pickOnboardingDate, pickTime, timeField } from "./support";
+import { previewSeenBy } from "./preview-frame";
 
 const navigate = vi.fn();
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
@@ -21,16 +24,55 @@ const type = (label: string, value: string): void => { fireEvent.change(field(la
 const fillWhenWhere = (): void => { pickOnboardingDate("2027-01-10"); pickTime("Hora", "20:00"); type("Ubicación", "Salón Las Palmas"); };
 
 describe("editing helpers", () => {
-  it("wall clocks, patches, schedule and slugs", () => {
+  it("wall clocks, patches and slugs", () => {
     expect(toWallClock({ date: "2026-12-19", time: "19:00" })).toEqual({ ok: true, value: "2026-12-19T19:00" });
     expect(toWallClock({ date: "", time: "" })).toEqual({ ok: true, value: null });
     expect(toWallClock({ date: "19/12/2026", time: "7pm" })).toEqual({ ok: false });
     expect(contentPatch({ title: "A", story: "x" }, { title: "B", story: "" })).toEqual({ title: "B", story: null });
     // The API returns object keys sorted; the same rows typed in another order are not a change.
     expect(contentPatch({ faq: [{ answer: "Sí", question: "¿Niños?" }] }, { faq: [{ question: "¿Niños?", answer: "Sí" }] })).toEqual({});
-    expect(scheduleContent([{ id: "s", title: "Fiesta", description: "", date: "2026-12-19", time: "23:30" }])).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T23:30" }] });
-    expect(scheduleContent([{ id: "s", title: "Fiesta", description: "", date: "", time: "" }])).toEqual({ ok: false, index: 0 });
     expect(slugify("Ana & Luis Quinceañera 2026")).toBe("ana-luis-quinceanera-2026");
+  });
+
+  const activity = { id: "s", title: "Fiesta", description: "", venueKey: "", date: "2026-12-19", time: "20:00" };
+  const now = Date.parse("2026-12-20T00:00:00Z");
+
+  it.each([
+    { date: "2026-12-18", time: "20:00" },
+    { date: "2026-12-19", time: "19:59" },
+    { date: "2026-12-19", time: "20:00" }
+  ])("rejects a new $date $time at or before now in the celebration time zone", (clock) => {
+    expect(scheduleContent([{ ...activity, ...clock }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "past" });
+  });
+
+  it("sends a future start as wall time and rejects an incomplete start", () => {
+    expect(scheduleContent([{ ...activity, time: "20:01" }], CELEBRATION, now)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
+    expect(scheduleContent([{ ...activity, time: "" }], CELEBRATION, now)).toEqual({ ok: false, id: "s", reason: "format" });
+  });
+
+  it("gives an activity with no date the event day and checks it against the event days in the celebration zone", () => {
+    const bare = { ...activity, date: "" };
+    const days = { start: "2026-12-19" };
+    expect(scheduleContent([{ ...bare, time: "20:01" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T20:01" }] });
+    // Before midnight in La Paz is already the next day in UTC: the day is read in the celebration zone, never shifted.
+    expect(scheduleContent([{ ...bare, time: "23:59" }], CELEBRATION, now, days)).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-19T23:59" }] });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, days)).toEqual({ ok: false, id: "s", reason: "range" });
+    expect(scheduleContent([{ ...activity, date: "2026-12-20", time: "01:00" }], CELEBRATION, now, { start: "2026-12-19", end: "2026-12-20" })).toEqual({ ok: true, value: [{ id: "s", title: "Fiesta", startsAt: "2026-12-20T01:00" }] });
+  });
+
+  it("keeps seconds and original legacy IDs when renaming, reordering and omitting blank rows", () => {
+    const first = { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T22:00:15.123Z" };
+    const legacy = { title: "Recepción", startsAt: "2026-12-19T23:00:42.456Z", venueKey: "reception" };
+    const saved = { ...CELEBRATION, content: { schedule: [first, null, legacy] }, localTimes: {
+      "schedule.0.startsAt": { date: "2026-12-19", time: "18:00" },
+      "schedule.2.startsAt": { date: "2026-12-19", time: "19:00" }
+    } };
+    const [ceremony, reception] = scheduleDraft(saved) as [typeof activity, typeof activity];
+    expect(reception).toMatchObject({ id: "item-2", time: "19:00" });
+    expect(scheduleContent([reception, { ...activity, title: "", time: "" }, { ...ceremony, title: "Ceremonia civil" }], saved, now)).toEqual({
+      ok: true, value: [{ ...legacy, id: "item-2" }, { ...first, title: "Ceremonia civil" }]
+    });
+    expect(scheduleContent([{ ...reception, time: "19:01" }], saved, now)).toEqual({ ok: false, id: "item-2", reason: "past" });
   });
 });
 
@@ -41,11 +83,11 @@ describe("C2–C5 · picker and onboarding", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("lists celebrations and opens the editor", async () => {
+  it("lists celebrations and opens the Inicio of the one chosen", async () => {
     const { client } = fakeClient({ "GET /celebrations": () => ({ items: [CELEBRATION] }) });
     renderApp(<CelebrationsScreen onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByLabelText("Abrir Ana y Luis"));
-    expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
+    expect(navigate).toHaveBeenCalledWith("/inicio?c=c-1");
   });
 
   it("REQ-F11-04 · three short steps: host fields come from the event type, the title and link are suggested from them, and nothing is sent until the last step", async () => {
@@ -74,7 +116,7 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     // zone, language and currency are under «Más opciones», as a selector, with the device's values already chosen
     fireEvent.click(screen.getByTestId("onboarding-more"));
-    fireEvent.change(screen.getByTestId("onboarding-time-zone"), { target: { value: "America/La_Paz" } });
+    choose("onboarding-time-zone", "America/La_Paz");
     fireEvent.click(screen.getByTestId("onboarding-create"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
     const created = calls.find((call) => call.method === "POST");
@@ -133,13 +175,13 @@ describe("C2–C5 · picker and onboarding", () => {
     fireEvent.click(screen.getByTestId("onboarding-next"));
     type("Novia", "Ana");
     type("Novio", "Luis");
-    const frame = screen.getAllByTestId("preview-mobile")[0] as HTMLElement;
-    expect(frame.textContent).toContain("Ana");
+    fireEvent.click(screen.getByTestId("onboarding-preview-toggle")); // AN-8: on a phone it waits closed
+    expect(previewSeenBy("preview-frame-mobile")).toContain("Ana");
     fillWhenWhere();
     fireEvent.click(screen.getByTestId("onboarding-next"));
     expect(field("Nombre de la celebración").value).toBe("Ana y Luis");
     type("Nombre de la celebración", "Boda de Ana y Luis");
-    await waitFor(() => expect((screen.getAllByTestId("preview-mobile")[0] as HTMLElement).textContent).toContain("Boda de Ana y Luis"));
+    await waitFor(() => expect(previewSeenBy("preview-frame-mobile")).toContain("Boda de Ana y Luis"));
   });
 
   it("every field of the second step is mandatory: an empty one stops the step, says so next to the field and nothing is sent", async () => {
@@ -147,6 +189,7 @@ describe("C2–C5 · picker and onboarding", () => {
     renderApp(<OnboardingScreen step={1} onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByRole("radio", { name: "Boda" }));
     fireEvent.click(screen.getByTestId("onboarding-next"));
+    pickTime("Hora", ""); // the proposed 19:00 (AN-8), cleared by the host
     fireEvent.click(screen.getByTestId("onboarding-next"));
     expect(screen.getByText("Completa los datos marcados para continuar.")).toBeTruthy();
     // Novia, Novio and Ubicación say it next to themselves; the date and the time with their own words
@@ -165,23 +208,40 @@ describe("C2–C5 · picker and onboarding", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 
-  it("the venue is a real place: a pasted maps link travels with the creation, anything that is not a maps link stops the step", async () => {
-    const { client, calls } = fakeClient({ "GET /celebrations/event-types": () => ({ items: [WEDDING] }), "POST /celebrations": () => ({ ...CELEBRATION, id: "c-new" }) });
+  it("the venue is a real place: searching marks its point, which travels with the creation as locations.main plus an OpenStreetMap mirror; there is no link field", async () => {
+    const place = { id: "way/9", name: "Salón Las Palmas", label: "Salón Las Palmas, Santa Cruz, Bolivia", lat: -17.7833, lng: -63.1821, osmType: "way", osmId: 9 };
+    const { client, calls } = fakeClient({ "GET /celebrations/event-types": () => ({ items: [WEDDING] }), "GET /providers/geo/search": () => ({ items: [place], attribution: "© OpenStreetMap contributors" }), "POST /celebrations": () => ({ ...CELEBRATION, id: "c-new" }) });
     renderApp(<OnboardingScreen step={1} onNavigate={navigate} />, client);
     fireEvent.click(await screen.findByRole("radio", { name: "Boda" }));
     fireEvent.click(screen.getByTestId("onboarding-next"));
     type("Novia", "Ana"); type("Novio", "Luis"); fillWhenWhere();
     expect(screen.getByTestId("onboarding-venue-map")).toBeTruthy();
-    type("Enlace del mapa", "javascript:alert(1)");
-    expect(screen.getByText(/Pega un enlace de Google Maps/)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("onboarding-next"));
-    expect(screen.queryByLabelText("Nombre de la celebración")).toBeNull();
-    type("Enlace del mapa", "https://maps.app.goo.gl/AbC123");
-    expect(screen.getByText(/Punto marcado/)).toBeTruthy();
+    expect(screen.queryByLabelText("Enlace del mapa")).toBeNull();
+    expect(screen.getByText(/Sin punto: tus invitados/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("onboarding-venue-search"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Salón Las Palmas\s*Santa Cruz, Bolivia$/ }));
+    expect(screen.getByText(/Punto marcado cerca de/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("onboarding-next"));
     fireEvent.click(screen.getByTestId("onboarding-create"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
-    expect((calls.find((call) => call.method === "POST")?.body as { content: Record<string, unknown> }).content).toMatchObject({ venueName: "Salón Las Palmas", venueMapUrl: "https://maps.app.goo.gl/AbC123" });
+    const content = (calls.find((call) => call.method === "POST")?.body as { content: Record<string, unknown> }).content;
+    expect(content).toMatchObject({ venueName: "Salón Las Palmas", venueMapUrl: "https://www.openstreetmap.org/?mlat=-17.783300&mlon=-63.182100", locations: { main: { lat: -17.7833, lng: -63.1821, source: "search", forName: "Salón Las Palmas", osm: { type: "way", id: 9 } } } });
+    expect(JSON.stringify(content)).not.toContain("google");
+  });
+
+  it("without a point the invitation is created with the venue as text only", async () => {
+    const { client, calls } = fakeClient({ "GET /celebrations/event-types": () => ({ items: [WEDDING] }), "POST /celebrations": () => ({ ...CELEBRATION, id: "c-new" }) });
+    renderApp(<OnboardingScreen step={1} onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByRole("radio", { name: "Boda" }));
+    fireEvent.click(screen.getByTestId("onboarding-next"));
+    type("Novia", "Ana"); type("Novio", "Luis"); fillWhenWhere();
+    fireEvent.click(screen.getByTestId("onboarding-next"));
+    fireEvent.click(screen.getByTestId("onboarding-create"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding/listo?c=c-new"));
+    const content = (calls.find((call) => call.method === "POST")?.body as { content: Record<string, unknown> }).content;
+    expect(content["venueName"]).toBe("Salón Las Palmas");
+    expect(content).not.toHaveProperty("locations");
+    expect(content).not.toHaveProperty("venueMapUrl");
   });
 
   it("half a date (a time without its day, or a day without its time) stops the step with a clear message and keeps what was typed", async () => {
@@ -221,12 +281,19 @@ describe("C2–C5 · picker and onboarding", () => {
     const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1": () => CELEBRATION });
     renderApp(<OnboardingScreen step={1} celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByText("Tu invitación está lista")).toBeTruthy();
-    expect(screen.getByTestId("preview-mobile").textContent).toContain("Ana y Luis");
+    expect(previewSeenBy("preview-frame-mobile")).toContain("Ana y Luis");
     // The milestone is a quiet status region with the drawn check: the decorative backdrop of the old identity is gone.
     expect(screen.getByText("Tu invitación está lista").closest('[role="status"]')).not.toBeNull();
     expect(document.querySelector('[data-illustration^="moment-"]')).toBeNull();
+    // AN-16 · one main action (the style); completing the details is secondary and another celebration is a link.
+    expect(screen.queryByTestId("onboarding-customize")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Elegir el estilo" }));
+    expect(navigate).toHaveBeenCalledWith("/templates?c=c-1");
     fireEvent.click(screen.getByTestId("onboarding-finish"));
     expect(navigate).toHaveBeenCalledWith("/editor/general?c=c-1");
+    // Varias celebraciones: desde aquí se puede crear otra, sin pasar por Ajustes.
+    fireEvent.click(screen.getByTestId("onboarding-another"));
+    expect(navigate).toHaveBeenCalledWith("/onboarding/1");
   });
 
   it("a gallery that fails with a server error shows the cracked-server drawing and a retry", async () => {
@@ -252,6 +319,64 @@ describe("guided sign-up defaults", () => {
 });
 
 describe("C7–C11 · content editor", () => {
+  // The fixture's event is on 19 December 2026: the clock stays before it, so these tests do not expire with the calendar.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T12:00:00Z") }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([
+    { remove: false, locale: "es-BO", activityLabel: "Actividad", move: "Subir", expected: "Esa hora ya pasó. Elige una futura." },
+    { remove: true, locale: "en-US", activityLabel: "Activity", move: "Remove", expected: "That time has passed. Pick a later one." }
+  ] as const)("places a 422 from the submitted schedule after an in-flight reorder or removal ($locale)", async ({ remove, locale, activityLabel, move, expected }) => {
+    let rejectSave!: (error: Error) => void;
+    const pending = new Promise<never>((_resolve, reject) => { rejectSave = reject; });
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, schedule: [
+      { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:25.500Z" },
+      { id: "blank", title: "" },
+      { title: "Recepción", startsAt: "2026-12-19T23:30:14.250Z" }
+    ] } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => pending });
+    renderApp(<ContentEditorScreen section="itinerario" celebrationId="c-1" onNavigate={navigate} />, client, HOST, locale);
+    const title = within(await screen.findByLabelText(`${activityLabel} 3`)).getByLabelText(activityLabel);
+    fireEvent.change(title, { target: { value: "Recepción principal" } });
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ content: { schedule: [
+      { id: "s1", title: "Ceremonia", startsAt: "2026-12-19T23:00:25.500Z" },
+      { id: "item-2", title: "Recepción principal", startsAt: "2026-12-19T23:30:14.250Z" }
+    ] } }));
+    fireEvent.click(within(screen.getByLabelText(`${activityLabel} 3`)).getByRole("button", { name: new RegExp(`${activityLabel} 3`) }));
+    fireEvent.click(await screen.findByText(move));
+    await act(async () => rejectSave(toApiError(422, "schedule", { title: "The activity start date and time must be in the future", status: 422, code: "SCHEDULE_START_NOT_IN_FUTURE", field: "content.schedule.1.startsAt" })));
+    expect(await screen.findByText(expected)).toBeTruthy();
+    expect(screen.queryByText(/The activity start date and time must be in the future/)).toBeNull();
+    if (remove) {
+      expect(screen.getByRole("alert").textContent).toBe(expected);
+      expect(screen.queryByDisplayValue("Recepción principal")).toBeNull();
+    } else {
+      const row = within(screen.getByLabelText("Actividad 2"));
+      expect(row.getByText(expected)).toBeTruthy();
+      expect(row.getByDisplayValue("Recepción principal")).toBeTruthy();
+      expect(within(screen.getByLabelText("Actividad 1")).queryByText(expected)).toBeNull();
+    }
+  });
+
+  it.each([
+    { section: "general", key: "main", testID: "field-venue-reference" },
+    { section: "lugares", key: "sala", testID: "field-venue-sala-reference" }
+  ] as const)("preserves a typed reference in $section and trims only the saved value", async ({ section, key, testID }) => {
+    const point = { lat: -16.5, lng: -68.1, source: "pin" };
+    const stored = { ...CELEBRATION, content: { ...CELEBRATION.content, venues: [{ key: "sala", name: "Sala", address: "Calle B" }], locations: { [key]: point } } };
+    const { client, calls } = fakeClient({ ...baseHandlers(stored), "PATCH /celebrations/c-1": () => ({ ...stored, version: 4 }) });
+    renderApp(<ContentEditorScreen section={section} celebrationId="c-1" onNavigate={navigate} />, client);
+    const reference = await screen.findByTestId(testID) as HTMLInputElement;
+    expect(reference.maxLength).toBe(200);
+    const phrase = "  Portón verde ";
+    for (const char of phrase) fireEvent.change(reference, { target: { value: reference.value + char } });
+    expect(reference.value).toBe(phrase);
+    fireEvent.click(screen.getByTestId("save-content"));
+    await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ content: { locations: { [key]: { ...point, reference: "Portón verde" } } } }));
+    expect(calls.find((call) => call.method === "PATCH")?.body).not.toHaveProperty("content.schedule");
+  });
+
   it("saves only what changed, with the edited version as If-Match, the time as the event's wall clock", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => ({ ...CELEBRATION, version: 4 }) });
     renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, client);
@@ -281,17 +406,13 @@ describe("C7–C11 · content editor", () => {
     expect(await screen.findByLabelText("El nombre de quien se bautiza")).toBeTruthy();
   });
 
-  it("arriving with exactly one celebration opens its Inicio once; coming back to the list on purpose shows the list", async () => {
-    forgetAutoOpen();
+  it("with exactly one celebration the list still shows it as a table row: nothing jumps away from it", async () => {
     const only = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION] }) });
     const go = vi.fn();
     renderApp(<CelebrationsScreen onNavigate={go} />, only.client);
-    await waitFor(() => expect(go).toHaveBeenCalledWith(`/inicio?c=${CELEBRATION.id}`));
-    cleanup();
-    const back = vi.fn();
-    renderApp(<CelebrationsScreen onNavigate={back} />, only.client);
-    expect(await screen.findAllByText(/Mis celebraciones/)).not.toHaveLength(0);
-    expect(back).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("celebration-c-1")).toBeTruthy();
+    expect(screen.getAllByText("Mis celebraciones").length).toBeGreaterThan(0);
+    expect(go).not.toHaveBeenCalled();
   });
   it("with exactly one celebration and none chosen, goes straight to it instead of asking to choose", async () => {
     const only = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION] }) });
@@ -303,29 +424,36 @@ describe("C7–C11 · content editor", () => {
   it("states: loading, not found, read-only, no celebration chosen, and roles", async () => {
     const missing = fakeClient({ "GET /celebrations/event-types": () => ({ items: [] }) });
     renderApp(<ContentEditorScreen section="general" celebrationId="nope" onNavigate={navigate} />, missing.client);
-    expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+    // The skeleton waits out MOTION.loadingDelayMs: this fast answer never flashes it (test/shell-persistence.test.tsx covers the slow one).
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
     expect(await screen.findByText(/No encontramos esta celebración/)).toBeTruthy();
     const readOnly = fakeClient(baseHandlers({ ...CELEBRATION, access: "READ" }));
     renderApp(<ContentEditorScreen section="general" celebrationId="c-1" onNavigate={navigate} />, readOnly.client);
     expect(await screen.findByText(/solo los anfitriones o el planner/)).toBeTruthy();
     const several = fakeClient({ ...baseHandlers(CELEBRATION), "GET /celebrations": () => ({ items: [CELEBRATION, { ...CELEBRATION, id: "c-2" }] }) });
     renderApp(<ContentEditorScreen section="general" onNavigate={navigate} />, several.client);
-    expect(await screen.findByText("Elige una celebración")).toBeTruthy();
+    // With several and none chosen, the choice happens in place (fix/celebracion-activa), no longer a dead end that sent the person to the list.
+    const chooser = await screen.findByTestId("celebration-chooser");
+    expect(chooser.textContent).toContain("¿En qué celebración quieres seguir?");
+    expect(within(chooser).getAllByRole("radio")).toHaveLength(2);
     renderApp(<ModesScreen celebrationId="c-1" onNavigate={navigate} />, readOnly.client, GUEST);
     expect(screen.getAllByText("Esta sección es solo para anfitriones y planners.").length).toBeGreaterThan(0);
   });
 });
 
 describe("C12 · gallery", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.useRealTimers());
+
   it("an invalid file is refused with a clear message, before any upload", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/assets": () => ({ items: [] }) });
-    const pick = vi.fn(async () => ({ file: new Blob(["%PDF"]), name: "contrato.pdf", type: "application/pdf", size: 4 }));
+    const pick = vi.fn(async () => [{ file: new Blob(["%PDF"]), name: "contrato.pdf", type: "application/pdf", size: 4 }, { file: new Blob(["x"]), name: "enorme.png", type: "image/png", size: 11 * 1024 * 1024 }]);
     renderApp(<GalleryEditorScreen celebrationId="c-1" onNavigate={navigate} pick={pick} />, client);
     fireEvent.click(await screen.findByTestId("add-photo"));
-    expect(await screen.findByText("Ese archivo no es una imagen JPG, PNG o WebP.")).toBeTruthy();
+    // Each file gets its own reason.
+    expect(await screen.findByText("contrato.pdf: este tipo de archivo no se puede subir aquí.")).toBeTruthy();
+    expect(screen.getByText("enorme.png es demasiado grande. Prueba con una versión más liviana.")).toBeTruthy();
     expect(calls.some((call) => call.path.includes("presign"))).toBe(false);
-    expect(imageProblem({ type: "image/png", size: 11 * 1024 * 1024 })).toBe("tooLarge");
-    expect(imageProblem({ type: "image/webp", size: 10 })).toBeNull();
   });
 
   it("reorders and chooses the cover through the API", async () => {
@@ -338,12 +466,58 @@ describe("C12 · gallery", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Usar como portada" }));
     await waitFor(() => expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ assetIds: ["a1", "a2"], coverAssetId: "a2" }));
   });
+
+  const processingPhoto = (id: string, createdAt: string) => ({ id, celebrationId: "c-1", filename: `${id}.jpg`, contentType: "image/jpeg", sizeBytes: 100, status: "PROCESSING" as const, createdAt, width: null, height: null, sortOrder: 0, isCover: false, variants: {} });
+  const showGallery = (asset: ReturnType<typeof processingPhoto>) => {
+    const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/assets": () => ({ items: [asset] }) });
+    renderApp(<GalleryEditorScreen celebrationId="c-1" onNavigate={navigate} pick={vi.fn()} />, client);
+  };
+
+  it("does not offer to delete a photo first seen in PROCESSING after a slow upload or with a device clock ahead", async () => {
+    showGallery(processingPhoto("sana", new Date(Date.now() - 10 * 60_000).toISOString()));
+    expect(await screen.findByText(/sana\.jpg/)).toBeTruthy();
+    expect(screen.queryByTestId("processing-stale-sana")).toBeNull();
+    expect(screen.queryByTestId("delete-processing-sana")).toBeNull();
+  });
+
+  it("offers to delete on first sight a photo still in PROCESSING a day after its upload was signed", async () => {
+    showGallery(processingPhoto("olvidada", new Date(Date.now() - 25 * 60 * 60_000).toISOString()));
+    expect(await screen.findByTestId("delete-processing-olvidada")).toBeTruthy();
+  });
+
+  it("offers check-again and delete actions when a PROCESSING photo is stale and deletes it on confirm", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // The device clock is far behind the server: only the time spent watching may mark the photo as stuck.
+    const createdAt = new Date(Date.now() + 60 * 60_000).toISOString();
+    let list = [
+      { id: "a1", celebrationId: "c-1", filename: "ok.jpg", contentType: "image/jpeg", sizeBytes: 100, status: "PROCESSED" as const, width: 10, height: 10, sortOrder: 0, isCover: true, variants: { thumb: "https://api.test/rsvp-media/a1-thumb.webp?X-Amz-Signature=s1" } },
+      { id: "stuck", celebrationId: "c-1", filename: "58042.jpg", contentType: "image/jpeg", sizeBytes: 6_318_943, status: "PROCESSING" as const, createdAt, width: null, height: null, sortOrder: 1, isCover: false, variants: {} }
+    ];
+    const { client, calls } = fakeClient({
+      ...baseHandlers(),
+      "GET /media/celebrations/c-1/assets": () => ({ items: list }),
+      "DELETE /media/assets/stuck": () => { list = list.filter((item) => item.id !== "stuck"); return {}; }
+    });
+    renderApp(<GalleryEditorScreen celebrationId="c-1" onNavigate={navigate} pick={vi.fn()} />, client);
+    expect(await screen.findByText(/58042\.jpg/)).toBeTruthy();
+    expect(screen.queryByTestId("processing-stale-stuck")).toBeNull();
+    // Every answer is identical from here on: the screen must still notice the time passing.
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * 60_000 + 10_000); });
+    expect(await screen.findByTestId("processing-stale-stuck")).toBeTruthy();
+    expect(screen.getByText(/58042\.jpg está tardando más de lo normal/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("retry-processing-stuck"));
+    await waitFor(() => expect(calls.filter((call) => call.path === "/media/celebrations/c-1/assets").length).toBeGreaterThanOrEqual(2));
+    fireEvent.click(screen.getByTestId("delete-processing-stuck"));
+    fireEvent.click(await screen.findByTestId("confirm-delete-photo"));
+    await waitFor(() => expect(calls.some((call) => call.method === "DELETE" && call.path === "/media/assets/stuck")).toBe(true));
+  });
 });
 
 describe("C13–C16 · translations, templates, preview, publishing", () => {
-  it("REQ-F11-03 · translations are saved per language, showing the original", async () => {
+  it("REQ-F11-03 · a hand correction is saved per language, showing the original", async () => {
     const { client, calls } = fakeClient({ ...baseHandlers(), "PATCH /celebrations/c-1": () => CELEBRATION });
     renderApp(<TranslationEditorScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    fireEvent.click(await screen.findByTestId("translation-correct-en-US"));
     expect(await screen.findByText("Original: Ana y Luis")).toBeTruthy();
     type("Nombre", "Ana & Luis");
     fireEvent.click(screen.getByTestId("save-translation"));
@@ -364,8 +538,21 @@ describe("C13–C16 · translations, templates, preview, publishing", () => {
     const { client } = fakeClient({ ...baseHandlers(), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0] });
     renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
     expect(await screen.findByTestId("preview-mobile")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /Escritorio/ }));
+    // V57 · sizes by name, without pixel widths («Computadora», not «Escritorio · 1280 px»).
+    expect(screen.queryByText(/\d+ px/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Computadora" }));
     expect(screen.getByTestId("preview-desktop")).toBeTruthy();
+  });
+
+  it("the preview says when guests still see an older design and lets the host check each language", async () => {
+    const design = { id: "d-1", celebrationId: "c-1", version: 4, publishedVersion: 2, hasUnpublishedChanges: true, document: null };
+    const celebration = { ...CELEBRATION, supportedLocales: ["es-BO", "en-US"] };
+    const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1": () => celebration, "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /media/celebrations/c-1/design": () => design });
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    expect(await screen.findByText(/tus invitados todavía ven la anterior/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("preview-publish-design"));
+    expect(navigate).toHaveBeenCalledWith("/diseno?c=c-1");
+    expect(screen.getByRole("radio", { name: /English|Inglés/ })).toBeTruthy();
   });
 
   it("REQ-F12-04 · missing fields from the API become actionable tasks; publish asks for confirmation", async () => {
@@ -390,6 +577,17 @@ describe("C13–C16 · translations, templates, preview, publishing", () => {
     fireEvent.click(screen.getAllByText("Publicar celebración").at(-1) as HTMLElement);
     await waitFor(() => expect(calls.find((call) => call.method === "POST")?.headers.get("if-match")).toBe('"3"'));
     expect(screen.getByTestId("whatsapp-card").textContent).toContain("Ana y Luis");
+  });
+});
+
+describe("C16 · shared link card", () => {
+  it("with an SVG cover it previews the first gallery photo that has raster variants", async () => {
+    const asset = (id: string, over: Record<string, unknown>) => ({ id, celebrationId: "c-1", filename: id, contentType: "image/png", sizeBytes: 1, status: "PROCESSED", width: 1, height: 1, sortOrder: 0, isCover: false, ...over });
+    const items = [asset("d", { isCover: true, variants: { svg: "https://x.test/d.svg" } }), asset("fondo", { purpose: "background", variants: { medium: "https://x.test/fondo.webp" } }), asset("foto", { purpose: "gallery", variants: { medium: "https://x.test/foto.webp" } })];
+    const { client } = fakeClient({ ...baseHandlers(), "GET /celebrations/c-1/publish-check": () => ({ ready: true, missingFields: [], status: "DRAFT", version: 3 }), "GET /media/celebrations/c-1/assets": () => ({ items }) });
+    renderApp(<PublishScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await waitFor(() => expect(screen.getByTestId("whatsapp-card").innerHTML).toContain("https://x.test/foto.webp"));
+    expect(screen.getByTestId("whatsapp-card").innerHTML).not.toContain("fondo.webp");
   });
 });
 
@@ -420,5 +618,23 @@ describe("C17–C18 · settings and switches", () => {
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
     fireEvent.click(screen.getByText("Sí, cambiar"));
     await waitFor(() => expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ giftReservationMode: "AUTO_ACCEPT" }));
+  });
+});
+
+describe("P2 · the preview no longer sends the host to the browser for providers", () => {
+  const published = { ...CELEBRATION, status: "PUBLISHED" as const, publishedAt: "2026-10-18T00:00:00Z" };
+  beforeEach(() => { vi.stubEnv("EXPO_PUBLIC_GUEST_MARKETPLACE", "on"); vi.stubEnv("EXPO_PUBLIC_SITE_URL", "https://sitio.test"); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it("a published celebration with the guest switch on shows no «Ver proveedores como mis invitados» and asks the catalogue nothing", async () => {
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const { client, calls } = fakeClient({ ...baseHandlers(published), "GET /media/celebrations/c-1/assets": () => ({ items: [] }), "GET /media/templates/t-classic": () => TEMPLATES[0], "GET /providers/categories": () => ({ items: [{ code: "CATERING", slug: "catering", name: "Catering" }] }) });
+    renderApp(<DevicePreviewScreen celebrationId="c-1" onNavigate={navigate} />, client);
+    await screen.findByTestId("preview-mobile");
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId("open-guest-providers")).toBeNull();
+    expect(screen.queryByText(/Ver proveedores como mis invitados/)).toBeNull();
+    expect(calls.some((call) => call.path.startsWith("/providers"))).toBe(false);
+    expect(open).not.toHaveBeenCalledWith(expect.stringContaining("/proveedores"));
   });
 });

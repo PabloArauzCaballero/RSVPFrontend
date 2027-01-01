@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { PLATFORM_ROLES, USERS_PAGE_SIZE, useAdminOrganizations, useAdminUsers, useGrantRole, useLeadMetrics, useOrganization, type AdminUser, type LeadGrouping, type Organization, type PlatformRole } from "@rsvp/query-hooks/admin";
+import { PLATFORM_ROLES, USERS_PAGE_SIZE, useAdminOrganizations, useAdminUsers, useGrantRole, useLeadMetrics, type AdminUser, type LeadGrouping, type Organization, type PlatformRole } from "@rsvp/query-hooks/admin";
 import { spacing } from "@rsvp/design-tokens";
-import { AvatarMark, Stagger, useColors } from "@rsvp/ui";
+import { AvatarMark, Chip, Stagger, useColors } from "@rsvp/ui";
 import { useApiClient, useT } from "../platform/providers";
-import { ActionButton, ChoiceGroup, ConfirmDialog, DateInput, Field, Loading, Notice, OverflowMenu, PageIntro, Section, useStyles } from "../host/ui";
+import { ActionButton, ChoiceGroup, ConfirmDialog, DateInput, Field, Notice, OverflowMenu, PageIntro, useStyles } from "../host/ui";
 import { AdminScreen, adminOnly } from "./admin-screen";
-import { AdminErrorNotice, QueryBoundary, useStamp, Stack } from "./shared";
+import { AdminErrorNotice, QueryBoundary, useDay, Stack, useRoleName } from "./shared";
+import { AdminLeadReportSection } from "./lead-report";
 import { useSingleMutation } from "../platform/single-flight";
 
 /** E9 users, E10 organizations, E11 lead metrics (REQ-F14-05). */
@@ -33,7 +34,7 @@ function MetricsScreenContent({ onNavigate }: Nav): ReactNode {
     <AdminScreen title={t("admin.metrics.title")} current="metrics" onNavigate={onNavigate}>
       <Stack>
       <PageIntro>{t("admin.metrics.intro")}</PageIntro>
-      <ChoiceGroup label={t("admin.metrics.groupBy")} value={groupBy} onChange={setGroupBy} choices={(["partner", "category"] as const).map((value) => ({ value, label: t(`admin.metrics.groups.${value}`) }))} />
+      <ChoiceGroup fill label={t("admin.metrics.groupBy")} value={groupBy} onChange={setGroupBy} choices={(["partner", "category"] as const).map((value) => ({ value, label: t(`admin.metrics.groups.${value}`) }))} />
       <View style={styles.row}>
         <View style={{ flexGrow: 1, minWidth: 180 }}><DateInput label={t("admin.metrics.from")} help={t("admin.metrics.dateHelp")} value={from} onChange={setFrom} testID="metrics-from" /></View>
         <View style={{ flexGrow: 1, minWidth: 180 }}><DateInput label={t("admin.metrics.to")} value={to} onChange={setTo} testID="metrics-to" /></View>
@@ -65,6 +66,7 @@ function MetricsScreenContent({ onNavigate }: Nav): ReactNode {
           )}
         </QueryBoundary>
       ) : <Notice kind="error">{t("admin.metrics.invalidRange")}</Notice>}
+      <AdminLeadReportSection />
       </Stack>
     </AdminScreen>
   );
@@ -74,18 +76,23 @@ const MAX_SEARCH = 120;
 
 function UserCard({ user, busy, onGrant }: { readonly user: AdminUser; readonly busy: boolean; readonly onGrant: (role: PlatformRole) => void }): ReactNode {
   const t = useT();
-  const stamp = useStamp();
+  const day = useDay();
   const styles = useStyles();
   const palette = useColors();
+  const roleName = useRoleName();
   return (
-    <View style={{ gap: spacing[3], paddingVertical: spacing[6], borderTopWidth: 1, borderTopColor: palette.border }} accessibilityLabel={user.email} testID={`user-${user.id}`}>
-      <View style={[styles.row, { flexWrap: "nowrap", gap: spacing[3] }]}>
+    <View style={{ gap: spacing[3], paddingVertical: spacing[4], borderTopWidth: 1, borderTopColor: palette.border }} accessibilityLabel={user.email} testID={`user-${user.id}`}>
+      <View style={[styles.row, { flexWrap: "nowrap", alignItems: "flex-start", gap: spacing[3] }]}>
         <View style={{ flexShrink: 0 }}><AvatarMark name={user.email.split("@")[0] ?? user.email} size={40} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text accessibilityRole="header" style={[styles.subtitle, { flexShrink: 1, overflowWrap: "anywhere" } as object]}>{user.email}</Text>
-          <Text style={styles.muted}>{`${user.roles.join(", ") || t("admin.users.noRoles")} · ${t(`admin.users.statuses.${user.status}`)} · ${stamp(user.createdAt)}`}</Text>
+          <View style={[styles.row, { gap: spacing[2] }]}>
+            {user.roles.length ? user.roles.map((role) => <Chip key={role} tone="wait">{roleName(role)}</Chip>) : <Text style={styles.muted}>{t("admin.users.noRoles")}</Text>}
+            {user.status === "ACTIVE" ? null : <Chip tone="no">{t(`admin.users.statuses.${user.status}`)}</Chip>}
+          </View>
+          <Text style={styles.muted}>{day(user.createdAt)}</Text>
         </View>
-        <OverflowMenu label={t("admin.dashboard.more")} items={PLATFORM_ROLES.filter((role) => !user.roles.includes(role)).map((role) => ({ key: role, label: t("admin.users.grant", { role }), testID: `grant-${role}-${user.id}`, disabled: busy, onPress: () => onGrant(role) }))} />
+        <OverflowMenu label={t("admin.dashboard.more")} items={PLATFORM_ROLES.filter((role) => !user.roles.includes(role)).map((role) => ({ key: role, label: t("admin.users.grant", { role: roleName(role) }), testID: `grant-${role}-${user.id}`, disabled: busy, onPress: () => onGrant(role) }))} />
       </View>
     </View>
   );
@@ -103,6 +110,7 @@ function UsersScreenContent({ onNavigate }: Nav): ReactNode {
   const users = useAdminUsers(client, applied, page);
   const grant = useGrantRole(client);
   const grantOnce = useSingleMutation(grant);
+  const roleName = useRoleName();
   const pages = Math.max(1, Math.ceil((users.data?.total ?? 0) / USERS_PAGE_SIZE));
   const run = (): void => {
     if (search.trim().length > MAX_SEARCH) return setTooLong(true);
@@ -129,44 +137,47 @@ function UsersScreenContent({ onNavigate }: Nav): ReactNode {
           </>
         )}
       </QueryBoundary>
-      <ConfirmDialog visible={asking !== null} danger title={asking ? t("admin.users.grantTitle", { role: asking.role, email: asking.user.email }) : ""} body={t("admin.users.grantBody")} confirmLabel={asking ? t("admin.users.grant", { role: asking.role }) : ""}
+      <ConfirmDialog visible={asking !== null} danger title={asking ? t("admin.users.grantTitle", { role: roleName(asking.role), email: asking.user.email }) : ""} body={t("admin.users.grantBody")} confirmLabel={asking ? t("admin.users.grant", { role: roleName(asking.role) }) : ""}
         confirmTestID="grant-confirm" cancelTestID="grant-cancel" onCancel={() => setAsking(null)} onConfirm={() => { if (asking) grantOnce({ userId: asking.user.id, role: asking.role }); setAsking(null); }} />
       </Stack>
     </AdminScreen>
   );
 }
 
+/** Organization roles (HOST, PLANNER) in words; a role the contract adds later shows as it comes rather than breaking the card. */
+const ORGANIZATION_ROLES: readonly string[] = ["HOST", "PLANNER"];
+
+/**
+ * V82 · people are named by their e-mail, never by their id. Identity's admin list carries each member's e-mail, and the owner is always a
+ * member (the organization is created with its owner inside and the owner cannot leave), so the owner's e-mail comes from the same list.
+ */
 function OrganizationCard({ organization }: { readonly organization: Organization }): ReactNode {
   const t = useT();
   const styles = useStyles();
   const palette = useColors();
+  // The owner is always a member by contract; if the list ever lacks them, say the data is missing rather than blame the account's e-mail.
+  const ownerLine = (userId: string): string => { const owner = organization.members.find((member) => member.userId === userId); return owner ? t("admin.organizations.owner", { email: owner.email || t("admin.organizations.noEmail") }) : t("admin.organizations.ownerMissing"); };
+  const roleOf = (role: string | undefined): string => (role && ORGANIZATION_ROLES.includes(role) ? t(`admin.organizations.memberRoles.${role}`) : role ?? "");
   return (
-    <View style={{ gap: spacing[2], paddingVertical: spacing[6], borderTopWidth: 1, borderTopColor: palette.border }} accessibilityLabel={organization.name}>
+    <View style={{ gap: spacing[2], paddingVertical: spacing[6], borderTopWidth: 1, borderTopColor: palette.border }} accessibilityLabel={organization.name} testID={`organization-${organization.id}`}>
       <Text accessibilityRole="header" style={styles.subtitle}>{organization.name}</Text>
-      <Text style={styles.muted}>{`${t("admin.organizations.owner", { id: organization.ownerUserId })} · ${t("admin.organizations.members", { count: organization.members.length })}`}</Text>
-      {organization.members.map((member) => <Text key={member.userId} style={styles.body}>{`${member.userId}${member.role ? ` · ${member.role}` : ""}`}</Text>)}
+      <Text style={[styles.muted, { overflowWrap: "anywhere" } as object]}>{`${ownerLine(organization.ownerUserId)} · ${t("admin.organizations.members", { count: organization.members.length })}`}</Text>
+      {organization.members.map((member) => {
+        const email = member.email || t("admin.organizations.noEmail");
+        return <Text key={member.userId} style={[styles.body, { overflowWrap: "anywhere" } as object]}>{member.role ? t("admin.organizations.member", { email, role: roleOf(member.role) }) : email}</Text>;
+      })}
     </View>
   );
 }
 
+/** The platform list (GET /identity/admin/organizations) already holds every organization with its members: there is nothing to look up by id. */
 function OrganizationsScreenContent({ onNavigate }: Nav): ReactNode {
   const t = useT();
-  const client = useApiClient();
-  const list = useAdminOrganizations(client);
-  const [id, setId] = useState("");
-  const [lookup, setLookup] = useState("");
-  const found = useOrganization(client, lookup);
+  const list = useAdminOrganizations(useApiClient());
   return (
     <AdminScreen title={t("admin.organizations.title")} current="organizations" onNavigate={onNavigate}>
       <Stack>
       <PageIntro>{t("admin.organizations.intro")}</PageIntro>
-      <Section title={t("admin.organizations.lookup")}>
-        <Field label={t("admin.organizations.id")} help={t("admin.organizations.idHelp")} value={id} onChange={setId} testID="org-id" />
-        <ActionButton label={t("admin.organizations.lookupAction")} disabled={!id.trim()} onPress={() => setLookup(id.trim())} testID="org-lookup" />
-        {lookup && found.isPending ? <Loading /> : null}
-        {lookup && found.error ? <AdminErrorNotice error={found.error} /> : null}
-        {found.data ? <OrganizationCard organization={found.data} /> : null}
-      </Section>
       <QueryBoundary query={list} empty={t("admin.organizations.empty")}>
         {(data) => <Stagger>{data.items.map((organization) => <OrganizationCard key={organization.id} organization={organization} />)}</Stagger>}
       </QueryBoundary>

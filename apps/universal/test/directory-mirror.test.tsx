@@ -48,7 +48,9 @@ describe("Espejo web · B4 search: the same parameters and the same GET /provide
   it("the form submits to the web's address, page reset", async () => {
     const { onNavigate } = show((go) => <DirectorySearchScreen values={{ categoria: "catering", page: "2" }} onNavigate={go} />);
     await screen.findByTestId("directory-search");
-    fireEvent.click(within(screen.getByTestId("directory-search")).getByRole("radio", { name: "La Paz" }));
+    // L6: the city is a closed, searchable selector now (ten options), not an open list of radios that filled the phone screen.
+    fireEvent.click(within(screen.getByTestId("directory-search")).getByTestId("directory-city"));
+    fireEvent.click(await screen.findByTestId("directory-city-option-la-paz"));
     fireEvent.click(screen.getByTestId("directory-submit"));
     expect(onNavigate).toHaveBeenCalledWith("/proveedores/buscar?categoria=catering&ciudad=la-paz");
   });

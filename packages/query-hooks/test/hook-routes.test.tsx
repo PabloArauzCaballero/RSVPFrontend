@@ -75,7 +75,8 @@ describe("gift hooks", () => {
     const all = harness(); expect((await runQuery(all, () => hooks.useHostReservations(all.client, "c-1"))).path).toBe("/gifts/celebrations/c-1/reservations?limit=200");
     const approve = harness(); expect(await runMutation(approve, () => hooks.useDecideReservation(approve.client, "c-1"), { reservationId: "r-1", decision: "approve" as const })).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/reservations/r-1/approve" });
     const reject = harness(); expect((await runMutation(reject, () => hooks.useDecideReservation(reject.client, "c-1"), { reservationId: "r-1", decision: "reject" as const })).path).toBe("/gifts/celebrations/c-1/reservations/r-1/reject");
-    const add = harness(); expect(await runMutation(add, () => hooks.useAddGift(add.client, "c-1"), { title: "Licuadora" } as never)).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items", body: { title: "Licuadora" } });
+    const add = harness(); expect(await runMutation(add, () => hooks.useAddGift(add.client, "c-1"), { input: { source: "EXTERNAL", title: "Licuadora" }, idempotencyKey: "k-1" })).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items", body: { source: "EXTERNAL", title: "Licuadora" } });
+    expect(add.last().headers.get("idempotency-key")).toBe("k-1");
     const external = harness(); expect(await runMutation(external, () => hooks.useApproveExternalGift(external.client, "c-1"), "g-9")).toMatchObject({ method: "POST", path: "/gifts/celebrations/c-1/items/g-9/approve" });
     const settings = harness(); expect((await runQuery(settings, () => hooks.useGiftSettings(settings.client, "c-1"))).path).toBe("/gifts/celebrations/c-1/gift-settings");
     const update = harness(); expect(await runMutation(update, () => hooks.useUpdateGiftSettings(update.client, "c-1"), { requesterHidden: true } as never)).toMatchObject({ method: "PUT", body: { requesterHidden: true } });
@@ -87,19 +88,7 @@ describe("gift hooks", () => {
     renderHook(() => hooks.useHostReservations(h.client, undefined), { wrapper: h.wrapper });
     renderHook(() => hooks.useGiftSettings(h.client, undefined), { wrapper: h.wrapper });
     expect(h.calls).toHaveLength(0);
-    const items = [{ source: "EXTERNAL", n: 1 }, { source: "CATALOGED", n: 2 }, { source: "EXTERNAL", n: 3 }];
-    expect(hooks.catalogedFirst(items).map((item) => item.n)).toEqual([2, 1, 3]);
-    expect(hooks.guestVisible([{ status: "AVAILABLE" }, { status: "PROPOSED" }, { status: "REJECTED" }, { status: "COMMITTED" }, { status: "PENDING_REVIEW" }]).map((item) => item.status)).toEqual(["AVAILABLE", "COMMITTED", "PENDING_REVIEW"]);
-  });
-
-  it("suggestionsOf reads the three shapes an ApiError can carry and ignores anything else", () => {
-    const suggestion = [{ listingId: "l-1" }];
-    expect(hooks.suggestionsOf({ problem: { suggestions: suggestion } })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ details: { suggestions: suggestion } })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ suggestions: suggestion })).toEqual(suggestion);
-    expect(hooks.suggestionsOf({ suggestions: "x" })).toEqual([]);
-    expect(hooks.suggestionsOf(null)).toEqual([]);
-    expect(hooks.partnerSuggestionsOf(undefined)).toEqual([]);
+    expect(hooks.guestVisible([{ status: "AVAILABLE" }, { status: "PROPOSED" }, { status: "REJECTED" }, { status: "COMMITTED" }, { status: "PENDING_REVIEW" }, { status: "AVAILABLE", availability: "UNAVAILABLE" }, { status: "COMMITTED", availability: "UNAVAILABLE" }, { status: "AVAILABLE", availability: "AVAILABLE" }]).map((item) => item.status)).toEqual(["AVAILABLE", "COMMITTED", "PENDING_REVIEW", "AVAILABLE"]);
   });
 
   it("the generic gift hooks hit the contract routes (list, add, reserve, approve)", async () => {
@@ -129,12 +118,8 @@ describe("provider hooks (portal, quotes, schedule, documents)", () => {
     await check((h) => hooks.useMonthCalendar(h.client, "p-1", "2026-12"), "/providers/p-1/calendar?month=2026-12");
   });
 
-  it("calendar and discovery are public (no session); discovery drops empty filters and sends the locale", async () => {
+  it("the calendar is public (no session)", async () => {
     const cal = harness(); expect((await runQuery(cal, () => hooks.useMonthCalendar(cal.client, "p-1", "2026-12"))).headers.get("authorization")).toBeNull();
-    const found = harness(() => ({ body: { items: [], total: 0, page: 1, pageSize: 20 } }));
-    const seen = await runQuery(found, () => hooks.useProviderDiscovery(found.client, { category: "CATERING", city: "", page: 2 } as never, "en-US"));
-    expect(seen.path).toBe("/providers?category=CATERING&page=2&locale=en-US");
-    expect(seen.headers.get("authorization")).toBeNull();
   });
 
   it("writes: register, submit, listing create and publish, lead config, availability, microsite If-Match, booking decisions, quotes", async () => {
@@ -182,24 +167,44 @@ describe("provider hooks (portal, quotes, schedule, documents)", () => {
     expect(h.calls.map((call) => call.path)).toEqual(["/providers/p-1/documents/d-1/download", "/providers/me/bookings?limit=50", "/providers/me/bookings?limit=20&cursor=Y3Vyc29y"]);
   });
 
-  it("listing search uses /listings and falls back to the public cards only when the gateway has no such route", async () => {
-    const routed = harness(() => ({ body: { items: [{ id: "l-1", providerId: "p-1", title: "Torta" }] } }));
-    expect(await hooks.providerService(routed.client).searchListings("torta")).toEqual({ items: [{ id: "l-1", providerId: "p-1", title: "Torta" }], viaFallback: false });
-    expect(routed.last().path).toBe("/listings?q=torta&type=PRODUCT&limit=20&locale=es-BO");
+  it("listing search asks /listings for products only, in the given language", async () => {
+    const routed = harness(() => ({ body: { items: [{ id: "l-1", providerId: "p-1", title: "Torta", type: "PRODUCT", priceFrom: { amountMinor: 45000, currency: "BOB" } }] } }));
+    expect(await hooks.providerService(routed.client).searchListings("torta")).toEqual({ items: [{ id: "l-1", providerId: "p-1", title: "Torta", type: "PRODUCT", priceFromMinor: 45000, currency: "BOB" }] });
+    expect(routed.last().path).toBe("/listings?q=torta&type=PRODUCT&limit=50&locale=es-BO");
+    await hooks.providerService(routed.client).searchListings("cake", "en-US");
+    expect(routed.last().path).toBe("/listings?q=cake&type=PRODUCT&limit=50&locale=en-US");
+  });
 
-    const cards = { items: [
-      { listingId: "l-1", providerSlug: "dulce-sol", name: "Torta de bodas", summary: "Hecha a mano", category: "CATERING", priceFrom: { amountMinor: 45000, currency: "BOB" } },
-      { listingId: "l-2", providerSlug: "foto", name: "Fotografía" }
-    ] };
-    const fallback = harness((seen) => (seen.path.startsWith("/listings") ? { status: 404, body: { title: "no route", status: 404 } } : { body: cards }));
-    const result = await hooks.providerService(fallback.client).searchListings("torta");
-    expect(result.viaFallback).toBe(true);
-    expect(result.items).toEqual([{ id: "l-1", providerId: "dulce-sol", title: "Hecha a mano", category: "CATERING", priceFromMinor: 45000, currency: "BOB" }]);
-    const everything = await hooks.providerService(fallback.client).searchListings("");
-    expect(everything.items.map((item) => item.id)).toEqual(["l-1", "l-2"]);
+  it("A27 · listing search has no alternative source: an unrouted 404 or a 500 reaches the caller and /providers is never read", async () => {
+    for (const status of [404, 500]) {
+      const failing = harness((seen) => (seen.path.startsWith("/listings") ? { status, body: { title: "no route", status } } : { body: { items: [{ listingId: "l-1", providerSlug: "s", name: "Catering" }] } }));
+      await expect(hooks.providerService(failing.client).searchListings("torta")).rejects.toBeInstanceOf(ApiError);
+      await expect(hooks.providerService(failing.client).searchListings("")).rejects.toBeInstanceOf(ApiError);
+      expect(failing.calls.every((call) => call.path.startsWith("/listings"))).toBe(true);
+    }
+  });
 
-    const broken = harness(() => ({ status: 500, body: { title: "boom", status: 500 } }));
-    await expect(hooks.providerService(broken.client).searchListings("torta")).rejects.toBeInstanceOf(ApiError);
+  it("A28 · listing search fails closed: only hits typed PRODUCT come out; SERVICE and an untyped hit are dropped", async () => {
+    const mixed = harness(() => ({ body: { items: [
+      { id: "l-1", providerId: "p-1", title: "Torta", type: "PRODUCT" },
+      { id: "l-2", providerId: "p-1", title: "Catering", type: "SERVICE" },
+      { id: "l-3", providerId: "p-1", title: "Platos" }
+    ] } }));
+    const result = await hooks.providerService(mixed.client).searchListings("");
+    expect(result.items.map((item) => item.id)).toEqual(["l-1"]);
+  });
+
+  it("M23 · product categories come from /providers/categories?type=PRODUCT and keep only product and shared ones", async () => {
+    const h = harness(() => ({ body: { items: [
+      { code: "MUSIC", name: "Música", listingType: "SERVICE" },
+      { code: "DECORATION", name: "Decoración", listingType: null },
+      { code: "PASTRY", name: "Pastelería", listingType: "PRODUCT" }
+    ] } }));
+    const result = await hooks.providerService(h.client).productCategories("en-US");
+    expect(h.last().path).toBe("/providers/categories?type=PRODUCT&locale=en-US");
+    expect(result.items.map((item) => item.code)).toEqual(["DECORATION", "PASTRY"]);
+    const fresh = harness(() => ({ body: { items: [] } }));
+    expect((await runQuery(fresh, () => hooks.useProductCategories(fresh.client, "es-BO"))).path).toBe("/providers/categories?type=PRODUCT&locale=es-BO");
   });
 
   it("useListingSearch waits for two characters and useMyProviders can be disabled", async () => {
@@ -309,10 +314,21 @@ describe("celebration, template, media and event-type hooks", () => {
     await check((h) => hooks.useAdminTemplates(h.client), "/media/admin/templates");
     await check((h) => hooks.useMediaAssets(h.client, "c-1"), "/media/celebrations/c-1/assets");
     await check((h) => hooks.usePublicGallery(h.client, "c-1"), "/media/public/celebrations/c-1/assets", false);
-    // The invitation in the app: read without a session, in the guest's language (Accept-Language), slug encoded once.
+    // L3/L7 · the automatic translation of a celebration, with the host's session; it polls only while a language is TRANSLATING.
+    await check((h) => hooks.useAutoTranslations(h.client, "c-1"), "/celebrations/c-1/auto-translations");
+    const entry = { locale: "en-US", content: {}, blocks: {}, manualKeys: [], updatedAt: null };
+    expect(hooks.isTranslating({ celebrationId: "c-1", defaultLocale: "es-BO", enabled: true, locales: [{ ...entry, status: "TRANSLATING" }] })).toBe(true);
+    expect(hooks.isTranslating({ celebrationId: "c-1", defaultLocale: "es-BO", enabled: true, locales: [{ ...entry, status: "READY" }, { ...entry, locale: "pt-BR", status: "UNAVAILABLE" }] })).toBe(false);
+    expect(hooks.isTranslating(undefined)).toBe(false);
+    // The invitation in the app: read without a session, in the guest's language (?lang= wins on the server since 1.15.0, Accept-Language
+    // too for an older one), slug encoded once.
     const invitation = harness(() => ({ body: { slug: "ana y luis" } }));
     const seen = await runQuery(invitation, () => hooks.usePublicInvitation(invitation.client, "ana y luis", "en-US"));
-    expect(seen.path).toBe("/celebrations/public/ana%20y%20luis");
+    expect(seen.path).toBe("/celebrations/public/ana%20y%20luis?lang=en-US");
+    expect(hooks.publicInvitationPath("ana-y-luis", "pt-BR")).toBe("/celebrations/public/ana-y-luis?lang=pt-BR");
+    // A browser's whole Accept-Language list is not one language: only the header carries it.
+    expect(hooks.publicInvitationPath("ana-y-luis", "pt-BR,pt;q=0.9")).toBe("/celebrations/public/ana-y-luis");
+    expect(hooks.publicInvitationPath("ana-y-luis", "")).toBe("/celebrations/public/ana-y-luis");
     expect(seen.headers.get("authorization")).toBeNull();
     expect(seen.headers.get("accept-language")).toBe("en-US");
     const none = harness();
@@ -430,12 +446,15 @@ describe("guest and notification hooks", () => {
     expect(register.calls[0]).toMatchObject({ method: "POST", path: "/guests/celebrations/c-1/guests" });
 
     const failingSync = harness((call) => (call.path.includes("/recipients") ? { status: 500, body: { title: "x", status: 500 } } : { body: {} }));
-    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), "name\nAna");
+    await runMutation(failingSync, () => hooks.useImportGuests(failingSync.client, "c-1"), { csv: "name\nAna", idempotencyKey: "import-1" });
     expect(failingSync.calls[0]).toMatchObject({ path: "/guests/celebrations/c-1/guests/import", body: { csv: "name\nAna" } });
+    expect(failingSync.calls[0]?.headers.get("idempotency-key")).toBe("import-1");
   });
 
   it("group, token and companion decisions", async () => {
     const group = harness(); expect(await runMutation(group, () => hooks.useChangeGuestGroup(group.client, "c-1"), { guestId: "g-1", groupId: null })).toMatchObject({ method: "PATCH", body: { groupId: null } });
+    // W6-8 (guest-rsvp 1.17.0): PUT …/guests/{id}/phone with exactly { phone }.
+    const phone = harness(); expect(await runMutation(phone, () => hooks.useChangeGuestPhone(phone.client, "c-1"), { guestId: "g-1", phone: "+59171234567" })).toMatchObject({ method: "PUT", path: "/guests/celebrations/c-1/guests/g-1/phone", body: { phone: "+59171234567" } });
     const created = harness(); expect(await runMutation(created, () => hooks.useCreateGuestGroup(created.client, "c-1"), "Familia")).toMatchObject({ path: "/guests/celebrations/c-1/groups", body: { name: "Familia" } });
     const issue = harness(); expect(await runMutation(issue, () => hooks.useIssueGuestToken(issue.client, "c-1"), { guestId: "g-1" })).toMatchObject({ path: "/guests/celebrations/c-1/guests/g-1/access-token", body: {} });
     const rotate = harness(); expect(await runMutation(rotate, () => hooks.useIssueGuestToken(rotate.client, "c-1"), { guestId: "g-1", rotate: true })).toMatchObject({ method: "POST", body: { rotate: true } });

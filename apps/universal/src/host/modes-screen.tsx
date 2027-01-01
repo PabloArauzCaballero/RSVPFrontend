@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useUpdateSettings, type ApprovalMode, type Celebration } from "@rsvp/query-hooks";
 import { useApiClient, useT } from "../platform/providers";
-import { CelebrationScreen, type ScreenProps } from "./gate";
+import { CelebrationScreen, useScreenHeader, type ScreenProps } from "./gate";
 import { useSingleFlight } from "../platform/single-flight";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { Chip } from "@rsvp/ui";
@@ -37,6 +37,8 @@ function Modes({ celebration, refetch }: { readonly celebration: Celebration; re
   };
   const dialogBody = pending?.kind === "mode" ? t(`host.modes.switches.${pending.key}.${pending.value}`) : t("host.modes.partnerPriority.help");
 
+  // The switches fill more than one view: the failure is told where the host is, not under the last one.
+  useScreenHeader({ status: update.error ? <CelebrationErrorNotice typed={false} error={update.error} onReload={refetch} /> : null });
   const partnerOn = celebration.settings.partnerPriorityEnabled;
   return (
     <View style={{ gap: spacing[6] }}>
@@ -66,7 +68,6 @@ function Modes({ celebration, refetch }: { readonly celebration: Celebration; re
         </Row>
       </RowList>
       {update.isSuccess ? <Notice kind="success">{t("host.modes.saved")}</Notice> : null}
-      <CelebrationErrorNotice error={update.error} onReload={refetch} />
       <ConfirmDialog visible={pending !== null} title={pending?.kind === "mode" ? t("host.modes.confirmTitle", { value: valueLabel(pending.value) }) : t("host.modes.partnerPriority.label")}
         body={dialogBody} confirmLabel={t("host.modes.confirm")} onConfirm={confirm} onCancel={() => setPending(null)}>
         <Notice>{t("host.modes.nonRetroactive")}</Notice>

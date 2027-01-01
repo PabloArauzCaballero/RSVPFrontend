@@ -1,0 +1,989 @@
+{
+ "fecha": "2026-11-30",
+ "latenciaPorPedidoMs": 300,
+ "viewport": "390x844",
+ "corridas": {
+  "antes-1": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 1235,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3014,
+    "pedidos": [
+     "+878ms POST /identity/auth/refresh",
+     "+1213ms GET /celebrations/event-types",
+     "+1213ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+1213ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+1213ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 432,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+427ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+428ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+827ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+     "+870ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 138,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+809ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1247ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 355,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+347ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+675ms GET /listings/22222222-2222-4222-8222-222222222222",
+     "+1489ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 215,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+174ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 365,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+224ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+363ms GET /providers/geo/map-config",
+     "+772ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 824,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+676ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1223ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 462,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+357ms GET /celebrations?limit=100",
+     "+672ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+843ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+843ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+1208ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 186,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+172ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+     "+1019ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1552ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 325,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+300ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+300ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+300ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+1645ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30356,
+    "requests": 27,
+    "duplicates": 25,
+    "jsKB": 0,
+    "pedidos": [
+     "+483ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+2343ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+2797ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+4658ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+5111ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+6970ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+7423ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+9282ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+9735ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+11602ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+12045ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+13918ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+14358ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+16234ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+16667ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+18551ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+18978ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+20866ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+21286ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+23182ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+23600ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+25500ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+25914ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+27816ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+28224ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+30126ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+30533ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 219,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+576ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+986ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   }
+  ],
+  "antes-2": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 940,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3014,
+    "pedidos": [
+     "+580ms POST /identity/auth/refresh",
+     "+908ms GET /celebrations/event-types",
+     "+909ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+909ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+909ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 406,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+381ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+382ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+763ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+     "+787ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 120,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+781ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1186ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 382,
+    "requests": 6,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+668ms GET /listings/22222222-2222-4222-8222-222222222222",
+     "+1472ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1873ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 249,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 399,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+196ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+375ms GET /providers/geo/map-config",
+     "+568ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 452,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+607ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1017ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 479,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+355ms GET /celebrations?limit=100",
+     "+786ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+786ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+962ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1371ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 192,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+177ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+     "+1289ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 228,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+7ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+205ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+205ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+205ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30370,
+    "requests": 28,
+    "duplicates": 26,
+    "jsKB": 0,
+    "pedidos": [
+     "+258ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+638ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+2566ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+2947ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+4874ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+5254ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+7182ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+7591ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+9492ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+9922ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+11803ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+12238ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+14113ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+14546ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+16420ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+16853ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+18728ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+19161ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+21038ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+21472ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+23346ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+23781ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+25654ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+26090ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+27964ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+28397ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+30273ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+30706ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 213,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+709ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1144ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   }
+  ],
+  "antes-3": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 896,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3014,
+    "pedidos": [
+     "+550ms POST /identity/auth/refresh",
+     "+876ms GET /celebrations/event-types",
+     "+877ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+877ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+877ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 407,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+391ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+391ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+766ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000",
+     "+798ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 130,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+792ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1198ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 387,
+    "requests": 6,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+365ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+366ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+366ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+684ms GET /listings/22222222-2222-4222-8222-222222222222",
+     "+1472ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1874ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 175,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 372,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+214ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+370ms GET /providers/geo/map-config",
+     "+616ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 438,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+648ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1072ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 453,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+345ms GET /celebrations?limit=100",
+     "+765ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+765ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+1017ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+1441ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 194,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+183ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+     "+1372ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 353,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+116ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+342ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+343ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+343ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30408,
+    "requests": 28,
+    "duplicates": 26,
+    "jsKB": 0,
+    "pedidos": [
+     "+278ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+568ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+2589ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+2876ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+4897ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+5184ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+7205ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+7493ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+9513ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+9805ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+11822ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+12112ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+14131ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+14420ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+16439ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+16729ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+18747ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+19039ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+21055ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+21348ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+23363ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+23658ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+25671ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+25966ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+27980ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+28274ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+30288ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+30582ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 221,
+    "requests": 2,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+688ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+982ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+    ]
+   }
+  ],
+  "despues-1": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 987,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3016,
+    "pedidos": [
+     "+635ms POST /identity/auth/refresh",
+     "+969ms GET /celebrations/event-types",
+     "+969ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+970ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+970ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 403,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+379ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+379ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+738ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 113,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 356,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+356ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+356ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+684ms GET /listings/22222222-2222-4222-8222-222222222222"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 262,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 368,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+364ms GET /providers/geo/map-config"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 439,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 468,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+350ms GET /celebrations?limit=100",
+     "+784ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+784ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 194,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+167ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 188,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+181ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+182ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+182ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30238,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 215,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   }
+  ],
+  "despues-2": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 903,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3016,
+    "pedidos": [
+     "+549ms POST /identity/auth/refresh",
+     "+876ms GET /celebrations/event-types",
+     "+876ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+877ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+877ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 409,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+389ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+390ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+776ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 160,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 353,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+348ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+670ms GET /listings/22222222-2222-4222-8222-222222222222"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 247,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 371,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+366ms GET /providers/geo/map-config"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 453,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 474,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+353ms GET /celebrations?limit=100",
+     "+809ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+809ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 230,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+213ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 254,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+231ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+236ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+236ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30233,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 215,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   }
+  ],
+  "despues-3": [
+   {
+    "name": "arranque /inicio (frío)",
+    "readyMs": 848,
+    "requests": 5,
+    "duplicates": 0,
+    "jsKB": 3013,
+    "pedidos": [
+     "+497ms POST /identity/auth/refresh",
+     "+822ms GET /celebrations/event-types",
+     "+823ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+823ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+     "+823ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "pestaña invitados",
+    "readyMs": 418,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+391ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-list?limit=50&offset=0",
+     "+391ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/invitations/email/status?limit=1000&offset=0",
+     "+789ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/groups?limit=1000"
+    ]
+   },
+   {
+    "name": "vuelve a inicio",
+    "readyMs": 138,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "pestaña regalos",
+    "readyMs": 355,
+    "requests": 4,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+355ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings",
+     "+677ms GET /listings/22222222-2222-4222-8222-222222222222"
+    ]
+   },
+   {
+    "name": "vuelve a invitados",
+    "readyMs": 269,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "editor (mi invitación)",
+    "readyMs": 366,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+364ms GET /providers/geo/map-config"
+    ]
+   },
+   {
+    "name": "ajustes",
+    "readyMs": 444,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "mis celebraciones",
+    "readyMs": 489,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+339ms GET /celebrations?limit=100",
+     "+771ms GET /guests/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+     "+771ms GET /gifts/celebrations/summary?celebrationIds=5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6"
+    ]
+   },
+   {
+    "name": "abre celebración",
+    "readyMs": 196,
+    "requests": 1,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+187ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200"
+    ]
+   },
+   {
+    "name": "vuelve a regalos",
+    "readyMs": 181,
+    "requests": 3,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": [
+     "+165ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/items?limit=200",
+     "+165ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=COMMITTED&limit=200",
+     "+165ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/gift-settings"
+    ]
+   },
+   {
+    "name": "30 s quieto en ajustes",
+    "readyMs": 30252,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   },
+   {
+    "name": "vuelve del fondo (foco)",
+    "readyMs": 216,
+    "requests": 0,
+    "duplicates": 0,
+    "jsKB": 0,
+    "pedidos": []
+   }
+  ]
+ },
+ "colgados": {
+  "celebracion-antes": {
+   "name": "pedido colgado /celebrations/5f1c",
+   "retryAtMs": null,
+   "requests": [
+    "+730ms POST /identity/auth/refresh",
+    "+1062ms GET /celebrations/event-types",
+    "+1063ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+    "+1063ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+1063ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+    "+3374ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+5683ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+7990ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+10298ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+12605ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+14912ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+17221ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+19529ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+21839ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+24145ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+26453ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+28759ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+31067ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+33375ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+35683ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+37990ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+40298ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+42605ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+44912ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+47219ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+49526ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+51835ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+54142ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+56450ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+58757ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+61065ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+63373ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+65682ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+67989ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+70297ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+72604ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+74910ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+77217ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+79525ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+81833ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+84140ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+86447ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+88754ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+   ]
+  },
+  "auth-refresh-antes": {
+   "name": "pedido colgado /identity/auth/refresh",
+   "retryAtMs": null,
+   "requests": [
+    "+764ms POST /identity/auth/refresh"
+   ]
+  },
+  "celebracion-despues": {
+   "name": "pedido colgado /celebrations/5f1c",
+   "retryAtMs": 32296,
+   "requests": [
+    "+739ms POST /identity/auth/refresh",
+    "+1073ms GET /celebrations/event-types",
+    "+1076ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+    "+1076ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+1076ms GET /gifts/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/reservations?status=PENDING_REVIEW&limit=200",
+    "+3396ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+5708ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+8015ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+10324ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+12630ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+14938ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+17074ms GET /celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6",
+    "+17246ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+19554ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+21861ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+24168ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+26474ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+28780ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary",
+    "+31089ms GET /guests/celebrations/5f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6/guest-summary"
+   ]
+  },
+  "auth-refresh-despues": {
+   "name": "pedido colgado /identity/auth/refresh",
+   "retryAtMs": 31164,
+   "requests": [
+    "+715ms POST /identity/auth/refresh"
+   ]
+  }
+ }
+}

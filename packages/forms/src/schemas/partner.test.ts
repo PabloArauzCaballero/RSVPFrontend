@@ -90,6 +90,7 @@ describe('identity, contact and coverage', () => {
     expect(partnerFieldErrors(partnerContactSchema.safeParse({}))).toEqual({});
     expect(partnerFieldErrors(partnerContactSchema.safeParse({ whatsapp: '12', publicEmail: 'no', website: 'ftp://x' }))).toEqual({ whatsapp: 'INVALID_PHONE', publicEmail: 'INVALID_EMAIL', website: 'INVALID_URL' });
     expect(partnerFieldErrors(partnerContactSchema.safeParse({ whatsapp: '+591 70000000', website: 'https://sol.bo' }))).toEqual({});
+    expect(partnerFieldErrors(partnerContactSchema.safeParse({ whatsapp: '+59170000', phone: '+59177377232' }))).toEqual({ whatsapp: 'INVALID_PHONE' });
   });
 
   it('coverage: department and city are required', () => {

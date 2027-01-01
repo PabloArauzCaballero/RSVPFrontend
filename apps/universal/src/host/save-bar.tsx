@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { spacing } from "@rsvp/design-tokens";
 import { CheckMark, Enter } from "@rsvp/ui";
 import { useT } from "../platform/providers";
+import { useUnsavedChangesGuard } from "./leave-guard";
 import { CelebrationErrorNotice } from "./celebration-errors";
 import { useScreenHeader } from "./gate";
 import { ActionButton, Notice, useStyles } from "./ui";
@@ -22,6 +23,8 @@ export function useSaveHeader({ dirty, saved, busy, invalid, error, onReload, on
 }): void {
   const t = useT();
   const styles = useStyles();
+  // Closing this screen with edits not saved asks first (the app closes screens when it goes back to an open one).
+  useUnsavedChangesGuard(dirty);
   // Only what needs saying: unsaved work, or the check once it is saved. «Nothing to save» is the absence of a line.
   const line = dirty
     ? <Text style={styles.body}>{t("host.editor.dirty")}</Text>

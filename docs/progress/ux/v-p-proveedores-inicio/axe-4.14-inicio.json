@@ -1,0 +1,617 @@
+{
+  "date": "2026-12-04T19:37:04.195Z",
+  "app": "http://localhost:8310",
+  "stub": true,
+  "axeCore": "4.14.0",
+  "failures": [],
+  "results": [
+    {
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": "Desliza para ver más"
+            }
+          ]
+        },
+        "featured": {
+          "slides": true,
+          "scrollWidth": 502,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": "Desliza para ver más"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "light",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": ""
+            }
+          ]
+        },
+        "featured": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": ""
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 proveedores",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": "Desliza para ver más"
+            }
+          ]
+        },
+        "featured": {
+          "slides": true,
+          "scrollWidth": 502,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": "Desliza para ver más"
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": "Desliza para ver más"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "es-BO",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 proveedores",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 proveedor",
+              "description": ""
+            }
+          ]
+        },
+        "featured": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": ""
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 provider",
+              "description": "Swipe to see more"
+            }
+          ]
+        },
+        "featured": {
+          "slides": true,
+          "scrollWidth": 502,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": "Swipe to see more"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "light",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 provider",
+              "description": ""
+            }
+          ]
+        },
+        "featured": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": ""
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 390,
+      "height": 844,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": true,
+          "scrollWidth": 718,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 providers",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 provider",
+              "description": "Swipe to see more"
+            }
+          ]
+        },
+        "featured": {
+          "slides": true,
+          "scrollWidth": 502,
+          "clientWidth": 348,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": "Swipe to see more"
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": "Swipe to see more"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "locale": "en-US",
+      "scheme": "dark",
+      "width": 1280,
+      "height": 900,
+      "axe": {
+        "version": "4.14.0",
+        "tags": [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa"
+        ],
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "rows": {
+        "categories": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-category-VENUE",
+              "ariaLabel": null,
+              "text": "Salones de eventos 4 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-PHOTOGRAPHY",
+              "ariaLabel": null,
+              "text": "Fotografía 3 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-CATERING",
+              "ariaLabel": null,
+              "text": "Catering y banquetes 2 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-MUSIC",
+              "ariaLabel": null,
+              "text": "Música y DJ 2 providers",
+              "description": ""
+            },
+            {
+              "id": "home-category-DECOR",
+              "ariaLabel": null,
+              "text": "Decoración 1 provider",
+              "description": ""
+            }
+          ]
+        },
+        "featured": {
+          "slides": false,
+          "scrollWidth": 862,
+          "clientWidth": 862,
+          "cards": [
+            {
+              "id": "home-featured-foto-andina",
+              "ariaLabel": null,
+              "text": "Foto Andina Fotografía Cochabamba",
+              "description": ""
+            },
+            {
+              "id": "home-featured-salon-real",
+              "ariaLabel": null,
+              "text": "Salón Real del Valle Salones de eventos Cochabamba",
+              "description": ""
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

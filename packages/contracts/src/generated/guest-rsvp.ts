@@ -159,6 +159,7 @@ export interface paths {
         };
         get: operations["listGuests"];
         put?: never;
+        /** @description 1.14.0: email is optional but validated (422 on field email) and optional per guest; two guests of a celebration may share an address (each has their own personal link). */
         post: operations["registerGuest"];
         delete?: never;
         options?: never;
@@ -228,6 +229,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/celebrations/{celebrationId}/guests/{guestId}/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                guestId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add, change or remove the phone of an existing guest (W6-8)
+         * @description MANAGE only (owner or co-host). Sets the guest's phone in E.164, or removes it with null. The guest keeps at least one contact: removing the phone of a guest without e-mail is 422 CONTACT_REQUIRED and changes nothing. Setting the number the guest already has is a no-op: same 200, no event. A real change is stored encrypted, atomically emits guest.guest.phone-changed.v1 (ids and ADDED, CHANGED or REMOVED; never the number) and updates the projected guest list; the WhatsApp chats built on the previous number stop counting as the guest's whatsappStatus, per-guest limits and pending link. Personal links already handed out are not revoked. A foreign, unknown or erased guest is an identical 404. Never logged with the number.
+         */
+        put: operations["changeGuestPhone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/celebrations/{celebrationId}/guests/import": {
         parameters: {
             query?: never;
@@ -239,8 +263,128 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Partial validation: invalid rows are reported and all accepted rows plus their outbox commit together in one transaction. A storage failure rolls back the accepted set and returns an error. Up to 1000 data rows and 1 MiB JSON body. Errors never echo personal input; empty CSV or invalid header returns a report without writes. CSV header: name, locale, allowedCompanions and at least one of email or phone (E.164); optional groupId. Imported guests record consent channel HOST_CSV and the importing host as the recorder. */
+        /** @description Partial validation: invalid rows are reported and all accepted rows plus their outbox commit together in one transaction. A storage failure rolls back the accepted set and returns an error. Up to 1000 data rows and 1 MiB JSON body. Errors never echo personal input; empty CSV or invalid header returns a report without writes. CSV header: name, locale, allowedCompanions and at least one of email or phone (E.164); optional groupId. Imported guests record consent channel HOST_CSV and the importing host as the recorder. Idempotency-Key (1.18.0) is optional: the same account repeating the same key and body in the same celebration gets the first report and nobody is saved again, also while the first import is still being saved (the retry waits for it); the same key with another body is 409 IdempotencyConflict and writes nothing. The key is kept only when the import commits, so a failed import can be retried with it. Without the header every call imports. */
         post: operations["importGuestsCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/email/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who would receive the invitation e-mail, and why the others would not
+         * @description MANAGE only. Writes nothing and counts nothing against the limits. Addresses are masked.
+         */
+        post: operations["previewInvitationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/email/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue the invitation e-mail for the audience
+         * @description MANAGE only, and only with a verified e-mail address (403 EMAIL_VERIFICATION_REQUIRED) on a published invitation (409 CELEBRATION_NOT_PUBLISHED). The plan is recomputed under a lock at the moment of sending: a preview is advice, not a reservation. Each queued e-mail is delivered asynchronously by Notification (Resend), with retries, and its status comes back through GET status.
+         */
+        post: operations["sendInvitationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invitation e-mail status of every guest
+         * @description MANAGE only. One entry per live guest ordered by guestId. `limit` (default 1000, max 5000) and `offset` page it.
+         */
+        get: operations["getInvitationEmailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/whatsapp/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * WhatsApp links to invite or remind guests
+         * @description MANAGE only (a READ collaborator is 403; a platform ADMIN is 403 ACCESS_REASON_REQUIRED unless X-Access-Reason states why, and that read is recorded, because each link carries the guest's phone and a credential to the guest's RSVP (A13, SEG-002); another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Idempotency-Key is required (PF-4): the same key and body replays the first answer and creates nothing, whoever repeats it and whatever happened to the templates since (the batch keeps the resolved templateRef and templateVersion, a copy of an own template, the celebration's words and each guest's language; the invitation address, the guest's name and phone are read again, so an erased guest or a removed phone is left out); the same key with another body is 409. Each link is https://wa.me/<guest's E.164 digits>?text=<message>, built by @rsvp/platform-whatsapp; the message carries the guest's personal link with a credential derived from sendId (it does not rotate or revoke the link the guest has). A guest that already has an unopened link of the case with a valid credential gets the same send again. HOST_REMINDER with PENDING leaves out who already answered. Limits are the invitation e-mail's (per celebration, per rolling day, per guest and the pause after an opened chat), counted for WhatsApp; 429 INVITATION_LIMIT_REACHED when nothing can be linked because of them. Published invitation only (409 CELEBRATION_NOT_PUBLISHED); 403 EMAIL_VERIFICATION_REQUIRED under the same switch as the access-token route.
+         */
+        post: operations["requestWhatsappInvitationLinks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/whatsapp/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exact text of a WhatsApp message to a guest
+         * @description MANAGE only (a READ collaborator is 403; another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Reads only. The personal link appears as .../rsvp/•••: the text of links for the same guest, template and data differs only in the credential. Templates are the caller's own (P-4) or DOne's.
+         */
+        post: operations["previewWhatsappInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/{celebrationId}/invitations/whatsapp/sends/{sendId}/opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The host's app opened WhatsApp with this link
+         * @description MANAGE only (a READ collaborator is 403; another celebration, a guestId of another celebration or an unknown send is 404; a SERVICE token is 403). Cache-Control: no-store. Idempotent: the first call records OPENED_IN_WHATSAPP and its instant; later calls change nothing. Never SENT (PF-2).
+         */
+        post: operations["markWhatsappInvitationOpened"];
         delete?: never;
         options?: never;
         head?: never;
@@ -278,6 +422,26 @@ export interface paths {
         };
         /** @description Owner/co-host only. Paginated RSVP details for the host summary; dietary notes and messages are never returned to read-only actors. */
         get: operations["listHostRsvps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/celebrations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guest counts of up to 50 celebrations (host event table)
+         * @description For the host's table of events. One indexed query over the persisted guest summary, never one request per celebration. Authorization is Celebration's: the caller's own bearer token is forwarded to GET /celebrations/access and only the celebrations the caller MANAGES are counted. An id the caller may not manage, a read-only collaborator's, someone else's or an unknown one, is simply absent from the answer (the same empty answer for all of them, so existence never leaks). The items follow the order of celebrationIds. A managed celebration with no guest yet is all zeros with updatedAt null. Eventually consistent like GET …/guest-summary: it reads the persisted projection (healthy-operation target 5 s). A token scoped to one celebration is refused (404). Never cached.
+         */
+        get: operations["getGuestCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -329,6 +493,111 @@ export interface paths {
         };
         /** Internal service query: contact and celebration context of one guest for Notification */
         get: operations["getInternalGuestNotificationProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/celebrations/{celebrationId}/invitations/email/{sendId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Internal service query: recipient and personal link of one queued invitation e-mail */
+        get: operations["getInternalInvitationEmailDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The host's own WhatsApp templates
+         * @description The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401.
+         */
+        get: operations["listHostMessageTemplates"];
+        put?: never;
+        /**
+         * Create an own WhatsApp template
+         * @description The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. At most 10 per case (422 TEMPLATE_LIMIT). Only the case's variables (422 UNKNOWN_TEMPLATE_VARIABLE with allowed).
+         */
+        post: operations["createHostMessageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/message-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an own WhatsApp template
+         * @description The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. If-Match carries the version read (412 TEMPLATE_VERSION_MISMATCH when stale, 428 IF_MATCH_REQUIRED when missing). Another account's id is 404.
+         */
+        put: operations["replaceHostMessageTemplate"];
+        post?: never;
+        /**
+         * Delete an own WhatsApp template
+         * @description The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. When it was the default of its case, the case goes back to DOne's default.
+         */
+        delete: operations["deleteHostMessageTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/message-templates/defaults/{case}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the default template of a case
+         * @description The caller's own account only (the token's sub). A celebration-scoped token or a SERVICE token is 403; a guest credential is 401. templateRef must be done:<id> of DOne's library of the case or own:<id> of one of the account's templates of the case (422 UNKNOWN_TEMPLATE); null goes back to DOne's.
+         */
+        put: operations["setHostMessageTemplateDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * DOne's WhatsApp templates for hosts
+         * @description DOne's HOST_* templates in es-BO, en-US and pt-BR, default first. The same for everyone and with no account, celebration or guest data: the service answers it without a token; the gateway serves it under /guests, which asks for a session.
+         */
+        get: operations["getHostMessageLibrary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -514,6 +783,14 @@ export interface components {
              */
             groupId: string | null;
         };
+        ChangeGuestPhone: {
+            /**
+             * @description E.164 (+ country code and number, 8 to 15 digits), the same rule as RegisterGuest.phone: spaces, dots, dashes and parentheses are stripped on input. null removes the phone; a blank string is 422 (field phone), never a removal.
+             * @example +59171234567
+             * @example null
+             */
+            phone: string | null;
+        };
         ClosedRsvpWindowProblem: components["schemas"]["Problem"] & {
             /** @constant */
             code?: "RsvpWindowClosed";
@@ -606,6 +883,28 @@ export interface components {
             /** @description Explicit recipient locale; null uses current celebration defaultLocale. */
             preferredLocale?: string | null;
         };
+        GuestCount: {
+            /** Format: uuid */
+            celebrationId: string;
+            /** @description Companions the host approved for the confirmed guests */
+            companions: number;
+            /** @description Invited guests whose RSVP is CONFIRMED. Declined and pending guests are not counted. */
+            confirmed: number;
+            /** @description confirmed + companions: the people who will attend. This is the «invitados confirmados» of the event table. */
+            confirmedPeople: number;
+            declined: number;
+            pending: number;
+            /** @description Invited guests (confirmed + declined + pending) */
+            total: number;
+            /**
+             * Format: date-time
+             * @description When the projection last changed this row; null when the celebration has no guest yet
+             */
+            updatedAt: string | null;
+        };
+        GuestCountsPage: {
+            items: components["schemas"]["GuestCount"][];
+        };
         GuestDefaults: {
             defaultAllowedCompanions: components["schemas"]["Companions"];
             defaultLocale: string;
@@ -654,6 +953,8 @@ export interface components {
             requestedCompanions: number;
             /** @enum {unknown} */
             status: "PENDING" | "CONFIRMED" | "DECLINED";
+            /** @description W3: the last chat the host's app opened in WhatsApp for this guest. Absent when none. */
+            whatsappStatus?: components["schemas"]["WhatsappGuestStatus"];
         };
         GuestReadList: {
             freshness: components["schemas"]["ProjectionFreshness"];
@@ -684,6 +985,74 @@ export interface components {
             name?: string;
             /** @description Explicit guest language, or null for current celebration default; exposed only to the valid guest credential. */
             preferredLocale?: string | null;
+        };
+        HostLibraryTemplate: {
+            case: components["schemas"]["HostMessageCase"];
+            /** @description DOne's default of the case (exactly one per case). */
+            default: boolean;
+            id: string;
+            name: components["schemas"]["LocalizedTexts"];
+            templateRef: components["schemas"]["TemplateRef"];
+            /** @description With ?locale= only that language. */
+            text: components["schemas"]["LocalizedTexts"];
+            version: number;
+        };
+        /**
+         * @description Stable ids of the host's message cases (plan WhatsApp 04-12 §2.2). Variables per case: HOST_INVITATION {nombre} {anfitrion} {celebracion} {fecha} {hora} {lugar} {enlace}; HOST_REMINDER {nombre} {anfitrion} {celebracion} {fecha} {fechaLimite} {enlace}; HOST_THANKS {nombre} {anfitrion} {celebracion}. {nombre} is the guest's name as the host typed it; {enlace} the guest's personal link. No variable carries a phone, an id or a token.
+         * @enum {string}
+         */
+        HostMessageCase: "HOST_INVITATION" | "HOST_REMINDER" | "HOST_THANKS";
+        HostMessageLibrary: {
+            items: components["schemas"]["HostLibraryTemplate"][];
+        };
+        HostMessageTemplate: {
+            case: components["schemas"]["HostMessageCase"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            templateRef: components["schemas"]["TemplateRef"];
+            texts: components["schemas"]["LocalizedTexts"];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Send it back in If-Match to replace the template. */
+            version: number;
+        };
+        HostMessageTemplateDefault: {
+            case: components["schemas"]["HostMessageCase"];
+            templateRef: components["schemas"]["TemplateRef"] | null;
+        };
+        HostMessageTemplateDefaultInput: {
+            /** @description null goes back to DOne's default. */
+            templateRef: components["schemas"]["TemplateRef"] | null;
+        };
+        /** @description The account's default per case; a case without an entry uses DOne's default. */
+        HostMessageTemplateDefaults: {
+            HOST_INVITATION?: components["schemas"]["TemplateRef"];
+            HOST_REMINDER?: components["schemas"]["TemplateRef"];
+            HOST_THANKS?: components["schemas"]["TemplateRef"];
+        };
+        /** @example {
+         *       "case": "HOST_INVITATION",
+         *       "name": "Mi invitación",
+         *       "texts": {
+         *         "es-BO": "¡Hola {nombre}! Te esperamos en {celebracion}. Confirma aquí: {enlace}"
+         *       }
+         *     } */
+        HostMessageTemplateInput: {
+            case: components["schemas"]["HostMessageCase"];
+            name: string;
+            texts: components["schemas"]["LocalizedTexts"];
+        };
+        HostMessageTemplateList: {
+            defaults: components["schemas"]["HostMessageTemplateDefaults"];
+            items: components["schemas"]["HostMessageTemplate"][];
+            library: components["schemas"]["HostLibraryTemplate"][];
+        };
+        HostMessageTemplateReplace: {
+            name: string;
+            texts: components["schemas"]["LocalizedTexts"];
         };
         HostRsvpPage: {
             items: components["schemas"]["HostRsvpSummary"][];
@@ -727,6 +1096,87 @@ export interface components {
             phone: string | null;
             preferredLocale: string | null;
         };
+        InternalInvitationEmailDelivery: {
+            celebration: {
+                defaultLocale?: string;
+                timeZone?: string;
+            } | null;
+            /** Format: uuid */
+            celebrationId: string;
+            displayName: string;
+            email: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            guestId: string;
+            idempotencyKey: string;
+            locale: string;
+            /** @description The guest's personal link on the public web origin. It carries a credential: never log it. */
+            personalUrl: string;
+            /** Format: uuid */
+            sendId: string;
+            sequence: number;
+            slug: string;
+        };
+        /**
+         * @description ALL: every guest with an address. PENDING: those who have not confirmed or declined. SELECTED: the guestIds listed (1 to 500, one by one).
+         * @enum {string}
+         */
+        InvitationAudience: "ALL" | "PENDING" | "SELECTED";
+        InvitationEmailBatch: {
+            /** Format: uuid */
+            batchId: string;
+            /** @description E-mails queued. 0 when nobody was eligible (nothing was limited). */
+            queued: number;
+        };
+        InvitationEmailPreview: {
+            /** @description Guests that would receive the e-mail now. */
+            eligible: number;
+            limits: {
+                perCelebrationRemaining: number;
+                perDayRemaining: number;
+                resendCooldownSeconds: number;
+            };
+            recipients: {
+                displayName: string;
+                /** @description For example a•••@g•••.com: enough to recognise it, never the address. */
+                emailMasked: string;
+                /** Format: uuid */
+                guestId: string;
+            }[];
+            skipped: {
+                /** @description Written to within the resend cooldown. */
+                alreadySentRecently: number;
+                bounced: number;
+                /** @description Per-guest cap, or cut by the per-celebration or per-day total. */
+                limitReached: number;
+                noEmail: number;
+                unsubscribed: number;
+            };
+            /** @description Guests in the audience. */
+            total: number;
+        };
+        InvitationEmailRequest: {
+            audience: components["schemas"]["InvitationAudience"];
+            /** @description Required with SELECTED, not allowed otherwise. An id that is not a live guest of this celebration answers 404 for the whole request. */
+            guestIds?: string[];
+        };
+        InvitationEmailSendRequest: {
+            audience: components["schemas"]["InvitationAudience"];
+            guestIds?: string[];
+            /** @description Chosen by the client for this click. The same key with the same audience returns the first answer without sending again. */
+            idempotencyKey: string;
+        };
+        InvitationEmailStatusItem: {
+            /** Format: uuid */
+            guestId: string;
+            /** Format: date-time */
+            lastSentAt: string | null;
+            /** @description Sends that were not a failure. */
+            sendCount: number;
+            /** @enum {string} */
+            status: "NONE" | "QUEUED" | "SENT" | "DELIVERED" | "BOUNCED" | "FAILED" | "UNSUBSCRIBED";
+        };
         /** @description The URL carries the secret in the path of a front-end route only; it must not be logged, indexed or sent to analytics. */
         IssuedGuestToken: {
             /** Format: date-time */
@@ -739,6 +1189,13 @@ export interface components {
              */
             url?: string;
         };
+        LocalizedTexts: {
+            "en-US"?: string;
+            "es-BO"?: string;
+            "pt-BR"?: string;
+        };
+        /** @enum {string} */
+        MessageLocale: "es-BO" | "en-US" | "pt-BR";
         Problem: {
             code?: string;
             correlationId?: string;
@@ -835,6 +1292,12 @@ export interface components {
             updatedAt: string | null;
             version: number;
         };
+        /**
+         * @description done:<DOne library id> (always its current version) or own:<template id> of the caller's account.
+         * @example done:done.host.invitation.cordial
+         * @example own:6f1c2b9e-1d2a-4c55-9a41-2a3b4c5d6e7f
+         */
+        TemplateRef: string;
         UnregisteredConfirmation: {
             /** @constant */
             consent: true;
@@ -846,6 +1309,87 @@ export interface components {
             name: string;
             requestedCompanions?: number;
         };
+        WhatsappGuestStatus: {
+            lastCase: components["schemas"]["HostMessageCase"];
+            /** Format: date-time */
+            openedAt: string;
+            /**
+             * @description Never SENT: DOne cannot know whether the host sent it (PF-2).
+             * @constant
+             */
+            status: "OPENED_IN_WHATSAPP";
+        };
+        WhatsappLinkItem: {
+            displayName: string;
+            /**
+             * Format: date-time
+             * @description When the personal link in the message stops working.
+             */
+            expiresAt: string | null;
+            /** Format: uuid */
+            guestId: string;
+            locale: components["schemas"]["MessageLocale"];
+            reason?: components["schemas"]["WhatsappSkipReason"];
+            /** Format: uuid */
+            sendId: string | null;
+            /** @description Opens a chat with the guest and the message written in. null with a reason. */
+            whatsappUrl: string | null;
+        };
+        WhatsappLinksBatch: {
+            /** Format: uuid */
+            batchId: string;
+            case: components["schemas"]["HostMessageCase"];
+            /**
+             * Format: date-time
+             * @description The earliest expiry of the links.
+             */
+            expiresAt: string | null;
+            items: components["schemas"]["WhatsappLinkItem"][];
+            templateRef: components["schemas"]["TemplateRef"] | null;
+            templateVersion: number | null;
+        };
+        WhatsappLinksRequest: {
+            audience: components["schemas"]["InvitationAudience"];
+            case: components["schemas"]["HostMessageCase"];
+            /** @description Only with audience SELECTED. */
+            guestIds?: string[];
+            /** @description Omitted: the account's default of the case, else DOne's. Not with text. */
+            templateRef?: components["schemas"]["TemplateRef"] | null;
+            /** @description A text edited for this send only (P-4): validated like a template of the case and never stored. Not with templateRef. */
+            text?: string | null;
+        };
+        /** @example {
+         *       "case": "HOST_INVITATION",
+         *       "text": "¡Hola Ana! Te invito a Boda de Sol y Luis el 20 de diciembre de 2026 (18:00) en Salón Los Pinos. Confirma tu asistencia aquí: https://done.example/c/boda-sol-luis/rsvp/•••",
+         *       "locale": "es-BO",
+         *       "templateRef": "done:done.host.invitation.cordial",
+         *       "templateVersion": 1
+         *     } */
+        WhatsappPreview: {
+            case: components["schemas"]["HostMessageCase"];
+            locale: components["schemas"]["MessageLocale"];
+            templateRef: components["schemas"]["TemplateRef"] | null;
+            templateVersion: number | null;
+            /** @description The exact text; the personal link appears as <origin>/c/<slug>/rsvp/•••. */
+            text: string;
+        };
+        WhatsappPreviewRequest: {
+            case: components["schemas"]["HostMessageCase"];
+            /**
+             * Format: uuid
+             * @description With a guest: their name and language.
+             */
+            guestId?: string | null;
+            /** @description Omitted: the account's default of the case, else DOne's. Not with text. */
+            templateRef?: components["schemas"]["TemplateRef"] | null;
+            /** @description A text edited for this send only (P-4): validated like a template of the case and never stored. Not with templateRef. */
+            text?: string | null;
+        };
+        /**
+         * @description NO_PHONE: the guest has no phone. OPTED_OUT: the guest unsubscribed from invitations. LIMIT: per-guest cap, the pause after an opened chat, or the celebration's totals. BOUNCED: reserved; a wa.me link has no bounce signal and 1.16.0 never emits it.
+         * @enum {string}
+         */
+        WhatsappSkipReason: "NO_PHONE" | "OPTED_OUT" | "LIMIT" | "BOUNCED";
     };
     responses: {
         /** @description Malformed JSON */
@@ -940,6 +1484,15 @@ export interface components {
         };
         /** @description Invalid input, field identified */
         Validation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description WhatsApp invitations cannot answer. `code: WHATSAPP_INVITATIONS_DISABLED` (1.17.1): this server is not configured for them (no personal-link key `GUEST_INVITATION_LINK_KEY` or no `PUBLIC_WEB_ORIGIN`); retrying does not change it, and the app says so instead of blaming the connection. Any other code (`DependencyUnavailable`): a passing failure of a dependency, worth retrying later. */
+        WhatsappDependency: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1573,10 +2126,52 @@ export interface operations {
             503: components["responses"]["Dependency"];
         };
     };
+    changeGuestPhone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Platform ADMIN only: why a guest's contact is changed. Without it the ADMIN gets 403 ACCESS_REASON_REQUIRED before anything is read or written; with it the change is recorded (who, celebration, guest, reason). */
+                "X-Access-Reason"?: string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                guestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeGuestPhone"];
+            };
+        };
+        responses: {
+            /** @description Guest with its current phone (unchanged when the number was the same) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedType"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
     importGuestsCsv: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 celebrationId: components["parameters"]["CelebrationId"];
             };
@@ -1603,11 +2198,287 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description IdempotencyConflict: the Idempotency-Key was used for another import of this account in this celebration. Nothing was written. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             413: components["responses"]["TooLarge"];
             415: components["responses"]["UnsupportedType"];
             422: components["responses"]["Validation"];
             500: components["responses"]["Internal"];
             503: components["responses"]["Dependency"];
+        };
+    };
+    previewInvitationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    sendInvitationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationEmailSendRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailBatch"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description CELEBRATION_NOT_PUBLISHED, or the idempotencyKey was used for another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            /** @description INVITATION_LIMIT_REACHED: guests are eligible but the per-celebration or per-day limit leaves no room. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    getInvitationEmailStatus: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statuses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationEmailStatusItem"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Actor cannot manage this celebration, or (code EMAIL_VERIFICATION_REQUIRED, sending only) the host's e-mail address is not verified: the access token must carry email_verified=true. The client sends the host to verify and, after refreshing the session, tries again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    requestWhatsappInvitationLinks: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Platform ADMIN only: why the guests' WhatsApp links (phone and personal credential) are obtained. Without it a platform ADMIN gets 403 ACCESS_REASON_REQUIRED; with it the read is recorded (who, celebration, reason, batch). */
+                "X-Access-Reason"?: string;
+            };
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsappLinksRequest"];
+            };
+        };
+        responses: {
+            /** @description Links per guest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappLinksBatch"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Read-only actor, service token, platform ADMIN without X-Access-Reason (ACCESS_REASON_REQUIRED), or EMAIL_VERIFICATION_REQUIRED. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description CELEBRATION_NOT_PUBLISHED, or the Idempotency-Key was used for another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            415: components["responses"]["UnsupportedType"];
+            /** @description Invalid body or Idempotency-Key, unknown template (UNKNOWN_TEMPLATE) or variable, or X-Access-Reason outside 10 to 200 printable characters. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description INVITATION_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["Internal"];
+            503: components["responses"]["WhatsappDependency"];
+        };
+    };
+    previewWhatsappInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsappPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Exact text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            415: components["responses"]["UnsupportedType"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["WhatsappDependency"];
+        };
+    };
+    markWhatsappInvitationOpened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: components["parameters"]["CelebrationId"];
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["WhatsappDependency"];
         };
     };
     getGuestRetention: {
@@ -1700,6 +2571,33 @@ export interface operations {
             503: components["responses"]["Dependency"];
         };
     };
+    getGuestCounts: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 distinct celebration UUIDs separated by commas */
+                celebrationIds: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts of the celebrations the caller manages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestCountsPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            503: components["responses"]["Dependency"];
+        };
+    };
     getInternalGuestNotificationProfile: {
         parameters: {
             query?: never;
@@ -1725,6 +2623,273 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             503: components["responses"]["Dependency"];
+        };
+    };
+    getInternalInvitationEmailDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celebrationId: string;
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delivery data (no-store) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalInvitationEmailDelivery"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The send is no longer QUEUED (INVITATION_NOT_PENDING) or its credential was revoked. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["Dependency"];
+        };
+    };
+    listHostMessageTemplates: {
+        parameters: {
+            query?: {
+                case?: components["schemas"]["HostMessageCase"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own templates, defaults per case and DOne's library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostMessageTemplateList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Scoped or service token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    createHostMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostMessageTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostMessageTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Scoped or service token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            415: components["responses"]["UnsupportedType"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    replaceHostMessageTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostMessageTemplateReplace"];
+            };
+        };
+        responses: {
+            /** @description Replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostMessageTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Scoped or service token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description TEMPLATE_VERSION_MISMATCH: the template changed since it was read (currentVersion). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            /** @description IF_MATCH_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    deleteHostMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Scoped or service token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    setHostMessageTemplateDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case: components["schemas"]["HostMessageCase"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostMessageTemplateDefaultInput"];
+            };
+        };
+        responses: {
+            /** @description Default of the case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostMessageTemplateDefault"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Scoped or service token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
+            503: components["responses"]["Dependency"];
+        };
+    };
+    getHostMessageLibrary: {
+        parameters: {
+            query?: {
+                case?: components["schemas"]["HostMessageCase"];
+                locale?: components["schemas"]["MessageLocale"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostMessageLibrary"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Validation"];
+            500: components["responses"]["Internal"];
         };
     };
     getRsvpByToken: {

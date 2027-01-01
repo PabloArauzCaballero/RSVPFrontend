@@ -11,10 +11,19 @@ ARG EXPO_PUBLIC_API_URL
 ARG EXPO_PUBLIC_SITE_URL
 # Origin of the guests' personal RSVP links.
 ARG EXPO_PUBLIC_RSVP_ORIGIN
+# OSM · Optional tile server of the web map (https template with {z}/{x}/{y}); empty keeps tile.openstreetmap.org.
+ARG EXPO_PUBLIC_MAP_TILE_URL
+ARG EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF
+# Read only by the host's «Ver proveedores como mis invitados» entry (the guest has no marketplace since P3): "on", "true" or "1" shows it. Goes away with P2.
+ARG EXPO_PUBLIC_GUEST_MARKETPLACE=off
 # M9 · Empty or relative values would bake relative links into the app: stop the build instead.
 RUN sh deploy/check-build-args.sh EXPO_PUBLIC_API_URL EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN
 # The public gateway URL configures nginx below. The browser always calls this app's own /api.
-ENV EXPO_PUBLIC_API_URL=/api EXPO_PUBLIC_SITE_URL=$EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN=$EXPO_PUBLIC_RSVP_ORIGIN
+ENV EXPO_PUBLIC_API_URL=/api EXPO_PUBLIC_SITE_URL=$EXPO_PUBLIC_SITE_URL EXPO_PUBLIC_RSVP_ORIGIN=$EXPO_PUBLIC_RSVP_ORIGIN EXPO_PUBLIC_MAP_TILE_URL=$EXPO_PUBLIC_MAP_TILE_URL EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF=$EXPO_PUBLIC_REGISTRATION_EMAIL_PROOF EXPO_PUBLIC_GUEST_MARKETPLACE=$EXPO_PUBLIC_GUEST_MARKETPLACE
+# L5 · "production" stops the build while the legal texts still show [RAZÓN SOCIAL], [NIT] or [DOMICILIO]; any channel stops it if
+# legal.version is not a dated release. TEST (the default) may publish those placeholders.
+ARG RSVP_RELEASE_CHANNEL=test
+RUN RSVP_RELEASE_CHANNEL=$RSVP_RELEASE_CHANNEL yarn workspace @rsvp/i18n check:legal-release
 RUN yarn workspace @rsvp/universal build
 
 # M14 · Pinned by digest (nginx 1.27.5-alpine): rebuilds are reproducible.
@@ -25,6 +34,8 @@ COPY deploy/nginx-spa.conf /tmp/nginx-spa.conf.template
 COPY deploy/nginx-api-proxy.conf /tmp/nginx-api-proxy.conf.template
 COPY deploy/render-nginx-spa.sh /tmp/render-nginx-spa.sh
 COPY deploy/nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf
+# M30 · Trusted proxies (private + Cloudflare), generated from deploy/cloudflare-ips.txt by deploy/trusted-proxies.mjs.
+COPY deploy/nginx-real-ip.conf /etc/nginx/snippets/real-ip.conf
 # Keep the upstream paired with the exported app. L19 · The script substitutes only the upstream's origin and base path,
 # never nginx's own variables; nginx resolves the host per request (see nginx-spa.conf). L20 · The /api/ proxy is a snippet
 # shared by its two locations, rendered with the same upstream.
@@ -32,5 +43,9 @@ RUN test -n "$EXPO_PUBLIC_API_URL" \
  && sh /tmp/render-nginx-spa.sh "$EXPO_PUBLIC_API_URL" /tmp/nginx-spa.conf.template > /etc/nginx/conf.d/default.conf \
  && sh /tmp/render-nginx-spa.sh "$EXPO_PUBLIC_API_URL" /tmp/nginx-api-proxy.conf.template > /etc/nginx/snippets/api-proxy.conf \
  && rm /tmp/nginx-spa.conf.template /tmp/nginx-api-proxy.conf.template /tmp/render-nginx-spa.sh
+# L6 · /.well-known/apple-app-site-association and assetlinks.json from runtime variables (see render-well-known.sh).
+COPY deploy/render-well-known.sh /usr/local/bin/render-well-known.sh
+COPY deploy/40-well-known.sh /docker-entrypoint.d/40-well-known.sh
+RUN chmod +x /docker-entrypoint.d/40-well-known.sh
 COPY --from=build /workspace/apps/universal/web-build /usr/share/nginx/html
 EXPOSE 80

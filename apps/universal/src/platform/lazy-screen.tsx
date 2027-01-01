@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { View } from "react-native";
 import { usePathname } from "expo-router";
+import { isOrganizer } from "@rsvp/auth";
 import { spacing } from "@rsvp/design-tokens";
 import { adminNav } from "../admin/routes";
 import { hostNav } from "../host/routes";
@@ -8,8 +9,10 @@ import { Screen } from "../host/shell";
 import { portalNav } from "../provider/routes";
 import { LoadingContent } from "./loading-content";
 import { loadingProfile } from "./loading-profiles";
-import { useT } from "./providers";
+import { useClaims, useT } from "./providers";
 import { useHostRoute } from "./route";
+import { useActiveCelebration } from "../host/active-celebration";
+import { ScreenFocusGate } from "./screen-focus";
 
 /**
  * Code splitting by zone (M13). A route file of a zone that most visitors never open (administration, provider portal)
@@ -26,22 +29,31 @@ export function lazyScreen<TZone, TProps extends object>(load: () => Promise<TZo
   let current = create();
   function LazyScreen(props: TProps): ReactNode {
     const Screen = current;
-    return <Suspense fallback={<ScreenLoading />}><Screen {...props} /></Suspense>;
+    return <ScreenFocusGate><Suspense fallback={<ScreenLoading />}><Screen {...props} /></Suspense></ScreenFocusGate>;
   }
   return LazyScreen;
 }
 
-/** The same title, navigation and content column as the route, without mounting a screen or requesting its data. */
+/**
+ * The same title, navigation and content column as the route, without mounting a screen or requesting its data.
+ * `aria-busy` for the whole wait: the placeholder only shows after `MOTION.loadingDelayMs` (no flash on a fast load), and until then the
+ * column was empty with nothing saying it was loading, to a screen reader or to the visual gate, which took that blank as the screen (V96).
+ */
 function ScreenLoading(): ReactNode {
   const t = useT();
   const profile = loadingProfile(usePathname());
-  const { celebrationId, onNavigate } = useHostRoute();
-  if (!profile) return <View style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
+  // The loading frame never writes an address (it does not know whether its route borrows the active celebration); its menu does use it.
+  const { celebrationId: fromAddress, onNavigate } = useHostRoute({ arrival: "none" });
+  const active = useActiveCelebration();
+  const celebrationId = fromAddress ?? active.celebrationId;
+  const { roles } = useClaims();
+  if (!profile) return <View aria-busy style={{ padding: spacing[6] }} testID="screen-loading"><LoadingContent kind="list" /></View>;
   const nav = profile.area === "host" ? hostNav(t, celebrationId)
     : profile.area === "admin" ? adminNav(t)
-    : profile.area === "portal" ? portalNav(t) : [];
+    // The same menu the screen will publish (an organizer's has «Eventos de mis clientes»), so the frame does not redraw when it lands.
+    : profile.area === "portal" ? portalNav(t, { organizer: isOrganizer(roles) }) : [];
   return (
-    <View style={{ flex: 1 }} testID="screen-loading">
+    <View aria-busy style={{ flex: 1 }} testID="screen-loading">
       <Screen title={t(profile.title)} {...(profile.intro ? { intro: t(profile.intro) } : {})} nav={nav} current={profile.current} onNavigate={onNavigate} animate={false}>
         <LoadingContent kind={profile.kind} />
       </Screen>

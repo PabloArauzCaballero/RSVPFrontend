@@ -17,7 +17,7 @@ function identity(overrides: Partial<IdentityApi> = {}): IdentityApi & { [K in k
 
 describe("claims", () => {
   it("reads sub, roles, organizations and exp, and ignores unknown roles", () => {
-    expect(parseClaims(fakeJwt({ sub: "u", roles: ["ADMIN", "ROOT"], organizationIds: ["o1"], exp: 10 }))).toEqual({ sub: "u", roles: ["ADMIN"], organizationIds: ["o1"], exp: 10 });
+    expect(parseClaims(fakeJwt({ sub: "u", roles: ["ADMIN", "ROOT"], organizationIds: ["o1"], exp: 10 }))).toEqual({ sub: "u", roles: ["ADMIN"], organizationIds: ["o1"], exp: 10, emailVerified: null });
   });
   it("malformed tokens are anonymous and expired", () => {
     expect(parseClaims("nope").roles).toEqual([]);
@@ -28,6 +28,30 @@ describe("claims", () => {
     const now = Date.now();
     expect(isExpired(fakeJwt({ exp: Math.floor(now / 1000) + 10 }), now)).toBe(true);
     expect(isExpired(fakeJwt({ exp: Math.floor(now / 1000) + 600 }), now)).toBe(false);
+  });
+});
+
+describe("SessionManager: rotation survives a failed write (V7)", () => {
+  const failing = (inner: ReturnType<typeof createMemorySessionStore>, failures: { n: number }) => ({
+    ...inner,
+    setSession: async (session: Parameters<typeof inner.setSession>[0]) => { if (failures.n > 0) { failures.n -= 1; throw new Error("keychain busy"); } await inner.setSession(session); }
+  });
+  it("keeps the rotated tokens when the keychain write fails and presents them on the next rotation", async () => {
+    const old = "old".padEnd(40, "o"); const rotated = "n".repeat(40);
+    const inner = createMemorySessionStore(sessionFromTokens(tokens({ exp: 1 }, old)));
+    const api = identity();
+    const manager = new SessionManager(failing(inner, { n: 2 }) as never, api);
+    await manager.refresh();                        // Identity rotated old -> rotated; both writes fail
+    expect(manager.getState().status).toBe("authenticated");
+    expect(await manager.tokenStore.getRefreshToken()).toBe(rotated);
+    await manager.refresh();
+    expect(api.refresh).toHaveBeenNthCalledWith(2, rotated, expect.any(String));   // never the revoked one again
+  });
+  it("retries the write once before falling back to memory", async () => {
+    const inner = createMemorySessionStore(sessionFromTokens(tokens({ exp: 1 }, "old".padEnd(40, "o"))));
+    const manager = new SessionManager(failing(inner, { n: 1 }) as never, identity());
+    await manager.refresh();
+    expect(await inner.getRefreshToken()).toBe("n".repeat(40));
   });
 });
 
@@ -158,6 +182,36 @@ describe("REQ-F05-02 native store", () => {
   it("corrupt or foreign values read as signed out", async () => {
     const keychain = memory(); keychain.data.set("rsvp.session", "{not json"); expect(await createNativeSessionStore(keychain).getSession()).toBeNull();
     keychain.data.set("rsvp.session", JSON.stringify({ hello: 1 })); expect(await createNativeSessionStore(keychain).getSession()).toBeNull();
+  });
+  it("reads the keychain once: every request after the first gets the token from memory", async () => {
+    const keychain = memory(); await createNativeSessionStore(keychain).setSession(sessionFromTokens(tokens()));
+    const read = vi.spyOn(keychain, "getItemAsync"); const store = createNativeSessionStore(keychain);
+    const all = await Promise.all(Array.from({ length: 5 }, () => store.getAccessToken()));
+    await store.getAccessToken(); await store.getRefreshToken();
+    expect(new Set(all).size).toBe(1); expect(all[0]).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+  it("a rotated token is served at once, and after a sign-out nothing is", async () => {
+    const store = createNativeSessionStore(memory()); await store.setSession(sessionFromTokens(tokens())); await store.getAccessToken();
+    await store.setTokens({ accessToken: "rotated", refreshToken: "r2", expiresIn: 1 });
+    expect(await store.getAccessToken()).toBe("rotated"); expect(await store.getRefreshToken()).toBe("r2");
+    await store.clear(); expect(await store.getAccessToken()).toBeNull();
+  });
+  it("a failed read is asked again, and a refused write never reaches memory", async () => {
+    const keychain = memory(); await createNativeSessionStore(keychain).setSession(sessionFromTokens(tokens()));
+    const store = createNativeSessionStore(keychain);
+    vi.spyOn(keychain, "getItemAsync").mockRejectedValueOnce(new Error("keychain locked"));
+    await expect(store.getAccessToken()).rejects.toThrow("keychain locked");
+    const kept = await store.getAccessToken(); expect(kept).toBeTruthy();
+    vi.spyOn(keychain, "setItemAsync").mockRejectedValueOnce(new Error("keychain busy"));
+    await expect(store.setTokens({ accessToken: "lost", refreshToken: "x", expiresIn: 1 })).rejects.toThrow("keychain busy");
+    expect(await store.getAccessToken()).toBe(kept);
+  });
+  it("signing out stops sending the token even when the keychain refuses the delete", async () => {
+    const keychain = memory(); const store = createNativeSessionStore(keychain); await store.setSession(sessionFromTokens(tokens()));
+    vi.spyOn(keychain, "deleteItemAsync").mockRejectedValueOnce(new Error("keychain busy"));
+    await expect(store.clear()).rejects.toThrow("keychain busy");
+    expect(await store.getAccessToken()).toBeNull();
   });
   it("setTokens keeps the identity claims of the stored session", async () => {
     const store = createNativeSessionStore(memory()); await store.setSession(sessionFromTokens(tokens({ roles: ["ADMIN"] }))); await store.setTokens({ accessToken: "a", refreshToken: "b", expiresIn: 1 });

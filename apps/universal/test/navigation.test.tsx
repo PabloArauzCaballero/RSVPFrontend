@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminNav, ADMIN_ROUTES } from "../src/admin/admin-screen";
 import { HOST_ROUTES, hostNav, type HostRoute } from "../src/host/routes";
 import { ActionButton, OverflowMenu } from "../src/host/ui";
-import { barSplit, isCurrentDestination, Screen } from "../src/host/shell";
+import { accountBar, barSplit, isCurrentDestination, Screen } from "../src/host/shell";
 import { portalNav, PORTAL_ROUTES } from "../src/provider/frame";
 import { baseHandlers, fakeClient, renderApp } from "./support";
 
@@ -12,13 +12,16 @@ const t = (key: string): string => key;
 const tabKeys = (nav: ReturnType<typeof hostNav>): string[] => nav.flatMap((item) => (item.tabs ?? []).map((tab) => tab.key));
 
 describe("two-level navigation", () => {
-  it("host: six destinations, and every route that used to be a menu entry is exactly one tab", () => {
+  it("host: seven destinations (M3 added Profile), and every route that used to be a menu entry is exactly one tab", () => {
     const nav = hostNav(t, "c-1");
-    expect(nav.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation", "alerts", "settings"]);
+    expect(nav.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation", "alerts", "settings", "profile"]);
     const keys = tabKeys(nav);
     expect(new Set(keys).size).toBe(keys.length);
-    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "preview", "publish", "settings", "modes", "celebrations", "organizations"];
-    expect([...keys].sort()).toEqual([...formerEntries].sort());
+    const formerEntries: HostRoute[] = ["summary", "guests", "report", "requests", "notifications", "preferences", "gifts", "giftInbox", "editor", "gallery", "translations", "templates", "design", "preview", "publish", "settings", "modes", "celebrations", "organizations", "profile"];
+    // P2 «Proveedores para tu evento»: two new screens, tabs of Inicio (not former menu entries).
+    const p2: HostRoute[] = ["providers", "providerQuotes"];
+    expect([...keys].sort()).toEqual([...formerEntries, ...p2].sort());
+    expect(nav.find((item) => item.key === "home")?.tabs?.map((tab) => tab.key)).toEqual(["summary", "providers", "providerQuotes"]);
     expect(Object.keys(HOST_ROUTES).length).toBeGreaterThan(keys.length); // sub-routes (import, groups…) report their parent tab
   });
 
@@ -28,22 +31,32 @@ describe("two-level navigation", () => {
     expect(guests?.href).toBe("/invitados?c=c%201");
     expect(guests?.tabs?.map((tab) => tab.href)).toEqual(["/invitados?c=c%201", "/rsvp/reporte?c=c%201", "/bandeja/acompanantes?c=c%201"]);
     expect(nav.find((item) => item.key === "invitation")?.tabs?.[0]?.href).toBe("/editor/general?c=c%201");
+    // «Personalizar» opens the invitation editor from the invitation destination (T1: nothing used to link to /diseno).
+    expect(nav.find((item) => item.key === "invitation")?.tabs?.find((tab) => tab.key === "design")).toMatchObject({ label: "host.tabs.design", href: "/diseno?c=c%201" });
     const settings = nav.find((item) => item.key === "settings")?.tabs ?? [];
-    expect(settings.find((tab) => tab.key === "celebrations")?.href).toBe("/celebraciones");
+    expect(settings.find((tab) => tab.key === "celebrations")?.href).toBe("/celebraciones?lista=1");
     expect(settings.find((tab) => tab.key === "organizations")?.href).toBe("/organizaciones");
     // "Ajustes" lands on Configuración, not on Publicar (QA 2026-11-13).
     expect(nav.find((item) => item.key === "settings")?.href).toBe("/configuracion?c=c%201");
     expect(settings[0]?.key).toBe("settings");
   });
 
-  it("provider: five destinations covering all ten portal routes; admin: four groups covering all modules", () => {
+  it("provider: six destinations (U1 added Profile) covering all portal routes; admin: four groups covering all modules", () => {
     const portal = portalNav(t);
-    expect(portal.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "profile"]);
+    expect(portal.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "business", "profile"]);
     // Services, products and delivery terms are one list of offers: the two extra routes stay for shared links and light the "services" tab.
-    expect(tabKeys(portal).sort()).toEqual((Object.keys(PORTAL_ROUTES) as string[]).filter((key) => !["onboarding", "products", "delivery"].includes(key)).sort());
+    // The account sub-screens (U1) light the Profile tab, like the host's.
+    expect(tabKeys(portal).sort()).toEqual((Object.keys(PORTAL_ROUTES) as string[]).filter((key) => !["onboarding", "products", "delivery", "accountDetails", "accountPassword", "accountDevices", "accountDelete"].includes(key)).sort());
+    // P1: an organizer also gets «Eventos de mis clientes», before the Profile; on a phone it is a row of the Profile (U1), so the bar keeps its five slots.
+    const organizer = portalNav(t, { organizer: true });
+    expect(organizer.map((item) => item.key)).toEqual(["overview", "offers", "agenda", "clients", "business", "clientEvents", "profile"]);
+    expect(organizer[5]).toMatchObject({ label: "portal.dest.clientEvents", href: "/celebraciones", viaAccount: true });
+    expect(accountBar(organizer, "home")?.tabs.map((item) => item.key)).toEqual(accountBar(portal, "home")?.tabs.map((item) => item.key));
+    expect(portalNav(t, { organizer: false }).map((item) => item.key)).toEqual(portal.map((item) => item.key));
     const admin = adminNav(t);
-    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
-    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).sort());
+    expect(admin.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation", "profile"]);
+    // The account sub-screens (U1) light the Profile tab, like the host's.
+    expect(tabKeys(admin).sort()).toEqual(Object.keys(ADMIN_ROUTES).filter((key) => !["accountDetails", "accountPassword", "accountDevices", "accountDelete"].includes(key)).sort());
     // A24: Partners is a tab of "people", after users and organizations, so the destination still opens on users.
     const people = admin.find((item) => item.key === "people");
     expect(people?.tabs?.map((tab) => [tab.key, tab.href])).toEqual([["users", "/admin/usuarios"], ["organizations", "/admin/organizaciones"], ["partners", "/admin/partners"]]);
@@ -59,6 +72,24 @@ describe("two-level navigation", () => {
     expect(barSplit(4, true)).toBe(4);
     expect(barSplit(5, true)).toBe(4);
     expect(barSplit(5, false)).toBe(5);
+  });
+
+  it("M3: on a phone the host bar is the four main destinations plus Profile; Notices and Settings are reached from Profile and light it", () => {
+    const nav = hostNav(t, "c-1");
+    const profile = nav.find((item) => item.key === "profile");
+    expect(profile).toMatchObject({ account: true, href: "/perfil?c=c-1", label: "host.dest.profile" });
+    expect(nav.filter((item) => item.viaAccount).map((item) => item.key)).toEqual(["alerts", "settings"]);
+    const bar = accountBar(nav, "summary");
+    expect(bar?.tabs.map((item) => item.key)).toEqual(["home", "guests", "gifts", "invitation"]);
+    expect(bar?.account.key).toBe("profile");
+    expect(bar?.accountActive).toBe(false);
+    for (const current of ["profile", "notifications", "preferences", "settings", "modes", "celebrations", "organizations"]) expect(accountBar(nav, current)?.accountActive).toBe(true);
+    // AN-9 · publishing is part of the invitation, in sight beside its content.
+    expect(accountBar(nav, "publish")?.accountActive).toBe(false);
+    expect(nav.find((item) => item.key === "invitation")?.tabs?.map((tab) => tab.key).slice(0, 2)).toEqual(["editor", "publish"]);
+    // U1: the portal and the back office have the same bar: four destinations plus Profile, no «Más».
+    expect(accountBar(portalNav(t), "home")?.account.key).toBe("profile");
+    expect(accountBar(adminNav(t), "users")?.tabs.map((item) => item.key)).toEqual(["review", "catalog", "people", "operation"]);
   });
 });
 
@@ -88,9 +119,10 @@ describe("Screen shows the section tabs of the active destination", () => {
     expect(getComputedStyle(stack).rowGap || getComputedStyle(stack).gap).not.toBe("");
   });
 
+  // Inicio has three tabs since P2 (Resumen, Proveedores, Cotizaciones); Perfil is still a one-screen destination.
   it("shows no tab bar for a one-screen destination", () => {
     const { client } = fakeClient({ ...baseHandlers() });
-    renderApp(<Screen title="Inicio" nav={hostNav(t, "c-1")} current="summary" onNavigate={() => undefined}><span>cuerpo</span></Screen>, client);
+    renderApp(<Screen title="Perfil" nav={hostNav(t, "c-1")} current="profile" onNavigate={() => undefined}><span>cuerpo</span></Screen>, client);
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
